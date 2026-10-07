@@ -1,0 +1,201 @@
+import 'package:flutter/material.dart';
+import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_dimensions.dart';
+import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/responsive/responsive_layout.dart';
+import 'support_request_submitted_page.dart';
+
+class SupportRequestPage extends StatefulWidget {
+  const SupportRequestPage({super.key});
+
+  @override
+  State<SupportRequestPage> createState() => _SupportRequestPageState();
+}
+
+class _SupportRequestPageState extends State<SupportRequestPage> {
+  late final TextEditingController _topicController;
+  late final TextEditingController _emailController;
+  late final TextEditingController _subjectController;
+  late final TextEditingController _descriptionController;
+
+  @override
+  void initState() {
+    super.initState();
+    _topicController = TextEditingController(text: 'Billing & payments');
+    _emailController = TextEditingController(text: 'ananya@example.com');
+    _subjectController = TextEditingController();
+    _descriptionController = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _topicController.dispose();
+    _emailController.dispose();
+    _subjectController.dispose();
+    _descriptionController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        child: ResponsiveLayout(
+          mobile: (context) => _buildContent(isDesktop: false),
+          tablet: (context) => _buildContent(isDesktop: false),
+          desktop: (context) => _buildContent(isDesktop: true),
+        ),
+      ),
+      bottomNavigationBar: _buildBottomBar(context),
+    );
+  }
+
+  Widget _buildContent({required bool isDesktop}) {
+    final content = SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(isDesktop ? 32 : 20, 18, isDesktop ? 32 : 20, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildHeader(),
+          const SizedBox(height: 28),
+          _fieldLabel('Topic'),
+          _field(_topicController, readOnly: true),
+          _fieldLabel('Reply email'),
+          _field(_emailController),
+          _fieldLabel('Subject'),
+          _field(_subjectController, hintText: 'Enter a short summary'),
+          _fieldLabel('Description'),
+          _field(_descriptionController, hintText: 'Describe the issue and what you expected.'),
+          const SizedBox(height: 2),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton(
+              onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Screenshot attachment selected'), behavior: SnackBarBehavior.floating),
+              ),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.primaryBlue,
+                side: const BorderSide(color: AppColors.primaryBlue, width: 1.5),
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
+              ),
+              child: Text('Attach screenshot', style: AppTextStyles.actionButtonText.copyWith(color: AppColors.primaryBlue)),
+            ),
+          ),
+          const SizedBox(height: 18),
+          _buildNotice(),
+        ],
+      ),
+    );
+
+    if (isDesktop) {
+      return Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 680), child: content));
+    }
+    return content;
+  }
+
+  Widget _buildHeader() {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        IconButton(
+          icon: const Icon(Icons.chevron_left, size: 28),
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+          onPressed: () => Navigator.of(context).maybePop(),
+          tooltip: 'Back',
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Support Request', style: AppTextStyles.storeTitle.copyWith(fontSize: 26)),
+              const SizedBox(height: 2),
+              Text('Tell us what you need help with', style: AppTextStyles.greetingSubtitle),
+            ],
+          ),
+        ),
+        Container(
+          width: 44,
+          height: 44,
+          decoration: const BoxDecoration(color: AppColors.avatarBg, shape: BoxShape.circle),
+          alignment: Alignment.center,
+          child: Text('AV', style: AppTextStyles.avatarText),
+        ),
+      ],
+    );
+  }
+
+  Widget _fieldLabel(String label) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text(label, style: AppTextStyles.cardTitle.copyWith(fontSize: 15, fontWeight: FontWeight.w500)),
+    );
+  }
+
+  Widget _field(TextEditingController controller, {String? hintText, bool readOnly = false}) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 18),
+      child: TextField(
+        controller: controller,
+        readOnly: readOnly,
+        maxLines: hintText?.contains('Describe') == true ? 2 : 1,
+        decoration: InputDecoration(
+          hintText: hintText,
+          hintStyle: AppTextStyles.cardSubtitle.copyWith(fontSize: 15),
+          filled: true,
+          fillColor: AppColors.searchBarBg,
+          border: OutlineInputBorder(borderRadius: AppDimensions.borderRadiusLarge, borderSide: BorderSide.none),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+        ),
+        style: AppTextStyles.cardSubtitle.copyWith(fontSize: 15),
+      ),
+    );
+  }
+
+  Widget _buildNotice() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+      decoration: BoxDecoration(color: AppColors.statusPendingBg, borderRadius: AppDimensions.borderRadiusLarge),
+      child: Text('Avoid including passwords, PINs or bank credentials in your message.', style: AppTextStyles.cardSubtitle.copyWith(fontSize: 13)),
+    );
+  }
+
+  Widget _buildBottomBar(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(color: AppColors.background, border: Border(top: BorderSide(color: AppColors.cardBorder))),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          width: double.infinity,
+          child: ElevatedButton(
+            onPressed: () {
+              final email = _emailController.text.trim();
+              final topic = _topicController.text.trim();
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => SupportRequestSubmittedPage(
+                    email: email.isNotEmpty ? email : 'ananya@example.com',
+                    topic: topic.isNotEmpty ? topic : 'Billing & payments',
+                  ),
+                ),
+              );
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primaryBlueLight,
+              foregroundColor: AppColors.primaryBlueDark,
+              elevation: 0,
+              padding: const EdgeInsets.symmetric(vertical: 15),
+              shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
+            ),
+            child: Text('Submit Request', style: AppTextStyles.actionButtonText.copyWith(color: AppColors.primaryBlueDark)),
+          ),
+        ),
+      ),
+    );
+  }
+}

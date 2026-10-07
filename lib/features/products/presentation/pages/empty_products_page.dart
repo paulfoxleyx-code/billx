@@ -1,0 +1,310 @@
+import 'package:flutter/material.dart';
+
+import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_dimensions.dart';
+import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/responsive/responsive_layout.dart';
+import '../../../../core/responsive/responsive_scaler.dart';
+import 'add_product_page.dart';
+
+/// Screen displaying the Empty Products view (Screen 23)
+/// with full responsive support for Mobile, Tablet, and Desktop.
+class EmptyProductsPage extends StatelessWidget {
+  final VoidCallback? onAddProduct;
+  final VoidCallback? onAvatarTap;
+  final bool showBottomNav;
+  final bool showHeader;
+
+  const EmptyProductsPage({
+    super.key,
+    this.onAddProduct,
+    this.onAvatarTap,
+    this.showBottomNav = false,
+    this.showHeader = true,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        child: ResponsiveLayout(
+          mobile: (context) => _buildMobileView(context),
+          tablet: (context) => _buildTabletView(context),
+          desktop: (context) => _buildDesktopView(context),
+        ),
+      ),
+      bottomNavigationBar: showBottomNav ? _buildBottomNav(context) : null,
+    );
+  }
+
+  Widget _buildMobileView(BuildContext context) {
+    return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
+      child: _buildMainColumn(context),
+    );
+  }
+
+  Widget _buildTabletView(BuildContext context) {
+    return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: AppDimensions.screenPaddingTablet,
+      child: ResponsiveScaler.centeredContainer(
+        context: context,
+        maxWidth: 580,
+        child: Container(
+          padding: const EdgeInsets.all(28),
+          decoration: BoxDecoration(
+            color: AppColors.background,
+            borderRadius: AppDimensions.borderRadiusLarge,
+            border: Border.all(color: AppColors.cardBorder),
+          ),
+          child: _buildMainColumn(context),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDesktopView(BuildContext context) {
+    return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: AppDimensions.screenPaddingDesktop,
+      child: ResponsiveScaler.centeredContainer(
+        context: context,
+        maxWidth: 680,
+        child: Container(
+          padding: const EdgeInsets.all(32),
+          decoration: BoxDecoration(
+            color: AppColors.background,
+            borderRadius: AppDimensions.borderRadiusLarge,
+            border: Border.all(color: AppColors.cardBorder),
+          ),
+          child: _buildMainColumn(context),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMainColumn(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (showHeader) ...[
+          _buildHeader(context),
+          const SizedBox(height: 32),
+        ],
+        _buildContentSection(context),
+        const SizedBox(height: 24),
+      ],
+    );
+  }
+
+  Widget _buildHeader(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Products',
+                style: AppTextStyles.storeTitle.copyWith(
+                  fontSize: 26,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                'Start building your catalogue',
+                style: AppTextStyles.greetingSubtitle.copyWith(fontSize: 14),
+              ),
+            ],
+          ),
+        ),
+        InkWell(
+          onTap: onAvatarTap,
+          borderRadius: BorderRadius.circular(999),
+          child: Container(
+            width: 44,
+            height: 44,
+            decoration: const BoxDecoration(
+              color: AppColors.avatarBg,
+              shape: BoxShape.circle,
+            ),
+            alignment: Alignment.center,
+            child: Text('AV', style: AppTextStyles.avatarText),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildContentSection(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'No products yet',
+          style: AppTextStyles.sectionHeaderTitle.copyWith(
+            fontSize: 20,
+            fontWeight: FontWeight.w800,
+            color: AppColors.textPrimary,
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          'Add your first product with its selling price, unit, tax rate and available stock.',
+          style: AppTextStyles.cardSubtitle.copyWith(
+            fontSize: 14,
+            height: 1.45,
+            color: const Color(0xFF64748B),
+          ),
+        ),
+        const SizedBox(height: 20),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF0F4FA),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Text(
+            'Save products once to reuse them on every bill.',
+            style: AppTextStyles.cardSubtitle.copyWith(
+              fontSize: 13.5,
+              color: const Color(0xFF334155),
+              height: 1.4,
+            ),
+          ),
+        ),
+        const SizedBox(height: 24),
+        SizedBox(
+          width: double.infinity,
+          height: 52,
+          child: ElevatedButton(
+            onPressed: onAddProduct ??
+                () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const AddProductPage(),
+                    ),
+                  );
+                },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFE2EBF8),
+              foregroundColor: const Color(0xFF0F3E99),
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+            ),
+            child: Text(
+              '+ Add Product',
+              style: AppTextStyles.actionButtonText.copyWith(
+                color: const Color(0xFF0F3E99),
+                fontWeight: FontWeight.w700,
+                fontSize: 15,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildBottomNav(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        color: AppColors.background,
+        border: Border(top: BorderSide(color: Color(0xFFE2E8F0), width: 1)),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+      child: SafeArea(
+        top: false,
+        child: Row(
+          children: [
+            Expanded(
+              child: _buildNavItem(icon: Icons.home_outlined, label: 'Home', isSelected: false),
+            ),
+            Expanded(
+              child: _buildNavItem(icon: Icons.receipt_outlined, label: 'Billing', isSelected: false),
+            ),
+            Expanded(
+              child: _buildCenterAddButton(context),
+            ),
+            Expanded(
+              child: _buildNavItem(icon: Icons.inventory_2_outlined, label: 'Products', isSelected: true),
+            ),
+            Expanded(
+              child: _buildNavItem(icon: Icons.people_outline, label: 'Parties', isSelected: false),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNavItem({
+    required IconData icon,
+    required String label,
+    required bool isSelected,
+  }) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          padding: isSelected ? const EdgeInsets.symmetric(horizontal: 16, vertical: 4) : EdgeInsets.zero,
+          decoration: isSelected
+              ? BoxDecoration(
+                  color: const Color(0xFFEFF6FF),
+                  borderRadius: BorderRadius.circular(16),
+                )
+              : null,
+          child: Icon(
+            icon,
+            size: 24,
+            color: isSelected ? const Color(0xFF0F3E99) : const Color(0xFF64748B),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+            color: isSelected ? const Color(0xFF0F3E99) : const Color(0xFF64748B),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCenterAddButton(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 44,
+          height: 44,
+          decoration: const BoxDecoration(
+            color: AppColors.actionAmber,
+            shape: BoxShape.circle,
+          ),
+          child: const Icon(Icons.add, color: Colors.black, size: 28),
+        ),
+        const SizedBox(height: 4),
+        const Text(
+          'Create Bill',
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+            color: Color(0xFF64748B),
+          ),
+        ),
+      ],
+    );
+  }
+}

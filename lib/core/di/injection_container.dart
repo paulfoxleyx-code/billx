@@ -1,0 +1,274 @@
+import '../database/app_database.dart';
+import '../../features/billing/data/datasources/billing_mock_datasource.dart';
+import '../../features/billing/data/repositories/billing_repository_impl.dart';
+import '../../features/billing/domain/repositories/billing_repository.dart';
+import '../../features/billing/domain/usecases/get_billing_summary_usecase.dart';
+import '../../features/billing/domain/usecases/get_invoices_usecase.dart';
+import '../../features/billing/presentation/bloc/billing_bloc.dart';
+import '../../features/billing/presentation/bloc/billing_event.dart';
+import '../../features/dashboard/data/datasources/dashboard_mock_datasource.dart';
+import '../../features/dashboard/data/repositories/dashboard_repository_impl.dart';
+import '../../features/dashboard/domain/repositories/dashboard_repository.dart';
+import '../../features/dashboard/domain/usecases/get_dashboard_data_usecase.dart';
+import '../../features/dashboard/domain/usecases/trigger_sync_usecase.dart';
+import '../../features/dashboard/presentation/bloc/dashboard_bloc.dart';
+import '../../features/dashboard/presentation/bloc/dashboard_event.dart';
+import '../../features/quick_bill/data/datasources/quick_bill_mock_datasource.dart';
+import '../../features/quick_bill/data/repositories/quick_bill_repository_impl.dart';
+import '../../features/quick_bill/domain/repositories/quick_bill_repository.dart';
+import '../../features/quick_bill/domain/usecases/get_quick_bill_draft_usecase.dart';
+import '../../features/quick_bill/domain/usecases/repeat_last_sale_usecase.dart';
+import '../../features/quick_bill/domain/usecases/save_bill_draft_usecase.dart';
+import '../../features/quick_bill/domain/usecases/update_payment_method_usecase.dart';
+import '../../features/quick_bill/domain/usecases/update_product_quantity_usecase.dart';
+import '../../features/quick_bill/presentation/bloc/quick_bill_bloc.dart';
+import '../../features/quick_bill/presentation/bloc/quick_bill_event.dart';
+import '../../features/invoice_preview/data/datasources/invoice_preview_mock_datasource.dart';
+import '../../features/invoice_preview/data/repositories/invoice_preview_repository_impl.dart';
+import '../../features/invoice_preview/domain/repositories/invoice_preview_repository.dart';
+import '../../features/invoice_preview/domain/usecases/download_invoice_pdf_usecase.dart';
+import '../../features/invoice_preview/domain/usecases/get_invoice_preview_usecase.dart';
+import '../../features/invoice_preview/domain/usecases/share_invoice_usecase.dart';
+import '../../features/invoice_preview/presentation/bloc/invoice_preview_bloc.dart';
+import '../../features/invoice_preview/presentation/bloc/invoice_preview_event.dart';
+import '../../features/products/data/datasources/products_mock_datasource.dart';
+import '../../features/products/data/repositories/products_repository_impl.dart';
+import '../../features/products/domain/repositories/products_repository.dart';
+import '../../features/products/domain/usecases/delete_product_usecase.dart';
+import '../../features/products/domain/usecases/get_products_summary_usecase.dart';
+import '../../features/products/domain/usecases/get_products_usecase.dart';
+import '../../features/products/domain/usecases/update_product_usecase.dart';
+import '../../features/products/presentation/bloc/products_bloc.dart';
+import '../../features/products/presentation/bloc/products_event.dart';
+import '../../features/parties/data/datasources/parties_mock_datasource.dart';
+import '../../features/parties/data/repositories/parties_repository_impl.dart';
+import '../../features/parties/domain/repositories/parties_repository.dart';
+import '../../features/parties/domain/usecases/add_party_usecase.dart';
+import '../../features/parties/domain/usecases/delete_party_usecase.dart';
+import '../../features/parties/domain/usecases/get_parties_summary_usecase.dart';
+import '../../features/parties/domain/usecases/get_parties_usecase.dart';
+import '../../features/parties/presentation/bloc/parties_bloc.dart';
+import '../../features/parties/presentation/bloc/parties_event.dart';
+import '../../features/account/data/datasources/preferences_local_datasource.dart';
+import '../../features/account/domain/usecases/get_onboarding_preferences_usecase.dart';
+import '../../features/account/domain/usecases/save_onboarding_preferences_usecase.dart';
+import '../../features/account/data/datasources/account_mock_datasource.dart';
+import '../../features/account/data/repositories/account_repository_impl.dart';
+import '../../features/account/domain/repositories/account_repository.dart';
+import '../../features/account/domain/usecases/check_auth_status_usecase.dart';
+import '../../features/account/domain/usecases/get_user_profile_usecase.dart';
+import '../../features/account/domain/usecases/logout_usecase.dart';
+import '../../features/account/domain/usecases/set_auth_status_usecase.dart';
+import '../../features/account/domain/usecases/update_user_profile_usecase.dart';
+import '../../features/account/presentation/bloc/account_bloc.dart';
+import '../../features/account/presentation/bloc/account_event.dart';
+import '../../features/ai_assistant/data/repositories/ai_vision_repository_impl.dart';
+import '../../features/ai_assistant/domain/repositories/ai_vision_repository.dart';
+import '../../features/ai_assistant/presentation/bloc/ai_vision_bloc.dart';
+
+/// Central dependency composition root for Clean Architecture.
+class InjectionContainer {
+  InjectionContainer._();
+
+  // AI Assistant & Vision
+  static late AiVisionRepository aiVisionRepository;
+
+  // Dashboard
+  static late DashboardDataSource dashboardDataSource;
+  static late DashboardRepository dashboardRepository;
+  static late GetDashboardDataUseCase getDashboardDataUseCase;
+  static late TriggerSyncUseCase triggerSyncUseCase;
+
+  // Billing
+  static late BillingDataSource billingDataSource;
+  static late BillingRepository billingRepository;
+  static late GetBillingSummaryUseCase getBillingSummaryUseCase;
+  static late GetInvoicesUseCase getInvoicesUseCase;
+
+  // Quick Counter Bill
+  static late QuickBillDataSource quickBillDataSource;
+  static late QuickBillRepository quickBillRepository;
+  static late GetQuickBillDraftUseCase getQuickBillDraftUseCase;
+  static late UpdatePaymentMethodUseCase updatePaymentMethodUseCase;
+  static late UpdateProductQuantityUseCase updateProductQuantityUseCase;
+  static late SaveBillDraftUseCase saveBillDraftUseCase;
+  static late RepeatLastSaleUseCase repeatLastSaleUseCase;
+
+  // Invoice Preview
+  static late InvoicePreviewDataSource invoicePreviewDataSource;
+  static late InvoicePreviewRepository invoicePreviewRepository;
+  static late GetInvoicePreviewUseCase getInvoicePreviewUseCase;
+  static late DownloadInvoicePdfUseCase downloadInvoicePdfUseCase;
+  static late ShareInvoiceUseCase shareInvoiceUseCase;
+
+  // Products & Inventory
+  static late ProductsDataSource productsDataSource;
+  static late ProductsRepository productsRepository;
+  static late GetProductsUseCase getProductsUseCase;
+  static late GetProductsSummaryUseCase getProductsSummaryUseCase;
+  static late DeleteProductUseCase deleteProductUseCase;
+  static late UpdateProductUseCase updateProductUseCase;
+
+  // Parties & Customers
+  static late PartiesDataSource partiesDataSource;
+  static late PartiesRepository partiesRepository;
+  static late GetPartiesUseCase getPartiesUseCase;
+  static late GetPartiesSummaryUseCase getPartiesSummaryUseCase;
+  static late AddPartyUseCase addPartyUseCase;
+  static late DeletePartyUseCase deletePartyUseCase;
+
+  // Drift Database
+  static AppDatabase? _database;
+  static AppDatabase get database => _database ??= AppDatabase();
+  static set database(AppDatabase db) => _database = db;
+
+  // Account
+  static late PreferencesLocalDataSource preferencesLocalDataSource;
+  static late AccountDataSource accountDataSource;
+  static late AccountRepository accountRepository;
+  static late GetUserProfileUseCase getUserProfileUseCase;
+  static late UpdateUserProfileUseCase updateUserProfileUseCase;
+  static late LogoutUseCase logoutUseCase;
+  static late CheckAuthStatusUseCase checkAuthStatusUseCase;
+  static late SetAuthStatusUseCase setAuthStatusUseCase;
+  static late GetOnboardingPreferencesUseCase getOnboardingPreferencesUseCase;
+  static late SaveOnboardingPreferencesUseCase saveOnboardingPreferencesUseCase;
+
+  static void init({
+    bool isAuthenticated = true,
+    AppDatabase? db,
+    PreferencesLocalDataSource? preferencesDataSource,
+  }) {
+    if (db != null) {
+      _database = db;
+    }
+    // AI Assistant Repository
+    aiVisionRepository = AiVisionRepositoryImpl();
+
+    // Dashboard Data Sources & Repositories
+    dashboardDataSource = DashboardMockDataSource();
+    dashboardRepository = DashboardRepositoryImpl(dataSource: dashboardDataSource);
+    getDashboardDataUseCase = GetDashboardDataUseCase(dashboardRepository);
+    triggerSyncUseCase = TriggerSyncUseCase(dashboardRepository);
+
+    // Billing Data Sources & Repositories
+    billingDataSource = BillingMockDataSource();
+    billingRepository = BillingRepositoryImpl(dataSource: billingDataSource);
+    getBillingSummaryUseCase = GetBillingSummaryUseCase(billingRepository);
+    getInvoicesUseCase = GetInvoicesUseCase(billingRepository);
+
+    // Quick Bill Data Sources & Repositories
+    quickBillDataSource = QuickBillMockDataSource();
+    quickBillRepository = QuickBillRepositoryImpl(dataSource: quickBillDataSource);
+    getQuickBillDraftUseCase = GetQuickBillDraftUseCase(quickBillRepository);
+    updatePaymentMethodUseCase = UpdatePaymentMethodUseCase(quickBillRepository);
+    updateProductQuantityUseCase = UpdateProductQuantityUseCase(quickBillRepository);
+    saveBillDraftUseCase = SaveBillDraftUseCase(quickBillRepository);
+    repeatLastSaleUseCase = RepeatLastSaleUseCase(quickBillRepository);
+
+    // Invoice Preview Data Sources & Repositories
+    invoicePreviewDataSource = InvoicePreviewMockDataSource();
+    invoicePreviewRepository = InvoicePreviewRepositoryImpl(dataSource: invoicePreviewDataSource);
+    getInvoicePreviewUseCase = GetInvoicePreviewUseCase(invoicePreviewRepository);
+    downloadInvoicePdfUseCase = DownloadInvoicePdfUseCase(invoicePreviewRepository);
+    shareInvoiceUseCase = ShareInvoiceUseCase(invoicePreviewRepository);
+
+    // Products Data Sources & Repositories
+    productsDataSource = ProductsMockDataSource();
+    productsRepository = ProductsRepositoryImpl(dataSource: productsDataSource);
+    getProductsUseCase = GetProductsUseCase(productsRepository);
+    getProductsSummaryUseCase = GetProductsSummaryUseCase(productsRepository);
+    deleteProductUseCase = DeleteProductUseCase(productsRepository);
+    updateProductUseCase = UpdateProductUseCase(productsRepository);
+
+    // Parties Data Sources & Repositories
+    partiesDataSource = PartiesMockDataSource();
+    partiesRepository = PartiesRepositoryImpl(dataSource: partiesDataSource);
+    getPartiesUseCase = GetPartiesUseCase(partiesRepository);
+    getPartiesSummaryUseCase = GetPartiesSummaryUseCase(partiesRepository);
+    addPartyUseCase = AddPartyUseCase(partiesRepository);
+    deletePartyUseCase = DeletePartyUseCase(partiesRepository);
+
+    // Account Data Sources & Repositories
+    preferencesLocalDataSource = preferencesDataSource ?? PreferencesMockDataSource();
+    accountDataSource = AccountMockDataSource(isAuthenticated: isAuthenticated);
+    accountRepository = AccountRepositoryImpl(
+      dataSource: accountDataSource,
+      preferencesDataSource: preferencesLocalDataSource,
+    );
+    getUserProfileUseCase = GetUserProfileUseCase(accountRepository);
+    updateUserProfileUseCase = UpdateUserProfileUseCase(accountRepository);
+    logoutUseCase = LogoutUseCase(accountRepository);
+    checkAuthStatusUseCase = CheckAuthStatusUseCase(accountRepository);
+    setAuthStatusUseCase = SetAuthStatusUseCase(accountRepository);
+    getOnboardingPreferencesUseCase = GetOnboardingPreferencesUseCase(accountRepository);
+    saveOnboardingPreferencesUseCase = SaveOnboardingPreferencesUseCase(accountRepository);
+  }
+
+  static DashboardBloc createDashboardBloc() {
+    return DashboardBloc(
+      getDashboardDataUseCase: getDashboardDataUseCase,
+      triggerSyncUseCase: triggerSyncUseCase,
+    )..add(const LoadDashboardDataEvent());
+  }
+
+  static BillingBloc createBillingBloc() {
+    return BillingBloc(
+      getBillingSummaryUseCase: getBillingSummaryUseCase,
+      getInvoicesUseCase: getInvoicesUseCase,
+    )..add(const LoadBillingDataEvent());
+  }
+
+  static QuickBillBloc createQuickBillBloc() {
+    return QuickBillBloc(
+      getQuickBillDraftUseCase: getQuickBillDraftUseCase,
+      updatePaymentMethodUseCase: updatePaymentMethodUseCase,
+      updateProductQuantityUseCase: updateProductQuantityUseCase,
+      saveBillDraftUseCase: saveBillDraftUseCase,
+      repeatLastSaleUseCase: repeatLastSaleUseCase,
+    )..add(const LoadQuickBillEvent());
+  }
+
+  static InvoicePreviewBloc createInvoicePreviewBloc([String invoiceNumber = 'INV-2026-048']) {
+    return InvoicePreviewBloc(
+      getInvoicePreviewUseCase: getInvoicePreviewUseCase,
+      downloadInvoicePdfUseCase: downloadInvoicePdfUseCase,
+      shareInvoiceUseCase: shareInvoiceUseCase,
+    )..add(LoadInvoicePreviewEvent(invoiceNumber));
+  }
+
+  static ProductsBloc createProductsBloc() {
+    return ProductsBloc(
+      getProductsUseCase: getProductsUseCase,
+      getProductsSummaryUseCase: getProductsSummaryUseCase,
+      deleteProductUseCase: deleteProductUseCase,
+      updateProductUseCase: updateProductUseCase,
+    )..add(const LoadProductsEvent());
+  }
+
+  static PartiesBloc createPartiesBloc() {
+    return PartiesBloc(
+      getPartiesUseCase: getPartiesUseCase,
+      getPartiesSummaryUseCase: getPartiesSummaryUseCase,
+      addPartyUseCase: addPartyUseCase,
+      deletePartyUseCase: deletePartyUseCase,
+    )..add(const LoadPartiesEvent());
+  }
+
+  static AccountBloc createAccountBloc() {
+    return AccountBloc(
+      getUserProfileUseCase: getUserProfileUseCase,
+      updateUserProfileUseCase: updateUserProfileUseCase,
+      logoutUseCase: logoutUseCase,
+      checkAuthStatusUseCase: checkAuthStatusUseCase,
+      setAuthStatusUseCase: setAuthStatusUseCase,
+      getOnboardingPreferencesUseCase: getOnboardingPreferencesUseCase,
+      saveOnboardingPreferencesUseCase: saveOnboardingPreferencesUseCase,
+    )..add(const CheckAuthStatusEvent());
+  }
+
+  static AiVisionBloc createAiVisionBloc() {
+    return AiVisionBloc(repository: aiVisionRepository);
+  }
+}
+

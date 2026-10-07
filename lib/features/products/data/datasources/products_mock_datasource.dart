@@ -1,0 +1,541 @@
+import '../../../account/domain/entities/onboarding_preferences.dart';
+import '../models/product_item_model.dart';
+import '../models/products_summary_model.dart';
+
+abstract class ProductsDataSource {
+  Future<List<ProductItemModel>> getProducts({
+    BusinessType? businessType,
+    String? category,
+  });
+  Future<ProductsSummaryModel> getProductsSummary({
+    BusinessType? businessType,
+    String? category,
+  });
+  Future<void> deleteProduct(String productId);
+  Future<void> addProduct(ProductItemModel product);
+  Future<void> updateProduct(ProductItemModel product);
+}
+
+class ProductsMockDataSource implements ProductsDataSource {
+  static const List<ProductItemModel> _stationeryProducts = [
+    ProductItemModel(
+      id: 'prod_1',
+      name: 'A4 Copier Paper',
+      price: 400.0,
+      unit: 'pack',
+      stockQuantity: 42,
+      category: 'Paper',
+      itemCode: 'STA-01',
+      iconEmoji: '📄',
+    ),
+    ProductItemModel(
+      id: 'prod_2',
+      name: 'Ballpoint Pens',
+      price: 100.0,
+      unit: 'box',
+      stockQuantity: 120,
+      category: 'Stationery',
+      itemCode: 'STA-02',
+      iconEmoji: '🖊️',
+    ),
+    ProductItemModel(
+      id: 'prod_3',
+      name: 'Hardbound Notebook',
+      price: 85.0,
+      unit: 'piece',
+      stockQuantity: 68,
+      category: 'Stationery',
+      itemCode: 'STA-03',
+      iconEmoji: '📓',
+    ),
+    ProductItemModel(
+      id: 'prod_4',
+      name: 'Packing Tape',
+      price: 45.0,
+      unit: 'roll',
+      stockQuantity: 24,
+      category: 'Other',
+      itemCode: 'STA-04',
+      iconEmoji: '📦',
+    ),
+    ProductItemModel(
+      id: 'prod_5',
+      name: 'Sticky Notes 3x3',
+      price: 60.0,
+      unit: 'pack',
+      stockQuantity: 80,
+      category: 'Stationery',
+      itemCode: 'STA-05',
+      iconEmoji: '📝',
+    ),
+    ProductItemModel(
+      id: 'prod_6',
+      name: 'Glossy Photo Paper',
+      price: 320.0,
+      unit: 'pack',
+      stockQuantity: 35,
+      category: 'Paper',
+      itemCode: 'STA-06',
+      iconEmoji: '🖨️',
+    ),
+    ProductItemModel(
+      id: 'prod_7',
+      name: 'Permanent Markers',
+      price: 150.0,
+      unit: 'set',
+      stockQuantity: 50,
+      category: 'Stationery',
+      itemCode: 'STA-07',
+      iconEmoji: '🖍️',
+    ),
+    ProductItemModel(
+      id: 'prod_8',
+      name: 'Bubble Wrap 50m',
+      price: 450.0,
+      unit: 'roll',
+      stockQuantity: 15,
+      category: 'Other',
+      itemCode: 'STA-08',
+      iconEmoji: '🫧',
+    ),
+  ];
+
+  static const List<ProductItemModel> _groceryProducts = [
+    ProductItemModel(
+      id: 'gro_1',
+      name: 'Daawat Basmati Rice',
+      price: 180.0,
+      mrp: 220.0,
+      unit: '1 kg',
+      stockQuantity: 50,
+      category: 'Grocery & Supermarket',
+      subCategory: 'Grains & Staples',
+      itemCode: 'GRO-101',
+      iconEmoji: '🌾',
+      description: 'Aromatic aged long grain basmati rice',
+    ),
+    ProductItemModel(
+      id: 'gro_2',
+      name: 'Aashirvaad Chakki Atta',
+      price: 245.0,
+      mrp: 290.0,
+      unit: '5 kg',
+      stockQuantity: 35,
+      category: 'Grocery & Supermarket',
+      subCategory: 'Grains & Staples',
+      itemCode: 'GRO-102',
+      iconEmoji: '🌾',
+      description: '100% whole wheat flour, rich in natural dietary fiber',
+    ),
+    ProductItemModel(
+      id: 'gro_3',
+      name: 'Tata Sampann Toor Dal',
+      price: 160.0,
+      mrp: 195.0,
+      unit: '1 kg',
+      stockQuantity: 40,
+      category: 'Grocery & Supermarket',
+      subCategory: 'Grains & Staples',
+      itemCode: 'GRO-103',
+      iconEmoji: '🥣',
+      description: 'Unpolished protein-rich yellow dal without polish',
+    ),
+    ProductItemModel(
+      id: 'gro_4',
+      name: 'Madhur Pure Sugar',
+      price: 52.0,
+      mrp: 60.0,
+      unit: '1 kg',
+      stockQuantity: 75,
+      category: 'Grocery & Supermarket',
+      subCategory: 'Grains & Staples',
+      itemCode: 'GRO-104',
+      iconEmoji: '🍬',
+      description: 'Sulphurless sparkling white refined sugar crystals',
+    ),
+    ProductItemModel(
+      id: 'gro_5',
+      name: 'Amul Taaza Fresh Milk',
+      price: 72.0,
+      mrp: 76.0,
+      unit: '1 L',
+      stockQuantity: 60,
+      category: 'Grocery & Supermarket',
+      subCategory: 'Dairy & Eggs',
+      itemCode: 'GRO-201',
+      iconEmoji: '🥛',
+      description: 'Pasteurised homogenized toned milk with 3% fat',
+    ),
+    ProductItemModel(
+      id: 'gro_6',
+      name: 'Farm Fresh Brown Eggs',
+      price: 84.0,
+      mrp: 95.0,
+      unit: 'Pack of 6',
+      stockQuantity: 28,
+      category: 'Grocery & Supermarket',
+      subCategory: 'Dairy & Eggs',
+      itemCode: 'GRO-202',
+      iconEmoji: '🥚',
+      description: 'Fresh farm naturally nutritious brown country eggs',
+    ),
+    ProductItemModel(
+      id: 'gro_7',
+      name: 'Amul Pasteurised Butter',
+      price: 56.0,
+      mrp: 60.0,
+      unit: '100 g',
+      stockQuantity: 45,
+      category: 'Grocery & Supermarket',
+      subCategory: 'Dairy & Eggs',
+      itemCode: 'GRO-203',
+      iconEmoji: '🧈',
+      description: 'Pure creamy salted table butter made from fresh cream',
+    ),
+    ProductItemModel(
+      id: 'gro_8',
+      name: 'Fortune Refined Sunflower Oil',
+      price: 145.0,
+      mrp: 170.0,
+      unit: '1 L',
+      stockQuantity: 30,
+      category: 'Grocery & Supermarket',
+      subCategory: 'Oils & Spices',
+      itemCode: 'GRO-301',
+      iconEmoji: '🌻',
+      description: 'Light healthy cooking oil enriched with vitamins A & D',
+    ),
+    ProductItemModel(
+      id: 'gro_9',
+      name: 'Tata Salt Vacuum Evaporated',
+      price: 28.0,
+      mrp: 30.0,
+      unit: '1 kg',
+      stockQuantity: 90,
+      category: 'Grocery & Supermarket',
+      subCategory: 'Oils & Spices',
+      itemCode: 'GRO-302',
+      iconEmoji: '🧂',
+      description: 'Iodised table salt with vacuum evaporated purity',
+    ),
+    ProductItemModel(
+      id: 'gro_10',
+      name: 'Everest Pure Turmeric Powder',
+      price: 65.0,
+      mrp: 75.0,
+      unit: '200 g',
+      stockQuantity: 55,
+      category: 'Grocery & Supermarket',
+      subCategory: 'Oils & Spices',
+      itemCode: 'GRO-303',
+      iconEmoji: '🌶️',
+      description: 'Golden aromatic natural curcumin turmeric',
+    ),
+    ProductItemModel(
+      id: 'gro_11',
+      name: 'Tata Tea Gold Leaf',
+      price: 160.0,
+      mrp: 190.0,
+      unit: '500 g',
+      stockQuantity: 42,
+      category: 'Grocery & Supermarket',
+      subCategory: 'Beverages & Snacks',
+      itemCode: 'GRO-401',
+      iconEmoji: '☕',
+      description: 'Rich Assam CTC blend with long gently rolled leaves',
+    ),
+    ProductItemModel(
+      id: 'gro_12',
+      name: 'Nescafe Classic Instant Coffee',
+      price: 185.0,
+      mrp: 210.0,
+      unit: '100 g',
+      stockQuantity: 25,
+      category: 'Grocery & Supermarket',
+      subCategory: 'Beverages & Snacks',
+      itemCode: 'GRO-402',
+      iconEmoji: '🧋',
+      description: '100% pure premium Robusta blend for signature aroma',
+    ),
+  ];
+
+  static const List<ProductItemModel> _salonServices = [
+    ProductItemModel(
+      id: 'sal_1',
+      name: 'Men\'s Classic Haircut & Style',
+      price: 250.0,
+      unit: 'session',
+      stockQuantity: 99,
+      category: 'Salon, Spa & Personal Care',
+      isService: true,
+      subCategory: 'Hair Styling',
+      durationMinutes: 30,
+      specialist: 'Senior Barber',
+      itemCode: 'SAL-101',
+      iconEmoji: '✂️',
+      description: 'Precision scissors cut, hair wash, scalp tonic & blow dry styling',
+    ),
+    ProductItemModel(
+      id: 'sal_2',
+      name: 'Women\'s Layered Cut & Blow Dry',
+      price: 650.0,
+      unit: 'session',
+      stockQuantity: 99,
+      category: 'Salon, Spa & Personal Care',
+      isService: true,
+      subCategory: 'Hair Styling',
+      durationMinutes: 45,
+      specialist: 'Creative Stylist',
+      itemCode: 'SAL-102',
+      iconEmoji: '💇‍♀️',
+      description: 'Customized layers, feather finish, split end trim & bouncy blow dry',
+    ),
+    ProductItemModel(
+      id: 'sal_3',
+      name: 'Beard Sculpting & Hot Towel Trim',
+      price: 180.0,
+      unit: 'session',
+      stockQuantity: 99,
+      category: 'Salon, Spa & Personal Care',
+      isService: true,
+      subCategory: 'Hair Styling',
+      durationMinutes: 25,
+      specialist: 'Grooming Specialist',
+      itemCode: 'SAL-103',
+      iconEmoji: '🧔',
+      description: 'Razor-sharp contouring, hot towel herbal steam & nourishing beard oil',
+    ),
+    ProductItemModel(
+      id: 'sal_4',
+      name: 'Hydra-Glow Deep Cleanse Facial',
+      price: 1200.0,
+      unit: 'session',
+      stockQuantity: 99,
+      category: 'Salon, Spa & Personal Care',
+      isService: true,
+      subCategory: 'Facial & Skin',
+      durationMinutes: 60,
+      specialist: 'Aesthetician',
+      itemCode: 'SAL-201',
+      iconEmoji: '🧖‍♀️',
+      description: 'Ultrasonic pore cleansing, hydra aqua peel, vitamin infusion & soothing mask',
+    ),
+    ProductItemModel(
+      id: 'sal_5',
+      name: 'Charcoal Detox Clean-up',
+      price: 550.0,
+      unit: 'session',
+      stockQuantity: 99,
+      category: 'Salon, Spa & Personal Care',
+      isService: true,
+      subCategory: 'Facial & Skin',
+      durationMinutes: 35,
+      specialist: 'Skin Therapist',
+      itemCode: 'SAL-202',
+      iconEmoji: '✨',
+      description: 'Activated bamboo charcoal mask, deep blackhead extraction & herbal astringent',
+    ),
+    ProductItemModel(
+      id: 'sal_6',
+      name: 'Insta-Radiance 24K Gold Facial',
+      price: 1800.0,
+      unit: 'session',
+      stockQuantity: 99,
+      category: 'Salon, Spa & Personal Care',
+      isService: true,
+      subCategory: 'Facial & Skin',
+      durationMinutes: 75,
+      specialist: 'Senior Aesthetician',
+      itemCode: 'SAL-203',
+      iconEmoji: '🌟',
+      description: '24k gold leaf facial massage, collagen firming therapy & radiant illumination pack',
+    ),
+    ProductItemModel(
+      id: 'sal_7',
+      name: 'Moroccan Argan Oil Hair Spa',
+      price: 950.0,
+      unit: 'session',
+      stockQuantity: 99,
+      category: 'Salon, Spa & Personal Care',
+      isService: true,
+      subCategory: 'Hair Spa & Care',
+      durationMinutes: 50,
+      specialist: 'Hair Therapist',
+      itemCode: 'SAL-301',
+      iconEmoji: '💆‍♂️',
+      description: 'Deep conditioning cream bath, intensive scalp acupressure & micro-ozone steam',
+    ),
+    ProductItemModel(
+      id: 'sal_8',
+      name: 'Keratin Smooth Therapy',
+      price: 2800.0,
+      unit: 'session',
+      stockQuantity: 99,
+      category: 'Salon, Spa & Personal Care',
+      isService: true,
+      subCategory: 'Hair Spa & Care',
+      durationMinutes: 90,
+      specialist: 'Master Stylist',
+      itemCode: 'SAL-302',
+      iconEmoji: '💆‍♀️',
+      description: 'Anti-frizz protein locking therapy providing silky mirror shine for 3 months',
+    ),
+    ProductItemModel(
+      id: 'sal_9',
+      name: 'Anti-Dandruff Scalp Treatment',
+      price: 750.0,
+      unit: 'session',
+      stockQuantity: 99,
+      category: 'Salon, Spa & Personal Care',
+      isService: true,
+      subCategory: 'Hair Spa & Care',
+      durationMinutes: 40,
+      specialist: 'Trichologist',
+      itemCode: 'SAL-303',
+      iconEmoji: '🌿',
+      description: 'Tea tree purifying scrub, cooling menthol pack & high-frequency scalp stimulation',
+    ),
+    ProductItemModel(
+      id: 'sal_10',
+      name: 'Deluxe Pedicure & Foot Massage',
+      price: 600.0,
+      unit: 'session',
+      stockQuantity: 99,
+      category: 'Salon, Spa & Personal Care',
+      isService: true,
+      subCategory: 'Nail Care & Massage',
+      durationMinutes: 45,
+      specialist: 'Nail Artist',
+      itemCode: 'SAL-401',
+      iconEmoji: '💅',
+      description: 'Aromatic sea salt soak, callous scraping, apricot scrub, nail shaping & foot massage',
+    ),
+    ProductItemModel(
+      id: 'sal_11',
+      name: 'Express Manicure & Gel Polish',
+      price: 450.0,
+      unit: 'session',
+      stockQuantity: 99,
+      category: 'Salon, Spa & Personal Care',
+      isService: true,
+      subCategory: 'Nail Care & Massage',
+      durationMinutes: 30,
+      specialist: 'Nail Artist',
+      itemCode: 'SAL-402',
+      iconEmoji: '💅',
+      description: 'Cuticle trimming, nail buffing & chip-resistant UV gel polish of your choice',
+    ),
+    ProductItemModel(
+      id: 'sal_12',
+      name: 'Stress-Relief Head & Neck Massage',
+      price: 350.0,
+      unit: 'session',
+      stockQuantity: 99,
+      category: 'Salon, Spa & Personal Care',
+      isService: true,
+      subCategory: 'Nail Care & Massage',
+      durationMinutes: 25,
+      specialist: 'Massage Therapist',
+      itemCode: 'SAL-403',
+      iconEmoji: '💆',
+      description: 'Warm herbal Brahmi oil therapy relieving tension from crown, neck and shoulders',
+    ),
+  ];
+
+  static List<ProductItemModel> get stationeryProducts =>
+      List.unmodifiable(_stationeryProducts);
+  static List<ProductItemModel> get groceryProducts =>
+      List.unmodifiable(_groceryProducts);
+  static List<ProductItemModel> get salonServices =>
+      List.unmodifiable(_salonServices);
+
+  late final List<ProductItemModel> _products;
+
+  ProductsMockDataSource() {
+    _products = List<ProductItemModel>.from(_stationeryProducts);
+  }
+
+  @override
+  Future<List<ProductItemModel>> getProducts({
+    BusinessType? businessType,
+    String? category,
+  }) async {
+    await Future.delayed(const Duration(milliseconds: 50));
+    if (businessType == BusinessType.services ||
+        category == 'Salon, Spa & Personal Care' ||
+        category == 'Services') {
+      return List.unmodifiable(_salonServices);
+    }
+    if (category == 'Grocery & Supermarket') {
+      return List.unmodifiable(_groceryProducts);
+    }
+    return List.unmodifiable(_products);
+  }
+
+  @override
+  Future<ProductsSummaryModel> getProductsSummary({
+    BusinessType? businessType,
+    String? category,
+  }) async {
+    await Future.delayed(const Duration(milliseconds: 50));
+    if (businessType == BusinessType.services ||
+        category == 'Salon, Spa & Personal Care' ||
+        category == 'Services') {
+      return const ProductsSummaryModel(
+        totalStockValue: 11530.0,
+        totalProductsCount: 12,
+        categoryCounts: {
+          'All': 12,
+          'Hair Styling': 3,
+          'Facial & Skin': 3,
+          'Hair Spa & Care': 3,
+          'Nail Care & Massage': 3,
+        },
+      );
+    }
+    if (category == 'Grocery & Supermarket') {
+      return const ProductsSummaryModel(
+        totalStockValue: 56420.0,
+        totalProductsCount: 12,
+        categoryCounts: {
+          'All': 12,
+          'Grains & Staples': 4,
+          'Dairy & Eggs': 3,
+          'Oils & Spices': 3,
+          'Beverages & Snacks': 2,
+        },
+      );
+    }
+    return const ProductsSummaryModel(
+      totalStockValue: 86450.0,
+      totalProductsCount: 24,
+      categoryCounts: {
+        'All': 24,
+        'Stationery': 12,
+        'Paper': 8,
+        'Other': 4,
+      },
+    );
+  }
+
+  @override
+  Future<void> deleteProduct(String productId) async {
+    await Future.delayed(const Duration(milliseconds: 50));
+    _products.removeWhere((p) => p.id == productId);
+  }
+
+  @override
+  Future<void> addProduct(ProductItemModel product) async {
+    await Future.delayed(const Duration(milliseconds: 50));
+    _products.insert(0, product);
+  }
+
+  @override
+  Future<void> updateProduct(ProductItemModel product) async {
+    await Future.delayed(const Duration(milliseconds: 50));
+    final index = _products.indexWhere((p) => p.id == product.id);
+    if (index != -1) {
+      _products[index] = product;
+    }
+  }
+}

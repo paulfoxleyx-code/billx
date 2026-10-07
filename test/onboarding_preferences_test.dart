@@ -1,0 +1,293 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import 'package:billx/core/di/injection_container.dart';
+import 'package:billx/features/account/presentation/bloc/account_bloc.dart';
+import 'package:billx/features/account/presentation/pages/business_setup_page.dart';
+import 'package:billx/features/account/presentation/pages/business_tax_location_page.dart';
+import 'package:billx/features/account/presentation/pages/select_business_type_page.dart';
+import 'package:billx/features/account/presentation/pages/select_printing_mode_page.dart';
+
+void main() {
+  setUp(() {
+    InjectionContainer.init();
+  });
+
+  Widget buildTestSetupPage({
+    AccountBloc? bloc,
+    VoidCallback? onSaveAndContinue,
+    bool showAllStepsInline = true,
+  }) {
+    final accountBloc = bloc ?? InjectionContainer.createAccountBloc();
+
+    return MaterialApp(
+      home: BlocProvider<AccountBloc>.value(
+        value: accountBloc,
+        child: BusinessSetupPage(
+          onSaveAndContinue: onSaveAndContinue,
+          showAllStepsInline: showAllStepsInline,
+        ),
+      ),
+    );
+  }
+
+  group('Dedicated Screen 1: SelectBusinessTypePage Tests', () {
+    testWidgets('SelectBusinessTypePage renders options, categories and handles Other on Mobile', (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      bool continued = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: BlocProvider<AccountBloc>.value(
+            value: InjectionContainer.createAccountBloc(),
+            child: SelectBusinessTypePage(
+              onContinue: () {
+                continued = true;
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      // Step 1 Header & badge
+      expect(find.text('STEP 1 OF 3 • BUSINESS MODEL'), findsOneWidget);
+      expect(find.text('What type of business do you run?'), findsOneWidget);
+
+      // Business Model cards
+      expect(find.text('Vendor / Retail / Wholesale'), findsOneWidget);
+      expect(find.text('Services'), findsOneWidget);
+      expect(find.text('Both (Products & Services)'), findsNothing);
+
+      // Default Vendor categories
+      expect(find.text('Grocery & Supermarket'), findsOneWidget);
+
+      // Scroll to and switch to Services
+      await tester.scrollUntilVisible(
+        find.text('Services'),
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Services'));
+      await tester.pumpAndSettle();
+
+      // Scroll to Services categories
+      await tester.scrollUntilVisible(
+        find.widgetWithText(FilterChip, 'Repair & Maintenance (Auto/Home)'),
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.widgetWithText(FilterChip, 'Repair & Maintenance (Auto/Home)'), findsOneWidget);
+      expect(find.widgetWithText(FilterChip, 'Salon, Spa & Personal Care'), findsOneWidget);
+
+      // Tap Other - directly selected without typing textfield
+      await tester.scrollUntilVisible(
+        find.widgetWithText(FilterChip, 'Other'),
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.widgetWithText(FilterChip, 'Other'));
+      await tester.pumpAndSettle();
+
+      // Ensure no typing textfield appears
+      expect(find.text('Enter your custom business or service category'), findsNothing);
+      expect(find.widgetWithText(FilterChip, 'Other'), findsOneWidget);
+
+      // Tap Continue in bottom navigation bar
+      await tester.tap(find.text('Continue to Printing Setup'));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(continued, isTrue);
+    });
+
+    testWidgets('SelectBusinessTypePage renders adaptive layout on Tablet (820 x 1180)', (tester) async {
+      tester.view.physicalSize = const Size(820, 1180);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: BlocProvider<AccountBloc>.value(
+            value: InjectionContainer.createAccountBloc(),
+            child: const SelectBusinessTypePage(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(find.text('STEP 1 OF 3 • BUSINESS MODEL'), findsOneWidget);
+      expect(find.text('What type of business do you run?'), findsOneWidget);
+      expect(find.text('Continue to Printing Setup'), findsOneWidget);
+    });
+  });
+
+  group('Dedicated Screen 2: SelectPrintingModePage Tests', () {
+    testWidgets('SelectPrintingModePage renders billing cards, thermal config and preview', (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      bool continued = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: BlocProvider<AccountBloc>.value(
+            value: InjectionContainer.createAccountBloc(),
+            child: SelectPrintingModePage(
+              onContinue: () {
+                continued = true;
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      // Header & Badge
+      expect(find.text('STEP 2 OF 3 • BILLING & PRINTING'), findsOneWidget);
+      expect(find.text('Printing & Billing Setup'), findsOneWidget);
+
+      // Billing modes
+      expect(find.text('Standard Invoice (A4 / PDF / Eco)'), findsOneWidget);
+      expect(find.text('Thermal Printing (POS Receipts)'), findsOneWidget);
+      expect(find.text('Both (Hybrid - Invoice & Thermal)'), findsOneWidget);
+      expect(find.text('RECOMMENDED'), findsOneWidget);
+
+      // Scroll to Thermal Roll Paper sizes
+      await tester.scrollUntilVisible(
+        find.text('58mm (2-inch roll)'),
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('58mm (2-inch roll)'), findsOneWidget);
+      expect(find.text('80mm (3-inch roll)'), findsOneWidget);
+
+      // Connection types
+      expect(find.text('Bluetooth Wireless'), findsOneWidget);
+      expect(find.text('USB / Network POS'), findsOneWidget);
+
+      // Scroll to Thermal Receipt Preview
+      await tester.scrollUntilVisible(
+        find.text('Receipt Preview (80mm Thermal Roll)'),
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Receipt Preview (80mm Thermal Roll)'), findsOneWidget);
+      expect(find.text('*** ANANYA STORES ***'), findsOneWidget);
+
+      // Tap 58mm paper size
+      await tester.scrollUntilVisible(
+        find.text('58mm (2-inch roll)'),
+        -100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('58mm (2-inch roll)'));
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.text('Receipt Preview (58mm Thermal Roll)'),
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Receipt Preview (58mm Thermal Roll)'), findsOneWidget);
+
+      // Tap Continue in bottom navigation bar
+      await tester.tap(find.text('Continue to Business Details'));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(continued, isTrue);
+    });
+
+    testWidgets('SelectPrintingModePage renders adaptive layout on Tablet (820 x 1180)', (tester) async {
+      tester.view.physicalSize = const Size(820, 1180);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: BlocProvider<AccountBloc>.value(
+            value: InjectionContainer.createAccountBloc(),
+            child: const SelectPrintingModePage(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(find.text('STEP 2 OF 3 • BILLING & PRINTING'), findsOneWidget);
+      expect(find.text('Printing & Billing Setup'), findsOneWidget);
+      expect(find.text('Continue to Business Details'), findsOneWidget);
+    });
+  });
+
+  group('Step 3: BusinessSetupPage & Summary Overview Tests', () {
+    testWidgets('BusinessSetupPage with default summary renders configured preferences overview', (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      await tester.pumpWidget(
+        buildTestSetupPage(showAllStepsInline: false),
+      );
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(find.text('Business Setup'), findsOneWidget);
+      expect(find.text('Configured Onboarding Setup'), findsOneWidget);
+      expect(find.text('Business Model'), findsOneWidget);
+      expect(find.text('Billing & Print'), findsOneWidget);
+      expect(find.text('Continue to Location & Tax'), findsOneWidget);
+    });
+
+    testWidgets('Renders inline steps when showAllStepsInline is true', (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      await tester.pumpWidget(buildTestSetupPage(showAllStepsInline: true));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(find.text('How will you bill your customers?'), findsOneWidget);
+      expect(find.text('What type of business do you run?'), findsOneWidget);
+      expect(find.text('Continue to Location & Tax'), findsOneWidget);
+    });
+  });
+
+  group('Step 4: BusinessTaxLocationPage Tests', () {
+    testWidgets('BusinessTaxLocationPage renders location & tax fields and handles country selection', (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      bool saved = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: BusinessTaxLocationPage(
+            onSaveAndContinue: () {
+              saved = true;
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Location & Tax Setup'), findsOneWidget);
+      expect(find.text('STEP 4 OF 4 • LOCATION & TAX'), findsOneWidget);
+      expect(find.text('Country'), findsOneWidget);
+      expect(find.text('India'), findsOneWidget);
+      expect(find.text('Save & Continue'), findsOneWidget);
+
+      await tester.tap(find.text('Save & Continue'));
+      await tester.pumpAndSettle();
+      expect(saved, isTrue);
+    });
+  });
+}

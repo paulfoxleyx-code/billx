@@ -1,0 +1,189 @@
+import 'package:flutter/material.dart';
+import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_dimensions.dart';
+import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/responsive/responsive_layout.dart';
+import '../../domain/entities/sales_metrics.dart';
+import 'received_payments_page.dart';
+import 'pending_dues_page.dart';
+
+class SalesReportPage extends StatelessWidget {
+  final SalesMetrics metrics;
+
+  const SalesReportPage({
+    super.key,
+    required this.metrics,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        child: ResponsiveLayout(
+          mobile: (context) => _buildContent(context, isDesktop: false),
+          tablet: (context) => _buildContent(context, isDesktop: false),
+          desktop: (context) => _buildContent(context, isDesktop: true),
+        ),
+      ),
+      bottomNavigationBar: _buildBottomBar(context),
+    );
+  }
+
+  Widget _buildContent(BuildContext context, {required bool isDesktop}) {
+    final content = SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(isDesktop ? 32 : 20, 18, isDesktop ? 32 : 20, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildHeader(context),
+          const SizedBox(height: 28),
+          Text(_formatCurrency(metrics.currentMonthTotal), style: AppTextStyles.salesHeroAmount.copyWith(color: Colors.black, fontSize: 38, letterSpacing: -1.0)),
+          const SizedBox(height: 2),
+          Text('Total sales this month', style: AppTextStyles.cardSubtitle.copyWith(fontSize: 13)),
+          const SizedBox(height: 18),
+          _buildGrowthChip(),
+          const SizedBox(height: 14),
+          _summaryRow('Previous month', _formatCurrency(metrics.previousMonthTotal)),
+          _summaryRow('Invoices created', '42'),
+          _summaryRow('Average invoice', '₹4,386.90'),
+          const SizedBox(height: 8),
+          Text('Payment split', style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17)),
+          const SizedBox(height: 16),
+          _reportRow(context, 'Received', '34 invoices', '₹1,42,800', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ReceivedPaymentsPage()))),
+          _reportRow(context, 'Pending due', '8 invoices', '₹41,450', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PendingDuesPage()))),
+          const SizedBox(height: 8),
+          Text('Top products', style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17)),
+          const SizedBox(height: 16),
+          _reportRow(context, 'A4 Copier Paper', '90 packs sold', '₹36,000'),
+        ],
+      ),
+    );
+
+    if (isDesktop) {
+      return Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 680), child: content));
+    }
+    return content;
+  }
+
+  Widget _buildHeader(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        IconButton(
+          icon: const Icon(Icons.chevron_left, size: 28),
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+          onPressed: () => Navigator.of(context).maybePop(),
+          tooltip: 'Back',
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Sales Report', style: AppTextStyles.storeTitle.copyWith(fontSize: 26)),
+              const SizedBox(height: 2),
+              Text('${metrics.fullMonthName} 2026', style: AppTextStyles.greetingSubtitle),
+            ],
+          ),
+        ),
+        Container(
+          width: 44,
+          height: 44,
+          decoration: const BoxDecoration(color: AppColors.avatarBg, shape: BoxShape.circle),
+          alignment: Alignment.center,
+          child: Text('AV', style: AppTextStyles.avatarText),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildGrowthChip() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(color: AppColors.statusPendingBg, borderRadius: BorderRadius.circular(999)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(width: 7, height: 7, decoration: const BoxDecoration(color: AppColors.primaryBlue, shape: BoxShape.circle)),
+          const SizedBox(width: 7),
+          Text(
+            '${metrics.growthPercentage >= 0 ? '↑' : '↓'} ${metrics.growthPercentage.abs()}% vs ${metrics.previousMonthFullName}',
+            style: AppTextStyles.cardSubtitle.copyWith(color: AppColors.textPrimary, fontSize: 13),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _summaryRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(
+        children: [
+          Expanded(child: Text(label, style: AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w400))),
+          Text(value, style: AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w500)),
+        ],
+      ),
+    );
+  }
+
+  Widget _reportRow(BuildContext context, String title, String subtitle, String amount, {VoidCallback? onTap}) {
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+      padding: const EdgeInsets.symmetric(vertical: 18),
+      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.cardBorder))),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w500)),
+                const SizedBox(height: 5),
+                Text(subtitle, style: AppTextStyles.cardSubtitle.copyWith(fontSize: 13)),
+              ],
+            ),
+          ),
+          Text(amount, style: AppTextStyles.cardTitle.copyWith(fontSize: 20, fontWeight: FontWeight.w700)),
+          const SizedBox(width: 10),
+          const Icon(Icons.chevron_right, size: 22),
+        ],
+      ),
+      ),
+    );
+  }
+
+  Widget _buildBottomBar(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(color: AppColors.background, border: Border(top: BorderSide(color: AppColors.cardBorder))),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          width: double.infinity,
+          child: ElevatedButton(
+            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Sales report exported'), behavior: SnackBarBehavior.floating),
+            ),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primaryBlueLight,
+              foregroundColor: AppColors.primaryBlueDark,
+              elevation: 0,
+              padding: const EdgeInsets.symmetric(vertical: 15),
+              shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
+            ),
+            child: Text('Export Report', style: AppTextStyles.actionButtonText.copyWith(color: AppColors.primaryBlueDark)),
+          ),
+        ),
+      ),
+    );
+  }
+
+  String _formatCurrency(double value) {
+    final formatted = value.toStringAsFixed(0);
+    return '₹${formatted.replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (match) => ',')}';
+  }
+}

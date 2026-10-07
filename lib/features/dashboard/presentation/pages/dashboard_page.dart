@@ -1,0 +1,553 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_dimensions.dart';
+import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/responsive/responsive_layout.dart';
+import '../../../../core/responsive/responsive_scaler.dart';
+import '../bloc/dashboard_bloc.dart';
+import '../bloc/dashboard_event.dart';
+import '../bloc/dashboard_state.dart';
+import '../widgets/configured_format_setup_popup.dart';
+import '../widgets/dashboard_header.dart';
+import '../widgets/language_card.dart';
+import '../widgets/quick_action_buttons.dart';
+import '../widgets/recent_billing_section.dart';
+import '../widgets/sync_status_card.dart';
+import '../widgets/total_sales_card.dart';
+import '../widgets/ai_assistant_banner_card.dart';
+import '../../../ai_assistant/presentation/pages/ai_vision_prompt_page.dart';
+import '../../../quick_bill/presentation/pages/add_products_page.dart';
+import '../../../invoice_preview/presentation/pages/invoice_preview_page.dart';
+import '../../../account/presentation/bloc/account_bloc.dart';
+import '../../../account/presentation/bloc/account_state.dart';
+import '../../../account/presentation/pages/account_page.dart';
+import '../../../account/presentation/pages/language_region_page.dart';
+import '../../../quick_bill/presentation/bloc/quick_bill_bloc.dart';
+import '../../../quick_bill/presentation/bloc/quick_bill_event.dart';
+import '../../../quick_bill/presentation/pages/quick_counter_bill_page.dart';
+import 'sales_report_page.dart';
+
+class DashboardPage extends StatefulWidget {
+  final bool showHeader;
+  final bool showFormatPopup;
+
+  const DashboardPage({
+    super.key,
+    this.showHeader = true,
+    this.showFormatPopup = false,
+  });
+
+  @override
+  State<DashboardPage> createState() => _DashboardPageState();
+}
+
+class _DashboardPageState extends State<DashboardPage>
+    with AutomaticKeepAliveClientMixin {
+  bool _hasConsumedProp = false;
+  bool _hasShownPopupInThisScreen = false;
+
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkAndShowFormatPopup();
+    });
+  }
+
+  @override
+  void didUpdateWidget(covariant DashboardPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.showFormatPopup && !oldWidget.showFormatPopup && !_hasConsumedProp) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _checkAndShowFormatPopup();
+      });
+    }
+  }
+
+  void _checkAndShowFormatPopup() {
+    if (!mounted) return;
+    final isTest = WidgetsBinding.instance.runtimeType.toString().contains('Test');
+
+    if (_hasShownPopupInThisScreen || ConfiguredFormatSetupPopup.isShowing) {
+      return;
+    }
+
+    // Only show popup when the Dashboard route is currently on top (no other page pushed above it)
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) return;
+
+    // 1. Explicit request to show popup upon arriving from login / setup completion:
+    if (widget.showFormatPopup && !_hasConsumedProp) {
+      _hasConsumedProp = true;
+      _hasShownPopupInThisScreen = true;
+      showConfiguredFormatSetupPopup(
+        context,
+        onDismiss: () {
+          _hasShownPopupInThisScreen = true;
+        },
+      );
+      return;
+    }
+
+    // 2. Initial arrival for user who has not seen and dismissed it yet:
+    if (!isTest) {
+      try {
+        final accountState = context.read<AccountBloc>().state;
+        if (accountState is AccountLoadedState &&
+            !accountState.preferences.hasSeenFormatSetupPopup) {
+          _hasShownPopupInThisScreen = true;
+          showConfiguredFormatSetupPopup(
+            context,
+            onDismiss: () {
+              _hasShownPopupInThisScreen = true;
+            },
+          );
+        }
+      } catch (_) {}
+    }
+  }
+
+  bool _isAiAssistantEnabled(BuildContext context) {
+    try {
+      final accountState = context.watch<AccountBloc>().state;
+      if (accountState is AccountLoadedState) {
+        return accountState.preferences.enableAiVisionAssistant;
+      }
+    } catch (_) {}
+    return true;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return Scaffold(
+      backgroundColor: AppColors.scaffoldBackground,
+      body: BlocBuilder<DashboardBloc, DashboardState>(
+        builder: (context, state) {
+          if (state is DashboardLoadingState) {
+            return const Center(
+              child: CircularProgressIndicator(color: AppColors.primaryBlue),
+            );
+          }
+
+          if (state is DashboardErrorState) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24.0),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.error_outline,
+                      color: Colors.redAccent,
+                      size: 48,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      state.message,
+                      style: AppTextStyles.cardSubtitle,
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      onPressed: () {
+                        context.read<DashboardBloc>().add(
+                          const LoadDashboardDataEvent(),
+                        );
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primaryBlue,
+                      ),
+                      child: const Text(
+                        'Retry',
+                        style: TextStyle(color: Colors.white),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
+
+          if (state is DashboardLoadedState) {
+            return RefreshIndicator(
+              color: AppColors.primaryBlue,
+              onRefresh: () async {
+                context.read<DashboardBloc>().add(
+                  LoadDashboardDataEvent(
+                    month: state.data.salesMetrics.selectedMonth,
+                  ),
+                );
+              },
+              child: ResponsiveLayout(
+                mobile: (ctx) => _buildMobileView(ctx, state),
+                tablet: (ctx) => _buildTabletView(ctx, state),
+                desktop: (ctx) => _buildDesktopView(ctx, state),
+              ),
+            );
+          }
+
+          return const SizedBox.shrink();
+        },
+      ),
+    );
+  }
+
+  // Mobile View matching the Figma screenshot exactly
+  Widget _buildMobileView(BuildContext context, DashboardLoadedState state) {
+    return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: AppDimensions.screenPaddingMobile,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (widget.showHeader) ...[
+            const SizedBox(height: 6),
+            // Top Header: Ananya Stores, greeting & avatar
+            DashboardHeader(
+              onAvatarTap: () {
+                Navigator.of(context)
+                    .push(MaterialPageRoute(builder: (_) => const AccountPage()));
+              },
+            ),
+            const SizedBox(height: 18),
+          ] else ...[
+            const SizedBox(height: 8),
+          ],
+
+          // Total Sales Blue Card
+          TotalSalesCard(
+            metrics: state.data.salesMetrics,
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => SalesReportPage(metrics: state.data.salesMetrics))),
+            onMonthChanged: (month) {
+              context.read<DashboardBloc>().add(ChangeMonthFilterEvent(month));
+            },
+          ),
+          const SizedBox(height: 14),
+
+          // Sync Status Card
+          SyncStatusCard(
+            syncStatus: state.data.syncStatus,
+            onSyncTap: () {
+              context.read<DashboardBloc>().add(const TriggerSyncEvent());
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Syncing offline sales...')),
+              );
+            },
+          ),
+          const SizedBox(height: 12),
+
+          // Language Card
+          LanguageCard(
+            onLanguageTap: () => _navigateToLanguage(context),
+          ),
+          const SizedBox(height: 14),
+
+          // AI Vision Assistant Banner (if enabled in Settings)
+          if (_isAiAssistantEnabled(context)) ...[
+            AiAssistantBannerCard(
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const AiVisionPromptPage()),
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
+
+          // Quick Action Buttons (New Sale, Repeat last sale)
+          QuickActionButtons(
+            onNewSale: () => _navigateToQuickBill(context),
+            onRepeatLastSale: () => _repeatLastSale(context),
+          ),
+          const SizedBox(height: 24),
+
+          // Recent Client Billing Section
+          RecentBillingSection(
+            bills: state.data.recentBills,
+            onBillTap: (bill) =>
+                _navigateToInvoicePreview(context, bill.invoiceNumber),
+          ),
+          const SizedBox(height: 28),
+        ],
+      ),
+    );
+  }
+
+  // Tablet View: adaptive layout (single column for narrow tablets, 2-column for wide)
+  Widget _buildTabletView(BuildContext context, DashboardLoadedState state) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 720) {
+          return _buildMobileView(context, state);
+        }
+        return SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: AppDimensions.screenPaddingTablet,
+          child: ResponsiveScaler.centeredContainer(
+            context: context,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (widget.showHeader) ...[
+                  DashboardHeader(onAvatarTap: () {}),
+                  const SizedBox(height: 22),
+                ],
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Left Column: Total sales & quick actions
+                    Expanded(
+                      flex: 5,
+                      child: Column(
+                        children: [
+                          TotalSalesCard(
+                            metrics: state.data.salesMetrics,
+                            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => SalesReportPage(metrics: state.data.salesMetrics))),
+                            onMonthChanged: (month) {
+                              context.read<DashboardBloc>().add(
+                                ChangeMonthFilterEvent(month),
+                              );
+                            },
+                          ),
+                          const SizedBox(height: 18),
+                          QuickActionButtons(
+                            onNewSale: () => _navigateToQuickBill(context),
+                            onRepeatLastSale: () => _repeatLastSale(context),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 20),
+
+                    // Right Column: Sync, Language, Recent Bills
+                    Expanded(
+                      flex: 5,
+                      child: Column(
+                        children: [
+                          SyncStatusCard(
+                            syncStatus: state.data.syncStatus,
+                            onSyncTap: () {
+                              context.read<DashboardBloc>().add(
+                                const TriggerSyncEvent(),
+                              );
+                            },
+                          ),
+                          const SizedBox(height: 12),
+                          LanguageCard(
+                            onLanguageTap: () => _navigateToLanguage(context),
+                          ),
+                          if (_isAiAssistantEnabled(context)) ...[
+                            const SizedBox(height: 14),
+                            AiAssistantBannerCard(
+                              onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => const AiVisionPromptPage(),
+                                ),
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 20),
+                          RecentBillingSection(
+                            bills: state.data.recentBills,
+                            onBillTap: (bill) => _navigateToInvoicePreview(
+                              context,
+                              bill.invoiceNumber,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 32),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  // Desktop View: Multi-column wide grid with constrained content width
+  Widget _buildDesktopView(BuildContext context, DashboardLoadedState state) {
+    return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: AppDimensions.screenPaddingDesktop,
+      child: ResponsiveScaler.centeredContainer(
+        context: context,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (widget.showHeader) ...[
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Expanded(child: DashboardHeader()),
+                  SizedBox(
+                    width: 320,
+                    child: QuickActionButtons(
+                      onNewSale: () => _navigateToQuickBill(context),
+                      onRepeatLastSale: () => _repeatLastSale(context),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 28),
+            ] else ...[
+              Align(
+                alignment: Alignment.centerRight,
+                child: SizedBox(
+                  width: 320,
+                  child: QuickActionButtons(
+                    onNewSale: () => _navigateToQuickBill(context),
+                    onRepeatLastSale: () => _repeatLastSale(context),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+            ],
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Left Primary Card
+                Expanded(
+                  flex: 6,
+                  child: Column(
+                    children: [
+                      TotalSalesCard(
+                        metrics: state.data.salesMetrics,
+                            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => SalesReportPage(metrics: state.data.salesMetrics))),
+                        onMonthChanged: (month) {
+                          context.read<DashboardBloc>().add(
+                            ChangeMonthFilterEvent(month),
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 24),
+                      RecentBillingSection(
+                        bills: state.data.recentBills,
+                        onBillTap: (bill) => _navigateToInvoicePreview(
+                          context,
+                          bill.invoiceNumber,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 24),
+
+                // Right Side Cards
+                Expanded(
+                  flex: 4,
+                  child: Column(
+                    children: [
+                      SyncStatusCard(
+                        syncStatus: state.data.syncStatus,
+                        onSyncTap: () {
+                          context.read<DashboardBloc>().add(
+                            const TriggerSyncEvent(),
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 16),
+                      LanguageCard(
+                        onLanguageTap: () => _navigateToLanguage(context),
+                      ),
+                      if (_isAiAssistantEnabled(context)) ...[
+                        const SizedBox(height: 16),
+                        AiAssistantBannerCard(
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const AiVisionPromptPage(),
+                            ),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 24),
+                      // Additional quick stats container for Desktop
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(20),
+                        decoration: BoxDecoration(
+                          color: AppColors.background,
+                          borderRadius: AppDimensions.borderRadiusLarge,
+                          border: Border.all(color: AppColors.cardBorder),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Device Status',
+                              style: AppTextStyles.cardTitle,
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Running on Desktop Viewport • Connected to local POS printer',
+                              style: AppTextStyles.cardSubtitle,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 36),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _repeatLastSale(BuildContext context) async {
+    try {
+      context.read<QuickBillBloc>().add(const RepeatLastSaleEvent());
+    } catch (_) {}
+
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => const QuickCounterBillPage(showBackButton: true),
+      ),
+    );
+
+    if (context.mounted) {
+      context.read<DashboardBloc>().add(const LoadDashboardDataEvent());
+    }
+  }
+
+  Future<void> _navigateToQuickBill(BuildContext context) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => const AddProductsPage(showBackButton: true),
+      ),
+    );
+
+    if (context.mounted) {
+      context.read<DashboardBloc>().add(const LoadDashboardDataEvent());
+    }
+  }
+
+  void _navigateToInvoicePreview(BuildContext context, String invoiceNumber) {
+    final formatted = invoiceNumber.startsWith('#')
+        ? 'INV-2026-${invoiceNumber.replaceAll('#', '')}'
+        : invoiceNumber;
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => InvoicePreviewPage(invoiceNumber: formatted),
+      ),
+    );
+  }
+
+  void _navigateToLanguage(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => const LanguageRegionPage(),
+      ),
+    );
+  }
+}

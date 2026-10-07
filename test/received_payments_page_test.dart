@@ -1,0 +1,25 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:billx/features/dashboard/presentation/pages/received_payments_page.dart';
+
+void main() {
+  testWidgets('ReceivedPaymentsPage renders payment history and method totals', (WidgetTester tester) async {
+    await tester.pumpWidget(const MaterialApp(home: ReceivedPaymentsPage()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Received Payments'), findsOneWidget);
+    expect(find.text('September 2026'), findsOneWidget);
+    expect(find.text('₹1,42,800'), findsOneWidget);
+    expect(find.text('Received across 34 invoices'), findsOneWidget);
+    expect(find.text('Payment method'), findsOneWidget);
+    expect(find.text('All methods'), findsOneWidget);
+    expect(find.text('Kavya Traders'), findsOneWidget);
+    expect(find.text('INV-048 · UPI · 17 Sep'), findsOneWidget);
+    expect(find.text('Meera Stores'), findsOneWidget);
+    expect(find.text('Rahul Menon'), findsOneWidget);
+    expect(find.text('By payment method'), findsOneWidget);
+    expect(find.text('UPI'), findsOneWidget);
+    expect(find.text('₹98,500'), findsOneWidget);
+    expect(find.text('Bank transfer'), findsOneWidget);
+  });
+}

@@ -1,0 +1,60 @@
+import 'package:billx/core/di/injection_container.dart';
+import 'package:billx/features/products/presentation/pages/add_product_page.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  setUp(InjectionContainer.init);
+
+  Widget buildPage() {
+    return BlocProvider(
+      create: (_) => InjectionContainer.createProductsBloc(),
+      child: const MaterialApp(home: AddProductPage()),
+    );
+  }
+
+  Future<void> pumpPage(WidgetTester tester, Size size) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    await tester.pumpWidget(buildPage());
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('renders Add Product form on mobile', (tester) async {
+    await pumpPage(tester, const Size(390, 844));
+
+    expect(find.text('Add Product'), findsOneWidget);
+    expect(find.text('Required details'), findsOneWidget);
+    expect(find.text('Scan barcode to fill name and unit'), findsOneWidget);
+    expect(find.text('Product name'), findsOneWidget);
+    expect(find.text('Final selling price'), findsOneWidget);
+    expect(find.text('Advanced details'), findsOneWidget);
+    expect(find.text('Save & Add Another'), findsOneWidget);
+    expect(find.text('Save & Start Sale'), findsOneWidget);
+  });
+
+  testWidgets('renders Add Product form on tablet', (tester) async {
+    await pumpPage(tester, const Size(820, 1180));
+
+    expect(find.text('Add Product'), findsOneWidget);
+    expect(find.text('Opening stock'), findsOneWidget);
+    expect(find.text('Piece'), findsWidgets);
+    expect(find.text('Save & Start Sale'), findsOneWidget);
+  });
+
+  testWidgets('saves a product and resets the form for another product', (tester) async {
+    await pumpPage(tester, const Size(390, 844));
+
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.at(0), 'Test Product');
+    await tester.enterText(fields.at(2), '25');
+    await tester.tap(find.text('Save & Add Another'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Add Product'), findsOneWidget);
+    expect(find.text('Test Product'), findsNothing);
+  });
+}

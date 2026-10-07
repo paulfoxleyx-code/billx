@@ -1,0 +1,45 @@
+import 'package:flutter/material.dart';
+import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_dimensions.dart';
+import '../../../../core/constants/app_text_styles.dart';
+
+class AddProductsSearchBar extends StatelessWidget {
+  final ValueChanged<String> onChanged;
+  final TextEditingController? controller;
+
+  const AddProductsSearchBar({
+    super.key,
+    required this.onChanged,
+    this.controller,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      controller: controller,
+      onChanged: onChanged,
+      textInputAction: TextInputAction.search,
+      style: AppTextStyles.cardSubtitle.copyWith(color: AppColors.textPrimary),
+      decoration: InputDecoration(
+        hintText: 'Search product name or barcode',
+        hintStyle: AppTextStyles.cardSubtitle,
+        prefixIcon: const Icon(Icons.search, color: AppColors.textPrimary),
+        filled: true,
+        fillColor: AppColors.searchBarBg,
+        border: OutlineInputBorder(
+          borderRadius: AppDimensions.borderRadiusLarge,
+          borderSide: BorderSide.none,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: AppDimensions.borderRadiusLarge,
+          borderSide: BorderSide.none,
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: AppDimensions.borderRadiusLarge,
+          borderSide: const BorderSide(color: AppColors.primaryBlue),
+        ),
+        contentPadding: const EdgeInsets.symmetric(vertical: 16),
+      ),
+    );
+  }
+}

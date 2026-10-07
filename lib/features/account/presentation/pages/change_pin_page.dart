@@ -1,0 +1,184 @@
+import 'package:flutter/material.dart';
+import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_dimensions.dart';
+import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/responsive/responsive_layout.dart';
+
+class ChangePinPage extends StatefulWidget {
+  const ChangePinPage({super.key});
+
+  @override
+  State<ChangePinPage> createState() => _ChangePinPageState();
+}
+
+class _ChangePinPageState extends State<ChangePinPage> {
+  late final TextEditingController _currentController;
+  late final TextEditingController _newController;
+  late final TextEditingController _confirmController;
+
+  @override
+  void initState() {
+    super.initState();
+    _currentController = TextEditingController();
+    _newController = TextEditingController();
+    _confirmController = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _currentController.dispose();
+    _newController.dispose();
+    _confirmController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        child: ResponsiveLayout(
+          mobile: (context) => _buildContent(isDesktop: false),
+          tablet: (context) => _buildContent(isDesktop: false),
+          desktop: (context) => _buildContent(isDesktop: true),
+        ),
+      ),
+      bottomNavigationBar: _buildBottomBar(context),
+    );
+  }
+
+  Widget _buildContent({required bool isDesktop}) {
+    final content = SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(isDesktop ? 32 : 20, 18, isDesktop ? 32 : 20, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildHeader(),
+          const SizedBox(height: 28),
+          _fieldLabel('Current PIN'),
+          _pinField(_currentController),
+          _fieldLabel('New 4-digit PIN'),
+          _pinField(_newController),
+          _fieldLabel('Confirm new PIN'),
+          _pinField(_confirmController),
+          const SizedBox(height: 2),
+          _buildNotice(),
+          const SizedBox(height: 18),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton(
+              onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('PIN recovery instructions sent'), behavior: SnackBarBehavior.floating),
+              ),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.primaryBlue,
+                side: const BorderSide(color: AppColors.primaryBlue, width: 1.5),
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
+              ),
+              child: Text('Forgot PIN?', style: AppTextStyles.actionButtonText.copyWith(color: AppColors.primaryBlue)),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (isDesktop) {
+      return Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 680), child: content));
+    }
+    return content;
+  }
+
+  Widget _buildHeader() {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        IconButton(
+          icon: const Icon(Icons.chevron_left, size: 28),
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+          onPressed: () => Navigator.of(context).maybePop(),
+          tooltip: 'Back',
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Change PIN', style: AppTextStyles.storeTitle.copyWith(fontSize: 26)),
+              const SizedBox(height: 2),
+              Text('Secure access on this device', style: AppTextStyles.greetingSubtitle),
+            ],
+          ),
+        ),
+        Container(
+          width: 44,
+          height: 44,
+          decoration: const BoxDecoration(color: AppColors.avatarBg, shape: BoxShape.circle),
+          alignment: Alignment.center,
+          child: Text('AV', style: AppTextStyles.avatarText),
+        ),
+      ],
+    );
+  }
+
+  Widget _fieldLabel(String label) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text(label, style: AppTextStyles.cardTitle.copyWith(fontSize: 15, fontWeight: FontWeight.w500)),
+    );
+  }
+
+  Widget _pinField(TextEditingController controller) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 18),
+      child: TextField(
+        controller: controller,
+        obscureText: true,
+        maxLength: 4,
+        keyboardType: TextInputType.number,
+        decoration: InputDecoration(
+          counterText: '',
+          filled: true,
+          fillColor: AppColors.searchBarBg,
+          border: OutlineInputBorder(borderRadius: AppDimensions.borderRadiusLarge, borderSide: BorderSide.none),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+        ),
+        style: AppTextStyles.cardSubtitle.copyWith(fontSize: 15),
+      ),
+    );
+  }
+
+  Widget _buildNotice() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+      decoration: BoxDecoration(color: AppColors.statusPendingBg, borderRadius: AppDimensions.borderRadiusLarge),
+      child: Text('Choose a PIN you do not use for your bank account.', style: AppTextStyles.cardSubtitle.copyWith(fontSize: 13)),
+    );
+  }
+
+  Widget _buildBottomBar(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(color: AppColors.background, border: Border(top: BorderSide(color: AppColors.cardBorder))),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          width: double.infinity,
+          child: ElevatedButton(
+            onPressed: () => Navigator.of(context).pop(),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.actionAmber,
+              foregroundColor: AppColors.textPrimary,
+              elevation: 0,
+              padding: const EdgeInsets.symmetric(vertical: 15),
+              shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
+            ),
+            child: Text('Save PIN', style: AppTextStyles.actionButtonText),
+          ),
+        ),
+      ),
+    );
+  }
+}

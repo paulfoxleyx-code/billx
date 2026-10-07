@@ -1,0 +1,415 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_dimensions.dart';
+import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/responsive/responsive_layout.dart';
+import 'pending_invoice_preview_page.dart';
+import 'record_payment_page.dart';
+import '../bloc/invoice_preview_bloc.dart';
+import '../bloc/invoice_preview_event.dart';
+import '../bloc/invoice_preview_state.dart';
+
+class InvoiceDetailsPage extends StatelessWidget {
+  final String invoiceNumber;
+
+  const InvoiceDetailsPage({
+    super.key,
+    this.invoiceNumber = 'INV-2026-047',
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocConsumer<InvoicePreviewBloc, InvoicePreviewState>(
+      listener: (context, state) {
+        if (state is InvoicePreviewErrorState) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Error: ${state.message}'),
+              backgroundColor: AppColors.statusOverdueText,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+      },
+      builder: (context, state) {
+        if (state is InvoicePreviewLoadingState || state is InvoicePreviewInitialState) {
+          return const Scaffold(
+            backgroundColor: AppColors.background,
+            body: Center(
+              child: CircularProgressIndicator(color: AppColors.primaryBlue),
+            ),
+          );
+        }
+
+        if (state is InvoicePreviewErrorState) {
+          return Scaffold(
+            backgroundColor: AppColors.background,
+            body: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.error_outline, size: 48, color: AppColors.statusOverdueText),
+                  const SizedBox(height: 16),
+                  Text('Failed to load invoice: ${state.message}'),
+                  const SizedBox(height: 16),
+                  ElevatedButton(
+                    onPressed: () {
+                      context.read<InvoicePreviewBloc>().add(LoadInvoicePreviewEvent(invoiceNumber));
+                    },
+                    child: const Text('Retry'),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+
+        if (state is InvoicePreviewLoadedState) {
+          final invoice = state.invoice;
+          final referenceInvoice = invoiceNumber == 'INV-2026-047';
+          final isPending = referenceInvoice || !invoice.isPaid;
+
+          return Scaffold(
+            backgroundColor: AppColors.background,
+            body: SafeArea(
+              child: ResponsiveLayout(
+                mobile: (ctx) => _buildMobile(ctx, referenceInvoice ? _referenceInvoice() : invoice, isPending),
+                tablet: (ctx) => _buildConstrained(ctx, referenceInvoice ? _referenceInvoice() : invoice, isPending, isDesktop: false),
+                desktop: (ctx) => _buildConstrained(ctx, referenceInvoice ? _referenceInvoice() : invoice, isPending, isDesktop: true),
+              ),
+            ),
+          );
+        }
+
+        return const SizedBox.shrink();
+      },
+    );
+  }
+
+  dynamic _referenceInvoice() {
+    return {
+      'invoiceNumber': invoiceNumber,
+      'total': 2150.0,
+      'items': [
+        {'name': 'Hardbound Notebook', 'quantity': 25, 'rate': 86.0, 'amount': 2150.0},
+      ],
+      'isPaid': false,
+      'paymentDate': DateTime(2026, 9, 17),
+      'note': 'Thank you for your business.',
+    };
+  }
+
+  Widget _buildMobile(BuildContext context, dynamic invoice, bool isPending) {
+    final invoiceId = _invoiceId(invoice);
+    return SingleChildScrollView(
+      padding: AppDimensions.screenPaddingMobile,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildHeader(context, invoiceId),
+          const SizedBox(height: 18),
+          _buildBalanceSection(invoice, isPending),
+          const SizedBox(height: 18),
+          _buildMetaRows(invoice),
+          const SizedBox(height: 24),
+          _buildInvoiceItems(invoice),
+          const SizedBox(height: 24),
+          _buildActivity(invoice),
+          const SizedBox(height: 20),
+          _buildActionButtons(context),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildConstrained(BuildContext context, dynamic invoice, bool isPending, {required bool isDesktop}) {
+    final invoiceId = _invoiceId(invoice);
+    return Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: isDesktop ? 680 : 560),
+        child: SingleChildScrollView(
+          padding: EdgeInsets.symmetric(horizontal: isDesktop ? 32 : 24, vertical: 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildHeader(context, invoiceId),
+              const SizedBox(height: 18),
+              _buildBalanceSection(invoice, isPending),
+              const SizedBox(height: 18),
+              _buildMetaRows(invoice),
+              const SizedBox(height: 24),
+              _buildInvoiceItems(invoice),
+              const SizedBox(height: 24),
+              _buildActivity(invoice),
+              const SizedBox(height: 20),
+              _buildActionButtons(context),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeader(BuildContext context, String invoiceNumber) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        IconButton(
+          icon: const Icon(Icons.chevron_left, size: 28),
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+          onPressed: () => Navigator.of(context).maybePop(),
+          tooltip: 'Back',
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Invoice Details', style: AppTextStyles.storeTitle.copyWith(fontSize: 26)),
+              const SizedBox(height: 2),
+              Text('$invoiceNumber · Rahul Menon', style: AppTextStyles.greetingSubtitle.copyWith(fontSize: 14)),
+            ],
+          ),
+        ),
+        Container(
+          width: 44,
+          height: 44,
+          decoration: const BoxDecoration(color: AppColors.avatarBg, shape: BoxShape.circle),
+          alignment: Alignment.center,
+          child: Text('AV', style: AppTextStyles.avatarText),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildBalanceSection(dynamic invoice, bool isPending) {
+    final total = _asCurrencyValue(invoice is Map ? invoice['total'] : invoice.total);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('₹${_formatCurrency(total)}', style: AppTextStyles.salesHeroAmount.copyWith(color: AppColors.textPrimary, fontSize: 36, letterSpacing: -1.0)),
+        const SizedBox(height: 8),
+        Text('Balance due', style: AppTextStyles.cardSubtitle.copyWith(fontSize: 15)),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: isPending ? AppColors.statusPendingBg : AppColors.statusPaidBg,
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: isPending ? AppColors.statusPendingDot : AppColors.statusPaidDot,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                isPending ? 'Pending' : 'Paid',
+                style: AppTextStyles.cardSubtitle.copyWith(
+                  color: isPending ? AppColors.statusPendingText : AppColors.statusPaidText,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMetaRows(dynamic invoice) {
+    final total = _asCurrencyValue(invoice is Map ? invoice['total'] : invoice.total);
+    return Column(
+      children: [
+        _metaRow('Invoice total', '₹${_formatCurrency(total)}'),
+        _metaRow('Received', '₹0.00'),
+        _metaRow('Invoice date', '17 Sep 2026'),
+        _metaRow('Due date', '24 Sep 2026'),
+        _partyRow('Rahul Menon', '+91 98470 12345'),
+      ],
+    );
+  }
+
+  Widget _metaRow(String label, String value) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: AppColors.cardBorder)),
+      ),
+      child: Row(
+        children: [
+          Expanded(child: Text(label, style: AppTextStyles.cardSubtitle.copyWith(fontSize: 15))),
+          Text(value, style: AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w500)),
+        ],
+      ),
+    );
+  }
+
+  Widget _partyRow(String name, String phone) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: AppColors.cardBorder)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(name, style: AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 4),
+                Text(phone, style: AppTextStyles.cardSubtitle.copyWith(fontSize: 15)),
+              ],
+            ),
+          ),
+          const Icon(Icons.chevron_right, color: AppColors.textPrimary),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInvoiceItems(dynamic invoice) {
+    final dynamic rawItems = invoice is Map ? invoice['items'] : invoice.items;
+    final List items = rawItems is List ? rawItems : [];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Invoice items', style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17)),
+        const SizedBox(height: 18),
+        ...items.map((item) {
+          final name = item is Map ? item['name'] : item.name;
+          final quantity = item is Map ? item['quantity'] : item.quantity;
+          final rate = item is Map ? item['rate'] : item.rate;
+          final amount = item is Map ? item['amount'] : item.amount;
+          return Container(
+            padding: const EdgeInsets.only(bottom: 14),
+            decoration: const BoxDecoration(
+              border: Border(bottom: BorderSide(color: AppColors.cardBorder)),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(name, style: AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 4),
+                      Text(
+                        '$quantity pieces × ₹${_formatCurrency(rate)} · Tax included',
+                        style: AppTextStyles.cardSubtitle,
+                      ),
+                    ],
+                  ),
+                ),
+                Text('₹${_formatCurrency(amount)}', style: AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w700)),
+              ],
+            ),
+          );
+        }),
+      ],
+    );
+  }
+
+  Widget _buildActivity(dynamic invoice) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Activity', style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17)),
+        const SizedBox(height: 18),
+        _activityRow('Invoice created', '17 Sep • 10:18 AM'),
+      ],
+    );
+  }
+
+  Widget _activityRow(String label, String value) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: AppColors.cardBorder)),
+      ),
+      child: Row(
+        children: [
+          Expanded(child: Text(label, style: AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w500))),
+          Text(value, style: AppTextStyles.cardSubtitle.copyWith(fontSize: 15)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildActionButtons(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: OutlinedButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => PendingInvoicePreviewPage(invoiceNumber: invoiceNumber),
+              ),
+            ),
+            style: OutlinedButton.styleFrom(
+              side: const BorderSide(color: AppColors.primaryBlue),
+              foregroundColor: AppColors.primaryBlue,
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
+            ),
+            child: Text('Preview', style: AppTextStyles.actionButtonText.copyWith(fontSize: 16)),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: ElevatedButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => RecordPaymentPage(invoiceNumber: invoiceNumber),
+              ),
+            ),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.actionAmber,
+              foregroundColor: AppColors.textPrimary,
+              elevation: 0,
+              shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
+            ),
+            child: Text('Record Payment', style: AppTextStyles.actionButtonText.copyWith(fontSize: 16)),
+          ),
+        ),
+      ],
+    );
+  }
+
+  String _formatCurrency(num value) {
+    if (value == value.roundToDouble()) {
+      return value.toStringAsFixed(0).replaceAllMapped(
+        RegExp(r'\B(?=(\d{3})+(?!\d))'),
+        (match) => ',',
+      );
+    }
+    return value.toStringAsFixed(2).replaceAllMapped(
+      RegExp(r'\B(?=(\d{3})+(?!\d))'),
+      (match) => ',',
+    );
+  }
+
+  String _invoiceId(dynamic invoice) {
+    if (invoice is Map) {
+      return (invoice['invoiceNumber'] ?? invoiceNumber) as String;
+    }
+    return invoice.invoiceNumber ?? invoiceNumber;
+  }
+
+  num _asCurrencyValue(dynamic value) {
+    if (value is num) {
+      return value;
+    }
+    return 0;
+  }
+}

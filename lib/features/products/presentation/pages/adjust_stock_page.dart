@@ -1,0 +1,223 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_dimensions.dart';
+import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/responsive/responsive_layout.dart';
+import '../../domain/entities/product_item.dart';
+import '../bloc/products_bloc.dart';
+import '../bloc/products_event.dart';
+import 'stock_updated_page.dart';
+
+class AdjustStockPage extends StatefulWidget {
+  final ProductItem product;
+
+  const AdjustStockPage({
+    super.key,
+    required this.product,
+  });
+
+  @override
+  State<AdjustStockPage> createState() => _AdjustStockPageState();
+}
+
+class _AdjustStockPageState extends State<AdjustStockPage> {
+  late final TextEditingController _typeController;
+  late final TextEditingController _quantityController;
+  late final TextEditingController _reasonController;
+  late final TextEditingController _referenceController;
+
+  @override
+  void initState() {
+    super.initState();
+    _typeController = TextEditingController(text: 'Add stock');
+    _quantityController = TextEditingController(text: '10');
+    _reasonController = TextEditingController(text: 'New stock received');
+    _referenceController = TextEditingController(text: 'Supplier delivery on 17 Sep');
+    _quantityController.addListener(_refresh);
+  }
+
+  @override
+  void dispose() {
+    _typeController.dispose();
+    _quantityController.dispose();
+    _reasonController.dispose();
+    _referenceController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        child: ResponsiveLayout(
+          mobile: (context) => _buildContent(isDesktop: false),
+          tablet: (context) => _buildContent(isDesktop: false),
+          desktop: (context) => _buildContent(isDesktop: true),
+        ),
+      ),
+      bottomNavigationBar: _buildBottomBar(context),
+    );
+  }
+
+  Widget _buildContent({required bool isDesktop}) {
+    final content = SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(isDesktop ? 32 : 20, 18, isDesktop ? 32 : 20, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildHeader(),
+          const SizedBox(height: 28),
+          Text('$widget.product.stockQuantity', style: AppTextStyles.salesHeroAmount.copyWith(color: Colors.black, fontSize: 38, letterSpacing: -1.0)),
+          const SizedBox(height: 2),
+          Text('Packs currently in stock', style: AppTextStyles.cardSubtitle.copyWith(fontSize: 13)),
+          const SizedBox(height: 22),
+          _fieldLabel('Adjustment type'),
+          _field(_typeController, readOnly: true),
+          _fieldLabel('Quantity'),
+          _field(_quantityController),
+          _fieldLabel('Reason'),
+          _field(_reasonController),
+          _fieldLabel('Reference / note'),
+          _field(_referenceController),
+          _summaryRow('Stock after adjustment', '$_stockAfterAdjustment packs'),
+          const SizedBox(height: 8),
+          _buildNotice(),
+        ],
+      ),
+    );
+
+    if (isDesktop) {
+      return Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 680), child: content));
+    }
+    return content;
+  }
+
+  Widget _buildHeader() {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        IconButton(
+          icon: const Icon(Icons.chevron_left, size: 28),
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+          onPressed: () => Navigator.of(context).maybePop(),
+          tooltip: 'Back',
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Adjust Stock', style: AppTextStyles.storeTitle.copyWith(fontSize: 26)),
+              const SizedBox(height: 2),
+              Text(widget.product.name, style: AppTextStyles.greetingSubtitle),
+            ],
+          ),
+        ),
+        Container(
+          width: 44,
+          height: 44,
+          decoration: const BoxDecoration(color: AppColors.avatarBg, shape: BoxShape.circle),
+          alignment: Alignment.center,
+          child: Text('AV', style: AppTextStyles.avatarText),
+        ),
+      ],
+    );
+  }
+
+  Widget _fieldLabel(String label) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text(label, style: AppTextStyles.cardTitle.copyWith(fontSize: 15, fontWeight: FontWeight.w500)),
+    );
+  }
+
+  Widget _field(TextEditingController controller, {bool readOnly = false}) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 18),
+      child: TextField(
+        controller: controller,
+        readOnly: readOnly,
+        keyboardType: const TextInputType.numberWithOptions(decimal: false),
+        decoration: InputDecoration(
+          filled: true,
+          fillColor: AppColors.searchBarBg,
+          border: OutlineInputBorder(borderRadius: AppDimensions.borderRadiusLarge, borderSide: BorderSide.none),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+        ),
+        style: AppTextStyles.cardSubtitle.copyWith(fontSize: 15),
+      ),
+    );
+  }
+
+  Widget _summaryRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 2, bottom: 10),
+      child: Row(
+        children: [
+          Expanded(child: Text(label, style: AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w400))),
+          Text(value, style: AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w500)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNotice() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+      decoration: BoxDecoration(color: AppColors.statusPendingBg, borderRadius: AppDimensions.borderRadiusLarge),
+      child: Text('Stock adjustments are kept in the product activity history.', style: AppTextStyles.cardSubtitle.copyWith(fontSize: 13)),
+    );
+  }
+
+  Widget _buildBottomBar(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(color: AppColors.background, border: Border(top: BorderSide(color: AppColors.cardBorder))),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          width: double.infinity,
+          child: ElevatedButton(
+            onPressed: () {
+              final updatedProduct = widget.product.copyWith(
+                stockQuantity: _stockAfterAdjustment,
+              );
+              context.read<ProductsBloc>().add(
+                UpdateProductEvent(updatedProduct),
+              );
+              Navigator.of(context).pushReplacement(
+                MaterialPageRoute(
+                  builder: (_) => StockUpdatedPage(
+                    product: updatedProduct,
+                    productName: updatedProduct.name,
+                    availableStock: _stockAfterAdjustment,
+                    previousStock: widget.product.stockQuantity,
+                    stockAdded: int.tryParse(_quantityController.text) ?? 10,
+                    reason: _reasonController.text,
+                    date: '17 Sep 2026',
+                  ),
+                ),
+              );
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.actionAmber,
+              foregroundColor: AppColors.textPrimary,
+              elevation: 0,
+              padding: const EdgeInsets.symmetric(vertical: 15),
+              shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
+            ),
+            child: Text('Save Stock', style: AppTextStyles.actionButtonText),
+          ),
+        ),
+      ),
+    );
+  }
+
+  int get _stockAfterAdjustment => widget.product.stockQuantity + (int.tryParse(_quantityController.text) ?? 0);
+
+  void _refresh() => setState(() {});
+}

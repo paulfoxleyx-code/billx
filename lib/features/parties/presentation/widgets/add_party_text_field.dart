@@ -1,0 +1,92 @@
+import 'package:flutter/material.dart';
+
+import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_dimensions.dart';
+import '../../../../core/constants/app_text_styles.dart';
+
+/// Styled text input field for Add Party form matching Figma aesthetic.
+class AddPartyTextField extends StatelessWidget {
+  final String label;
+  final String placeholder;
+  final TextEditingController controller;
+  final String? prefixText;
+  final TextInputType keyboardType;
+  final int maxLines;
+  final ValueChanged<String>? onChanged;
+
+  const AddPartyTextField({
+    super.key,
+    required this.label,
+    required this.placeholder,
+    required this.controller,
+    this.prefixText,
+    this.keyboardType = TextInputType.text,
+    this.maxLines = 1,
+    this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: AppTextStyles.cardTitle.copyWith(
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+            color: AppColors.textPrimary,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Container(
+          decoration: BoxDecoration(
+            color: const Color(0xFFF1F5F9),
+            borderRadius: AppDimensions.borderRadiusLarge,
+            border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              if (prefixText != null) ...[
+                Text(
+                  prefixText!,
+                  style: AppTextStyles.cardSubtitle.copyWith(
+                    fontSize: 15,
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(width: 4),
+              ],
+              Expanded(
+                child: TextField(
+                  controller: controller,
+                  keyboardType: keyboardType,
+                  maxLines: maxLines,
+                  onChanged: onChanged,
+                  style: AppTextStyles.cardSubtitle.copyWith(
+                    fontSize: 15,
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.w500,
+                  ),
+                  decoration: InputDecoration(
+                    hintText: placeholder,
+                    hintStyle: const TextStyle(
+                      color: Color(0xFF94A3B8),
+                      fontSize: 15,
+                    ),
+                    border: InputBorder.none,
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}

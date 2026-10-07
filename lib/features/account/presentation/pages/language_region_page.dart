@@ -1,0 +1,209 @@
+import 'package:flutter/material.dart';
+import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_dimensions.dart';
+import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/responsive/responsive_layout.dart';
+
+class LanguageRegionPage extends StatefulWidget {
+  const LanguageRegionPage({super.key});
+
+  @override
+  State<LanguageRegionPage> createState() => _LanguageRegionPageState();
+}
+
+class _LanguageRegionPageState extends State<LanguageRegionPage> {
+  String _selectedLanguage = 'English';
+  late final TextEditingController _countryController;
+  late final TextEditingController _currencyController;
+
+  static const _languages = [
+    ('English', 'Current language'),
+    ('हिन्दी', 'Hindi'),
+    ('മലയാളം', 'Malayalam'),
+    ('தமிழ்', 'Tamil'),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _countryController = TextEditingController(text: 'India');
+    _currencyController = TextEditingController(text: 'INR · Indian rupee');
+  }
+
+  @override
+  void dispose() {
+    _countryController.dispose();
+    _currencyController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        child: ResponsiveLayout(
+          mobile: (context) => _buildMobile(),
+          tablet: (context) => _buildConstrained(isDesktop: false),
+          desktop: (context) => _buildConstrained(isDesktop: true),
+        ),
+      ),
+      bottomNavigationBar: _buildBottomBar(context),
+    );
+  }
+
+  Widget _buildMobile() {
+    return SingleChildScrollView(
+      padding: AppDimensions.screenPaddingMobile,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [_buildHeader(), const SizedBox(height: 24), _buildContent()],
+      ),
+    );
+  }
+
+  Widget _buildConstrained({required bool isDesktop}) {
+    return Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: isDesktop ? 680 : 560),
+        child: SingleChildScrollView(
+          padding: EdgeInsets.symmetric(horizontal: isDesktop ? 32 : 24, vertical: 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [_buildHeader(), const SizedBox(height: 24), _buildContent()],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeader() {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        IconButton(
+          icon: const Icon(Icons.chevron_left, size: 28),
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+          onPressed: () => Navigator.of(context).maybePop(),
+          tooltip: 'Back',
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Language & Region', style: AppTextStyles.storeTitle.copyWith(fontSize: 26)),
+              const SizedBox(height: 2),
+              Text('Local formats for your business', style: AppTextStyles.greetingSubtitle),
+            ],
+          ),
+        ),
+        Container(
+          width: 44,
+          height: 44,
+          decoration: const BoxDecoration(color: AppColors.avatarBg, shape: BoxShape.circle),
+          alignment: Alignment.center,
+          child: Text('AV', style: AppTextStyles.avatarText),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildContent() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Display language', style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17)),
+        const SizedBox(height: 18),
+        ..._languages.map((language) => _languageRow(language.$1, language.$2)),
+        const SizedBox(height: 20),
+        Text('Regional formats', style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17)),
+        const SizedBox(height: 20),
+        _field('Country', _countryController),
+        const SizedBox(height: 18),
+        _field('Currency', _currencyController),
+        const SizedBox(height: 28),
+      ],
+    );
+  }
+
+  Widget _languageRow(String language, String subtitle) {
+    final selected = language == _selectedLanguage;
+    return InkWell(
+      onTap: () => setState(() => _selectedLanguage = language),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        decoration: const BoxDecoration(
+          border: Border(bottom: BorderSide(color: AppColors.cardBorder)),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(language, style: AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w500)),
+                  const SizedBox(height: 4),
+                  Text(subtitle, style: AppTextStyles.cardSubtitle),
+                ],
+              ),
+            ),
+            if (selected) Text('Selected', style: AppTextStyles.cardSubtitle.copyWith(color: AppColors.textPrimary)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _field(String label, TextEditingController controller) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w500)),
+        const SizedBox(height: 7),
+        TextField(
+          controller: controller,
+          decoration: InputDecoration(
+            filled: true,
+            fillColor: AppColors.searchBarBg,
+            border: OutlineInputBorder(
+              borderRadius: AppDimensions.borderRadiusLarge,
+              borderSide: BorderSide.none,
+            ),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildBottomBar(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        color: AppColors.background,
+        border: Border(top: BorderSide(color: AppColors.cardBorder)),
+      ),
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 56,
+          width: double.infinity,
+          child: ElevatedButton(
+            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Language preferences saved'), behavior: SnackBarBehavior.floating),
+            ),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.actionAmber,
+              foregroundColor: AppColors.textPrimary,
+              elevation: 0,
+              shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
+            ),
+            child: Text('Save Preferences', style: AppTextStyles.actionButtonText.copyWith(fontSize: 16)),
+          ),
+        ),
+      ),
+    );
+  }
+}

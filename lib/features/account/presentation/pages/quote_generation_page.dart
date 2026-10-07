@@ -1,0 +1,236 @@
+import 'package:flutter/material.dart';
+import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_dimensions.dart';
+import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/responsive/responsive_layout.dart';
+import '../../../../core/widgets/common_app_bar.dart';
+import 'create_quote_page.dart';
+
+class QuoteGenerationPage extends StatefulWidget {
+  const QuoteGenerationPage({super.key});
+
+  @override
+  State<QuoteGenerationPage> createState() => _QuoteGenerationPageState();
+}
+
+class _QuoteGenerationPageState extends State<QuoteGenerationPage> {
+  final TextEditingController _searchController = TextEditingController();
+  String _query = '';
+
+  static const _quotes = [
+    _QuoteData(
+      client: 'Kavya Traders',
+      number: 'QT-2026-014',
+      validity: '24 Sep',
+      amount: '₹3,540',
+      status: 'Sent',
+    ),
+    _QuoteData(
+      client: 'City Mart',
+      number: 'QT-2026-013',
+      validity: '22 Sep',
+      amount: '₹18,000',
+      status: 'Draft',
+    ),
+    _QuoteData(
+      client: 'Meera Stores',
+      number: 'QT-2026-012',
+      validity: '20 Sep',
+      amount: '₹7,110',
+      status: 'Accepted',
+    ),
+  ];
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  List<_QuoteData> get _filteredQuotes {
+    final query = _query.toLowerCase().trim();
+    if (query.isEmpty) return _quotes;
+    return _quotes.where((quote) {
+      return quote.client.toLowerCase().contains(query) ||
+          quote.number.toLowerCase().contains(query);
+    }).toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: const CommonAppBar(
+        title: 'Quote Generation',
+        subtitle: 'Create, share & convert quotations',
+        showBackButton: true,
+        backgroundColor: AppColors.background,
+      ),
+      body: SafeArea(
+        top: false,
+        child: ResponsiveLayout(
+          mobile: (context) => _buildMobile(),
+          tablet: (context) => _buildConstrained(isDesktop: false),
+          desktop: (context) => _buildConstrained(isDesktop: true),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMobile() {
+    return SingleChildScrollView(
+      padding: AppDimensions.screenPaddingMobile,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [const SizedBox(height: 12), _buildContent()],
+      ),
+    );
+  }
+
+  Widget _buildConstrained({required bool isDesktop}) {
+    return Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: isDesktop ? 680 : 560),
+        child: SingleChildScrollView(
+          padding: EdgeInsets.symmetric(horizontal: isDesktop ? 32 : 24, vertical: 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [const SizedBox(height: 12), _buildContent()],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildContent() {
+    final quotes = _filteredQuotes;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('₹28,650', style: AppTextStyles.storeTitle.copyWith(fontSize: 34, letterSpacing: -0.8)),
+        const SizedBox(height: 2),
+        Text('Open quote value · 3 quotations', style: AppTextStyles.cardSubtitle),
+        const SizedBox(height: 22),
+        Text('Search quotations', style: AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w500)),
+        const SizedBox(height: 7),
+        TextField(
+          controller: _searchController,
+          onChanged: (value) => setState(() => _query = value),
+          decoration: InputDecoration(
+            hintText: 'Search client or quote number',
+            hintStyle: AppTextStyles.cardSubtitle,
+            suffixIcon: const Icon(Icons.keyboard_arrow_down, color: AppColors.textPrimary),
+            filled: true,
+            fillColor: AppColors.searchBarBg,
+            border: OutlineInputBorder(
+              borderRadius: AppDimensions.borderRadiusLarge,
+              borderSide: BorderSide.none,
+            ),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+          ),
+        ),
+        const SizedBox(height: 18),
+        if (quotes.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 32),
+            child: Center(child: Text('No quotations found', style: AppTextStyles.cardSubtitle)),
+          )
+        else
+          ...quotes.map(_buildQuoteRow),
+        const SizedBox(height: 18),
+        SizedBox(
+          width: double.infinity,
+          height: 56,
+          child: ElevatedButton.icon(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const CreateQuotePage()),
+            ),
+            icon: const Icon(Icons.add, size: 20),
+            label: Text('+ New Quote', style: AppTextStyles.actionButtonText.copyWith(color: AppColors.primaryBlue)),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primaryBlueLight,
+              foregroundColor: AppColors.primaryBlue,
+              elevation: 0,
+              shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildQuoteRow(_QuoteData quote) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: AppColors.cardBorder)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(quote.client, style: AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 4),
+                    Text('${quote.number} · Valid until ${quote.validity}', style: AppTextStyles.cardSubtitle.copyWith(fontSize: 12)),
+                  ],
+                ),
+              ),
+              Text(quote.amount, style: AppTextStyles.billAmount.copyWith(fontSize: 19)),
+              const SizedBox(width: 8),
+              const Icon(Icons.chevron_right, color: AppColors.textSecondary),
+            ],
+          ),
+          const SizedBox(height: 12),
+          _statusChip(quote.status),
+        ],
+      ),
+    );
+  }
+
+  Widget _statusChip(String status) {
+    final isAccepted = status == 'Accepted';
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: isAccepted ? AppColors.searchBarBg : AppColors.primaryBlueLight,
+        borderRadius: AppDimensions.borderRadiusPill,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(
+              color: isAccepted ? AppColors.textPrimary : AppColors.primaryBlue,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 6),
+          Text(status, style: AppTextStyles.pillBadgeText.copyWith(color: AppColors.textPrimary)),
+        ],
+      ),
+    );
+  }
+}
+
+class _QuoteData {
+  final String client;
+  final String number;
+  final String validity;
+  final String amount;
+  final String status;
+
+  const _QuoteData({
+    required this.client,
+    required this.number,
+    required this.validity,
+    required this.amount,
+    required this.status,
+  });
+}

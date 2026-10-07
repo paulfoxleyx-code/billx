@@ -1,0 +1,217 @@
+import 'package:flutter/material.dart';
+import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_dimensions.dart';
+import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/responsive/responsive_layout.dart';
+import 'filtered_billing_page.dart';
+
+class BillFiltersPage extends StatefulWidget {
+  const BillFiltersPage({super.key});
+
+  @override
+  State<BillFiltersPage> createState() => _BillFiltersPageState();
+}
+
+class _BillFiltersPageState extends State<BillFiltersPage> {
+  late final TextEditingController _statusController;
+  late final TextEditingController _fromController;
+  late final TextEditingController _toController;
+  late final TextEditingController _minimumController;
+  late final TextEditingController _maximumController;
+  late final TextEditingController _partyController;
+
+  @override
+  void initState() {
+    super.initState();
+    _statusController = TextEditingController(text: 'Pending & Overdue');
+    _fromController = TextEditingController(text: '01 Sep 2026');
+    _toController = TextEditingController(text: '30 Sep 2026');
+    _minimumController = TextEditingController(text: '₹0');
+    _maximumController = TextEditingController(text: '₹50,000');
+    _partyController = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _statusController.dispose();
+    _fromController.dispose();
+    _toController.dispose();
+    _minimumController.dispose();
+    _maximumController.dispose();
+    _partyController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        child: ResponsiveLayout(
+          mobile: (context) => _buildContent(isDesktop: false),
+          tablet: (context) => _buildContent(isDesktop: false),
+          desktop: (context) => _buildContent(isDesktop: true),
+        ),
+      ),
+      bottomNavigationBar: _buildBottomBar(context),
+    );
+  }
+
+  Widget _buildContent({required bool isDesktop}) {
+    final content = SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(isDesktop ? 32 : 20, 18, isDesktop ? 32 : 20, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildHeader(),
+          const SizedBox(height: 28),
+          _sectionTitle('Invoice status'),
+          _fieldLabel('Status'),
+          _field(_statusController),
+          const SizedBox(height: 20),
+          _sectionTitle('Date range'),
+          _fieldLabel('From'),
+          _field(_fromController),
+          _fieldLabel('To'),
+          _field(_toController),
+          const SizedBox(height: 4),
+          _sectionTitle('Amount range'),
+          _fieldLabel('Minimum'),
+          _field(_minimumController),
+          _fieldLabel('Maximum'),
+          _field(_maximumController),
+          _fieldLabel('Party'),
+          _field(_partyController, hintText: 'Choose a party'),
+        ],
+      ),
+    );
+
+    if (isDesktop) {
+      return Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 680), child: content));
+    }
+    return content;
+  }
+
+  Widget _buildHeader() {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        IconButton(
+          icon: const Icon(Icons.chevron_left, size: 28),
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+          onPressed: () => Navigator.of(context).maybePop(),
+          tooltip: 'Back',
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Bill Filters', style: AppTextStyles.storeTitle.copyWith(fontSize: 26)),
+              const SizedBox(height: 2),
+              Text('Find the invoices you need', style: AppTextStyles.greetingSubtitle),
+            ],
+          ),
+        ),
+        Container(
+          width: 44,
+          height: 44,
+          decoration: const BoxDecoration(color: AppColors.avatarBg, shape: BoxShape.circle),
+          alignment: Alignment.center,
+          child: Text('AV', style: AppTextStyles.avatarText),
+        ),
+      ],
+    );
+  }
+
+  Widget _sectionTitle(String title) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 18),
+      child: Text(title, style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17)),
+    );
+  }
+
+  Widget _fieldLabel(String label) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text(label, style: AppTextStyles.cardTitle.copyWith(fontSize: 15, fontWeight: FontWeight.w500)),
+    );
+  }
+
+  Widget _field(TextEditingController controller, {String? hintText}) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 18),
+      child: TextField(
+        controller: controller,
+        readOnly: hintText == null,
+        decoration: InputDecoration(
+          hintText: hintText,
+          hintStyle: AppTextStyles.cardSubtitle.copyWith(fontSize: 15),
+          filled: true,
+          fillColor: AppColors.searchBarBg,
+          border: OutlineInputBorder(borderRadius: AppDimensions.borderRadiusLarge, borderSide: BorderSide.none),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+        ),
+        style: AppTextStyles.cardSubtitle.copyWith(fontSize: 15),
+      ),
+    );
+  }
+
+  Widget _buildBottomBar(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(color: AppColors.background, border: Border(top: BorderSide(color: AppColors.cardBorder))),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+      child: SafeArea(
+        top: false,
+        child: Row(
+          children: [
+            Expanded(
+              child: OutlinedButton(
+                onPressed: _reset,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.primaryBlue,
+                  side: const BorderSide(color: AppColors.primaryBlue, width: 1.5),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
+                ),
+                child: Text('Reset', style: AppTextStyles.actionButtonText.copyWith(color: AppColors.primaryBlue)),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: ElevatedButton(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const FilteredBillingPage(),
+                    ),
+                  );
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primaryBlueLight,
+                  foregroundColor: AppColors.primaryBlueDark,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(vertical: 15),
+                  shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
+                ),
+                child: Text('Apply Filters', style: AppTextStyles.actionButtonText.copyWith(color: AppColors.primaryBlueDark)),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _reset() {
+    setState(() {
+      _statusController.text = 'Pending & Overdue';
+      _fromController.text = '01 Sep 2026';
+      _toController.text = '30 Sep 2026';
+      _minimumController.text = '₹0';
+      _maximumController.text = '₹50,000';
+      _partyController.clear();
+    });
+  }
+}

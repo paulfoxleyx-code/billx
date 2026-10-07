@@ -1,0 +1,1112 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_dimensions.dart';
+import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/responsive/responsive_layout.dart';
+import '../../../../core/responsive/responsive_scaler.dart';
+import '../../../account/domain/entities/onboarding_preferences.dart';
+import '../../../account/presentation/bloc/account_bloc.dart';
+import '../../../account/presentation/bloc/account_state.dart';
+import '../../../account/presentation/pages/account_page.dart';
+import '../../../products/domain/entities/product_item.dart';
+import '../../../products/presentation/bloc/products_bloc.dart';
+import '../../../products/presentation/bloc/products_event.dart';
+import '../../../products/presentation/bloc/products_state.dart';
+import '../../domain/entities/quick_bill_category.dart';
+import '../../domain/entities/quick_bill_draft.dart';
+import '../bloc/quick_bill_bloc.dart';
+import '../bloc/quick_bill_event.dart';
+import '../bloc/quick_bill_state.dart';
+import '../widgets/add_product_item_tile.dart';
+import '../widgets/add_products_search_bar.dart';
+import 'category_products_page.dart';
+import 'quick_counter_bill_page.dart';
+
+/// Full-featured catalogue picker supporting:
+/// - Distinct Grocery Supermarket 2-column Grid and Salon & Spa Services List modes
+/// - Single business type display (no switcher) based on user's setup
+/// - Subcategory filter chips
+/// - Quick Bill sticky bottom bar with accurate live totals
+/// - Navigation to Quick Counter Bill with selected items & edit capability
+class AddProductsPage extends StatefulWidget {
+  final BusinessType? initialBusinessType;
+  final String? initialCategory;
+  final bool showBackButton;
+  final bool openedFromQuickBill;
+  final VoidCallback? onAvatarTap;
+  final bool showHeader;
+
+  const AddProductsPage({
+    super.key,
+    this.initialBusinessType,
+    this.initialCategory,
+    this.showBackButton = true,
+    this.openedFromQuickBill = false,
+    this.onAvatarTap,
+    this.showHeader = true,
+  });
+
+  @override
+  State<AddProductsPage> createState() => _AddProductsPageState();
+}
+
+class _AddProductsPageState extends State<AddProductsPage> {
+  late BusinessType _activeBusinessType;
+  late final TextEditingController _searchController;
+  bool _initialized = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _searchController = TextEditingController();
+
+    if (widget.initialBusinessType != null) {
+      _activeBusinessType = widget.initialBusinessType!;
+    } else {
+      _activeBusinessType = BusinessType.vendor;
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_initialized) {
+      _initialized = true;
+      _checkAndInitFromBloc();
+    }
+  }
+
+  void _checkAndInitFromBloc() {
+    if (widget.initialBusinessType != null) {
+      context.read<ProductsBloc>().add(
+        LoadProductsEvent(
+          businessType: widget.initialBusinessType,
+          category: widget.initialCategory ??
+              (widget.initialBusinessType == BusinessType.services
+                  ? 'Salon, Spa & Personal Care'
+                  : 'Grocery & Supermarket'),
+        ),
+      );
+      return;
+    }
+
+    try {
+      final accountState = context.read<AccountBloc>().state;
+      if (accountState is AccountLoadedState) {
+        final prefs = accountState.preferences;
+        if (prefs.businessType == BusinessType.services ||
+            prefs.businessCategory == 'Salon, Spa & Personal Care') {
+          setState(() {
+            _activeBusinessType = BusinessType.services;
+          });
+          context.read<ProductsBloc>().add(
+            const LoadProductsEvent(
+              businessType: BusinessType.services,
+              category: 'Salon, Spa & Personal Care',
+            ),
+          );
+        } else {
+          setState(() {
+            _activeBusinessType = BusinessType.vendor;
+          });
+          context.read<ProductsBloc>().add(
+            const LoadProductsEvent(
+              businessType: BusinessType.vendor,
+              category: 'Grocery & Supermarket',
+            ),
+          );
+        }
+      }
+    } catch (_) {
+      // In standalone tests where AccountBloc is not in widget tree
+    }
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  int _currentQuantity(String productId, QuickBillDraft draft) {
+    final matches = draft.products.where((product) => product.id == productId);
+    return matches.isEmpty ? 0 : matches.first.quantity;
+  }
+
+  void _showComingSoon(BuildContext context) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(
+          content: Text('Coming soon'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+  }
+
+  void _updateQuantity(
+    BuildContext context,
+    ProductItem product,
+    int newQuantity,
+  ) {
+    context.read<QuickBillBloc>().add(
+      ChangeProductQuantityEvent(
+        productId: product.id,
+        quantity: newQuantity < 0 ? 0 : newQuantity,
+        productName: product.name,
+        unitPrice: product.price,
+        isService: product.isService,
+        durationMinutes: product.durationMinutes,
+        unit: product.unit,
+      ),
+    );
+  }
+
+  void _onViewBillTap(BuildContext context) {
+    if (widget.openedFromQuickBill && Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    } else {
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => const QuickCounterBillPage(showBackButton: true),
+        ),
+      );
+    }
+  }
+
+  // ─── Shared top controls (header + category badge + search + count) ─────────
+  Widget _buildTopControls(
+    BuildContext context,
+    QuickBillLoadedState billState,
+    int selectedCount,
+    ProductsLoadedState productsState,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (widget.showHeader) ...[
+          _buildHeader(context),
+          const SizedBox(height: 14),
+        ] else if (widget.showBackButton) ...[
+          _buildHeader(context),
+          const SizedBox(height: 8),
+        ],
+
+        // Business Category Badge (Shows user's active business type)
+        _buildBusinessCategoryBadge(),
+        const SizedBox(height: 14),
+
+        AddProductsSearchBar(
+          controller: _searchController,
+          onChanged: (query) {
+            setState(() {});
+            context.read<ProductsBloc>().add(SearchProductsEvent(query));
+          },
+        ),
+        const SizedBox(height: 12),
+
+        Row(
+          children: [
+            _buildActionPill(
+              context,
+              icon: Icons.mic_none,
+              label: 'Voice',
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text('Selected items', style: AppTextStyles.cardSubtitle),
+            Text(
+              '$selectedCount items',
+              style: AppTextStyles.cardTitle.copyWith(fontSize: 14),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+      ],
+    );
+  }
+
+  // Business Category Badge showing user's selected business type
+  Widget _buildBusinessCategoryBadge() {
+    final isServices = _activeBusinessType == BusinessType.services;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: isServices ? const Color(0xFFF3E8FF) : const Color(0xFFEFF6FF),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: isServices ? const Color(0xFFDDD6FE) : const Color(0xFFDBEAFE),
+        ),
+      ),
+      child: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 6,
+        children: [
+          Text(
+            isServices ? '✂️' : '🌾',
+            style: const TextStyle(fontSize: 13),
+          ),
+          Text(
+            isServices ? 'Salon & Spa Services' : 'Grocery & Supermarket',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: isServices ? const Color(0xFF6B21A8) : const Color(0xFF1D4ED8),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+
+  // ─── Format A: Services Layout (Distinct Full-width List) ────────────────
+  Widget _buildServiceList(
+    BuildContext context,
+    QuickBillDraft draft,
+    List<ProductItem> services,
+  ) {
+    if (services.isEmpty) {
+      return _buildEmptyResults();
+    }
+
+    return Column(
+      children: services.map((service) {
+        final qty = _currentQuantity(service.id, draft);
+        return AddProductItemTile(
+          product: service,
+          quantity: qty,
+          isGridMode: false,
+          onDecrement: () => _updateQuantity(context, service, qty - 1),
+          onIncrement: () => _updateQuantity(context, service, qty + 1),
+        );
+      }).toList(),
+    );
+  }
+
+  // ─── Format B: Products Layout (Distinct 2-Column Grid) ───────────────────
+  Widget _buildProductGrid(
+    BuildContext context,
+    QuickBillDraft draft,
+    List<ProductItem> products,
+    int columns,
+  ) {
+    if (products.isEmpty) {
+      return _buildEmptyResults();
+    }
+
+    final rows = <Widget>[];
+    for (int i = 0; i < products.length; i += columns) {
+      final chunk = products.skip(i).take(columns).toList();
+      rows.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: List.generate(columns, (colIndex) {
+              if (colIndex < chunk.length) {
+                final product = chunk[colIndex];
+                final qty = _currentQuantity(product.id, draft);
+                return Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                      left: colIndex == 0 ? 0 : 6,
+                      right: colIndex == columns - 1 ? 0 : 6,
+                    ),
+                    child: AddProductItemTile(
+                      product: product,
+                      quantity: qty,
+                      isGridMode: true,
+                      onDecrement: () => _updateQuantity(context, product, qty - 1),
+                      onIncrement: () => _updateQuantity(context, product, qty + 1),
+                    ),
+                  ),
+                );
+              } else {
+                return const Expanded(child: SizedBox());
+              }
+            }),
+          ),
+        ),
+      );
+    }
+    return Column(children: rows);
+  }
+
+  Widget _buildEmptyResults() {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 40),
+      alignment: Alignment.center,
+      child: Column(
+        children: [
+          const Icon(Icons.search_off, size: 48, color: Color(0xFF94A3B8)),
+          const SizedBox(height: 12),
+          Text(
+            'No matching items found',
+            style: AppTextStyles.cardTitle.copyWith(
+              color: AppColors.textSecondary,
+              fontSize: 15,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ─── Quick Bill Category Navigation & Handlers ─────────────────────────
+  void _openCategoryProductsPage(
+    BuildContext context,
+    QuickBillCategoryItem category,
+  ) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => CategoryProductsPage(category: category),
+      ),
+    );
+  }
+
+  /// Carousel of featured store banners matching Image 3
+  Widget _buildShopByStoreCarousel(BuildContext context) {
+    final isServices = _activeBusinessType == BusinessType.services;
+    final stores = isServices
+        ? [
+            {
+              'title': 'Hair & Scalp\nSpecialist',
+              'emoji': '✂️',
+              'colors': [const Color(0xFF3B82F6), const Color(0xFF1D4ED8)],
+              'category': 'serv_men_style',
+            },
+            {
+              'title': 'Glow & Bridal\nFacials',
+              'emoji': '🌟',
+              'colors': [const Color(0xFFF59E0B), const Color(0xFFD97706)],
+              'category': 'serv_facial',
+            },
+            {
+              'title': 'Full Body\nRelax Spa',
+              'emoji': '🌿',
+              'colors': [const Color(0xFF10B981), const Color(0xFF047857)],
+              'category': 'serv_massage',
+            },
+          ]
+        : [
+            {
+              'title': 'Fresh Wednesday\nBazaar',
+              'emoji': '🥬',
+              'colors': [const Color(0xFF10B981), const Color(0xFF047857)],
+              'category': 'fresh_veg',
+            },
+            {
+              'title': 'The Daily\nStore',
+              'emoji': '🌾',
+              'colors': [const Color(0xFFF59E0B), const Color(0xFFD97706)],
+              'category': 'atta_rice',
+            },
+            {
+              'title': 'Dairy, Breads\n& Breakfast',
+              'emoji': '🥛',
+              'colors': [const Color(0xFF3B82F6), const Color(0xFF1D4ED8)],
+              'category': 'dairy_eggs',
+            },
+            {
+              'title': 'Snacks &\nBeverage Bar',
+              'emoji': '🍪',
+              'colors': [const Color(0xFF8B5CF6), const Color(0xFF6D28D9)],
+              'category': 'biscuits',
+            },
+          ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Shop by Store',
+          style: TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.w800,
+            color: Color(0xFF0F172A),
+            letterSpacing: -0.3,
+          ),
+        ),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 125,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            itemCount: stores.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 12),
+            itemBuilder: (context, index) {
+              final store = stores[index];
+              final colors = store['colors'] as List<Color>;
+              return InkWell(
+                onTap: () {
+                  final sections = isServices
+                      ? QuickBillCategoriesData.getServicesSections()
+                      : QuickBillCategoriesData.getGrocerySections();
+                  final item = sections
+                      .expand((s) => s.items)
+                      .firstWhere(
+                        (i) => i.id == store['category'],
+                        orElse: () => sections.first.items.first,
+                      );
+                  _openCategoryProductsPage(context, item);
+                },
+                borderRadius: BorderRadius.circular(16),
+                child: Container(
+                  width: 135,
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: colors,
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: [
+                      BoxShadow(
+                        color: colors.first.withValues(alpha: 0.3),
+                        blurRadius: 8,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        store['emoji'] as String,
+                        style: const TextStyle(fontSize: 24),
+                      ),
+                      Flexible(
+                        child: Text(
+                          store['title'] as String,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            height: 1.15,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// 4-Column category sections (4 items per row)
+  Widget _build4ColumnCategorySections(BuildContext context) {
+    final sections = _activeBusinessType == BusinessType.services
+        ? QuickBillCategoriesData.getServicesSections()
+        : QuickBillCategoriesData.getGrocerySections();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: sections.map((section) {
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                section.sectionTitle,
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF0F172A),
+                  letterSpacing: -0.3,
+                ),
+              ),
+              const SizedBox(height: 12),
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 4,
+                  crossAxisSpacing: 10,
+                  mainAxisSpacing: 12,
+                  childAspectRatio: 0.68,
+                ),
+                itemCount: section.items.length,
+                itemBuilder: (context, index) {
+                  final item = section.items[index];
+                  return _buildCategoryGridTile(context, item);
+                },
+              ),
+            ],
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _buildCategoryGridTile(
+    BuildContext context,
+    QuickBillCategoryItem item,
+  ) {
+    return InkWell(
+      onTap: () => _openCategoryProductsPage(context, item),
+      borderRadius: BorderRadius.circular(14),
+      child: Column(
+        children: [
+          Expanded(
+            child: Container(
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: item.backgroundColor,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: Colors.black.withValues(alpha: 0.04),
+                  width: 1,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.02),
+                    blurRadius: 4,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Stack(
+                children: [
+                  Center(
+                    child: Text(
+                      item.iconEmoji,
+                      style: const TextStyle(fontSize: 28),
+                    ),
+                  ),
+                  if (item.badge != null)
+                    Positioned(
+                      top: 4,
+                      right: 4,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 4, vertical: 1),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF16A34A),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          item.badge!,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 7.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          SizedBox(
+            height: 28,
+            child: Text(
+              item.title,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF1E293B),
+                height: 1.15,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ─── Mobile View ─────────────────────────────────────────────────────────
+  Widget _buildMobileView(
+    BuildContext context,
+    QuickBillLoadedState billState,
+    ProductsLoadedState productsState,
+  ) {
+    final draft = billState.draft;
+    final activeProducts = draft.products.where((p) => p.quantity > 0).toList();
+    final selectedCount = activeProducts.fold<int>(
+      0,
+      (total, p) => total + p.quantity,
+    );
+    final isServices = _activeBusinessType == BusinessType.services;
+    final isSearching = _searchController.text.trim().isNotEmpty;
+
+    return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: AppDimensions.screenPaddingMobile.copyWith(bottom: 90),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildTopControls(context, billState, selectedCount, productsState),
+          if (isSearching) ...[
+            if (isServices)
+              _buildServiceList(context, draft, productsState.filteredProducts)
+            else
+              _buildProductGrid(context, draft, productsState.filteredProducts, 2),
+          ] else ...[
+            // 1. Featured Shop by Store carousel
+            _buildShopByStoreCarousel(context),
+            const SizedBox(height: 20),
+
+            // 2. 4-Column Category Hub
+            _build4ColumnCategorySections(context),
+            const SizedBox(height: 8),
+
+            // 3. Quick Favorites / Frequently Billed Items
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Frequently Billed Items',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF0F172A),
+                      letterSpacing: -0.3,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  '${productsState.filteredProducts.length} items',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF64748B),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            if (isServices)
+              _buildServiceList(context, draft, productsState.filteredProducts)
+            else
+              _buildProductGrid(context, draft, productsState.filteredProducts, 2),
+          ],
+          const SizedBox(height: 28),
+        ],
+      ),
+    );
+  }
+
+  // ─── Tablet View ─────────────────────────────────────────────────────────
+  Widget _buildTabletView(
+    BuildContext context,
+    QuickBillLoadedState billState,
+    ProductsLoadedState productsState,
+  ) {
+    final draft = billState.draft;
+    final activeProducts = draft.products.where((p) => p.quantity > 0).toList();
+    final selectedCount = activeProducts.fold<int>(
+      0,
+      (total, p) => total + p.quantity,
+    );
+    final isServices = _activeBusinessType == BusinessType.services;
+    final isSearching = _searchController.text.trim().isNotEmpty;
+
+    return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: AppDimensions.screenPaddingTablet.copyWith(bottom: 90),
+      child: ResponsiveScaler.centeredContainer(
+        context: context,
+        maxWidth: 720,
+        child: Container(
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: AppColors.background,
+            borderRadius: AppDimensions.borderRadiusLarge,
+            border: Border.all(color: AppColors.cardBorder),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildTopControls(
+                context,
+                billState,
+                selectedCount,
+                productsState,
+              ),
+              if (isSearching) ...[
+                if (isServices)
+                  _buildServiceList(context, draft, productsState.filteredProducts)
+                else
+                  _buildProductGrid(context, draft, productsState.filteredProducts, 3),
+              ] else ...[
+                _buildShopByStoreCarousel(context),
+                const SizedBox(height: 20),
+                _build4ColumnCategorySections(context),
+                const SizedBox(height: 12),
+                if (isServices)
+                  _buildServiceList(context, draft, productsState.filteredProducts)
+                else
+                  _buildProductGrid(context, draft, productsState.filteredProducts, 3),
+              ],
+              const SizedBox(height: 32),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ─── Desktop View ────────────────────────────────────────────────────────
+  Widget _buildDesktopView(
+    BuildContext context,
+    QuickBillLoadedState billState,
+    ProductsLoadedState productsState,
+  ) {
+    final draft = billState.draft;
+    final activeProducts = draft.products.where((p) => p.quantity > 0).toList();
+    final selectedCount = activeProducts.fold<int>(
+      0,
+      (total, p) => total + p.quantity,
+    );
+    final isServices = _activeBusinessType == BusinessType.services;
+    final isSearching = _searchController.text.trim().isNotEmpty;
+
+    return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: AppDimensions.screenPaddingDesktop.copyWith(bottom: 90),
+      child: ResponsiveScaler.centeredContainer(
+        context: context,
+        maxWidth: 960,
+        child: Container(
+          padding: const EdgeInsets.all(32),
+          decoration: BoxDecoration(
+            color: AppColors.background,
+            borderRadius: AppDimensions.borderRadiusLarge,
+            border: Border.all(color: AppColors.cardBorder),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildTopControls(
+                context,
+                billState,
+                selectedCount,
+                productsState,
+              ),
+              if (isSearching) ...[
+                if (isServices)
+                  _buildServiceList(context, draft, productsState.filteredProducts)
+                else
+                  _buildProductGrid(context, draft, productsState.filteredProducts, 4),
+              ] else ...[
+                _buildShopByStoreCarousel(context),
+                const SizedBox(height: 20),
+                _build4ColumnCategorySections(context),
+                const SizedBox(height: 16),
+                if (isServices)
+                  _buildServiceList(context, draft, productsState.filteredProducts)
+                else
+                  _buildProductGrid(context, draft, productsState.filteredProducts, 4),
+              ],
+              const SizedBox(height: 40),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeader(BuildContext context) {
+    if (!widget.showHeader) {
+      if (widget.showBackButton) {
+        return IconButton(
+          icon: const Icon(Icons.chevron_left, size: 28),
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+          onPressed: () => Navigator.of(context).maybePop(),
+          tooltip: 'Back',
+        );
+      }
+      return const SizedBox.shrink();
+    }
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (widget.showBackButton) ...[
+          IconButton(
+            icon: const Icon(Icons.chevron_left, size: 28),
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+            onPressed: () => Navigator.of(context).maybePop(),
+            tooltip: 'Back',
+          ),
+          const SizedBox(width: 8),
+        ],
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Add Products',
+                style: AppTextStyles.storeTitle.copyWith(fontSize: 26),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                'Search or pick favorites to add to this order',
+                style: AppTextStyles.greetingSubtitle,
+              ),
+            ],
+          ),
+        ),
+        InkWell(
+          onTap: widget.onAvatarTap ??
+              () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const AccountPage()),
+                );
+              },
+          borderRadius: BorderRadius.circular(999),
+          child: Container(
+            width: 44,
+            height: 44,
+            decoration: const BoxDecoration(
+              color: AppColors.avatarBg,
+              shape: BoxShape.circle,
+            ),
+            alignment: Alignment.center,
+            child: Text('AV', style: AppTextStyles.avatarText),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildActionPill(
+    BuildContext context, {
+    required IconData icon,
+    required String label,
+  }) {
+    return SizedBox(
+      height: 38,
+      child: TextButton.icon(
+        onPressed: () => _showComingSoon(context),
+        icon: Icon(icon, size: 18),
+        label: Text(label, style: AppTextStyles.cardSubtitle),
+        style: TextButton.styleFrom(
+          backgroundColor: AppColors.searchBarBg,
+          foregroundColor: AppColors.textSecondary,
+          alignment: Alignment.centerLeft,
+          shape: RoundedRectangleBorder(
+            borderRadius: AppDimensions.borderRadiusLarge,
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+        ),
+      ),
+    );
+  }
+
+  // ─── Sticky Bottom Cart Bar ──────────────────────────────
+  Widget _buildQuickBillBottomBar(
+    BuildContext context,
+    int selectedCount,
+    double totalAmount,
+    String previewText,
+    bool isServiceMode,
+  ) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0F3E99),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF0F3E99).withValues(alpha: 0.35),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          // Left: Count Badge + Total Amount + Selected Preview
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 2,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.2),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(
+                        '$selectedCount ${isServiceMode ? 'SERVICES' : 'ITEMS'}',
+                        style: const TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      '₹ ${totalAmount.toStringAsFixed(2)}',
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+                if (previewText.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    previewText,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: Colors.white.withValues(alpha: 0.85),
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+
+          // Right: View Bill Action Button
+          Material(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(8),
+            child: InkWell(
+              onTap: () => _onViewBillTap(context),
+              borderRadius: BorderRadius.circular(8),
+              child: const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'View Bill',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF0F3E99),
+                      ),
+                    ),
+                    SizedBox(width: 4),
+                    Icon(
+                      Icons.arrow_forward_rounded,
+                      size: 14,
+                      color: Color(0xFF0F3E99),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocConsumer<QuickBillBloc, QuickBillState>(
+      listener: (context, state) {},
+      builder: (context, billState) {
+        if (billState is! QuickBillLoadedState) {
+          return const Scaffold(
+            backgroundColor: AppColors.scaffoldBackground,
+            body: Center(
+              child: CircularProgressIndicator(color: AppColors.primaryBlue),
+            ),
+          );
+        }
+
+        final draft = billState.draft;
+        final activeProducts = draft.products
+            .where((p) => p.quantity > 0)
+            .toList();
+        final selectedCount = activeProducts.fold<int>(
+          0,
+          (total, p) => total + p.quantity,
+        );
+        final totalAmount = activeProducts.fold<double>(
+          0.0,
+          (total, p) => total + p.lineTotal,
+        );
+        final previewText = activeProducts.map((p) => p.name).join(', ');
+        final isServiceMode = _activeBusinessType == BusinessType.services;
+
+        return Scaffold(
+          backgroundColor: AppColors.scaffoldBackground,
+          body: SafeArea(
+            child: BlocConsumer<ProductsBloc, ProductsState>(
+              listener: (context, state) {},
+              builder: (context, productsState) {
+                if (productsState is! ProductsLoadedState) {
+                  return const Center(
+                    child: CircularProgressIndicator(
+                      color: AppColors.primaryBlue,
+                    ),
+                  );
+                }
+                return ResponsiveLayout(
+                  mobile: (ctx) =>
+                      _buildMobileView(ctx, billState, productsState),
+                  tablet: (ctx) =>
+                      _buildTabletView(ctx, billState, productsState),
+                  desktop: (ctx) =>
+                      _buildDesktopView(ctx, billState, productsState),
+                );
+              },
+            ),
+          ),
+          bottomNavigationBar: selectedCount > 0
+              ? SafeArea(
+                  child: _buildQuickBillBottomBar(
+                    context,
+                    selectedCount,
+                    totalAmount,
+                    previewText,
+                    isServiceMode,
+                  ),
+                )
+              : null,
+        );
+      },
+    );
+  }
+}
