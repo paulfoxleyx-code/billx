@@ -294,41 +294,45 @@ class _VerifyOtpPageState extends State<VerifyOtpPage> {
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
       child: SafeArea(
         top: false,
-        child: SizedBox(
-          width: double.infinity,
-          height: 50,
-          child: ElevatedButton(
-            onPressed: () {
-              if (widget.onVerify != null) {
-                widget.onVerify!(_codeController.text);
-              } else if (widget.nextScreenBuilder != null) {
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: widget.nextScreenBuilder!,
-                  ),
-                );
-              } else {
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => const SelectBusinessTypePage(),
-                  ),
-                );
-              }
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFE2EBF8),
-              foregroundColor: const Color(0xFF0F3E99),
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
+        child: ResponsiveScaler.centeredContainer(
+          context: context,
+          maxWidth: context.isDesktop ? 700 : 580,
+          child: SizedBox(
+            width: double.infinity,
+            height: 50,
+            child: ElevatedButton(
+              onPressed: () {
+                if (widget.onVerify != null) {
+                  widget.onVerify!(_codeController.text);
+                } else if (widget.nextScreenBuilder != null) {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: widget.nextScreenBuilder!,
+                    ),
+                  );
+                } else {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const SelectBusinessTypePage(),
+                    ),
+                  );
+                }
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFE2EBF8),
+                foregroundColor: const Color(0xFF0F3E99),
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
               ),
-            ),
-            child: Text(
-              'Verify & Continue',
-              style: AppTextStyles.actionButtonText.copyWith(
-                color: const Color(0xFF0F3E99),
-                fontWeight: FontWeight.w700,
-                fontSize: 15,
+              child: Text(
+                'Verify & Continue',
+                style: AppTextStyles.actionButtonText.copyWith(
+                  color: const Color(0xFF0F3E99),
+                  fontWeight: FontWeight.w700,
+                  fontSize: 15,
+                ),
               ),
             ),
           ),

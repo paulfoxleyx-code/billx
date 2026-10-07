@@ -896,38 +896,42 @@ class _BusinessSetupPageState extends State<BusinessSetupPage> {
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
       child: SafeArea(
         top: false,
-        child: SizedBox(
-          width: double.infinity,
-          height: 52,
-          child: ElevatedButton(
-            onPressed: _onSave,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFE2EBF8),
-              foregroundColor: const Color(0xFF0F3E99),
-              elevation: 0,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Flexible(
-                  child: Text(
-                    buttonText,
-                    style: const TextStyle(
-                      color: Color(0xFF0F3E99),
-                      fontWeight: FontWeight.w700,
-                      fontSize: 15,
-                      letterSpacing: 0.2,
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
+        child: ResponsiveScaler.centeredContainer(
+          context: context,
+          maxWidth: context.isDesktop ? 720 : 600,
+          child: SizedBox(
+            width: double.infinity,
+            height: 52,
+            child: ElevatedButton(
+              onPressed: _onSave,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFE2EBF8),
+                foregroundColor: const Color(0xFF0F3E99),
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
                 ),
-                const SizedBox(width: 8),
-                const Icon(Icons.arrow_forward, size: 18, color: Color(0xFF0F3E99)),
-              ],
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Flexible(
+                    child: Text(
+                      buttonText,
+                      style: const TextStyle(
+                        color: Color(0xFF0F3E99),
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                        letterSpacing: 0.2,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  const Icon(Icons.arrow_forward, size: 18, color: Color(0xFF0F3E99)),
+                ],
+              ),
             ),
           ),
         ),

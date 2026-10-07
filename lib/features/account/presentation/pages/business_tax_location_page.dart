@@ -818,34 +818,38 @@ class _BusinessTaxLocationPageState extends State<BusinessTaxLocationPage> {
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
       child: SafeArea(
         top: false,
-        child: SizedBox(
-          width: double.infinity,
-          height: 52,
-          child: ElevatedButton(
-            onPressed: _onSaveAndComplete,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFE2EBF8),
-              foregroundColor: const Color(0xFF0F3E99),
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-            ),
-            child: const Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  'Save & Continue',
-                  style: TextStyle(
-                    color: Color(0xFF0F3E99),
-                    fontWeight: FontWeight.w700,
-                    fontSize: 15,
-                    letterSpacing: 0.2,
-                  ),
+        child: ResponsiveScaler.centeredContainer(
+          context: context,
+          maxWidth: context.isDesktop ? 720 : 600,
+          child: SizedBox(
+            width: double.infinity,
+            height: 52,
+            child: ElevatedButton(
+              onPressed: _onSaveAndComplete,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFE2EBF8),
+                foregroundColor: const Color(0xFF0F3E99),
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
                 ),
-                SizedBox(width: 8),
-                Icon(Icons.arrow_forward, size: 18, color: Color(0xFF0F3E99)),
-              ],
+              ),
+              child: const Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    'Save & Continue',
+                    style: TextStyle(
+                      color: Color(0xFF0F3E99),
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
+                      letterSpacing: 0.2,
+                    ),
+                  ),
+                  SizedBox(width: 8),
+                  Icon(Icons.arrow_forward, size: 18, color: Color(0xFF0F3E99)),
+                ],
+              ),
             ),
           ),
         ),

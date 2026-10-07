@@ -303,40 +303,44 @@ class SetupCompletePage extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
       child: SafeArea(
         top: false,
-        child: SizedBox(
-          width: double.infinity,
-          height: 50,
-          child: ElevatedButton(
-            onPressed: onOpenHome ??
-                () {
-                  try {
-                    context.read<AccountBloc>().add(const SetAuthStatusEvent(true));
-                  } catch (_) {
-                    // In case AccountBloc is not in scope during tests
-                  }
-                  Navigator.of(context).pushAndRemoveUntil(
-                    MaterialPageRoute(
-                      builder: (_) => const MainNavigationShell(
-                        showFormatSetupPopup: true,
+        child: ResponsiveScaler.centeredContainer(
+          context: context,
+          maxWidth: context.isDesktop ? 700 : 580,
+          child: SizedBox(
+            width: double.infinity,
+            height: 50,
+            child: ElevatedButton(
+              onPressed: onOpenHome ??
+                  () {
+                    try {
+                      context.read<AccountBloc>().add(const SetAuthStatusEvent(true));
+                    } catch (_) {
+                      // In case AccountBloc is not in scope during tests
+                    }
+                    Navigator.of(context).pushAndRemoveUntil(
+                      MaterialPageRoute(
+                        builder: (_) => const MainNavigationShell(
+                          showFormatSetupPopup: true,
+                        ),
                       ),
-                    ),
-                    (route) => false,
-                  );
-                },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFE2EBF8),
-              foregroundColor: const Color(0xFF0F3E99),
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
+                      (route) => false,
+                    );
+                  },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFE2EBF8),
+                foregroundColor: const Color(0xFF0F3E99),
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
               ),
-            ),
-            child: Text(
-              'Open Home',
-              style: AppTextStyles.actionButtonText.copyWith(
-                color: const Color(0xFF0F3E99),
-                fontWeight: FontWeight.w700,
-                fontSize: 15,
+              child: Text(
+                'Open Home',
+                style: AppTextStyles.actionButtonText.copyWith(
+                  color: const Color(0xFF0F3E99),
+                  fontWeight: FontWeight.w700,
+                  fontSize: 15,
+                ),
               ),
             ),
           ),

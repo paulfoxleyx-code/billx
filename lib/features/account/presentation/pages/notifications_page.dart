@@ -3,6 +3,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
+import '../../../../core/responsive/responsive_scaler.dart';
 import '../../../../core/di/injection_container.dart';
 
 class NotificationsPage extends StatefulWidget {
@@ -226,20 +227,24 @@ class _NotificationsPageState extends State<NotificationsPage> {
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
       child: SafeArea(
         top: false,
-        child: SizedBox(
-          height: 56,
-          width: double.infinity,
-          child: ElevatedButton(
-            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Notification preferences saved'), behavior: SnackBarBehavior.floating),
+        child: ResponsiveScaler.centeredContainer(
+          context: context,
+          maxWidth: context.isDesktop ? 680 : 560,
+          child: SizedBox(
+            height: 56,
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Notification preferences saved'), behavior: SnackBarBehavior.floating),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.actionAmber,
+                foregroundColor: AppColors.textPrimary,
+                elevation: 0,
+                shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
+              ),
+              child: Text('Save Preferences', style: AppTextStyles.actionButtonText.copyWith(fontSize: 16)),
             ),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.actionAmber,
-              foregroundColor: AppColors.textPrimary,
-              elevation: 0,
-              shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
-            ),
-            child: Text('Save Preferences', style: AppTextStyles.actionButtonText.copyWith(fontSize: 16)),
           ),
         ),
       ),

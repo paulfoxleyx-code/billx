@@ -272,25 +272,29 @@ class ExportPreparedPage extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
       child: SafeArea(
         top: false,
-        child: SizedBox(
-          width: double.infinity,
-          height: 52,
-          child: ElevatedButton(
-            onPressed: onDone ?? () => Navigator.of(context).maybePop(),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFE2EBF8),
-              foregroundColor: const Color(0xFF0F3E99),
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
+        child: ResponsiveScaler.centeredContainer(
+          context: context,
+          maxWidth: context.isDesktop ? 700 : 580,
+          child: SizedBox(
+            width: double.infinity,
+            height: 52,
+            child: ElevatedButton(
+              onPressed: onDone ?? () => Navigator.of(context).maybePop(),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFE2EBF8),
+                foregroundColor: const Color(0xFF0F3E99),
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
               ),
-            ),
-            child: Text(
-              'Done',
-              style: AppTextStyles.actionButtonText.copyWith(
-                color: const Color(0xFF0F3E99),
-                fontWeight: FontWeight.w700,
-                fontSize: 15,
+              child: Text(
+                'Done',
+                style: AppTextStyles.actionButtonText.copyWith(
+                  color: const Color(0xFF0F3E99),
+                  fontWeight: FontWeight.w700,
+                  fontSize: 15,
+                ),
               ),
             ),
           ),

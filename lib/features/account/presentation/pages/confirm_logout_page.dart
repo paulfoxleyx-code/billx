@@ -236,72 +236,76 @@ class ConfirmLogoutPage extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
       child: SafeArea(
         top: false,
-        child: Row(
-          children: [
-            Expanded(
-              child: SizedBox(
-                height: 50,
-                child: OutlinedButton(
-                  onPressed: onStaySignedIn ?? () => Navigator.of(context).maybePop(),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF0F3E99),
-                    side: const BorderSide(color: Color(0xFF0F3E99), width: 1.5),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(25),
+        child: ResponsiveScaler.centeredContainer(
+          context: context,
+          maxWidth: context.isDesktop ? 700 : 580,
+          child: Row(
+            children: [
+              Expanded(
+                child: SizedBox(
+                  height: 50,
+                  child: OutlinedButton(
+                    onPressed: onStaySignedIn ?? () => Navigator.of(context).maybePop(),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFF0F3E99),
+                      side: const BorderSide(color: Color(0xFF0F3E99), width: 1.5),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(25),
+                      ),
                     ),
-                  ),
-                  child: Text(
-                    'Stay Signed In',
-                    style: AppTextStyles.actionButtonText.copyWith(
-                      color: const Color(0xFF0F3E99),
-                      fontWeight: FontWeight.w700,
-                      fontSize: 15,
+                    child: Text(
+                      'Stay Signed In',
+                      style: AppTextStyles.actionButtonText.copyWith(
+                        color: const Color(0xFF0F3E99),
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: SizedBox(
-                height: 50,
-                child: ElevatedButton(
-                  onPressed: () {
-                    if (onLogout != null) {
-                      onLogout!();
-                    } else {
-                      try {
-                        context.read<AccountBloc>().add(const LogoutEvent());
-                      } catch (_) {
-                        // In case AccountBloc is not in scope
+              const SizedBox(width: 14),
+              Expanded(
+                child: SizedBox(
+                  height: 50,
+                  child: ElevatedButton(
+                    onPressed: () {
+                      if (onLogout != null) {
+                        onLogout!();
+                      } else {
+                        try {
+                          context.read<AccountBloc>().add(const LogoutEvent());
+                        } catch (_) {
+                          // In case AccountBloc is not in scope
+                        }
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const WelcomePage(),
+                          ),
+                        );
                       }
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const WelcomePage(),
-                        ),
-                      );
-                    }
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFE2EBF8),
-                    foregroundColor: const Color(0xFF0F3E99),
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(25),
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFFE2EBF8),
+                      foregroundColor: const Color(0xFF0F3E99),
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(25),
+                      ),
                     ),
-                  ),
-                  child: Text(
-                    'Log Out',
-                    style: AppTextStyles.actionButtonText.copyWith(
-                      color: const Color(0xFF0F3E99),
-                      fontWeight: FontWeight.w700,
-                      fontSize: 15,
+                    child: Text(
+                      'Log Out',
+                      style: AppTextStyles.actionButtonText.copyWith(
+                        color: const Color(0xFF0F3E99),
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

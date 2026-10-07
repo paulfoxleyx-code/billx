@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../constants/app_dimensions.dart';
 import 'screen_size.dart';
 
+export 'screen_size.dart';
+
 /// Helper utilities to constrain content and calculate adaptive grid counts.
 class ResponsiveScaler {
   ResponsiveScaler._();
@@ -13,6 +15,7 @@ class ResponsiveScaler {
     double maxWidth = AppDimensions.maxContentWidth,
   }) {
     return Center(
+      heightFactor: 1.0,
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: maxWidth),
         child: child,
