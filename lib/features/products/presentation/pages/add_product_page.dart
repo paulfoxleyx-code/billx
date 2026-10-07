@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
+import '../../../../core/di/injection_container.dart';
 import '../../domain/entities/product_item.dart';
 import '../bloc/products_bloc.dart';
 import '../bloc/products_event.dart';
@@ -68,8 +70,14 @@ class _AddProductPageState extends State<AddProductPage> {
     final price = double.tryParse(_priceController.text.trim());
     final stock = int.tryParse(_stockController.text.trim());
 
-    if (name.isEmpty || price == null || price < 0 || stock == null || stock < 0) {
-      setState(() => _errorMessage = 'Enter a product name, price, and valid stock');
+    if (name.isEmpty ||
+        price == null ||
+        price < 0 ||
+        stock == null ||
+        stock < 0) {
+      setState(
+        () => _errorMessage = 'Enter a product name, price, and valid stock',
+      );
       return;
     }
 
@@ -84,6 +92,17 @@ class _AddProductPageState extends State<AddProductPage> {
           : _categoryController.text.trim(),
     );
     context.read<ProductsBloc>().add(AddProductEvent(product));
+
+    InjectionContainer.notificationManager.notifyProductAdded(
+      productName: name,
+      price: price,
+    );
+    if (stock <= 5) {
+      InjectionContainer.notificationManager.notifyLowStock(
+        productName: name,
+        remainingStock: stock,
+      );
+    }
 
     if (addAnother) {
       _nameController.clear();
@@ -127,16 +146,25 @@ class _AddProductPageState extends State<AddProductPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Add Product', style: AppTextStyles.storeTitle.copyWith(fontSize: 26)),
+              Text(
+                'Add Product',
+                style: AppTextStyles.storeTitle.copyWith(fontSize: 26),
+              ),
               const SizedBox(height: 2),
-              Text('Quick catalogue setup for Kerala vendors', style: AppTextStyles.greetingSubtitle),
+              Text(
+                'Quick catalogue setup for Kerala vendors',
+                style: AppTextStyles.greetingSubtitle,
+              ),
             ],
           ),
         ),
         Container(
           width: 44,
           height: 44,
-          decoration: const BoxDecoration(color: AppColors.avatarBg, shape: BoxShape.circle),
+          decoration: const BoxDecoration(
+            color: AppColors.avatarBg,
+            shape: BoxShape.circle,
+          ),
           alignment: Alignment.center,
           child: Text('AV', style: AppTextStyles.avatarText),
         ),
@@ -149,7 +177,11 @@ class _AddProductPageState extends State<AddProductPage> {
       padding: AppDimensions.screenPaddingMobile,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [_buildHeader(context), const SizedBox(height: 20), _buildForm()],
+        children: [
+          _buildHeader(context),
+          const SizedBox(height: 20),
+          _buildForm(),
+        ],
       ),
     );
   }
@@ -159,10 +191,17 @@ class _AddProductPageState extends State<AddProductPage> {
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: isDesktop ? 680 : 560),
         child: SingleChildScrollView(
-          padding: EdgeInsets.symmetric(horizontal: isDesktop ? 32 : 24, vertical: 24),
+          padding: EdgeInsets.symmetric(
+            horizontal: isDesktop ? 32 : 24,
+            vertical: 24,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [_buildHeader(context), const SizedBox(height: 20), _buildForm()],
+            children: [
+              _buildHeader(context),
+              const SizedBox(height: 20),
+              _buildForm(),
+            ],
           ),
         ),
       ),
@@ -192,7 +231,13 @@ class _AddProductPageState extends State<AddProductPage> {
                 children: _units.map((unit) => _unitChip(unit)).toList(),
               ),
               const SizedBox(height: 16),
-              _field('Final selling price', '₹0.00', _priceController, numeric: true, prefix: '₹'),
+              _field(
+                'Final selling price',
+                '₹0.00',
+                _priceController,
+                numeric: true,
+                prefix: '₹',
+              ),
             ],
           ),
         ),
@@ -208,7 +253,10 @@ class _AddProductPageState extends State<AddProductPage> {
               _field('Category', 'e.g. Stationery', _categoryController),
               if (_errorMessage != null) ...[
                 const SizedBox(height: 12),
-                Text(_errorMessage!, style: const TextStyle(color: AppColors.statusOverdueText)),
+                Text(
+                  _errorMessage!,
+                  style: const TextStyle(color: AppColors.statusOverdueText),
+                ),
               ],
             ],
           ),
@@ -257,9 +305,9 @@ class _AddProductPageState extends State<AddProductPage> {
       height: 52,
       margin: const EdgeInsets.only(bottom: 12),
       child: TextButton.icon(
-        onPressed: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const AiVisionPromptPage()),
-        ),
+        onPressed: () => Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (_) => const AiVisionPromptPage())),
         icon: const Icon(Icons.auto_awesome, color: Color(0xFFD97706)),
         label: Align(
           alignment: Alignment.centerLeft,
@@ -291,11 +339,16 @@ class _AddProductPageState extends State<AddProductPage> {
         icon: const Icon(Icons.crop_free, color: AppColors.primaryBlue),
         label: Align(
           alignment: Alignment.centerLeft,
-          child: Text('Scan barcode to fill name and unit', style: AppTextStyles.cardTitle),
+          child: Text(
+            'Scan barcode to fill name and unit',
+            style: AppTextStyles.cardTitle,
+          ),
         ),
         style: TextButton.styleFrom(
           backgroundColor: AppColors.searchBarBg,
-          shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
+          shape: RoundedRectangleBorder(
+            borderRadius: AppDimensions.borderRadiusLarge,
+          ),
         ),
       ),
     );
@@ -315,7 +368,9 @@ class _AddProductPageState extends State<AddProductPage> {
         const SizedBox(height: 8),
         TextField(
           controller: controller,
-          keyboardType: numeric ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
+          keyboardType: numeric
+              ? const TextInputType.numberWithOptions(decimal: true)
+              : TextInputType.text,
           decoration: InputDecoration(
             hintText: hint,
             hintStyle: AppTextStyles.cardSubtitle,
@@ -326,7 +381,10 @@ class _AddProductPageState extends State<AddProductPage> {
               borderRadius: AppDimensions.borderRadiusLarge,
               borderSide: BorderSide.none,
             ),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 15,
+            ),
           ),
         ),
       ],
@@ -367,10 +425,20 @@ class _AddProductPageState extends State<AddProductPage> {
                   onPressed: () => _save(addAnother: true),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.primaryBlue,
-                    side: const BorderSide(color: AppColors.primaryBlue, width: 1.5),
-                    shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
+                    side: const BorderSide(
+                      color: AppColors.primaryBlue,
+                      width: 1.5,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: AppDimensions.borderRadiusLarge,
+                    ),
                   ),
-                  child: Text('Save & Add Another', style: AppTextStyles.actionButtonText.copyWith(color: AppColors.primaryBlue)),
+                  child: Text(
+                    'Save & Add Another',
+                    style: AppTextStyles.actionButtonText.copyWith(
+                      color: AppColors.primaryBlue,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -384,9 +452,14 @@ class _AddProductPageState extends State<AddProductPage> {
                     backgroundColor: AppColors.actionAmber,
                     foregroundColor: AppColors.textPrimary,
                     elevation: 0,
-                    shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: AppDimensions.borderRadiusLarge,
+                    ),
                   ),
-                  child: Text('Save & Start Sale', style: AppTextStyles.actionButtonText),
+                  child: Text(
+                    'Save & Start Sale',
+                    style: AppTextStyles.actionButtonText,
+                  ),
                 ),
               ),
             ),

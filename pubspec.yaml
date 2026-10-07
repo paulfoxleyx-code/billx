@@ -53,6 +53,9 @@ dependencies:
   whatsapp_share_plus: ^2.0.0
   flutter_email_sender: ^10.0.1
   permission_handler: ^13.0.2
+  firebase_core: ^4.15.0
+  firebase_messaging: ^16.7.0
+  flutter_local_notifications: ^22.3.1
 
 dev_dependencies:
   flutter_test:

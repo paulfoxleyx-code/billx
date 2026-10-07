@@ -3,6 +3,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
+import '../../../../core/di/injection_container.dart';
 
 class NotificationsPage extends StatefulWidget {
   const NotificationsPage({super.key});
@@ -18,6 +19,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
   bool _overdueInvoices = true;
   bool _lowStockAlerts = true;
   bool _dailySalesSummary = false;
+  bool _adminAnnouncements = true;
 
   @override
   void initState() {
@@ -116,10 +118,47 @@ class _NotificationsPageState extends State<NotificationsPage> {
         const SizedBox(height: 18),
         _field('Reminder timing', _timingController),
         const SizedBox(height: 20),
-        Text('Business updates', style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17)),
+        Text('Business & in-app alerts', style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17)),
         const SizedBox(height: 18),
         _toggleRow('Low stock alerts', 'Notify when stock falls below its threshold', _lowStockAlerts, (value) => setState(() => _lowStockAlerts = value)),
         _toggleRow('Daily sales summary', 'Get a summary at the end of each day', _dailySalesSummary, (value) => setState(() => _dailySalesSummary = value)),
+        const SizedBox(height: 20),
+        Text('Admin & Cloud alerts (Firebase)', style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17)),
+        const SizedBox(height: 18),
+        _toggleRow(
+          'Admin announcements',
+          'Remote catalog, pricing, and system alerts via Firebase Cloud Messaging',
+          _adminAnnouncements,
+          (value) {
+            setState(() => _adminAnnouncements = value);
+            if (value) {
+              InjectionContainer.notificationManager.subscribeToAdminTopic('admin_notifications');
+            } else {
+              InjectionContainer.notificationManager.unsubscribeFromAdminTopic('admin_notifications');
+            }
+          },
+        ),
+        const SizedBox(height: 20),
+        OutlinedButton.icon(
+          onPressed: () {
+            InjectionContainer.notificationManager.notifyProductAdded(
+              productName: 'Sample Basmati Rice 5kg',
+              price: 499.00,
+            );
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Test in-app notification sent to device tray!'),
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+          },
+          icon: const Icon(Icons.notifications_active_outlined),
+          label: const Text('Send Test In-App Notification'),
+          style: OutlinedButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
+          ),
+        ),
         const SizedBox(height: 28),
       ],
     );

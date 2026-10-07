@@ -65,10 +65,18 @@ import '../../features/account/presentation/bloc/account_event.dart';
 import '../../features/ai_assistant/data/repositories/ai_vision_repository_impl.dart';
 import '../../features/ai_assistant/domain/repositories/ai_vision_repository.dart';
 import '../../features/ai_assistant/presentation/bloc/ai_vision_bloc.dart';
+import '../services/notifications/local_notification_service.dart';
+import '../services/notifications/firebase_notification_service.dart';
+import '../services/notifications/app_notification_manager.dart';
 
 /// Central dependency composition root for Clean Architecture.
 class InjectionContainer {
   InjectionContainer._();
+
+  // Notifications
+  static late LocalNotificationService localNotificationService;
+  static late FirebaseNotificationService firebaseNotificationService;
+  static late AppNotificationManager notificationManager;
 
   // AI Assistant & Vision
   static late AiVisionRepository aiVisionRepository;
@@ -144,6 +152,15 @@ class InjectionContainer {
     }
     // AI Assistant Repository
     aiVisionRepository = AiVisionRepositoryImpl();
+
+    // Notifications
+    localNotificationService = LocalNotificationService();
+    firebaseNotificationService =
+        FirebaseNotificationService(localNotificationService);
+    notificationManager = AppNotificationManager(
+      localService: localNotificationService,
+      firebaseService: firebaseNotificationService,
+    );
 
     // Dashboard Data Sources & Repositories
     dashboardDataSource = DashboardMockDataSource();
