@@ -1,0 +1,116 @@
+# ==============================================================================
+# Flutter & Dart Git Ignore Configuration for BillX
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# Operating System & Cache Files
+# ------------------------------------------------------------------------------
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+*.log
+*.class
+*.pyc
+.history
+.buildlog/
+migrate_working_dir/
+
+# ------------------------------------------------------------------------------
+# IDE & Editors
+# ------------------------------------------------------------------------------
+# IntelliJ IDEA / Android Studio
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+
+# Visual Studio Code
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+# ------------------------------------------------------------------------------
+# Flutter / Dart Core Artifacts
+# ------------------------------------------------------------------------------
+.dart_tool/
+.packages
+.pub-cache/
+.pub/
+/build/
+/coverage/
+.flutter-plugins
+.flutter-plugins-dependencies
+.flutter-build-id
+
+# Documentation & Symbolication
+**/doc/api/
+app.*.symbols
+app.*.map.json
+.widget_preview/
+
+# ------------------------------------------------------------------------------
+# Environment Variables & Secrets
+# ------------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+
+# ------------------------------------------------------------------------------
+# Android Artifacts & Keystores
+# ------------------------------------------------------------------------------
+.gradle/
+**/android/.gradle/
+**/android/captures/
+**/android/gradleBuild/
+**/android/app/debug/
+**/android/app/profile/
+**/android/app/release/
+**/android/local.properties
+**/android/key.properties
+*.jks
+*.keystore
+*.bks
+*.p12
+*.key
+
+# ------------------------------------------------------------------------------
+# iOS & macOS Build Ephemeral Files
+# ------------------------------------------------------------------------------
+**/ios/Flutter/.last_build_id
+**/ios/Flutter/Generated.xcconfig
+**/ios/Flutter/app.framework
+**/ios/Flutter/Flutter.framework
+**/ios/Flutter/Flutter.podspec
+**/ios/Pods/
+**/ios/.symlinks/
+**/ios/profile
+**/ios/release
+**/ios/DerivedData/
+**/macos/Flutter/ephemeral/
+**/macos/Pods/
+
+# ------------------------------------------------------------------------------
+# Desktop (Windows & Linux) Ephemeral Files
+# ------------------------------------------------------------------------------
+**/windows/flutter/ephemeral/
+**/linux/flutter/ephemeral/
+*.obj
+*.pdb
+*.exe
+*.dll
+
+# ------------------------------------------------------------------------------
+# Web Build Artifacts
+# ------------------------------------------------------------------------------
+**/web/packages/
+**/web/.metadata
