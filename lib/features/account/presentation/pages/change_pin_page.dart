@@ -60,7 +60,11 @@ class _ChangePinPageState extends State<ChangePinPage> {
           _fieldLabel('New 4-digit PIN'),
           _pinField(_newController),
           _fieldLabel('Confirm new PIN'),
-          _pinField(_confirmController),
+          _pinField(
+            _confirmController,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => Navigator.of(context).pop(),
+          ),
           const SizedBox(height: 2),
           _buildNotice(),
           const SizedBox(height: 18),
@@ -129,7 +133,11 @@ class _ChangePinPageState extends State<ChangePinPage> {
     );
   }
 
-  Widget _pinField(TextEditingController controller) {
+  Widget _pinField(
+    TextEditingController controller, {
+    TextInputAction? textInputAction,
+    ValueChanged<String>? onSubmitted,
+  }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 18),
       child: TextField(
@@ -137,6 +145,8 @@ class _ChangePinPageState extends State<ChangePinPage> {
         obscureText: true,
         maxLength: 4,
         keyboardType: TextInputType.number,
+        textInputAction: textInputAction ?? TextInputAction.next,
+        onSubmitted: onSubmitted ?? (_) => FocusScope.of(context).nextFocus(),
         decoration: InputDecoration(
           counterText: '',
           filled: true,

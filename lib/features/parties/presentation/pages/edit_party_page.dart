@@ -90,7 +90,11 @@ class _EditPartyPageState extends State<EditPartyPage> {
           _fieldLabel('GSTIN'),
           _field(_gstinController),
           _fieldLabel('Payment terms'),
-          _field(_termsController),
+          _field(
+            _termsController,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _saveParty(),
+          ),
         ],
       ),
     );
@@ -141,11 +145,17 @@ class _EditPartyPageState extends State<EditPartyPage> {
     );
   }
 
-  Widget _field(TextEditingController controller) {
+  Widget _field(
+    TextEditingController controller, {
+    TextInputAction? textInputAction,
+    ValueChanged<String>? onSubmitted,
+  }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 18),
       child: TextField(
         controller: controller,
+        textInputAction: textInputAction ?? TextInputAction.next,
+        onSubmitted: onSubmitted ?? (_) => FocusScope.of(context).nextFocus(),
         decoration: InputDecoration(
           filled: true,
           fillColor: AppColors.searchBarBg,
@@ -157,6 +167,28 @@ class _EditPartyPageState extends State<EditPartyPage> {
     );
   }
 
+  void _saveParty() {
+    final name = _nameController.text.trim();
+    final words = name.split(' ').where((word) => word.isNotEmpty).toList();
+    final initials = words.length > 1
+        ? '${words[0][0]}${words[1][0]}'.toUpperCase()
+        : name.substring(0, name.length >= 2 ? 2 : name.length).toUpperCase();
+    context.read<PartiesBloc>().add(UpdatePartyEvent(PartyItem(
+      id: widget.party.id,
+      name: name,
+      phoneNumber: _phoneController.text.trim(),
+      initials: initials,
+      balance: widget.party.balance,
+      status: widget.party.status,
+      businessAddress: _addressController.text.trim(),
+      gstin: _gstinController.text.trim(),
+      email: _emailController.text.trim(),
+      pinCode: _pinController.text.trim(),
+      paymentTerms: _termsController.text.trim(),
+    )));
+    Navigator.of(context).pop();
+  }
+
   Widget _buildBottomBar(BuildContext context) {
     return Container(
       decoration: const BoxDecoration(color: AppColors.background, border: Border(top: BorderSide(color: AppColors.cardBorder))),
@@ -166,27 +198,7 @@ class _EditPartyPageState extends State<EditPartyPage> {
         child: SizedBox(
           width: double.infinity,
           child: ElevatedButton(
-            onPressed: () {
-              final name = _nameController.text.trim();
-              final words = name.split(' ').where((word) => word.isNotEmpty).toList();
-              final initials = words.length > 1
-                  ? '${words[0][0]}${words[1][0]}'.toUpperCase()
-                  : name.substring(0, name.length >= 2 ? 2 : name.length).toUpperCase();
-              context.read<PartiesBloc>().add(UpdatePartyEvent(PartyItem(
-                id: widget.party.id,
-                name: name,
-                phoneNumber: _phoneController.text.trim(),
-                initials: initials,
-                balance: widget.party.balance,
-                status: widget.party.status,
-                businessAddress: _addressController.text.trim(),
-                gstin: _gstinController.text.trim(),
-                email: _emailController.text.trim(),
-                pinCode: _pinController.text.trim(),
-                paymentTerms: _termsController.text.trim(),
-              )));
-              Navigator.of(context).pop();
-            },
+            onPressed: _saveParty,
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.actionAmber,
               foregroundColor: AppColors.textPrimary,

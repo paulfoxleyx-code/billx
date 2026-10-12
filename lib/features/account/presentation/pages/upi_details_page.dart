@@ -109,7 +109,12 @@ class _UpiDetailsPageState extends State<UpiDetailsPage> {
       children: [
         _field('UPI ID', _upiController),
         const SizedBox(height: 18),
-        _field('Display name', _displayNameController),
+        _field(
+          'Display name',
+          _displayNameController,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _saveUpiDetails(),
+        ),
         const SizedBox(height: 18),
         _buildQrCard(),
         const SizedBox(height: 18),
@@ -132,7 +137,12 @@ class _UpiDetailsPageState extends State<UpiDetailsPage> {
     );
   }
 
-  Widget _field(String label, TextEditingController controller) {
+  Widget _field(
+    String label,
+    TextEditingController controller, {
+    TextInputAction? textInputAction,
+    ValueChanged<String>? onSubmitted,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -140,6 +150,8 @@ class _UpiDetailsPageState extends State<UpiDetailsPage> {
         const SizedBox(height: 7),
         TextField(
           controller: controller,
+          textInputAction: textInputAction ?? TextInputAction.next,
+          onSubmitted: onSubmitted ?? (_) => FocusScope.of(context).nextFocus(),
           decoration: InputDecoration(
             filled: true,
             fillColor: AppColors.searchBarBg,
@@ -221,6 +233,15 @@ class _UpiDetailsPageState extends State<UpiDetailsPage> {
     );
   }
 
+  void _saveUpiDetails() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('UPI details saved'),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
   Widget _buildBottomBar(BuildContext context) {
     return Container(
       decoration: const BoxDecoration(
@@ -234,14 +255,7 @@ class _UpiDetailsPageState extends State<UpiDetailsPage> {
           height: 56,
           width: double.infinity,
           child: ElevatedButton(
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('UPI details saved'),
-                  behavior: SnackBarBehavior.floating,
-                ),
-              );
-            },
+            onPressed: _saveUpiDetails,
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.actionAmber,
               foregroundColor: AppColors.textPrimary,

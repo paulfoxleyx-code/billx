@@ -81,7 +81,12 @@ class _BillFiltersPageState extends State<BillFiltersPage> {
           _fieldLabel('Maximum'),
           _field(_maximumController),
           _fieldLabel('Party'),
-          _field(_partyController, hintText: 'Choose a party'),
+          _field(
+            _partyController,
+            hintText: 'Choose a party',
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _applyFilters(),
+          ),
         ],
       ),
     );
@@ -139,12 +144,19 @@ class _BillFiltersPageState extends State<BillFiltersPage> {
     );
   }
 
-  Widget _field(TextEditingController controller, {String? hintText}) {
+  Widget _field(
+    TextEditingController controller, {
+    String? hintText,
+    TextInputAction? textInputAction,
+    ValueChanged<String>? onSubmitted,
+  }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 18),
       child: TextField(
         controller: controller,
         readOnly: hintText == null,
+        textInputAction: textInputAction,
+        onSubmitted: onSubmitted,
         decoration: InputDecoration(
           hintText: hintText,
           hintStyle: AppTextStyles.cardSubtitle.copyWith(fontSize: 15),
@@ -154,6 +166,14 @@ class _BillFiltersPageState extends State<BillFiltersPage> {
           contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
         ),
         style: AppTextStyles.cardSubtitle.copyWith(fontSize: 15),
+      ),
+    );
+  }
+
+  void _applyFilters() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => const FilteredBillingPage(),
       ),
     );
   }
@@ -181,13 +201,7 @@ class _BillFiltersPageState extends State<BillFiltersPage> {
             const SizedBox(width: 12),
             Expanded(
               child: ElevatedButton(
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const FilteredBillingPage(),
-                    ),
-                  );
-                },
+                onPressed: _applyFilters,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primaryBlueLight,
                   foregroundColor: AppColors.primaryBlueDark,

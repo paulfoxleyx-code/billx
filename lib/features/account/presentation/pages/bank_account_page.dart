@@ -133,13 +133,24 @@ class _BankAccountPageState extends State<BankAccountPage> {
         const SizedBox(height: 18),
         _field('Branch', _branchController),
         const SizedBox(height: 18),
-        _field('Account type', _typeController),
+        _field(
+          'Account type',
+          _typeController,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _saveBankDetails(),
+        ),
         const SizedBox(height: 28),
       ],
     );
   }
 
-  Widget _field(String label, TextEditingController controller, {String? hint}) {
+  Widget _field(
+    String label,
+    TextEditingController controller, {
+    String? hint,
+    TextInputAction? textInputAction,
+    ValueChanged<String>? onSubmitted,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -147,6 +158,8 @@ class _BankAccountPageState extends State<BankAccountPage> {
         const SizedBox(height: 7),
         TextField(
           controller: controller,
+          textInputAction: textInputAction ?? TextInputAction.next,
+          onSubmitted: onSubmitted ?? (_) => FocusScope.of(context).nextFocus(),
           obscureText: label == 'Account number' || label == 'Confirm account number',
           decoration: InputDecoration(
             hintText: hint,
@@ -164,6 +177,15 @@ class _BankAccountPageState extends State<BankAccountPage> {
     );
   }
 
+  void _saveBankDetails() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Bank details saved'),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
   Widget _buildBottomBar(BuildContext context) {
     return Container(
       decoration: const BoxDecoration(
@@ -177,14 +199,7 @@ class _BankAccountPageState extends State<BankAccountPage> {
           height: 56,
           width: double.infinity,
           child: ElevatedButton(
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Bank details saved'),
-                  behavior: SnackBarBehavior.floating,
-                ),
-              );
-            },
+            onPressed: _saveBankDetails,
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.actionAmber,
               foregroundColor: AppColors.textPrimary,

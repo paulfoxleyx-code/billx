@@ -265,7 +265,13 @@ class _EditProfilePageState extends State<EditProfilePage> {
         const SizedBox(height: 18),
         _field('Email', _emailController, keyboardType: TextInputType.emailAddress),
         const SizedBox(height: 18),
-        _field('Mobile', _phoneController, keyboardType: TextInputType.phone),
+        _field(
+          'Mobile',
+          _phoneController,
+          keyboardType: TextInputType.phone,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _save(),
+        ),
       ],
     );
   }
@@ -290,6 +296,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
     TextEditingController controller, {
     bool readOnly = false,
     TextInputType? keyboardType,
+    TextInputAction? textInputAction,
+    ValueChanged<String>? onSubmitted,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -300,6 +308,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
           controller: controller,
           readOnly: readOnly,
           keyboardType: keyboardType,
+          textInputAction: textInputAction ?? (readOnly ? null : TextInputAction.next),
+          onSubmitted: onSubmitted ?? (readOnly ? null : (_) => FocusScope.of(context).nextFocus()),
           decoration: InputDecoration(
             filled: true,
             fillColor: AppColors.searchBarBg,

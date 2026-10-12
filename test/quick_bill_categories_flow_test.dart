@@ -133,4 +133,32 @@ void main() {
     expect(find.byType(QuickCounterBillPage), findsOneWidget);
     expect(find.text('Cowpea Beans (Vallipayar Neelan)'), findsOneWidget);
   });
+
+  testWidgets(
+      'CategoryProductsPage and AddProductsPage adapt smoothly in Tablet Landscape (1180x820)',
+      (tester) async {
+    await pumpPage(tester, size: const Size(1180, 820));
+
+    // Landscape 2-column layout renders properly
+    expect(find.text('Shop by Store'), findsOneWidget);
+    expect(find.text('Frequently Billed Items'), findsOneWidget);
+    expect(find.text('Selected items'), findsOneWidget);
+
+    // Tap Fresh Vegetables to open CategoryProductsPage in landscape
+    await tester.tap(find.text('Fresh Vegetables'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(CategoryProductsPage), findsOneWidget);
+    expect(find.text('Fresh Vegetables'), findsWidgets);
+    expect(find.text('Cowpea Beans (Vallipayar Neelan)'), findsOneWidget);
+    expect(find.text('Indian Tomato (Nadan Thakali)'), findsOneWidget);
+
+    // Add product in landscape view
+    await tester.tap(find.text('ADD').first);
+    await tester.pumpAndSettle();
+
+    // Floating cart bar is visible and formatted
+    expect(find.text('CART'), findsOneWidget);
+    expect(find.text('1 ITEM'), findsOneWidget);
+  });
 }

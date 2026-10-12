@@ -212,12 +212,22 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
         const SizedBox(height: 18),
         _field('GST registration', _gstRegistrationController),
         const SizedBox(height: 16),
-        _field('GSTIN', _gstinController),
+        _field(
+          'GSTIN',
+          _gstinController,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _save(),
+        ),
       ],
     );
   }
 
-  Widget _field(String label, TextEditingController controller) {
+  Widget _field(
+    String label,
+    TextEditingController controller, {
+    TextInputAction? textInputAction,
+    ValueChanged<String>? onSubmitted,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -225,6 +235,8 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
         const SizedBox(height: 7),
         TextField(
           controller: controller,
+          textInputAction: textInputAction ?? TextInputAction.next,
+          onSubmitted: onSubmitted ?? (_) => FocusScope.of(context).nextFocus(),
           decoration: InputDecoration(
             filled: true,
             fillColor: AppColors.searchBarBg,

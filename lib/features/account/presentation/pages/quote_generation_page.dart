@@ -115,6 +115,8 @@ class _QuoteGenerationPageState extends State<QuoteGenerationPage> {
         const SizedBox(height: 7),
         TextField(
           controller: _searchController,
+          textInputAction: TextInputAction.search,
+          onSubmitted: (value) => setState(() => _query = value),
           onChanged: (value) => setState(() => _query = value),
           decoration: InputDecoration(
             hintText: 'Search client or quote number',

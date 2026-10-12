@@ -763,6 +763,8 @@ class _ThermalPrinterSettingsPageState
         TextField(
           controller: _footerController,
           maxLines: 2,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _savePreferences(),
           onChanged: (_) => _savePreferences(),
           style: const TextStyle(fontSize: 13.5),
           decoration: InputDecoration(

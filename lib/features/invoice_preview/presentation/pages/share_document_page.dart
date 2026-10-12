@@ -372,6 +372,16 @@ class _ShareDocumentPageState extends State<ShareDocumentPage> {
                 controller: controller,
                 keyboardType: TextInputType.phone,
                 autofocus: true,
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) {
+                  final val = controller.text.trim();
+                  Navigator.of(dialogCtx).pop();
+                  if (val.isNotEmpty && mounted) {
+                    setState(() {
+                      _phoneNumber = val;
+                    });
+                  }
+                },
                 decoration: InputDecoration(
                   prefixIcon: const Icon(Icons.phone_android_rounded, color: Color(0xFF16A34A)),
                   hintText: '+91 79025 66908',
@@ -453,6 +463,16 @@ class _ShareDocumentPageState extends State<ShareDocumentPage> {
                 controller: controller,
                 keyboardType: TextInputType.emailAddress,
                 autofocus: true,
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) {
+                  final val = controller.text.trim();
+                  Navigator.of(dialogCtx).pop();
+                  if (val.isNotEmpty && mounted) {
+                    setState(() {
+                      _emailAddress = val;
+                    });
+                  }
+                },
                 decoration: InputDecoration(
                   prefixIcon: const Icon(Icons.email_outlined, color: Color(0xFF0F3E99)),
                   hintText: 'paul91810@gmail.com',

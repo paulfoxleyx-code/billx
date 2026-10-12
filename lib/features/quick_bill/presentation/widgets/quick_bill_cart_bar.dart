@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/responsive/responsive_scaler.dart';
 import '../bloc/quick_bill_bloc.dart';
 import '../bloc/quick_bill_state.dart';
 import '../pages/quick_counter_bill_page.dart';
@@ -31,9 +32,12 @@ class QuickBillCartBar extends StatelessWidget {
 
         return SafeArea(
           top: false,
-          child: Container(
-            margin: const EdgeInsets.fromLTRB(10, 0, 10, 10),
-            child: Material(
+          child: ResponsiveScaler.centeredContainer(
+            context: context,
+            maxWidth: 640,
+            child: Container(
+              margin: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+              child: Material(
               color: Colors.transparent,
               borderRadius: BorderRadius.circular(16),
               elevation: 8,
@@ -114,6 +118,7 @@ class QuickBillCartBar extends StatelessWidget {
                   ),
                 ),
               ),
+            ),
             ),
           ),
         );

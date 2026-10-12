@@ -21,10 +21,7 @@ import '../widgets/quick_bill_cart_bar.dart';
 class CategoryProductsPage extends StatefulWidget {
   final QuickBillCategoryItem category;
 
-  const CategoryProductsPage({
-    super.key,
-    required this.category,
-  });
+  const CategoryProductsPage({super.key, required this.category});
 
   @override
   State<CategoryProductsPage> createState() => _CategoryProductsPageState();
@@ -61,16 +58,16 @@ class _CategoryProductsPageState extends State<CategoryProductsPage> {
     int newQuantity,
   ) {
     context.read<QuickBillBloc>().add(
-          ChangeProductQuantityEvent(
-            productId: product.id,
-            quantity: newQuantity < 0 ? 0 : newQuantity,
-            productName: product.name,
-            unitPrice: product.price,
-            isService: product.isService,
-            durationMinutes: product.durationMinutes,
-            unit: product.unit,
-          ),
-        );
+      ChangeProductQuantityEvent(
+        productId: product.id,
+        quantity: newQuantity < 0 ? 0 : newQuantity,
+        productName: product.name,
+        unitPrice: product.price,
+        isService: product.isService,
+        durationMinutes: product.durationMinutes,
+        unit: product.unit,
+      ),
+    );
   }
 
   List<ProductItem> _getCuratedFallbackProducts() {
@@ -423,16 +420,18 @@ class _CategoryProductsPageState extends State<CategoryProductsPage> {
   List<ProductItem> _filterProducts(List<ProductItem> source) {
     return source.where((p) {
       // Subcategory match
-      final matchSub = _selectedSubCategory == 'All' ||
+      final matchSub =
+          _selectedSubCategory == 'All' ||
           (p.subCategory != null &&
-              p.subCategory!
-                  .toLowerCase()
-                  .contains(_selectedSubCategory.toLowerCase())) ||
+              p.subCategory!.toLowerCase().contains(
+                _selectedSubCategory.toLowerCase(),
+              )) ||
           p.name.toLowerCase().contains(_selectedSubCategory.toLowerCase());
 
       // Query match
       final query = _searchController.text.toLowerCase().trim();
-      final matchQuery = query.isEmpty ||
+      final matchQuery =
+          query.isEmpty ||
           p.name.toLowerCase().contains(query) ||
           (p.description != null &&
               p.description!.toLowerCase().contains(query));
@@ -456,12 +455,12 @@ class _CategoryProductsPageState extends State<CategoryProductsPage> {
           // Filter by category or use curated fallback
           List<ProductItem> categoryProducts = allAvailable.where((p) {
             return p.category.toLowerCase().contains(
-                      widget.category.filterKey.toLowerCase(),
-                    ) ||
+                  widget.category.filterKey.toLowerCase(),
+                ) ||
                 (p.subCategory != null &&
                     p.subCategory!.toLowerCase().contains(
-                          widget.category.filterKey.toLowerCase(),
-                        ));
+                      widget.category.filterKey.toLowerCase(),
+                    ));
           }).toList();
 
           if (categoryProducts.isEmpty) {
@@ -520,8 +519,11 @@ class _CategoryProductsPageState extends State<CategoryProductsPage> {
       elevation: 0,
       scrolledUnderElevation: 0.5,
       leading: IconButton(
-        icon: const Icon(Icons.arrow_back_ios_new_rounded,
-            color: Color(0xFF1E293B), size: 20),
+        icon: const Icon(
+          Icons.arrow_back_ios_new_rounded,
+          color: Color(0xFF1E293B),
+          size: 20,
+        ),
         tooltip: 'Back',
         onPressed: () => Navigator.of(context).pop(),
       ),
@@ -529,6 +531,8 @@ class _CategoryProductsPageState extends State<CategoryProductsPage> {
           ? TextField(
               controller: _searchController,
               autofocus: true,
+              textInputAction: TextInputAction.search,
+              onSubmitted: (_) => setState(() {}),
               style: const TextStyle(fontSize: 15, color: Color(0xFF1E293B)),
               decoration: const InputDecoration(
                 hintText: 'Search in this category...',
@@ -566,7 +570,6 @@ class _CategoryProductsPageState extends State<CategoryProductsPage> {
       ],
     );
   }
-
 
   /// Left vertical subcategory navigation rail (Image 2)
   Widget _buildSubcategoryRail() {
@@ -632,8 +635,9 @@ class _CategoryProductsPageState extends State<CategoryProductsPage> {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 10.5,
-                      fontWeight:
-                          isSelected ? FontWeight.w700 : FontWeight.w500,
+                      fontWeight: isSelected
+                          ? FontWeight.w700
+                          : FontWeight.w500,
                       color: isSelected
                           ? AppColors.primaryBlue
                           : const Color(0xFF64748B),
@@ -649,21 +653,34 @@ class _CategoryProductsPageState extends State<CategoryProductsPage> {
     );
   }
 
-  /// Right 2-column product grid (Image 2)
+  /// Right adaptive product grid supporting mobile (2-col) and landscape/tablets (4-6 cols)
   Widget _buildProductGrid(List<ProductItem> products, QuickBillDraft? draft) {
-    return GridView.builder(
-      padding: const EdgeInsets.fromLTRB(8, 8, 8, 80),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        childAspectRatio: 0.45,
-        crossAxisSpacing: 8,
-        mainAxisSpacing: 8,
-      ),
-      itemCount: products.length,
-      itemBuilder: (context, index) {
-        final product = products[index];
-        final qty = _currentQuantity(product.id, draft);
-        return _buildProductCard(context, product, qty);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        // Responsive column calculation for product cards:
+        // Narrow phone (width < 380): 2 columns
+        // Small tablet / phone landscape (380-600): 3 columns
+        // Tablet portrait / medium landscape (600-850): 4 columns
+        // Tablet landscape (850-1100): 5 columns
+        // Wide tablet landscape / desktop (> 1100): 6 columns
+        final crossAxisCount = (width / 190).floor().clamp(2, 6);
+
+        return GridView.builder(
+          padding: const EdgeInsets.fromLTRB(8, 8, 8, 80),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: crossAxisCount,
+            mainAxisExtent: 255,
+            crossAxisSpacing: 8,
+            mainAxisSpacing: 8,
+          ),
+          itemCount: products.length,
+          itemBuilder: (context, index) {
+            final product = products[index];
+            final qty = _currentQuantity(product.id, draft);
+            return _buildProductCard(context, product, qty);
+          },
+        );
       },
     );
   }
@@ -741,7 +758,9 @@ class _CategoryProductsPageState extends State<CategoryProductsPage> {
                     right: 8,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 6, vertical: 2),
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
                       decoration: BoxDecoration(
                         color: const Color(0xFFDCFCE7),
                         borderRadius: BorderRadius.circular(6),
@@ -760,87 +779,97 @@ class _CategoryProductsPageState extends State<CategoryProductsPage> {
             ),
           ),
 
-          Padding(
-            padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Weight Unit Pill (e.g. 250 g, 500 g)
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF1F5F9),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(
-                    product.unit,
-                    style: const TextStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF475569),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 6),
-
-                // Pricing Row (Price + Strikethrough MRP)
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    Text(
-                      '₹${product.price.toStringAsFixed(0)}',
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF0F172A),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // Weight Unit Pill (e.g. 250 g, 500 g)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF1F5F9),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          product.unit,
+                          style: const TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF475569),
+                          ),
+                        ),
                       ),
-                    ),
-                    if (hasMrp) ...[
-                      const SizedBox(width: 5),
+                      const SizedBox(height: 5),
+
+                      // Pricing Row (Price + Strikethrough MRP)
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          Text(
+                            '₹${product.price.toStringAsFixed(0)}',
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF0F172A),
+                            ),
+                          ),
+                          if (hasMrp) ...[
+                            const SizedBox(width: 5),
+                            Text(
+                              '₹${product.mrp!.toStringAsFixed(0)}',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                decoration: TextDecoration.lineThrough,
+                                color: Color(0xFF94A3B8),
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 3),
+
+                      // Product Name
                       Text(
-                        '₹${product.mrp!.toStringAsFixed(0)}',
+                        product.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontSize: 11,
-                          decoration: TextDecoration.lineThrough,
-                          color: Color(0xFF94A3B8),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF1E293B),
+                          height: 1.25,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+
+                      // Fast Delivery / In Stock pill
+                      const Text(
+                        '⚡ 4 MINS · In Stock',
+                        style: TextStyle(
+                          fontSize: 9.5,
                           fontWeight: FontWeight.w500,
+                          color: Color(0xFF64748B),
                         ),
                       ),
                     ],
-                  ],
-                ),
-                const SizedBox(height: 4),
-
-                // Product Name
-                Text(
-                  product.name,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF1E293B),
-                    height: 1.25,
                   ),
-                ),
-                const SizedBox(height: 4),
 
-                // Fast Delivery / In Stock pill
-                const Text(
-                  '⚡ 4 MINS · In Stock',
-                  style: TextStyle(
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w500,
-                    color: Color(0xFF64748B),
-                  ),
-                ),
-                const SizedBox(height: 10),
-
-                // Interactive ADD / Stepper Button (Image 2)
-                _buildAddButton(context, product, quantity),
-              ],
+                  // Interactive ADD / Stepper Button (Image 2)
+                  _buildAddButton(context, product, quantity),
+                ],
+              ),
             ),
           ),
         ],

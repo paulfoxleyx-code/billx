@@ -83,7 +83,8 @@ class _AddProductsPageState extends State<AddProductsPage> {
       context.read<ProductsBloc>().add(
         LoadProductsEvent(
           businessType: widget.initialBusinessType,
-          category: widget.initialCategory ??
+          category:
+              widget.initialCategory ??
               (widget.initialBusinessType == BusinessType.services
                   ? 'Salon, Spa & Personal Care'
                   : 'Grocery & Supermarket'),
@@ -209,11 +210,7 @@ class _AddProductsPageState extends State<AddProductsPage> {
 
         Row(
           children: [
-            _buildActionPill(
-              context,
-              icon: Icons.mic_none,
-              label: 'Voice',
-            ),
+            _buildActionPill(context, icon: Icons.mic_none, label: 'Voice'),
           ],
         ),
         const SizedBox(height: 16),
@@ -249,23 +246,21 @@ class _AddProductsPageState extends State<AddProductsPage> {
         crossAxisAlignment: WrapCrossAlignment.center,
         spacing: 6,
         children: [
-          Text(
-            isServices ? '✂️' : '🌾',
-            style: const TextStyle(fontSize: 13),
-          ),
+          Text(isServices ? '✂️' : '🌾', style: const TextStyle(fontSize: 13)),
           Text(
             isServices ? 'Salon & Spa Services' : 'Grocery & Supermarket',
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
-              color: isServices ? const Color(0xFF6B21A8) : const Color(0xFF1D4ED8),
+              color: isServices
+                  ? const Color(0xFF6B21A8)
+                  : const Color(0xFF1D4ED8),
             ),
           ),
         ],
       ),
     );
   }
-
 
   // ─── Format A: Services Layout (Distinct Full-width List) ────────────────
   Widget _buildServiceList(
@@ -324,8 +319,10 @@ class _AddProductsPageState extends State<AddProductsPage> {
                       product: product,
                       quantity: qty,
                       isGridMode: true,
-                      onDecrement: () => _updateQuantity(context, product, qty - 1),
-                      onIncrement: () => _updateQuantity(context, product, qty + 1),
+                      onDecrement: () =>
+                          _updateQuantity(context, product, qty - 1),
+                      onIncrement: () =>
+                          _updateQuantity(context, product, qty + 1),
                     ),
                   ),
                 );
@@ -463,7 +460,9 @@ class _AddProductsPageState extends State<AddProductsPage> {
                 child: Container(
                   width: 135,
                   padding: const EdgeInsets.symmetric(
-                      horizontal: 12, vertical: 10),
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       colors: colors,
@@ -542,7 +541,7 @@ class _AddProductsPageState extends State<AddProductsPage> {
                   crossAxisCount: 4,
                   crossAxisSpacing: 10,
                   mainAxisSpacing: 12,
-                  childAspectRatio: 0.68,
+                  mainAxisExtent: 112,
                 ),
                 itemCount: section.items.length,
                 itemBuilder: (context, index) {
@@ -598,7 +597,9 @@ class _AddProductsPageState extends State<AddProductsPage> {
                       right: 4,
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 4, vertical: 1),
+                          horizontal: 4,
+                          vertical: 1,
+                        ),
                         decoration: BoxDecoration(
                           color: const Color(0xFF16A34A),
                           borderRadius: BorderRadius.circular(4),
@@ -664,7 +665,12 @@ class _AddProductsPageState extends State<AddProductsPage> {
             if (isServices)
               _buildServiceList(context, draft, productsState.filteredProducts)
             else
-              _buildProductGrid(context, draft, productsState.filteredProducts, 2),
+              _buildProductGrid(
+                context,
+                draft,
+                productsState.filteredProducts,
+                2,
+              ),
           ] else ...[
             // 1. Featured Shop by Store carousel
             _buildShopByStoreCarousel(context),
@@ -706,7 +712,12 @@ class _AddProductsPageState extends State<AddProductsPage> {
             if (isServices)
               _buildServiceList(context, draft, productsState.filteredProducts)
             else
-              _buildProductGrid(context, draft, productsState.filteredProducts, 2),
+              _buildProductGrid(
+                context,
+                draft,
+                productsState.filteredProducts,
+                2,
+              ),
           ],
           const SizedBox(height: 28),
         ],
@@ -714,21 +725,16 @@ class _AddProductsPageState extends State<AddProductsPage> {
     );
   }
 
-  // ─── Tablet View ─────────────────────────────────────────────────────────
-  Widget _buildTabletView(
+  // ─── Tablet Portrait View ────────────────────────────────────────────────
+  Widget _buildTabletPortraitView(
     BuildContext context,
     QuickBillLoadedState billState,
     ProductsLoadedState productsState,
+    int selectedCount,
+    bool isServices,
+    bool isSearching,
   ) {
     final draft = billState.draft;
-    final activeProducts = draft.products.where((p) => p.quantity > 0).toList();
-    final selectedCount = activeProducts.fold<int>(
-      0,
-      (total, p) => total + p.quantity,
-    );
-    final isServices = _activeBusinessType == BusinessType.services;
-    final isSearching = _searchController.text.trim().isNotEmpty;
-
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: AppDimensions.screenPaddingTablet.copyWith(bottom: 90),
@@ -753,24 +759,248 @@ class _AddProductsPageState extends State<AddProductsPage> {
               ),
               if (isSearching) ...[
                 if (isServices)
-                  _buildServiceList(context, draft, productsState.filteredProducts)
+                  _buildServiceList(
+                    context,
+                    draft,
+                    productsState.filteredProducts,
+                  )
                 else
-                  _buildProductGrid(context, draft, productsState.filteredProducts, 3),
+                  _buildProductGrid(
+                    context,
+                    draft,
+                    productsState.filteredProducts,
+                    2,
+                  ),
               ] else ...[
                 _buildShopByStoreCarousel(context),
                 const SizedBox(height: 20),
                 _build4ColumnCategorySections(context),
                 const SizedBox(height: 12),
                 if (isServices)
-                  _buildServiceList(context, draft, productsState.filteredProducts)
+                  _buildServiceList(
+                    context,
+                    draft,
+                    productsState.filteredProducts,
+                  )
                 else
-                  _buildProductGrid(context, draft, productsState.filteredProducts, 3),
+                  _buildProductGrid(
+                    context,
+                    draft,
+                    productsState.filteredProducts,
+                    2,
+                  ),
               ],
               const SizedBox(height: 32),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  // ─── Landscape Split View (Ref: Dashboard Landscape 2-Column) ───────────
+  Widget _buildLandscapeSplitView(
+    BuildContext context,
+    QuickBillLoadedState billState,
+    ProductsLoadedState productsState,
+    int selectedCount,
+    bool isServices,
+    bool isSearching,
+  ) {
+    final draft = billState.draft;
+    return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 90),
+      child: ResponsiveScaler.centeredContainer(
+        context: context,
+        maxWidth: 1240,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Top Controls Bar (Header, Category Badge, Search, Voice, Selected Counter)
+            _buildLandscapeTopControls(
+              context,
+              billState,
+              selectedCount,
+              productsState,
+            ),
+            const SizedBox(height: 16),
+
+            if (isSearching) ...[
+              // When searching, full-width product search results
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: AppColors.background,
+                  borderRadius: AppDimensions.borderRadiusLarge,
+                  border: Border.all(color: AppColors.cardBorder),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Search Results (${productsState.filteredProducts.length})',
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF0F172A),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    if (isServices)
+                      _buildServiceList(
+                        context,
+                        draft,
+                        productsState.filteredProducts,
+                      )
+                    else
+                      _buildProductGrid(
+                        context,
+                        draft,
+                        productsState.filteredProducts,
+                        3,
+                      ),
+                  ],
+                ),
+              ),
+            ] else ...[
+              // 2-Column Split: Left = Shop by Store & Categories, Right = Frequently Billed Items
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Left Column: Shop by Store & Categories Hub
+                  Expanded(
+                    flex: 5,
+                    child: Container(
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        color: AppColors.background,
+                        borderRadius: AppDimensions.borderRadiusLarge,
+                        border: Border.all(color: AppColors.cardBorder),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _buildShopByStoreCarousel(context),
+                          const SizedBox(height: 20),
+                          _build4ColumnCategorySections(context),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 18),
+
+                  // Right Column: Frequently Billed Items
+                  Expanded(
+                    flex: 5,
+                    child: Container(
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        color: AppColors.background,
+                        borderRadius: AppDimensions.borderRadiusLarge,
+                        border: Border.all(color: AppColors.cardBorder),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  isServices
+                                      ? 'Popular Services'
+                                      : 'Frequently Billed Items',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w800,
+                                    color: Color(0xFF0F172A),
+                                    letterSpacing: -0.3,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                '${productsState.filteredProducts.length} items',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF64748B),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 14),
+                          if (isServices)
+                            _buildServiceList(
+                              context,
+                              draft,
+                              productsState.filteredProducts,
+                            )
+                          else
+                            _buildProductGrid(
+                              context,
+                              draft,
+                              productsState.filteredProducts,
+                              2,
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            const SizedBox(height: 32),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ─── Tablet View ─────────────────────────────────────────────────────────
+  Widget _buildTabletView(
+    BuildContext context,
+    QuickBillLoadedState billState,
+    ProductsLoadedState productsState,
+  ) {
+    final draft = billState.draft;
+    final activeProducts = draft.products.where((p) => p.quantity > 0).toList();
+    final selectedCount = activeProducts.fold<int>(
+      0,
+      (total, p) => total + p.quantity,
+    );
+    final isServices = _activeBusinessType == BusinessType.services;
+    final isSearching = _searchController.text.trim().isNotEmpty;
+    final size = MediaQuery.sizeOf(context);
+    final isLandscape =
+        MediaQuery.orientationOf(context) == Orientation.landscape ||
+        size.width > size.height;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (!isLandscape || constraints.maxWidth < 840) {
+          return _buildTabletPortraitView(
+            context,
+            billState,
+            productsState,
+            selectedCount,
+            isServices,
+            isSearching,
+          );
+        }
+        return _buildLandscapeSplitView(
+          context,
+          billState,
+          productsState,
+          selectedCount,
+          isServices,
+          isSearching,
+        );
+      },
     );
   }
 
@@ -789,47 +1019,92 @@ class _AddProductsPageState extends State<AddProductsPage> {
     final isServices = _activeBusinessType == BusinessType.services;
     final isSearching = _searchController.text.trim().isNotEmpty;
 
-    return SingleChildScrollView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: AppDimensions.screenPaddingDesktop.copyWith(bottom: 90),
-      child: ResponsiveScaler.centeredContainer(
-        context: context,
-        maxWidth: 960,
-        child: Container(
-          padding: const EdgeInsets.all(32),
-          decoration: BoxDecoration(
-            color: AppColors.background,
-            borderRadius: AppDimensions.borderRadiusLarge,
-            border: Border.all(color: AppColors.cardBorder),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return _buildLandscapeSplitView(
+          context,
+          billState,
+          productsState,
+          selectedCount,
+          isServices,
+          isSearching,
+        );
+      },
+    );
+  }
+
+  /// Compact single-row top controls for landscape tablet & desktop
+  Widget _buildLandscapeTopControls(
+    BuildContext context,
+    QuickBillLoadedState billState,
+    int selectedCount,
+    ProductsLoadedState productsState,
+  ) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        borderRadius: AppDimensions.borderRadiusLarge,
+        border: Border.all(color: AppColors.cardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (widget.showHeader || widget.showBackButton) ...[
+            _buildHeader(context),
+            const SizedBox(height: 12),
+          ],
+          Row(
             children: [
-              _buildTopControls(
-                context,
-                billState,
-                selectedCount,
-                productsState,
+              _buildBusinessCategoryBadge(),
+              const SizedBox(width: 12),
+              Expanded(
+                child: AddProductsSearchBar(
+                  controller: _searchController,
+                  onChanged: (query) {
+                    setState(() {});
+                    context.read<ProductsBloc>().add(
+                      SearchProductsEvent(query),
+                    );
+                  },
+                ),
               ),
-              if (isSearching) ...[
-                if (isServices)
-                  _buildServiceList(context, draft, productsState.filteredProducts)
-                else
-                  _buildProductGrid(context, draft, productsState.filteredProducts, 4),
-              ] else ...[
-                _buildShopByStoreCarousel(context),
-                const SizedBox(height: 20),
-                _build4ColumnCategorySections(context),
-                const SizedBox(height: 16),
-                if (isServices)
-                  _buildServiceList(context, draft, productsState.filteredProducts)
-                else
-                  _buildProductGrid(context, draft, productsState.filteredProducts, 4),
-              ],
-              const SizedBox(height: 40),
+              const SizedBox(width: 10),
+              _buildActionPill(context, icon: Icons.mic_none, label: 'Voice'),
+              const SizedBox(width: 14),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF1F5F9),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Selected items',
+                      style: AppTextStyles.cardSubtitle.copyWith(
+                        fontSize: 10.5,
+                      ),
+                    ),
+                    Text(
+                      '$selectedCount items',
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF1E293B),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
-        ),
+        ],
       ),
     );
   }
@@ -878,11 +1153,12 @@ class _AddProductsPageState extends State<AddProductsPage> {
           ),
         ),
         InkWell(
-          onTap: widget.onAvatarTap ??
+          onTap:
+              widget.onAvatarTap ??
               () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const AccountPage()),
-                );
+                Navigator.of(
+                  context,
+                ).push(MaterialPageRoute(builder: (_) => const AccountPage()));
               },
           borderRadius: BorderRadius.circular(999),
           child: Container(
@@ -932,111 +1208,115 @@ class _AddProductsPageState extends State<AddProductsPage> {
     String previewText,
     bool isServiceMode,
   ) {
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: const Color(0xFF0F3E99),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF0F3E99).withValues(alpha: 0.35),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          // Left: Count Badge + Total Amount + Selected Preview
-          Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 2,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.2),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        '$selectedCount ${isServiceMode ? 'SERVICES' : 'ITEMS'}',
-                        style: const TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white,
-                          letterSpacing: 0.5,
+    return ResponsiveScaler.centeredContainer(
+      context: context,
+      maxWidth: 640,
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          color: const Color(0xFF0F3E99),
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF0F3E99).withValues(alpha: 0.35),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            // Left: Count Badge + Total Amount + Selected Preview
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 2,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.2),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          '$selectedCount ${isServiceMode ? 'SERVICES' : 'ITEMS'}',
+                          style: const TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                            letterSpacing: 0.5,
+                          ),
                         ),
                       ),
-                    ),
-                    Text(
-                      '₹ ${totalAmount.toStringAsFixed(2)}',
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
+                      Text(
+                        '₹ ${totalAmount.toStringAsFixed(2)}',
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                        ),
                       ),
+                    ],
+                  ),
+                  if (previewText.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      previewText,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: Colors.white.withValues(alpha: 0.85),
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
-                ),
-                if (previewText.isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    previewText,
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: Colors.white.withValues(alpha: 0.85),
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
                 ],
-              ],
+              ),
             ),
-          ),
-          const SizedBox(width: 8),
+            const SizedBox(width: 8),
 
-          // Right: View Bill Action Button
-          Material(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(8),
-            child: InkWell(
-              onTap: () => _onViewBillTap(context),
+            // Right: View Bill Action Button
+            Material(
+              color: Colors.white,
               borderRadius: BorderRadius.circular(8),
-              child: const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'View Bill',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
+              child: InkWell(
+                onTap: () => _onViewBillTap(context),
+                borderRadius: BorderRadius.circular(8),
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'View Bill',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF0F3E99),
+                        ),
+                      ),
+                      SizedBox(width: 4),
+                      Icon(
+                        Icons.arrow_forward_rounded,
+                        size: 14,
                         color: Color(0xFF0F3E99),
                       ),
-                    ),
-                    SizedBox(width: 4),
-                    Icon(
-                      Icons.arrow_forward_rounded,
-                      size: 14,
-                      color: Color(0xFF0F3E99),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

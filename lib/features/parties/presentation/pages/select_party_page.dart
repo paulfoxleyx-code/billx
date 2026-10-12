@@ -194,6 +194,12 @@ class _SelectPartyPageState extends State<SelectPartyPage> {
           Expanded(
             child: TextField(
               controller: _searchController,
+              textInputAction: TextInputAction.search,
+              onSubmitted: (value) {
+                setState(() {
+                  _searchQuery = value.trim().toLowerCase();
+                });
+              },
               onChanged: (value) {
                 setState(() {
                   _searchQuery = value.trim().toLowerCase();

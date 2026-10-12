@@ -258,6 +258,8 @@ class _AddPartyPageState extends State<AddPartyPage> {
           placeholder: '₹0.00',
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           controller: _balanceController,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _onSaveParty(),
         ),
         const SizedBox(height: 8),
 

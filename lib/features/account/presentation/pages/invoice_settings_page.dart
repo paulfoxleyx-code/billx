@@ -131,7 +131,12 @@ class _InvoiceSettingsPageState extends State<InvoiceSettingsPage> {
         const SizedBox(height: 18),
         _field('Default GST rate', _gstController),
         const SizedBox(height: 18),
-        _field('Payment terms', _termsController),
+        _field(
+          'Payment terms',
+          _termsController,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _saveSettings(),
+        ),
         const SizedBox(height: 20),
         InkWell(
           onTap: () => Navigator.of(context).push(
@@ -177,7 +182,12 @@ class _InvoiceSettingsPageState extends State<InvoiceSettingsPage> {
     );
   }
 
-  Widget _field(String label, TextEditingController controller) {
+  Widget _field(
+    String label,
+    TextEditingController controller, {
+    TextInputAction? textInputAction,
+    ValueChanged<String>? onSubmitted,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -185,6 +195,8 @@ class _InvoiceSettingsPageState extends State<InvoiceSettingsPage> {
         const SizedBox(height: 7),
         TextField(
           controller: controller,
+          textInputAction: textInputAction ?? TextInputAction.next,
+          onSubmitted: onSubmitted ?? (_) => FocusScope.of(context).nextFocus(),
           decoration: InputDecoration(
             filled: true,
             fillColor: AppColors.searchBarBg,
@@ -230,6 +242,12 @@ class _InvoiceSettingsPageState extends State<InvoiceSettingsPage> {
     );
   }
 
+  void _saveSettings() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Invoice settings saved'), behavior: SnackBarBehavior.floating),
+    );
+  }
+
   Widget _buildBottomBar(BuildContext context) {
     return Container(
       decoration: const BoxDecoration(
@@ -243,9 +261,7 @@ class _InvoiceSettingsPageState extends State<InvoiceSettingsPage> {
           height: 56,
           width: double.infinity,
           child: ElevatedButton(
-            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Invoice settings saved'), behavior: SnackBarBehavior.floating),
-            ),
+            onPressed: _saveSettings,
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.actionAmber,
               foregroundColor: AppColors.textPrimary,

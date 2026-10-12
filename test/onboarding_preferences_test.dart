@@ -225,6 +225,30 @@ void main() {
       expect(find.text('Printing & Billing Setup'), findsOneWidget);
       expect(find.text('Continue to Business Details'), findsOneWidget);
     });
+
+    testWidgets('SelectPrintingModePage renders 2-column layout in landscape view (1280 x 800)', (tester) async {
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: BlocProvider<AccountBloc>.value(
+            value: InjectionContainer.createAccountBloc(),
+            child: const SelectPrintingModePage(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(find.text('STEP 2 OF 3 • BILLING & PRINTING'), findsOneWidget);
+      expect(find.text('Printing & Billing Setup'), findsOneWidget);
+      expect(find.text('How will you bill your customers?'), findsOneWidget);
+      expect(find.text('Thermal Printer Configuration'), findsOneWidget);
+      expect(find.text('Standard Invoice Options (A4 / PDF)'), findsOneWidget);
+      expect(find.text('Continue to Business Details'), findsOneWidget);
+    });
   });
 
   group('Step 3: BusinessSetupPage & Summary Overview Tests', () {

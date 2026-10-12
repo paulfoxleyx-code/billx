@@ -196,6 +196,12 @@ class _NotificationsPageState extends State<NotificationsPage> {
     );
   }
 
+  void _savePreferences() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Notification preferences saved'), behavior: SnackBarBehavior.floating),
+    );
+  }
+
   Widget _field(String label, TextEditingController controller) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -204,6 +210,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
         const SizedBox(height: 7),
         TextField(
           controller: controller,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _savePreferences(),
           decoration: InputDecoration(
             filled: true,
             fillColor: AppColors.searchBarBg,
@@ -234,9 +242,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
             height: 56,
             width: double.infinity,
             child: ElevatedButton(
-              onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Notification preferences saved'), behavior: SnackBarBehavior.floating),
-              ),
+              onPressed: _savePreferences,
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.actionAmber,
                 foregroundColor: AppColors.textPrimary,

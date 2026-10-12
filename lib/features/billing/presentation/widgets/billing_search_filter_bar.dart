@@ -40,6 +40,8 @@ class BillingSearchFilterBar extends StatelessWidget {
                   child: TextField(
                     controller: controller,
                     onChanged: onSearchChanged,
+                    textInputAction: TextInputAction.search,
+                    onSubmitted: onSearchChanged,
                     style: AppTextStyles.cardTitle.copyWith(
                       fontWeight: FontWeight.w500,
                       fontSize: 15,

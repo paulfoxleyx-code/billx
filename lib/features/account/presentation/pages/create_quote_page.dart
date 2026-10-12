@@ -102,7 +102,12 @@ class _CreateQuotePageState extends State<CreateQuotePage> {
       children: [
         _field('Quote to', _clientController, suffixIcon: Icons.keyboard_arrow_down),
         const SizedBox(height: 18),
-        _field('Valid until', _validUntilController),
+        _field(
+          'Valid until',
+          _validUntilController,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _showSaved(),
+        ),
         const SizedBox(height: 20),
         Text('Quoted items', style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17)),
         const SizedBox(height: 16),
@@ -132,7 +137,13 @@ class _CreateQuotePageState extends State<CreateQuotePage> {
     );
   }
 
-  Widget _field(String label, TextEditingController controller, {IconData? suffixIcon}) {
+  Widget _field(
+    String label,
+    TextEditingController controller, {
+    IconData? suffixIcon,
+    TextInputAction? textInputAction,
+    ValueChanged<String>? onSubmitted,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -140,6 +151,8 @@ class _CreateQuotePageState extends State<CreateQuotePage> {
         const SizedBox(height: 7),
         TextField(
           controller: controller,
+          textInputAction: textInputAction ?? TextInputAction.next,
+          onSubmitted: onSubmitted ?? (_) => FocusScope.of(context).nextFocus(),
           decoration: InputDecoration(
             suffixIcon: suffixIcon == null ? null : Icon(suffixIcon, color: AppColors.textPrimary),
             filled: true,

@@ -318,6 +318,8 @@ class _EditProductPageState extends State<EditProductPage> {
           suffixText: '%',
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           controller: _gstController,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _onSaveProduct(),
           onChanged: (_) {
             if (_errorMessage != null) setState(() => _errorMessage = null);
           },

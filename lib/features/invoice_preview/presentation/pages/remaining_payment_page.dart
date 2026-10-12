@@ -188,6 +188,8 @@ class _RemainingPaymentPageState extends State<RemainingPaymentPage> {
         _buildFormField(
           label: 'Notes',
           controller: _notesController,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _savePayment(),
         ),
         const SizedBox(height: 24),
         _buildBalanceRows(),
@@ -280,6 +282,8 @@ class _RemainingPaymentPageState extends State<RemainingPaymentPage> {
     required String label,
     required TextEditingController controller,
     TextInputType? keyboardType,
+    TextInputAction? textInputAction,
+    ValueChanged<String>? onSubmitted,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -295,6 +299,8 @@ class _RemainingPaymentPageState extends State<RemainingPaymentPage> {
         TextField(
           controller: controller,
           keyboardType: keyboardType,
+          textInputAction: textInputAction ?? TextInputAction.next,
+          onSubmitted: onSubmitted ?? (_) => FocusScope.of(context).nextFocus(),
           style: AppTextStyles.cardTitle.copyWith(
             fontSize: 15,
             fontWeight: FontWeight.w500,
@@ -369,6 +375,30 @@ class _RemainingPaymentPageState extends State<RemainingPaymentPage> {
     );
   }
 
+  void _savePayment() {
+    if (widget.onSavePayment != null) {
+      widget.onSavePayment!();
+    } else {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => InvoicePaidPage(
+            invoiceNumber: widget.invoiceNumber,
+            clientName: widget.clientName,
+          ),
+        ),
+      );
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Payment saved successfully!'),
+            backgroundColor: AppColors.primaryBlue,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+    }
+  }
+
   Widget _buildBottomBar(BuildContext context) {
     return Container(
       decoration: const BoxDecoration(
@@ -382,29 +412,7 @@ class _RemainingPaymentPageState extends State<RemainingPaymentPage> {
           width: double.infinity,
           height: 52,
           child: ElevatedButton(
-            onPressed: () {
-              if (widget.onSavePayment != null) {
-                widget.onSavePayment!();
-              } else {
-                Navigator.of(context).pushReplacement(
-                  MaterialPageRoute(
-                    builder: (_) => InvoicePaidPage(
-                      invoiceNumber: widget.invoiceNumber,
-                      clientName: widget.clientName,
-                    ),
-                  ),
-                );
-                ScaffoldMessenger.of(context)
-                  ..hideCurrentSnackBar()
-                  ..showSnackBar(
-                    const SnackBar(
-                      content: Text('Payment saved successfully!'),
-                      backgroundColor: AppColors.primaryBlue,
-                      behavior: SnackBarBehavior.floating,
-                    ),
-                  );
-              }
-            },
+            onPressed: _savePayment,
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.actionAmber,
               foregroundColor: AppColors.textPrimary,

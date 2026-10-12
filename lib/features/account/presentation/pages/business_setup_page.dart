@@ -327,32 +327,6 @@ class _BusinessSetupPageState extends State<BusinessSetupPage> {
                   ),
                 ),
               ),
-              InkWell(
-                onTap: () => Navigator.of(context).maybePop(),
-                borderRadius: BorderRadius.circular(6),
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.edit_outlined,
-                        size: 13,
-                        color: Color(0xFF0F3E99),
-                      ),
-                      SizedBox(width: 3),
-                      Text(
-                        'Change',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF0F3E99),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
             ],
           ),
           const SizedBox(height: 10),
@@ -831,13 +805,22 @@ class _BusinessSetupPageState extends State<BusinessSetupPage> {
         _buildFieldItem(
           label: 'Business name',
           controller: _businessNameController,
+          textInputAction: TextInputAction.next,
+          onSubmitted: (_) => FocusScope.of(context).nextFocus(),
         ),
         const SizedBox(height: 14),
-        _buildFieldItem(label: 'Owner name', controller: _ownerNameController),
+        _buildFieldItem(
+          label: 'Owner name',
+          controller: _ownerNameController,
+          textInputAction: TextInputAction.next,
+          onSubmitted: (_) => FocusScope.of(context).nextFocus(),
+        ),
         const SizedBox(height: 14),
         _buildFieldItem(
           label: 'Business category',
           controller: _categoryController,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _onSave(),
         ),
       ],
     );
@@ -846,6 +829,8 @@ class _BusinessSetupPageState extends State<BusinessSetupPage> {
   Widget _buildFieldItem({
     required String label,
     required TextEditingController controller,
+    TextInputAction? textInputAction,
+    ValueChanged<String>? onSubmitted,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -866,6 +851,8 @@ class _BusinessSetupPageState extends State<BusinessSetupPage> {
           ),
           child: TextField(
             controller: controller,
+            textInputAction: textInputAction ?? TextInputAction.next,
+            onSubmitted: onSubmitted ?? (_) => FocusScope.of(context).nextFocus(),
             style: AppTextStyles.cardTitle.copyWith(
               fontSize: 14,
               fontWeight: FontWeight.w500,

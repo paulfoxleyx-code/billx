@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/responsive/responsive_scaler.dart';
 
 /// Fixed bottom action bar with 'Preview' and 'Collect Payment' CTA buttons.
 class QuickBillBottomBar extends StatelessWidget {
@@ -39,8 +40,11 @@ class QuickBillBottomBar extends StatelessWidget {
         top: false,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Row(
-            children: [
+          child: ResponsiveScaler.centeredContainer(
+            context: context,
+            maxWidth: 600,
+            child: Row(
+              children: [
               // Preview Button
               Expanded(
                 flex: 2,
@@ -141,6 +145,7 @@ class QuickBillBottomBar extends StatelessWidget {
                 ),
               ),
             ],
+          ),
           ),
         ),
       ),

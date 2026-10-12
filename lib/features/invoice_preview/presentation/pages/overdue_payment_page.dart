@@ -183,6 +183,8 @@ class _OverduePaymentPageState extends State<OverduePaymentPage> {
           label: 'Reference number',
           controller: _referenceNumberController,
           hintText: 'Enter transaction reference',
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _savePayment(),
         ),
         const SizedBox(height: 24),
         _buildBalanceRow(),
@@ -278,6 +280,8 @@ class _OverduePaymentPageState extends State<OverduePaymentPage> {
     required TextEditingController controller,
     String? hintText,
     TextInputType? keyboardType,
+    TextInputAction? textInputAction,
+    ValueChanged<String>? onSubmitted,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -293,6 +297,8 @@ class _OverduePaymentPageState extends State<OverduePaymentPage> {
         TextField(
           controller: controller,
           keyboardType: keyboardType,
+          textInputAction: textInputAction ?? TextInputAction.next,
+          onSubmitted: onSubmitted ?? (_) => FocusScope.of(context).nextFocus(),
           style: AppTextStyles.cardTitle.copyWith(
             fontSize: 15,
             fontWeight: FontWeight.w500,
@@ -365,6 +371,33 @@ class _OverduePaymentPageState extends State<OverduePaymentPage> {
     );
   }
 
+  void _savePayment() {
+    if (widget.onSavePayment != null) {
+      widget.onSavePayment!();
+    } else {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => SettledPaymentReceivedPage(
+            invoiceNumber: widget.invoiceNumber,
+            clientName: widget.clientName,
+            amount: widget.amount,
+            paymentMethod: widget.paymentMethod,
+            paymentDate: widget.paymentDate,
+          ),
+        ),
+      );
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Payment recorded successfully!'),
+            backgroundColor: AppColors.primaryBlue,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+    }
+  }
+
   Widget _buildBottomBar(BuildContext context) {
     return Container(
       decoration: const BoxDecoration(
@@ -378,32 +411,7 @@ class _OverduePaymentPageState extends State<OverduePaymentPage> {
           width: double.infinity,
           height: 52,
           child: ElevatedButton(
-            onPressed: () {
-              if (widget.onSavePayment != null) {
-                widget.onSavePayment!();
-              } else {
-                Navigator.of(context).pushReplacement(
-                  MaterialPageRoute(
-                    builder: (_) => SettledPaymentReceivedPage(
-                      invoiceNumber: widget.invoiceNumber,
-                      clientName: widget.clientName,
-                      amount: widget.amount,
-                      paymentMethod: widget.paymentMethod,
-                      paymentDate: widget.paymentDate,
-                    ),
-                  ),
-                );
-                ScaffoldMessenger.of(context)
-                  ..hideCurrentSnackBar()
-                  ..showSnackBar(
-                    const SnackBar(
-                      content: Text('Payment recorded successfully!'),
-                      backgroundColor: AppColors.primaryBlue,
-                      behavior: SnackBarBehavior.floating,
-                    ),
-                  );
-              }
-            },
+            onPressed: _savePayment,
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.actionAmber,
               foregroundColor: AppColors.textPrimary,

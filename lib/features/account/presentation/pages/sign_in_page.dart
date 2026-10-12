@@ -178,6 +178,20 @@ class _SignInPageState extends State<SignInPage> {
     );
   }
 
+  void _submit() {
+    if (widget.onSendOtp != null) {
+      widget.onSendOtp!(_phoneController.text);
+    } else {
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => VerifyOtpPage(
+            phoneNumber: _phoneController.text,
+          ),
+        ),
+      );
+    }
+  }
+
   Widget _buildInputField() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -199,6 +213,8 @@ class _SignInPageState extends State<SignInPage> {
           child: TextField(
             controller: _phoneController,
             keyboardType: TextInputType.phone,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _submit(),
             style: AppTextStyles.cardTitle.copyWith(
               fontSize: 16,
               fontWeight: FontWeight.w500,
@@ -264,19 +280,7 @@ class _SignInPageState extends State<SignInPage> {
             width: double.infinity,
             height: 50,
             child: ElevatedButton(
-              onPressed: () {
-                if (widget.onSendOtp != null) {
-                  widget.onSendOtp!(_phoneController.text);
-                } else {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => VerifyOtpPage(
-                        phoneNumber: _phoneController.text,
-                      ),
-                    ),
-                  );
-                }
-              },
+              onPressed: _submit,
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFFE2EBF8),
                 foregroundColor: const Color(0xFF0F3E99),

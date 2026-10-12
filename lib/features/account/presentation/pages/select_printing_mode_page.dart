@@ -148,22 +148,45 @@ class _SelectPrintingModePageState extends State<SelectPrintingModePage> {
   }
 
   Widget _buildTabletView(BuildContext context) {
-    return SingleChildScrollView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: AppDimensions.screenPaddingTablet,
-      child: ResponsiveScaler.centeredContainer(
-        context: context,
-        maxWidth: 580,
-        child: Container(
-          padding: const EdgeInsets.all(28),
-          decoration: BoxDecoration(
-            color: AppColors.background,
-            borderRadius: AppDimensions.borderRadiusLarge,
-            border: Border.all(color: AppColors.cardBorder),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 720) {
+          return SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: AppDimensions.screenPaddingTablet,
+            child: ResponsiveScaler.centeredContainer(
+              context: context,
+              maxWidth: 580,
+              child: Container(
+                padding: const EdgeInsets.all(28),
+                decoration: BoxDecoration(
+                  color: AppColors.background,
+                  borderRadius: AppDimensions.borderRadiusLarge,
+                  border: Border.all(color: AppColors.cardBorder),
+                ),
+                child: _buildMainColumn(context),
+              ),
+            ),
+          );
+        }
+        return SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: AppDimensions.screenPaddingTablet,
+          child: ResponsiveScaler.centeredContainer(
+            context: context,
+            maxWidth: 1040,
+            child: Container(
+              padding: const EdgeInsets.all(28),
+              decoration: BoxDecoration(
+                color: AppColors.background,
+                borderRadius: AppDimensions.borderRadiusLarge,
+                border: Border.all(color: AppColors.cardBorder),
+              ),
+              child: _buildLandscapeColumn(context),
+            ),
           ),
-          child: _buildMainColumn(context),
-        ),
-      ),
+        );
+      },
     );
   }
 
@@ -173,7 +196,7 @@ class _SelectPrintingModePageState extends State<SelectPrintingModePage> {
       padding: AppDimensions.screenPaddingDesktop,
       child: ResponsiveScaler.centeredContainer(
         context: context,
-        maxWidth: 680,
+        maxWidth: 1100,
         child: Container(
           padding: const EdgeInsets.all(32),
           decoration: BoxDecoration(
@@ -181,9 +204,57 @@ class _SelectPrintingModePageState extends State<SelectPrintingModePage> {
             borderRadius: AppDimensions.borderRadiusLarge,
             border: Border.all(color: AppColors.cardBorder),
           ),
-          child: _buildMainColumn(context),
+          child: _buildLandscapeColumn(context),
         ),
       ),
+    );
+  }
+
+  Widget _buildLandscapeColumn(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildHeader(context),
+        const SizedBox(height: 20),
+        const Divider(height: 1, thickness: 1, color: Color(0xFFE2E8F0)),
+        const SizedBox(height: 24),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Left Column: How will you bill customers? & Thermal Printer Config
+            Expanded(
+              flex: 5,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildBillingModeSelector(),
+                  if (_selectedBillingType.isThermalEnabled) ...[
+                    const SizedBox(height: 24),
+                    _buildThermalPrintingSection(),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(width: 24),
+
+            // Right Column: Invoice Options & Live Receipt / Invoice Preview
+            Expanded(
+              flex: 5,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (_selectedBillingType.isInvoiceEnabled) ...[
+                    _buildInvoiceOptionsSection(),
+                    const SizedBox(height: 24),
+                  ],
+                  _buildReceiptPreviewCard(),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 20),
+      ],
     );
   }
 
@@ -617,6 +688,8 @@ class _SelectPrintingModePageState extends State<SelectPrintingModePage> {
             child: TextField(
               controller: _footerMessageController,
               onChanged: (_) => setState(() {}),
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _onContinuePressed(),
               decoration: const InputDecoration(
                 contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 hintText: 'Thank you for your visit!',

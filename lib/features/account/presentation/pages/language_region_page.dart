@@ -122,7 +122,12 @@ class _LanguageRegionPageState extends State<LanguageRegionPage> {
         const SizedBox(height: 20),
         _field('Country', _countryController),
         const SizedBox(height: 18),
-        _field('Currency', _currencyController),
+        _field(
+          'Currency',
+          _currencyController,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _savePreferences(),
+        ),
         const SizedBox(height: 28),
       ],
     );
@@ -156,7 +161,18 @@ class _LanguageRegionPageState extends State<LanguageRegionPage> {
     );
   }
 
-  Widget _field(String label, TextEditingController controller) {
+  void _savePreferences() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Language preferences saved'), behavior: SnackBarBehavior.floating),
+    );
+  }
+
+  Widget _field(
+    String label,
+    TextEditingController controller, {
+    TextInputAction textInputAction = TextInputAction.next,
+    void Function(String)? onSubmitted,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -164,6 +180,8 @@ class _LanguageRegionPageState extends State<LanguageRegionPage> {
         const SizedBox(height: 7),
         TextField(
           controller: controller,
+          textInputAction: textInputAction,
+          onSubmitted: onSubmitted ?? (_) => FocusScope.of(context).nextFocus(),
           decoration: InputDecoration(
             filled: true,
             fillColor: AppColors.searchBarBg,
@@ -191,9 +209,7 @@ class _LanguageRegionPageState extends State<LanguageRegionPage> {
           height: 56,
           width: double.infinity,
           child: ElevatedButton(
-            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Language preferences saved'), behavior: SnackBarBehavior.floating),
-            ),
+            onPressed: _savePreferences,
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.actionAmber,
               foregroundColor: AppColors.textPrimary,

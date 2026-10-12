@@ -211,6 +211,8 @@ class _SearchPageState extends State<SearchPage> {
           child: TextField(
             controller: _searchController,
             onChanged: widget.onSearchChanged,
+            textInputAction: TextInputAction.search,
+            onSubmitted: widget.onSearchChanged,
             style: const TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w500,

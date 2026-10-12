@@ -12,6 +12,8 @@ class EditProductTextField extends StatelessWidget {
   final String? suffixText;
   final TextInputType keyboardType;
   final ValueChanged<String>? onChanged;
+  final TextInputAction? textInputAction;
+  final ValueChanged<String>? onSubmitted;
 
   const EditProductTextField({
     super.key,
@@ -22,6 +24,8 @@ class EditProductTextField extends StatelessWidget {
     this.suffixText,
     this.keyboardType = TextInputType.text,
     this.onChanged,
+    this.textInputAction,
+    this.onSubmitted,
   });
 
   @override
@@ -66,6 +70,8 @@ class EditProductTextField extends StatelessWidget {
                 child: TextField(
                   controller: controller,
                   keyboardType: keyboardType,
+                  textInputAction: textInputAction ?? TextInputAction.next,
+                  onSubmitted: onSubmitted ?? (_) => FocusScope.of(context).nextFocus(),
                   onChanged: onChanged,
                   style: AppTextStyles.cardSubtitle.copyWith(
                     fontSize: 15,

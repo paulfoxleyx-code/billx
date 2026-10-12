@@ -186,6 +186,24 @@ class _VerifyOtpPageState extends State<VerifyOtpPage> {
     );
   }
 
+  void _verify() {
+    if (widget.onVerify != null) {
+      widget.onVerify!(_codeController.text);
+    } else if (widget.nextScreenBuilder != null) {
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: widget.nextScreenBuilder!,
+        ),
+      );
+    } else {
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => const SelectBusinessTypePage(),
+        ),
+      );
+    }
+  }
+
   Widget _buildInputField() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -207,6 +225,8 @@ class _VerifyOtpPageState extends State<VerifyOtpPage> {
           child: TextField(
             controller: _codeController,
             keyboardType: TextInputType.number,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _verify(),
             obscureText: true,
             obscuringCharacter: '•',
             maxLength: 6,
@@ -301,23 +321,7 @@ class _VerifyOtpPageState extends State<VerifyOtpPage> {
             width: double.infinity,
             height: 50,
             child: ElevatedButton(
-              onPressed: () {
-                if (widget.onVerify != null) {
-                  widget.onVerify!(_codeController.text);
-                } else if (widget.nextScreenBuilder != null) {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: widget.nextScreenBuilder!,
-                    ),
-                  );
-                } else {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const SelectBusinessTypePage(),
-                    ),
-                  );
-                }
-              },
+              onPressed: _verify,
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFFE2EBF8),
                 foregroundColor: const Color(0xFF0F3E99),

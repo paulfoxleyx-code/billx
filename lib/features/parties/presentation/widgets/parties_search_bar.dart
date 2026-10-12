@@ -33,6 +33,8 @@ class PartiesSearchBar extends StatelessWidget {
             child: TextField(
               controller: controller,
               onChanged: onSearchChanged,
+              textInputAction: TextInputAction.search,
+              onSubmitted: onSearchChanged,
               style: AppTextStyles.cardSubtitle.copyWith(
                 fontSize: 15,
                 color: AppColors.textPrimary,

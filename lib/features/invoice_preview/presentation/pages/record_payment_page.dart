@@ -140,7 +140,13 @@ class _RecordPaymentPageState extends State<RecordPaymentPage> {
         _textField(_referenceController, 'UPI-170926-1047 (optional)', hasBackground: true),
         const SizedBox(height: 18),
         _fieldLabel('Notes'),
-        _textField(_notesController, 'First instalment', hasBackground: true),
+        _textField(
+          _notesController,
+          'First instalment',
+          hasBackground: true,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _savePayment(),
+        ),
         const SizedBox(height: 18),
         const Divider(color: AppColors.cardBorder),
         const SizedBox(height: 12),
@@ -174,11 +180,15 @@ class _RecordPaymentPageState extends State<RecordPaymentPage> {
     TextInputType? keyboardType,
     bool isReadOnly = false,
     bool hasBackground = false,
+    TextInputAction? textInputAction,
+    ValueChanged<String>? onSubmitted,
   }) {
     return TextField(
       controller: controller,
       readOnly: isReadOnly,
       keyboardType: keyboardType,
+      textInputAction: textInputAction ?? (isReadOnly ? null : TextInputAction.next),
+      onSubmitted: onSubmitted ?? (isReadOnly ? null : (_) => FocusScope.of(context).nextFocus()),
       decoration: InputDecoration(
         hintText: hintText,
         hintStyle: AppTextStyles.cardSubtitle.copyWith(fontSize: 15),
@@ -189,6 +199,14 @@ class _RecordPaymentPageState extends State<RecordPaymentPage> {
           borderSide: BorderSide.none,
         ),
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+      ),
+    );
+  }
+
+  void _savePayment() {
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (_) => PaymentReceivedPage(invoiceNumber: widget.invoiceNumber),
       ),
     );
   }
@@ -206,11 +224,7 @@ class _RecordPaymentPageState extends State<RecordPaymentPage> {
           height: 56,
           width: double.infinity,
           child: ElevatedButton(
-            onPressed: () => Navigator.of(context).pushReplacement(
-              MaterialPageRoute(
-                builder: (_) => PaymentReceivedPage(invoiceNumber: widget.invoiceNumber),
-              ),
-            ),
+            onPressed: _savePayment,
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.actionAmber,
               foregroundColor: AppColors.textPrimary,

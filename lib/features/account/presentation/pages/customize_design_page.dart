@@ -75,6 +75,15 @@ class _CustomizeDesignPageState extends State<CustomizeDesignPage> {
     super.dispose();
   }
 
+  void _saveLayout() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('✅ Invoice design saved successfully'),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
   // ── image picker helpers ───────────────────────────────────────────────────
   Future<void> _pickLogo() async {
     final source = await _showSourceDialog('Business Logo');
@@ -489,6 +498,8 @@ class _CustomizeDesignPageState extends State<CustomizeDesignPage> {
       const SizedBox(height: 8),
       TextField(
         controller: _templateController,
+        textInputAction: TextInputAction.next,
+        onSubmitted: (_) => FocusScope.of(context).nextFocus(),
         onChanged: (_) => setState(() {}),
         decoration: InputDecoration(
           filled: true,
@@ -574,7 +585,12 @@ class _CustomizeDesignPageState extends State<CustomizeDesignPage> {
       ),
       if (_showQrCode) ...[
         const SizedBox(height: 10),
-        _field('UPI ID', _upiController),
+        _field(
+          'UPI ID',
+          _upiController,
+          textInputAction: _showTerms ? TextInputAction.next : TextInputAction.done,
+          onSubmitted: _showTerms ? null : (_) => _saveLayout(),
+        ),
       ],
 
       // Terms & Notes
@@ -588,7 +604,12 @@ class _CustomizeDesignPageState extends State<CustomizeDesignPage> {
       ),
       if (_showTerms) ...[
         const SizedBox(height: 10),
-        _field('Terms & Notes text', _termsController),
+        _field(
+          'Terms & Notes text',
+          _termsController,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _saveLayout(),
+        ),
       ],
 
       const SizedBox(height: 32),
@@ -607,7 +628,12 @@ class _CustomizeDesignPageState extends State<CustomizeDesignPage> {
     ),
   );
 
-  Widget _field(String label, TextEditingController controller) => Column(
+  Widget _field(
+    String label,
+    TextEditingController controller, {
+    TextInputAction textInputAction = TextInputAction.next,
+    void Function(String)? onSubmitted,
+  }) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Text(
@@ -619,6 +645,8 @@ class _CustomizeDesignPageState extends State<CustomizeDesignPage> {
       const SizedBox(height: 6),
       TextField(
         controller: controller,
+        textInputAction: textInputAction,
+        onSubmitted: onSubmitted ?? (_) => FocusScope.of(context).nextFocus(),
         onChanged: (_) => setState(() {}), // refresh preview
         decoration: InputDecoration(
           filled: true,
@@ -1042,12 +1070,7 @@ class _CustomizeDesignPageState extends State<CustomizeDesignPage> {
         height: 52,
         width: double.infinity,
         child: ElevatedButton(
-          onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('✅ Invoice design saved successfully'),
-              behavior: SnackBarBehavior.floating,
-            ),
-          ),
+          onPressed: _saveLayout,
           style: ElevatedButton.styleFrom(
             backgroundColor: AppColors.actionAmber,
             foregroundColor: AppColors.textPrimary,

@@ -250,7 +250,13 @@ class _AddProductPageState extends State<AddProductPage> {
             children: [
               _field('Opening stock', '0', _stockController, numeric: true),
               const SizedBox(height: 16),
-              _field('Category', 'e.g. Stationery', _categoryController),
+              _field(
+                'Category',
+                'e.g. Stationery',
+                _categoryController,
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) => _save(addAnother: false),
+              ),
               if (_errorMessage != null) ...[
                 const SizedBox(height: 12),
                 Text(
@@ -360,6 +366,8 @@ class _AddProductPageState extends State<AddProductPage> {
     TextEditingController controller, {
     bool numeric = false,
     String? prefix,
+    TextInputAction? textInputAction,
+    ValueChanged<String>? onSubmitted,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -371,6 +379,8 @@ class _AddProductPageState extends State<AddProductPage> {
           keyboardType: numeric
               ? const TextInputType.numberWithOptions(decimal: true)
               : TextInputType.text,
+          textInputAction: textInputAction ?? TextInputAction.next,
+          onSubmitted: onSubmitted ?? (_) => FocusScope.of(context).nextFocus(),
           decoration: InputDecoration(
             hintText: hint,
             hintStyle: AppTextStyles.cardSubtitle,

@@ -83,7 +83,11 @@ class _ItemDetailsPageState extends State<ItemDetailsPage> {
           _fieldLabel('Item discount'),
           _field(_discountController),
           _fieldLabel('GST rate'),
-          _field(_gstController),
+          _field(
+            _gstController,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => Navigator.of(context).pop(),
+          ),
           const Divider(color: AppColors.cardBorder, height: 28),
           _summaryRow('Taxable amount', _formatCurrency(_taxableAmount)),
           _summaryRow('GST', _formatCurrency(_gstAmount)),
@@ -137,11 +141,17 @@ class _ItemDetailsPageState extends State<ItemDetailsPage> {
     );
   }
 
-  Widget _field(TextEditingController controller) {
+  Widget _field(
+    TextEditingController controller, {
+    TextInputAction textInputAction = TextInputAction.next,
+    void Function(String)? onSubmitted,
+  }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 18),
       child: TextField(
         controller: controller,
+        textInputAction: textInputAction,
+        onSubmitted: onSubmitted ?? (_) => FocusScope.of(context).nextFocus(),
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         decoration: InputDecoration(
           filled: true,

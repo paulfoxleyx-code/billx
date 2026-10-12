@@ -18,6 +18,7 @@ class AddProductsSearchBar extends StatelessWidget {
     return TextField(
       controller: controller,
       onChanged: onChanged,
+      onSubmitted: onChanged,
       textInputAction: TextInputAction.search,
       style: AppTextStyles.cardSubtitle.copyWith(color: AppColors.textPrimary),
       decoration: InputDecoration(

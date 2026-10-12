@@ -70,7 +70,11 @@ class _BillDiscountPageState extends State<BillDiscountPage> {
           _fieldLabel('Discount type'),
           _field(_typeController, readOnly: true),
           _fieldLabel('Discount value'),
-          _field(_valueController),
+          _field(
+            _valueController,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _applyDiscount(),
+          ),
           const SizedBox(height: 2),
           _summaryRow('Discount amount', '- ${_formatCurrency(_discountAmount)}'),
           _summaryRow('Taxable subtotal', _formatCurrency(_taxableSubtotal)),
@@ -139,12 +143,19 @@ class _BillDiscountPageState extends State<BillDiscountPage> {
     );
   }
 
-  Widget _field(TextEditingController controller, {bool readOnly = false}) {
+  Widget _field(
+    TextEditingController controller, {
+    bool readOnly = false,
+    TextInputAction? textInputAction,
+    ValueChanged<String>? onSubmitted,
+  }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 18),
       child: TextField(
         controller: controller,
         readOnly: readOnly,
+        textInputAction: textInputAction ?? (readOnly ? null : TextInputAction.done),
+        onSubmitted: onSubmitted,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         decoration: InputDecoration(
           filled: true,
@@ -178,6 +189,11 @@ class _BillDiscountPageState extends State<BillDiscountPage> {
     );
   }
 
+  void _applyDiscount() {
+    context.read<QuickBillBloc>().add(UpdateBillDiscountEvent(_discountAmount));
+    Navigator.of(context).pop();
+  }
+
   Widget _buildBottomBar(BuildContext context) {
     return Container(
       decoration: const BoxDecoration(color: AppColors.background, border: Border(top: BorderSide(color: AppColors.cardBorder))),
@@ -187,10 +203,7 @@ class _BillDiscountPageState extends State<BillDiscountPage> {
         child: SizedBox(
           width: double.infinity,
           child: ElevatedButton(
-            onPressed: () {
-              context.read<QuickBillBloc>().add(UpdateBillDiscountEvent(_discountAmount));
-              Navigator.of(context).pop();
-            },
+            onPressed: _applyDiscount,
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.actionAmber,
               foregroundColor: AppColors.textPrimary,

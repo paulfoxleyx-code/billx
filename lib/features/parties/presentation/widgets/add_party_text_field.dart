@@ -13,6 +13,8 @@ class AddPartyTextField extends StatelessWidget {
   final TextInputType keyboardType;
   final int maxLines;
   final ValueChanged<String>? onChanged;
+  final TextInputAction? textInputAction;
+  final ValueChanged<String>? onSubmitted;
 
   const AddPartyTextField({
     super.key,
@@ -23,6 +25,8 @@ class AddPartyTextField extends StatelessWidget {
     this.keyboardType = TextInputType.text,
     this.maxLines = 1,
     this.onChanged,
+    this.textInputAction,
+    this.onSubmitted,
   });
 
   @override
@@ -64,6 +68,8 @@ class AddPartyTextField extends StatelessWidget {
                 child: TextField(
                   controller: controller,
                   keyboardType: keyboardType,
+                  textInputAction: textInputAction ?? TextInputAction.next,
+                  onSubmitted: onSubmitted ?? (_) => FocusScope.of(context).nextFocus(),
                   maxLines: maxLines,
                   onChanged: onChanged,
                   style: AppTextStyles.cardSubtitle.copyWith(

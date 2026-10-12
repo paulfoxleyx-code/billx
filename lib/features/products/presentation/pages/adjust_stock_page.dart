@@ -80,7 +80,11 @@ class _AdjustStockPageState extends State<AdjustStockPage> {
           _fieldLabel('Reason'),
           _field(_reasonController),
           _fieldLabel('Reference / note'),
-          _field(_referenceController),
+          _field(
+            _referenceController,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _saveAdjustment(),
+          ),
           _summaryRow('Stock after adjustment', '$_stockAfterAdjustment packs'),
           const SizedBox(height: 8),
           _buildNotice(),
@@ -134,12 +138,19 @@ class _AdjustStockPageState extends State<AdjustStockPage> {
     );
   }
 
-  Widget _field(TextEditingController controller, {bool readOnly = false}) {
+  Widget _field(
+    TextEditingController controller, {
+    bool readOnly = false,
+    TextInputAction? textInputAction,
+    ValueChanged<String>? onSubmitted,
+  }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 18),
       child: TextField(
         controller: controller,
         readOnly: readOnly,
+        textInputAction: textInputAction ?? (readOnly ? null : TextInputAction.next),
+        onSubmitted: onSubmitted ?? (readOnly ? null : (_) => FocusScope.of(context).nextFocus()),
         keyboardType: const TextInputType.numberWithOptions(decimal: false),
         decoration: InputDecoration(
           filled: true,
@@ -173,6 +184,28 @@ class _AdjustStockPageState extends State<AdjustStockPage> {
     );
   }
 
+  void _saveAdjustment() {
+    final updatedProduct = widget.product.copyWith(
+      stockQuantity: _stockAfterAdjustment,
+    );
+    context.read<ProductsBloc>().add(
+      UpdateProductEvent(updatedProduct),
+    );
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (_) => StockUpdatedPage(
+          product: updatedProduct,
+          productName: updatedProduct.name,
+          availableStock: _stockAfterAdjustment,
+          previousStock: widget.product.stockQuantity,
+          stockAdded: int.tryParse(_quantityController.text) ?? 10,
+          reason: _reasonController.text,
+          date: '17 Sep 2026',
+        ),
+      ),
+    );
+  }
+
   Widget _buildBottomBar(BuildContext context) {
     return Container(
       decoration: const BoxDecoration(color: AppColors.background, border: Border(top: BorderSide(color: AppColors.cardBorder))),
@@ -182,27 +215,7 @@ class _AdjustStockPageState extends State<AdjustStockPage> {
         child: SizedBox(
           width: double.infinity,
           child: ElevatedButton(
-            onPressed: () {
-              final updatedProduct = widget.product.copyWith(
-                stockQuantity: _stockAfterAdjustment,
-              );
-              context.read<ProductsBloc>().add(
-                UpdateProductEvent(updatedProduct),
-              );
-              Navigator.of(context).pushReplacement(
-                MaterialPageRoute(
-                  builder: (_) => StockUpdatedPage(
-                    product: updatedProduct,
-                    productName: updatedProduct.name,
-                    availableStock: _stockAfterAdjustment,
-                    previousStock: widget.product.stockQuantity,
-                    stockAdded: int.tryParse(_quantityController.text) ?? 10,
-                    reason: _reasonController.text,
-                    date: '17 Sep 2026',
-                  ),
-                ),
-              );
-            },
+            onPressed: _saveAdjustment,
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.actionAmber,
               foregroundColor: AppColors.textPrimary,

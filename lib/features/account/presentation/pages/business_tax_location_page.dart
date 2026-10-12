@@ -608,6 +608,8 @@ class _BusinessTaxLocationPageState extends State<BusinessTaxLocationPage> {
               child: _buildFieldItem(
                 label: 'City',
                 controller: _cityController,
+                textInputAction: TextInputAction.next,
+                onSubmitted: (_) => FocusScope.of(context).nextFocus(),
               ),
             ),
             const SizedBox(width: 12),
@@ -615,6 +617,8 @@ class _BusinessTaxLocationPageState extends State<BusinessTaxLocationPage> {
               child: _buildFieldItem(
                 label: _selectedCountryConfig.stateLabel,
                 controller: _stateController,
+                textInputAction: TextInputAction.next,
+                onSubmitted: (_) => FocusScope.of(context).nextFocus(),
               ),
             ),
           ],
@@ -639,6 +643,8 @@ class _BusinessTaxLocationPageState extends State<BusinessTaxLocationPage> {
           label: _selectedCountryConfig.taxIdLabel,
           controller: _taxIdController,
           hint: _selectedCountryConfig.taxIdHint,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _onSaveAndComplete(),
         ),
         const SizedBox(height: 6),
         Text(
@@ -768,6 +774,8 @@ class _BusinessTaxLocationPageState extends State<BusinessTaxLocationPage> {
     required String label,
     required TextEditingController controller,
     String? hint,
+    TextInputAction? textInputAction,
+    ValueChanged<String>? onSubmitted,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -788,6 +796,8 @@ class _BusinessTaxLocationPageState extends State<BusinessTaxLocationPage> {
           ),
           child: TextField(
             controller: controller,
+            textInputAction: textInputAction ?? TextInputAction.next,
+            onSubmitted: onSubmitted ?? (_) => FocusScope.of(context).nextFocus(),
             style: AppTextStyles.cardTitle.copyWith(
               fontSize: 14,
               fontWeight: FontWeight.w500,

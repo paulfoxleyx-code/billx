@@ -66,7 +66,12 @@ class _SupportRequestPageState extends State<SupportRequestPage> {
           _fieldLabel('Subject'),
           _field(_subjectController, hintText: 'Enter a short summary'),
           _fieldLabel('Description'),
-          _field(_descriptionController, hintText: 'Describe the issue and what you expected.'),
+          _field(
+            _descriptionController,
+            hintText: 'Describe the issue and what you expected.',
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _submitRequest(),
+          ),
           const SizedBox(height: 2),
           SizedBox(
             width: double.infinity,
@@ -135,12 +140,20 @@ class _SupportRequestPageState extends State<SupportRequestPage> {
     );
   }
 
-  Widget _field(TextEditingController controller, {String? hintText, bool readOnly = false}) {
+  Widget _field(
+    TextEditingController controller, {
+    String? hintText,
+    bool readOnly = false,
+    TextInputAction? textInputAction,
+    ValueChanged<String>? onSubmitted,
+  }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 18),
       child: TextField(
         controller: controller,
         readOnly: readOnly,
+        textInputAction: textInputAction ?? (readOnly ? null : TextInputAction.next),
+        onSubmitted: onSubmitted ?? (readOnly ? null : (_) => FocusScope.of(context).nextFocus()),
         maxLines: hintText?.contains('Describe') == true ? 2 : 1,
         decoration: InputDecoration(
           hintText: hintText,
@@ -164,6 +177,19 @@ class _SupportRequestPageState extends State<SupportRequestPage> {
     );
   }
 
+  void _submitRequest() {
+    final email = _emailController.text.trim();
+    final topic = _topicController.text.trim();
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => SupportRequestSubmittedPage(
+          email: email.isNotEmpty ? email : 'ananya@example.com',
+          topic: topic.isNotEmpty ? topic : 'Billing & payments',
+        ),
+      ),
+    );
+  }
+
   Widget _buildBottomBar(BuildContext context) {
     return Container(
       decoration: const BoxDecoration(color: AppColors.background, border: Border(top: BorderSide(color: AppColors.cardBorder))),
@@ -173,18 +199,7 @@ class _SupportRequestPageState extends State<SupportRequestPage> {
         child: SizedBox(
           width: double.infinity,
           child: ElevatedButton(
-            onPressed: () {
-              final email = _emailController.text.trim();
-              final topic = _topicController.text.trim();
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => SupportRequestSubmittedPage(
-                    email: email.isNotEmpty ? email : 'ananya@example.com',
-                    topic: topic.isNotEmpty ? topic : 'Billing & payments',
-                  ),
-                ),
-              );
-            },
+            onPressed: _submitRequest,
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.primaryBlueLight,
               foregroundColor: AppColors.primaryBlueDark,

@@ -354,6 +354,7 @@ void main() {
     expect(find.text('Backup & export'), findsOneWidget);
     expect(find.text('Help & support'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Security'));
     await tester.tap(find.text('Security'));
     await tester.pumpAndSettle();
 
@@ -404,6 +405,7 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text('Invoice settings'));
     await tester.tap(find.text('Invoice settings'));
     await tester.pumpAndSettle();
 
@@ -426,6 +428,7 @@ void main() {
 
     await tester.pageBack();
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Notifications'));
     await tester.tap(find.text('Notifications'));
     await tester.pumpAndSettle();
 
@@ -437,13 +440,14 @@ void main() {
     expect(find.text('Overdue invoices'), findsOneWidget);
     expect(find.text('Reminder timing'), findsOneWidget);
     expect(find.text('1 day before the due date'), findsOneWidget);
-    expect(find.text('Business updates'), findsOneWidget);
+    expect(find.text('Business & in-app alerts'), findsOneWidget);
     expect(find.text('Low stock alerts'), findsOneWidget);
     expect(find.text('Daily sales summary'), findsOneWidget);
     expect(find.text('Save Preferences'), findsOneWidget);
 
     await tester.pageBack();
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Language & region'));
     await tester.tap(find.text('Language & region'));
     await tester.pumpAndSettle();
 
