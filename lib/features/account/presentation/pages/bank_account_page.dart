@@ -23,13 +23,13 @@ class _BankAccountPageState extends State<BankAccountPage> {
   @override
   void initState() {
     super.initState();
-    _holderController = TextEditingController(text: 'Ananya Stores');
-    _bankController = TextEditingController(text: 'HDFC Bank');
-    _accountController = TextEditingController(text: '•••• •••• 4821');
-    _confirmController = TextEditingController(text: '•••• •••• 4821');
+    _holderController = TextEditingController();
+    _bankController = TextEditingController();
+    _accountController = TextEditingController();
+    _confirmController = TextEditingController();
     _ifscController = TextEditingController();
-    _branchController = TextEditingController(text: 'Irinjalakuda');
-    _typeController = TextEditingController(text: 'Current account');
+    _branchController = TextEditingController();
+    _typeController = TextEditingController();
   }
 
   @override

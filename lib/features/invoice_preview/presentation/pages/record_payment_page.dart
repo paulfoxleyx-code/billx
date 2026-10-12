@@ -27,11 +27,11 @@ class _RecordPaymentPageState extends State<RecordPaymentPage> {
   @override
   void initState() {
     super.initState();
-    _amountController = TextEditingController(text: '₹1,000.00');
+    _amountController = TextEditingController();
     _paymentMethodController = TextEditingController(text: 'UPI');
-    _referenceController = TextEditingController(text: 'UPI-170926-1047 (optional)');
-    _notesController = TextEditingController(text: 'First instalment');
-    _dateController = TextEditingController(text: '17 Sep 2026');
+    _referenceController = TextEditingController();
+    _notesController = TextEditingController();
+    _dateController = TextEditingController();
   }
 
   @override

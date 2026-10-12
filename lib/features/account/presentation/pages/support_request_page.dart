@@ -22,7 +22,7 @@ class _SupportRequestPageState extends State<SupportRequestPage> {
   void initState() {
     super.initState();
     _topicController = TextEditingController(text: 'Billing & payments');
-    _emailController = TextEditingController(text: 'ananya@example.com');
+    _emailController = TextEditingController();
     _subjectController = TextEditingController();
     _descriptionController = TextEditingController();
   }
@@ -62,7 +62,7 @@ class _SupportRequestPageState extends State<SupportRequestPage> {
           _fieldLabel('Topic'),
           _field(_topicController, readOnly: true),
           _fieldLabel('Reply email'),
-          _field(_emailController),
+          _field(_emailController, hintText: 'Enter your email address'),
           _fieldLabel('Subject'),
           _field(_subjectController, hintText: 'Enter a short summary'),
           _fieldLabel('Description'),

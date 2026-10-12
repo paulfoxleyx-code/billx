@@ -29,7 +29,7 @@ class _BillDiscountPageState extends State<BillDiscountPage> {
   void initState() {
     super.initState();
     _typeController = TextEditingController(text: 'Percentage (%)');
-    _valueController = TextEditingController(text: '10');
+    _valueController = TextEditingController();
     _valueController.addListener(_refresh);
   }
 
@@ -72,6 +72,7 @@ class _BillDiscountPageState extends State<BillDiscountPage> {
           _fieldLabel('Discount value'),
           _field(
             _valueController,
+            hintText: 'e.g. 10',
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => _applyDiscount(),
           ),
@@ -145,6 +146,7 @@ class _BillDiscountPageState extends State<BillDiscountPage> {
 
   Widget _field(
     TextEditingController controller, {
+    String? hintText,
     bool readOnly = false,
     TextInputAction? textInputAction,
     ValueChanged<String>? onSubmitted,
@@ -158,6 +160,8 @@ class _BillDiscountPageState extends State<BillDiscountPage> {
         onSubmitted: onSubmitted,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         decoration: InputDecoration(
+          hintText: hintText,
+          hintStyle: AppTextStyles.cardSubtitle,
           filled: true,
           fillColor: AppColors.searchBarBg,
           border: OutlineInputBorder(borderRadius: AppDimensions.borderRadiusLarge, borderSide: BorderSide.none),

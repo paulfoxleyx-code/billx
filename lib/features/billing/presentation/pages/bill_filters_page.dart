@@ -23,11 +23,11 @@ class _BillFiltersPageState extends State<BillFiltersPage> {
   @override
   void initState() {
     super.initState();
-    _statusController = TextEditingController(text: 'Pending & Overdue');
-    _fromController = TextEditingController(text: '01 Sep 2026');
-    _toController = TextEditingController(text: '30 Sep 2026');
-    _minimumController = TextEditingController(text: '₹0');
-    _maximumController = TextEditingController(text: '₹50,000');
+    _statusController = TextEditingController();
+    _fromController = TextEditingController();
+    _toController = TextEditingController();
+    _minimumController = TextEditingController();
+    _maximumController = TextEditingController();
     _partyController = TextEditingController();
   }
 
@@ -67,19 +67,19 @@ class _BillFiltersPageState extends State<BillFiltersPage> {
           const SizedBox(height: 28),
           _sectionTitle('Invoice status'),
           _fieldLabel('Status'),
-          _field(_statusController),
+          _field(_statusController, hintText: 'e.g. Pending & Overdue'),
           const SizedBox(height: 20),
           _sectionTitle('Date range'),
           _fieldLabel('From'),
-          _field(_fromController),
+          _field(_fromController, hintText: 'DD MMM YYYY'),
           _fieldLabel('To'),
-          _field(_toController),
+          _field(_toController, hintText: 'DD MMM YYYY'),
           const SizedBox(height: 4),
           _sectionTitle('Amount range'),
           _fieldLabel('Minimum'),
-          _field(_minimumController),
+          _field(_minimumController, hintText: 'e.g. ₹0'),
           _fieldLabel('Maximum'),
-          _field(_maximumController),
+          _field(_maximumController, hintText: 'e.g. ₹50,000'),
           _fieldLabel('Party'),
           _field(
             _partyController,
@@ -147,6 +147,7 @@ class _BillFiltersPageState extends State<BillFiltersPage> {
   Widget _field(
     TextEditingController controller, {
     String? hintText,
+    bool readOnly = false,
     TextInputAction? textInputAction,
     ValueChanged<String>? onSubmitted,
   }) {
@@ -154,7 +155,7 @@ class _BillFiltersPageState extends State<BillFiltersPage> {
       padding: const EdgeInsets.only(bottom: 18),
       child: TextField(
         controller: controller,
-        readOnly: hintText == null,
+        readOnly: readOnly,
         textInputAction: textInputAction,
         onSubmitted: onSubmitted,
         decoration: InputDecoration(
@@ -220,11 +221,11 @@ class _BillFiltersPageState extends State<BillFiltersPage> {
 
   void _reset() {
     setState(() {
-      _statusController.text = 'Pending & Overdue';
-      _fromController.text = '01 Sep 2026';
-      _toController.text = '30 Sep 2026';
-      _minimumController.text = '₹0';
-      _maximumController.text = '₹50,000';
+      _statusController.clear();
+      _fromController.clear();
+      _toController.clear();
+      _minimumController.clear();
+      _maximumController.clear();
       _partyController.clear();
     });
   }

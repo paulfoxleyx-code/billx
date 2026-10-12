@@ -13,8 +13,8 @@ class CreateQuotePage extends StatefulWidget {
 }
 
 class _CreateQuotePageState extends State<CreateQuotePage> {
-  final TextEditingController _clientController = TextEditingController(text: 'Kavya Traders');
-  final TextEditingController _validUntilController = TextEditingController(text: '24 Sep 2026');
+  final TextEditingController _clientController = TextEditingController();
+  final TextEditingController _validUntilController = TextEditingController();
 
   @override
   void dispose() {
@@ -100,11 +100,17 @@ class _CreateQuotePageState extends State<CreateQuotePage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _field('Quote to', _clientController, suffixIcon: Icons.keyboard_arrow_down),
+        _field(
+          'Quote to',
+          _clientController,
+          hint: 'Select or enter client name',
+          suffixIcon: Icons.keyboard_arrow_down,
+        ),
         const SizedBox(height: 18),
         _field(
           'Valid until',
           _validUntilController,
+          hint: 'e.g. 24 Sep 2026',
           textInputAction: TextInputAction.done,
           onSubmitted: (_) => _showSaved(),
         ),
@@ -140,6 +146,7 @@ class _CreateQuotePageState extends State<CreateQuotePage> {
   Widget _field(
     String label,
     TextEditingController controller, {
+    String? hint,
     IconData? suffixIcon,
     TextInputAction? textInputAction,
     ValueChanged<String>? onSubmitted,
@@ -154,6 +161,8 @@ class _CreateQuotePageState extends State<CreateQuotePage> {
           textInputAction: textInputAction ?? TextInputAction.next,
           onSubmitted: onSubmitted ?? (_) => FocusScope.of(context).nextFocus(),
           decoration: InputDecoration(
+            hintText: hint,
+            hintStyle: AppTextStyles.cardSubtitle,
             suffixIcon: suffixIcon == null ? null : Icon(suffixIcon, color: AppColors.textPrimary),
             filled: true,
             fillColor: AppColors.searchBarBg,

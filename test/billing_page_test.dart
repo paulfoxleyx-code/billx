@@ -50,12 +50,14 @@ void main() {
     expect(find.text('Bill Filters'), findsOneWidget);
     expect(find.text('Find the invoices you need'), findsOneWidget);
     expect(find.text('Invoice status'), findsOneWidget);
-    expect(find.text('Pending & Overdue'), findsOneWidget);
+    expect(find.text('Status'), findsOneWidget);
     expect(find.text('Date range'), findsOneWidget);
-    expect(find.text('01 Sep 2026'), findsOneWidget);
-    expect(find.text('30 Sep 2026'), findsOneWidget);
+    expect(find.text('From'), findsOneWidget);
+    expect(find.text('To'), findsOneWidget);
     expect(find.text('Amount range'), findsOneWidget);
-    expect(find.text('₹50,000'), findsOneWidget);
+    expect(find.text('Minimum'), findsOneWidget);
+    expect(find.text('Maximum'), findsOneWidget);
+    expect(find.text('Party'), findsOneWidget);
     expect(find.text('Reset'), findsOneWidget);
     expect(find.text('Apply Filters'), findsOneWidget);
   });

@@ -35,11 +35,11 @@ class _EditPartyPageState extends State<EditPartyPage> {
     final party = widget.party;
     _nameController = TextEditingController(text: party.name);
     _phoneController = TextEditingController(text: party.phoneNumber);
-    _emailController = TextEditingController(text: party.email ?? 'rahul@example.com');
-    _addressController = TextEditingController(text: party.businessAddress ?? 'Irinjalakuda, Kerala');
-    _pinController = TextEditingController(text: party.pinCode ?? '680121');
-    _gstinController = TextEditingController(text: party.gstin ?? 'Not registered');
-    _termsController = TextEditingController(text: party.paymentTerms ?? '7 days');
+    _emailController = TextEditingController(text: party.email ?? '');
+    _addressController = TextEditingController(text: party.businessAddress ?? '');
+    _pinController = TextEditingController(text: party.pinCode ?? '');
+    _gstinController = TextEditingController(text: party.gstin ?? '');
+    _termsController = TextEditingController(text: party.paymentTerms ?? '');
   }
 
   @override

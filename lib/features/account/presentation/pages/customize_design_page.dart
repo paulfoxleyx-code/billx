@@ -58,13 +58,9 @@ class _CustomizeDesignPageState extends State<CustomizeDesignPage> {
   @override
   void initState() {
     super.initState();
-    _templateController = TextEditingController(
-      text: 'Kerala Distributor Layout',
-    );
-    _termsController = TextEditingController(
-      text: 'Payment due within 7 days.',
-    );
-    _upiController = TextEditingController(text: 'ananya@ybl');
+    _templateController = TextEditingController();
+    _termsController = TextEditingController();
+    _upiController = TextEditingController();
   }
 
   @override
@@ -502,6 +498,8 @@ class _CustomizeDesignPageState extends State<CustomizeDesignPage> {
         onSubmitted: (_) => FocusScope.of(context).nextFocus(),
         onChanged: (_) => setState(() {}),
         decoration: InputDecoration(
+          hintText: 'e.g. Standard Layout',
+          hintStyle: AppTextStyles.cardSubtitle,
           filled: true,
           fillColor: AppColors.searchBarBg,
           border: OutlineInputBorder(
@@ -588,6 +586,7 @@ class _CustomizeDesignPageState extends State<CustomizeDesignPage> {
         _field(
           'UPI ID',
           _upiController,
+          hintText: 'e.g. yourbusiness@upi',
           textInputAction: _showTerms ? TextInputAction.next : TextInputAction.done,
           onSubmitted: _showTerms ? null : (_) => _saveLayout(),
         ),
@@ -607,6 +606,7 @@ class _CustomizeDesignPageState extends State<CustomizeDesignPage> {
         _field(
           'Terms & Notes text',
           _termsController,
+          hintText: 'e.g. Payment due within 7 days.',
           textInputAction: TextInputAction.done,
           onSubmitted: (_) => _saveLayout(),
         ),
@@ -631,6 +631,7 @@ class _CustomizeDesignPageState extends State<CustomizeDesignPage> {
   Widget _field(
     String label,
     TextEditingController controller, {
+    String? hintText,
     TextInputAction textInputAction = TextInputAction.next,
     void Function(String)? onSubmitted,
   }) => Column(
@@ -649,6 +650,8 @@ class _CustomizeDesignPageState extends State<CustomizeDesignPage> {
         onSubmitted: onSubmitted ?? (_) => FocusScope.of(context).nextFocus(),
         onChanged: (_) => setState(() {}), // refresh preview
         decoration: InputDecoration(
+          hintText: hintText,
+          hintStyle: AppTextStyles.cardSubtitle,
           filled: true,
           fillColor: AppColors.searchBarBg,
           border: OutlineInputBorder(

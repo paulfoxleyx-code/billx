@@ -189,11 +189,11 @@ void main() {
     expect(find.text('Bank Account'), findsOneWidget);
     expect(find.text('Shown on shared invoices'), findsOneWidget);
     expect(find.text('Account holder'), findsOneWidget);
-    expect(find.text('HDFC Bank'), findsOneWidget);
+    expect(find.text('Bank name'), findsOneWidget);
     expect(find.text('Confirm account number'), findsOneWidget);
     expect(find.text('Enter bank IFSC'), findsOneWidget);
-    expect(find.text('Irinjalakuda'), findsOneWidget);
-    expect(find.text('Current account'), findsOneWidget);
+    expect(find.text('Branch'), findsOneWidget);
+    expect(find.text('Account type'), findsOneWidget);
     expect(find.text('Save Bank Details'), findsOneWidget);
 
     await tester.pageBack();
@@ -204,7 +204,6 @@ void main() {
     expect(find.text('UPI Details'), findsOneWidget);
     expect(find.text('Your business payment address'), findsOneWidget);
     expect(find.text('UPI ID'), findsOneWidget);
-    expect(find.text('ananyastores@upi'), findsOneWidget);
     expect(find.text('Display name'), findsOneWidget);
     expect(find.text('Add your UPI QR'), findsOneWidget);
     expect(find.text('Choose QR image'), findsOneWidget);
@@ -252,9 +251,9 @@ void main() {
     expect(find.text('Create Quote'), findsOneWidget);
     expect(find.text('QT-2026-014 · Draft'), findsOneWidget);
     expect(find.text('Quote to'), findsOneWidget);
-    expect(find.text('Kavya Traders'), findsOneWidget);
+    expect(find.text('Select or enter client name'), findsOneWidget);
     expect(find.text('Valid until'), findsOneWidget);
-    expect(find.text('24 Sep 2026'), findsOneWidget);
+    expect(find.text('e.g. 24 Sep 2026'), findsOneWidget);
     expect(find.text('Quoted items'), findsOneWidget);
     expect(find.text('A4 Copier Paper'), findsOneWidget);
     expect(find.text('Ballpoint Pens'), findsOneWidget);

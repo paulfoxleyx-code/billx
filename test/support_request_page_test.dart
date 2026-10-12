@@ -12,7 +12,7 @@ void main() {
     expect(find.text('Topic'), findsOneWidget);
     expect(find.text('Billing & payments'), findsOneWidget);
     expect(find.text('Reply email'), findsOneWidget);
-    expect(find.text('ananya@example.com'), findsOneWidget);
+    expect(find.text('Enter your email address'), findsOneWidget);
     expect(find.text('Subject'), findsOneWidget);
     expect(find.text('Description'), findsOneWidget);
     expect(find.text('Attach screenshot'), findsOneWidget);

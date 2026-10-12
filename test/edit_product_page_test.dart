@@ -227,6 +227,8 @@ void main() {
     expect(find.text('Quantity'), findsOneWidget);
     expect(find.text('Reason'), findsOneWidget);
     expect(find.text('Reference / note'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).at(1), '10');
+    await tester.pumpAndSettle();
     expect(find.text('Stock after adjustment'), findsOneWidget);
     expect(find.text('52 packs'), findsOneWidget);
     expect(find.text('Save Stock'), findsOneWidget);

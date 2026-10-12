@@ -19,8 +19,8 @@ class _UpiDetailsPageState extends State<UpiDetailsPage> {
   @override
   void initState() {
     super.initState();
-    _upiController = TextEditingController(text: 'ananyastores@upi');
-    _displayNameController = TextEditingController(text: 'Ananya Stores');
+    _upiController = TextEditingController();
+    _displayNameController = TextEditingController();
   }
 
   @override
@@ -107,11 +107,12 @@ class _UpiDetailsPageState extends State<UpiDetailsPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _field('UPI ID', _upiController),
+        _field('UPI ID', _upiController, hint: 'e.g. yourname@upi'),
         const SizedBox(height: 18),
         _field(
           'Display name',
           _displayNameController,
+          hint: 'e.g. Store name',
           textInputAction: TextInputAction.done,
           onSubmitted: (_) => _saveUpiDetails(),
         ),
@@ -140,6 +141,7 @@ class _UpiDetailsPageState extends State<UpiDetailsPage> {
   Widget _field(
     String label,
     TextEditingController controller, {
+    String? hint,
     TextInputAction? textInputAction,
     ValueChanged<String>? onSubmitted,
   }) {
@@ -153,6 +155,8 @@ class _UpiDetailsPageState extends State<UpiDetailsPage> {
           textInputAction: textInputAction ?? TextInputAction.next,
           onSubmitted: onSubmitted ?? (_) => FocusScope.of(context).nextFocus(),
           decoration: InputDecoration(
+            hintText: hint,
+            hintStyle: AppTextStyles.cardSubtitle,
             filled: true,
             fillColor: AppColors.searchBarBg,
             border: OutlineInputBorder(

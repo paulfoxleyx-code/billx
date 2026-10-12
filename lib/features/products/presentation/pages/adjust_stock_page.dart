@@ -31,9 +31,9 @@ class _AdjustStockPageState extends State<AdjustStockPage> {
   void initState() {
     super.initState();
     _typeController = TextEditingController(text: 'Add stock');
-    _quantityController = TextEditingController(text: '10');
-    _reasonController = TextEditingController(text: 'New stock received');
-    _referenceController = TextEditingController(text: 'Supplier delivery on 17 Sep');
+    _quantityController = TextEditingController();
+    _reasonController = TextEditingController();
+    _referenceController = TextEditingController();
     _quantityController.addListener(_refresh);
   }
 
@@ -76,12 +76,13 @@ class _AdjustStockPageState extends State<AdjustStockPage> {
           _fieldLabel('Adjustment type'),
           _field(_typeController, readOnly: true),
           _fieldLabel('Quantity'),
-          _field(_quantityController),
+          _field(_quantityController, hintText: 'Enter quantity'),
           _fieldLabel('Reason'),
-          _field(_reasonController),
+          _field(_reasonController, hintText: 'e.g. New stock, damaged, return'),
           _fieldLabel('Reference / note'),
           _field(
             _referenceController,
+            hintText: 'Optional supplier delivery or reference',
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => _saveAdjustment(),
           ),
@@ -140,6 +141,7 @@ class _AdjustStockPageState extends State<AdjustStockPage> {
 
   Widget _field(
     TextEditingController controller, {
+    String? hintText,
     bool readOnly = false,
     TextInputAction? textInputAction,
     ValueChanged<String>? onSubmitted,
@@ -153,6 +155,8 @@ class _AdjustStockPageState extends State<AdjustStockPage> {
         onSubmitted: onSubmitted ?? (readOnly ? null : (_) => FocusScope.of(context).nextFocus()),
         keyboardType: const TextInputType.numberWithOptions(decimal: false),
         decoration: InputDecoration(
+          hintText: hintText,
+          hintStyle: AppTextStyles.cardSubtitle,
           filled: true,
           fillColor: AppColors.searchBarBg,
           border: OutlineInputBorder(borderRadius: AppDimensions.borderRadiusLarge, borderSide: BorderSide.none),

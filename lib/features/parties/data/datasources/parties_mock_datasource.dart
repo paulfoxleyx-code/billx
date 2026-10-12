@@ -26,6 +26,11 @@ class PartiesMockDataSource implements PartiesDataSource {
       initials: 'RM',
       balance: 2150.0,
       status: PartyStatus.owesYou,
+      email: 'rahul@example.com',
+      businessAddress: 'Irinjalakuda, Kerala',
+      pinCode: '680121',
+      gstin: 'Not registered',
+      paymentTerms: '7 days',
     ),
     const PartyItemModel(
       id: 'party_3',
