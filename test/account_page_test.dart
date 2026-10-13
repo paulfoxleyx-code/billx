@@ -539,7 +539,7 @@ void main() {
     expect(find.text('Save Layout'), findsOneWidget);
   });
 
-  testWidgets('Tapping Edit Profile action in AccountPage AppBar navigates to EditProfilePage', (WidgetTester tester) async {
+  testWidgets('AccountPage AppBar does not show profile editing action', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(() => tester.view.resetPhysicalSize());
@@ -553,21 +553,11 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
 
-    // Verify AppBar has Account title and Edit Profile action
+    // Verify AppBar has Account title and no Edit Profile action
     expect(find.text('Account'), findsOneWidget);
     expect(find.text('Your business, your way'), findsOneWidget);
 
     final editActionFinder = find.byKey(const Key('appbar_edit_profile_action'));
-    expect(editActionFinder, findsOneWidget);
-
-    // Tap Edit Profile action in the AppBar
-    await tester.tap(editActionFinder);
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.pumpAndSettle();
-
-    // Verify EditProfilePage is opened
-    expect(find.text('Edit Profile'), findsOneWidget);
-    expect(find.text('Your personal details'), findsOneWidget);
-    expect(find.text('Save Changes'), findsOneWidget);
+    expect(editActionFinder, findsNothing);
   });
 }

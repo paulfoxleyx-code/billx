@@ -102,16 +102,6 @@ class AccountPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    UserProfile? currentProfile;
-    try {
-      final state = context.watch<AccountBloc>().state;
-      if (state is AccountLoadedState) {
-        currentProfile = state.profile;
-      }
-    } catch (_) {}
-
-    final activeProfile = currentProfile;
-
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
       appBar: CommonAppBar(
@@ -119,10 +109,7 @@ class AccountPage extends StatelessWidget {
         subtitle: 'Your business, your way',
         showBackButton: true,
         onBackTap: () => Navigator.of(context).maybePop(),
-        isEditProfileAction: true,
-        onEditProfile: activeProfile != null
-            ? () => _openEditProfile(context, activeProfile)
-            : null,
+        showAvatar: false,
       ),
       body: SafeArea(
         top: false,
