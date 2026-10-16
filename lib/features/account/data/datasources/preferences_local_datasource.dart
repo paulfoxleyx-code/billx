@@ -37,6 +37,9 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
   static const String _keyThermalLayout = 'billx_pref_thermal_layout';
   static const String _keyHasSeenFormatSetup = 'billx_pref_has_seen_format_setup_popup';
   static const String _keyEnableAiAssistant = 'billx_pref_enable_ai_vision_assistant';
+  static const String _keyLogoShowOnInvoice = 'billx_pref_logo_show_on_invoice';
+  static const String _keyLogoShowOnThermal = 'billx_pref_logo_show_on_thermal';
+  static const String _keyLogoPath = 'billx_pref_logo_path';
 
   final SharedPreferences? _prefs;
   OnboardingPreferences _memoryCache = const OnboardingPreferences();
@@ -74,6 +77,9 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
     final thermalLayout = prefs.getString(_keyThermalLayout) ?? 'Standard';
     final hasSeenFormatSetup = prefs.getBool(_keyHasSeenFormatSetup) ?? false;
     final enableAiAssistant = prefs.getBool(_keyEnableAiAssistant) ?? true;
+    final logoShowOnInvoice = prefs.getBool(_keyLogoShowOnInvoice) ?? true;
+    final logoShowOnThermal = prefs.getBool(_keyLogoShowOnThermal) ?? true;
+    final logoPath = prefs.getString(_keyLogoPath);
 
     BillingType billingType = BillingType.both;
     if (billingTypeStr == 'invoice') {
@@ -105,6 +111,9 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
       thermalLayout: thermalLayout,
       hasSeenFormatSetupPopup: hasSeenFormatSetup,
       enableAiVisionAssistant: enableAiAssistant,
+      logoShowOnInvoice: logoShowOnInvoice,
+      logoShowOnThermal: logoShowOnThermal,
+      logoPath: logoPath,
     );
 
     return _memoryCache;
@@ -146,6 +155,13 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
       await prefs.setString(_keyThermalLayout, preferences.thermalLayout);
       await prefs.setBool(_keyHasSeenFormatSetup, preferences.hasSeenFormatSetupPopup);
       await prefs.setBool(_keyEnableAiAssistant, preferences.enableAiVisionAssistant);
+      await prefs.setBool(_keyLogoShowOnInvoice, preferences.logoShowOnInvoice);
+      await prefs.setBool(_keyLogoShowOnThermal, preferences.logoShowOnThermal);
+      if (preferences.logoPath != null) {
+        await prefs.setString(_keyLogoPath, preferences.logoPath!);
+      } else {
+        await prefs.remove(_keyLogoPath);
+      }
     } catch (_) {}
   }
 }

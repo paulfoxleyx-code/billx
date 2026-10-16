@@ -90,7 +90,7 @@ class AddProductItemTile extends StatelessWidget {
                   Text(
                     product.name,
                     style: AppTextStyles.cardTitle.copyWith(
-                      fontSize: 15,
+                      fontSize: 17,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -149,28 +149,34 @@ class AddProductItemTile extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Text(
-                  '₹ $priceStr',
-                  style: AppTextStyles.billAmount.copyWith(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    color: const Color(0xFF0F3E99),
+            Expanded(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Text(
+                    '₹ $priceStr',
+                    style: AppTextStyles.billAmount.copyWith(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: const Color(0xFF0F3E99),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  '/ session',
-                  style: AppTextStyles.cardSubtitle.copyWith(
-                    fontSize: 12,
-                    color: const Color(0xFF94A3B8),
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Text(
+                      '/ session',
+                      style: AppTextStyles.cardSubtitle.copyWith(
+                        fontSize: 12,
+                        color: const Color(0xFF94A3B8),
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
+            const SizedBox(width: 8),
             _buildQuantityStepper(context),
           ],
         ),
@@ -222,7 +228,7 @@ class AddProductItemTile extends StatelessWidget {
               Text(
                 product.name,
                 style: AppTextStyles.cardTitle.copyWith(
-                  fontSize: 15,
+                  fontSize: 17,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -254,7 +260,7 @@ class AddProductItemTile extends StatelessWidget {
                   Text(
                     '₹ $priceStr',
                     style: AppTextStyles.billAmount.copyWith(
-                      fontSize: 16,
+                      fontSize: 18.5,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -524,11 +530,11 @@ class AddProductItemTile extends StatelessWidget {
 
         // Product Name (2 lines)
         SizedBox(
-          height: 38,
+          height: 42,
           child: Text(
             product.name,
             style: AppTextStyles.cardTitle.copyWith(
-              fontSize: 13.5,
+              fontSize: 15,
               fontWeight: FontWeight.w700,
               height: 1.25,
             ),
@@ -556,7 +562,7 @@ class AddProductItemTile extends StatelessWidget {
             Text(
               '₹ $priceStr',
               style: AppTextStyles.billAmount.copyWith(
-                fontSize: 15,
+                fontSize: 17,
                 fontWeight: FontWeight.w800,
               ),
             ),

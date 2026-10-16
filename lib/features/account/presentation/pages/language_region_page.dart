@@ -3,6 +3,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
+import '../../../../core/widgets/unsaved_changes_dialog.dart';
 
 class LanguageRegionPage extends StatefulWidget {
   const LanguageRegionPage({super.key});
@@ -16,6 +17,11 @@ class _LanguageRegionPageState extends State<LanguageRegionPage> {
   late final TextEditingController _countryController;
   late final TextEditingController _currencyController;
 
+  late String _initialLanguage;
+  late String _initialCountry;
+  late String _initialCurrency;
+  bool _isSaving = false;
+
   static const _languages = [
     ('English', 'Current language'),
     ('हिन्दी', 'Hindi'),
@@ -26,8 +32,27 @@ class _LanguageRegionPageState extends State<LanguageRegionPage> {
   @override
   void initState() {
     super.initState();
-    _countryController = TextEditingController(text: 'India');
-    _currencyController = TextEditingController(text: 'INR · Indian rupee');
+    _initialLanguage = 'English';
+    _initialCountry = 'India';
+    _initialCurrency = 'INR · Indian rupee';
+
+    _selectedLanguage = _initialLanguage;
+    _countryController = TextEditingController(text: _initialCountry);
+    _currencyController = TextEditingController(text: _initialCurrency);
+
+    _countryController.addListener(_onFieldChanged);
+    _currencyController.addListener(_onFieldChanged);
+  }
+
+  void _onFieldChanged() {
+    if (mounted) setState(() {});
+  }
+
+  bool get _hasChanges {
+    if (_isSaving) return false;
+    return _selectedLanguage != _initialLanguage ||
+        _countryController.text.trim() != _initialCountry ||
+        _currencyController.text.trim() != _initialCurrency;
   }
 
   @override
@@ -39,16 +64,27 @@ class _LanguageRegionPageState extends State<LanguageRegionPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: ResponsiveLayout(
-          mobile: (context) => _buildMobile(),
-          tablet: (context) => _buildConstrained(isDesktop: false),
-          desktop: (context) => _buildConstrained(isDesktop: true),
+    return PopScope(
+      canPop: !_hasChanges,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop || _isSaving) return;
+        final discard = await UnsavedChangesDialog.show(context);
+        if (discard && context.mounted) {
+          _isSaving = true;
+          Navigator.of(context).pop();
+        }
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        body: SafeArea(
+          child: ResponsiveLayout(
+            mobile: (context) => _buildMobile(),
+            tablet: (context) => _buildConstrained(isDesktop: false),
+            desktop: (context) => _buildConstrained(isDesktop: true),
+          ),
         ),
+        bottomNavigationBar: _buildBottomBar(context),
       ),
-      bottomNavigationBar: _buildBottomBar(context),
     );
   }
 
@@ -162,6 +198,10 @@ class _LanguageRegionPageState extends State<LanguageRegionPage> {
   }
 
   void _savePreferences() {
+    _initialLanguage = _selectedLanguage;
+    _initialCountry = _countryController.text.trim();
+    _initialCurrency = _currencyController.text.trim();
+    setState(() {});
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Language preferences saved'), behavior: SnackBarBehavior.floating),
     );
@@ -209,10 +249,12 @@ class _LanguageRegionPageState extends State<LanguageRegionPage> {
           height: 56,
           width: double.infinity,
           child: ElevatedButton(
-            onPressed: _savePreferences,
+            onPressed: _hasChanges ? _savePreferences : null,
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.actionAmber,
               foregroundColor: AppColors.textPrimary,
+              disabledBackgroundColor: AppColors.cardBorder.withValues(alpha: 0.5),
+              disabledForegroundColor: AppColors.textSecondary.withValues(alpha: 0.6),
               elevation: 0,
               shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
             ),

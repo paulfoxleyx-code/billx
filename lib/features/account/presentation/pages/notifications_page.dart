@@ -5,6 +5,7 @@ import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/responsive_scaler.dart';
 import '../../../../core/di/injection_container.dart';
+import '../../../../core/widgets/unsaved_changes_dialog.dart';
 
 class NotificationsPage extends StatefulWidget {
   const NotificationsPage({super.key});
@@ -22,10 +23,51 @@ class _NotificationsPageState extends State<NotificationsPage> {
   bool _dailySalesSummary = false;
   bool _adminAnnouncements = true;
 
+  late String _initialTiming;
+  late bool _initialPaymentReceived;
+  late bool _initialUpcomingDues;
+  late bool _initialOverdueInvoices;
+  late bool _initialLowStockAlerts;
+  late bool _initialDailySalesSummary;
+  late bool _initialAdminAnnouncements;
+
   @override
   void initState() {
     super.initState();
-    _timingController = TextEditingController(text: '1 day before the due date');
+    _initialTiming = '1 day before the due date';
+    _initialPaymentReceived = true;
+    _initialUpcomingDues = true;
+    _initialOverdueInvoices = true;
+    _initialLowStockAlerts = true;
+    _initialDailySalesSummary = false;
+    _initialAdminAnnouncements = true;
+
+    _timingController = TextEditingController(text: _initialTiming);
+    _paymentReceived = _initialPaymentReceived;
+    _upcomingDues = _initialUpcomingDues;
+    _overdueInvoices = _initialOverdueInvoices;
+    _lowStockAlerts = _initialLowStockAlerts;
+    _dailySalesSummary = _initialDailySalesSummary;
+    _adminAnnouncements = _initialAdminAnnouncements;
+
+    _timingController.addListener(_onFieldChanged);
+  }
+
+  bool _isSaving = false;
+
+  void _onFieldChanged() {
+    if (mounted) setState(() {});
+  }
+
+  bool get _hasChanges {
+    if (_isSaving) return false;
+    return _timingController.text.trim() != _initialTiming ||
+        _paymentReceived != _initialPaymentReceived ||
+        _upcomingDues != _initialUpcomingDues ||
+        _overdueInvoices != _initialOverdueInvoices ||
+        _lowStockAlerts != _initialLowStockAlerts ||
+        _dailySalesSummary != _initialDailySalesSummary ||
+        _adminAnnouncements != _initialAdminAnnouncements;
   }
 
   @override
@@ -36,16 +78,27 @@ class _NotificationsPageState extends State<NotificationsPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: ResponsiveLayout(
-          mobile: (context) => _buildMobile(),
-          tablet: (context) => _buildConstrained(isDesktop: false),
-          desktop: (context) => _buildConstrained(isDesktop: true),
+    return PopScope(
+      canPop: !_hasChanges,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop || _isSaving) return;
+        final discard = await UnsavedChangesDialog.show(context);
+        if (discard && context.mounted) {
+          _isSaving = true;
+          Navigator.of(context).pop();
+        }
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        body: SafeArea(
+          child: ResponsiveLayout(
+            mobile: (context) => _buildMobile(),
+            tablet: (context) => _buildConstrained(isDesktop: false),
+            desktop: (context) => _buildConstrained(isDesktop: true),
+          ),
         ),
+        bottomNavigationBar: _buildBottomBar(context),
       ),
-      bottomNavigationBar: _buildBottomBar(context),
     );
   }
 
@@ -197,6 +250,14 @@ class _NotificationsPageState extends State<NotificationsPage> {
   }
 
   void _savePreferences() {
+    _initialTiming = _timingController.text;
+    _initialPaymentReceived = _paymentReceived;
+    _initialUpcomingDues = _upcomingDues;
+    _initialOverdueInvoices = _overdueInvoices;
+    _initialLowStockAlerts = _lowStockAlerts;
+    _initialDailySalesSummary = _dailySalesSummary;
+    _initialAdminAnnouncements = _adminAnnouncements;
+    setState(() {});
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Notification preferences saved'), behavior: SnackBarBehavior.floating),
     );
@@ -242,10 +303,12 @@ class _NotificationsPageState extends State<NotificationsPage> {
             height: 56,
             width: double.infinity,
             child: ElevatedButton(
-              onPressed: _savePreferences,
+              onPressed: _hasChanges ? _savePreferences : null,
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.actionAmber,
                 foregroundColor: AppColors.textPrimary,
+                disabledBackgroundColor: AppColors.cardBorder.withValues(alpha: 0.5),
+                disabledForegroundColor: AppColors.textSecondary.withValues(alpha: 0.6),
                 elevation: 0,
                 shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
               ),

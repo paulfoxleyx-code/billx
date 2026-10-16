@@ -144,10 +144,50 @@ void main() {
     expect(find.text('Legal business name'), findsOneWidget);
     expect(find.text('Business type'), findsOneWidget);
     expect(find.text('Business category'), findsOneWidget);
+    expect(find.text('Shop location'), findsOneWidget);
+    expect(find.text('Country'), findsOneWidget);
+    expect(find.text('India'), findsWidgets);
+    expect(find.text('Applied Tax Framework: GST (Goods & Services Tax)'), findsOneWidget);
+    expect(find.text('City'), findsOneWidget);
+    expect(find.text('State'), findsOneWidget);
     expect(find.text('Tax details'), findsOneWidget);
     expect(find.text('GST registration'), findsOneWidget);
+    expect(find.text('Registered'), findsOneWidget);
+    expect(find.text('Composition'), findsOneWidget);
+    expect(find.text('Unregistered'), findsOneWidget);
     expect(find.text('GSTIN'), findsOneWidget);
-    expect(find.text('Save Changes'), findsOneWidget);
+    expect(find.text('Goods and Services Tax Identification Number'), findsOneWidget);
+    expect(find.text('Edit Details'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Account'), findsOneWidget);
+  });
+
+  testWidgets('My Contact Details opens contact and store location form', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+
+    await tester.pumpWidget(
+      BlocProvider<AccountBloc>(
+        create: (_) => InjectionContainer.createAccountBloc(),
+        child: const MaterialApp(home: AccountPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('My Contact Details'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('My Contact Details'), findsOneWidget);
+    expect(find.text('Phone & Messaging'), findsOneWidget);
+    expect(find.text('Primary mobile number'), findsOneWidget);
+    expect(find.text('Digital & Online Contact'), findsOneWidget);
+    expect(find.text('Official business email'), findsOneWidget);
+    expect(find.text('Store Address & Location'), findsOneWidget);
+    expect(find.text('Invoice Printing Preferences'), findsOneWidget);
+    expect(find.text('Edit Contact Details'), findsOneWidget);
 
     await tester.pageBack();
     await tester.pumpAndSettle();
@@ -194,7 +234,7 @@ void main() {
     expect(find.text('Enter bank IFSC'), findsOneWidget);
     expect(find.text('Branch'), findsOneWidget);
     expect(find.text('Account type'), findsOneWidget);
-    expect(find.text('Save Bank Details'), findsOneWidget);
+    expect(find.text('Edit Bank Details'), findsOneWidget);
 
     await tester.pageBack();
     await tester.pumpAndSettle();
@@ -208,7 +248,7 @@ void main() {
     expect(find.text('Add your UPI QR'), findsOneWidget);
     expect(find.text('Choose QR image'), findsOneWidget);
     expect(find.text('Show UPI ID on invoices'), findsOneWidget);
-    expect(find.text('Save UPI Details'), findsOneWidget);
+    expect(find.text('Edit UPI Details'), findsOneWidget);
   });
 
   testWidgets('Quote Generation opens searchable quote catalogue', (tester) async {
@@ -238,14 +278,14 @@ void main() {
     expect(find.text('Sent'), findsOneWidget);
     expect(find.text('Draft'), findsOneWidget);
     expect(find.text('Accepted'), findsOneWidget);
-    expect(find.text('+ New Quote'), findsOneWidget);
+    expect(find.text('New Quote'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), 'City');
     await tester.pumpAndSettle();
     expect(find.text('City Mart'), findsOneWidget);
     expect(find.text('Kavya Traders'), findsNothing);
 
-    await tester.tap(find.text('+ New Quote'));
+    await tester.tap(find.text('New Quote'));
     await tester.pumpAndSettle();
 
     expect(find.text('Create Quote'), findsOneWidget);
@@ -257,7 +297,7 @@ void main() {
     expect(find.text('Quoted items'), findsOneWidget);
     expect(find.text('A4 Copier Paper'), findsOneWidget);
     expect(find.text('Ballpoint Pens'), findsOneWidget);
-    expect(find.text('+ Add item'), findsOneWidget);
+    expect(find.text('Add item'), findsOneWidget);
     expect(find.text('Subtotal'), findsOneWidget);
     expect(find.text('GST · 18%'), findsOneWidget);
     expect(find.text('Preview'), findsOneWidget);
@@ -423,7 +463,7 @@ void main() {
     expect(find.text('Payment terms'), findsOneWidget);
     expect(find.text('Due in 7 days'), findsOneWidget);
     expect(find.text('Round off total'), findsOneWidget);
-    expect(find.text('Save Settings'), findsOneWidget);
+    expect(find.text('Edit Invoice Settings'), findsOneWidget);
 
     await tester.pageBack();
     await tester.pumpAndSettle();

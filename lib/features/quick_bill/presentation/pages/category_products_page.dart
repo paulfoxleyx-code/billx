@@ -819,7 +819,7 @@ class _CategoryProductsPageState extends State<CategoryProductsPage> {
                           Text(
                             '₹${product.price.toStringAsFixed(0)}',
                             style: const TextStyle(
-                              fontSize: 15,
+                              fontSize: 17,
                               fontWeight: FontWeight.w800,
                               color: Color(0xFF0F172A),
                             ),
@@ -846,7 +846,7 @@ class _CategoryProductsPageState extends State<CategoryProductsPage> {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontSize: 12,
+                          fontSize: 14,
                           fontWeight: FontWeight.w600,
                           color: Color(0xFF1E293B),
                           height: 1.25,

@@ -126,7 +126,7 @@ class _CreateQuotePageState extends State<CreateQuotePage> {
           child: OutlinedButton.icon(
             onPressed: () => _showComingSoon(),
             icon: const Icon(Icons.add, size: 20),
-            label: Text('+ Add item', style: AppTextStyles.actionButtonText.copyWith(color: AppColors.primaryBlue)),
+            label: Text('Add item', style: AppTextStyles.actionButtonText.copyWith(color: AppColors.primaryBlue)),
             style: OutlinedButton.styleFrom(
               foregroundColor: AppColors.primaryBlue,
               side: const BorderSide(color: AppColors.primaryBlue, width: 1.5),

@@ -3,6 +3,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
+import '../../../../core/widgets/unsaved_changes_dialog.dart';
 
 class BankAccountPage extends StatefulWidget {
   const BankAccountPage({super.key});
@@ -20,16 +21,82 @@ class _BankAccountPageState extends State<BankAccountPage> {
   late final TextEditingController _branchController;
   late final TextEditingController _typeController;
 
+  bool _isEditing = false;
+  bool _isSaving = false;
+  late String _initialHolder;
+  late String _initialBank;
+  late String _initialAccount;
+  late String _initialConfirm;
+  late String _initialIfsc;
+  late String _initialBranch;
+  late String _initialType;
+
   @override
   void initState() {
     super.initState();
-    _holderController = TextEditingController();
-    _bankController = TextEditingController();
-    _accountController = TextEditingController();
-    _confirmController = TextEditingController();
-    _ifscController = TextEditingController();
-    _branchController = TextEditingController();
-    _typeController = TextEditingController();
+    _initialHolder = '';
+    _initialBank = '';
+    _initialAccount = '';
+    _initialConfirm = '';
+    _initialIfsc = '';
+    _initialBranch = '';
+    _initialType = '';
+
+    _holderController = TextEditingController(text: _initialHolder);
+    _bankController = TextEditingController(text: _initialBank);
+    _accountController = TextEditingController(text: _initialAccount);
+    _confirmController = TextEditingController(text: _initialConfirm);
+    _ifscController = TextEditingController(text: _initialIfsc);
+    _branchController = TextEditingController(text: _initialBranch);
+    _typeController = TextEditingController(text: _initialType);
+
+    for (final c in [
+      _holderController,
+      _bankController,
+      _accountController,
+      _confirmController,
+      _ifscController,
+      _branchController,
+      _typeController,
+    ]) {
+      c.addListener(_onFieldChanged);
+    }
+  }
+
+  void _onFieldChanged() {
+    if (mounted) setState(() {});
+  }
+
+  bool get _hasChanges {
+    if (_isSaving) return false;
+    return _holderController.text != _initialHolder ||
+        _bankController.text != _initialBank ||
+        _accountController.text != _initialAccount ||
+        _confirmController.text != _initialConfirm ||
+        _ifscController.text != _initialIfsc ||
+        _branchController.text != _initialBranch ||
+        _typeController.text != _initialType;
+  }
+
+  void _resetToInitial() {
+    _holderController.text = _initialHolder;
+    _bankController.text = _initialBank;
+    _accountController.text = _initialAccount;
+    _confirmController.text = _initialConfirm;
+    _ifscController.text = _initialIfsc;
+    _branchController.text = _initialBranch;
+    _typeController.text = _initialType;
+  }
+
+  Future<void> _handleCancel() async {
+    if (_hasChanges) {
+      final discard = await UnsavedChangesDialog.show(context);
+      if (!discard) return;
+    }
+    setState(() {
+      _resetToInitial();
+      _isEditing = false;
+    });
   }
 
   @override
@@ -46,16 +113,27 @@ class _BankAccountPageState extends State<BankAccountPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: ResponsiveLayout(
-          mobile: (context) => _buildMobile(),
-          tablet: (context) => _buildConstrained(isDesktop: false),
-          desktop: (context) => _buildConstrained(isDesktop: true),
+    return PopScope(
+      canPop: !_hasChanges,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop || _isSaving) return;
+        final discard = await UnsavedChangesDialog.show(context);
+        if (discard && context.mounted) {
+          _isSaving = true;
+          Navigator.of(context).pop();
+        }
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        body: SafeArea(
+          child: ResponsiveLayout(
+            mobile: (context) => _buildMobile(),
+            tablet: (context) => _buildConstrained(isDesktop: false),
+            desktop: (context) => _buildConstrained(isDesktop: true),
+          ),
         ),
+        bottomNavigationBar: _buildBottomBar(context),
       ),
-      bottomNavigationBar: _buildBottomBar(context),
     );
   }
 
@@ -158,17 +236,22 @@ class _BankAccountPageState extends State<BankAccountPage> {
         const SizedBox(height: 7),
         TextField(
           controller: controller,
+          readOnly: !_isEditing,
           textInputAction: textInputAction ?? TextInputAction.next,
           onSubmitted: onSubmitted ?? (_) => FocusScope.of(context).nextFocus(),
-          obscureText: label == 'Account number' || label == 'Confirm account number',
+          obscureText: (label == 'Account number' || label == 'Confirm account number') && _isEditing,
           decoration: InputDecoration(
             hintText: hint,
             hintStyle: AppTextStyles.cardSubtitle,
             filled: true,
-            fillColor: AppColors.searchBarBg,
+            fillColor: _isEditing ? AppColors.searchBarBg : AppColors.background,
             border: OutlineInputBorder(
               borderRadius: AppDimensions.borderRadiusLarge,
-              borderSide: BorderSide.none,
+              borderSide: _isEditing ? BorderSide.none : const BorderSide(color: AppColors.cardBorder, width: 1),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: AppDimensions.borderRadiusLarge,
+              borderSide: _isEditing ? BorderSide.none : const BorderSide(color: AppColors.cardBorder, width: 1),
             ),
             contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
           ),
@@ -178,6 +261,16 @@ class _BankAccountPageState extends State<BankAccountPage> {
   }
 
   void _saveBankDetails() {
+    _initialHolder = _holderController.text;
+    _initialBank = _bankController.text;
+    _initialAccount = _accountController.text;
+    _initialConfirm = _confirmController.text;
+    _initialIfsc = _ifscController.text;
+    _initialBranch = _branchController.text;
+    _initialType = _typeController.text;
+    setState(() {
+      _isEditing = false;
+    });
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('Bank details saved'),
@@ -198,16 +291,62 @@ class _BankAccountPageState extends State<BankAccountPage> {
         child: SizedBox(
           height: 56,
           width: double.infinity,
-          child: ElevatedButton(
-            onPressed: _saveBankDetails,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.actionAmber,
-              foregroundColor: AppColors.textPrimary,
-              elevation: 0,
-              shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
-            ),
-            child: Text('Save Bank Details', style: AppTextStyles.actionButtonText.copyWith(fontSize: 16)),
-          ),
+          child: !_isEditing
+              ? ElevatedButton.icon(
+                  onPressed: () => setState(() => _isEditing = true),
+                  icon: const Icon(Icons.edit, size: 18),
+                  label: Text('Edit Bank Details', style: AppTextStyles.actionButtonText.copyWith(fontSize: 16)),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primaryBlueLight,
+                    foregroundColor: AppColors.primaryBlueDark,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: AppDimensions.borderRadiusLarge,
+                    ),
+                  ),
+                )
+              : Row(
+                  children: [
+                    Expanded(
+                      flex: 1,
+                      child: OutlinedButton(
+                        onPressed: _handleCancel,
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.textPrimary,
+                          side: const BorderSide(color: AppColors.cardBorder, width: 1.5),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: AppDimensions.borderRadiusLarge,
+                          ),
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                        ),
+                        child: Text(
+                          'Cancel',
+                          style: AppTextStyles.actionButtonText.copyWith(
+                            fontSize: 15,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      flex: 2,
+                      child: ElevatedButton(
+                        onPressed: _hasChanges ? _saveBankDetails : null,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.actionAmber,
+                          foregroundColor: AppColors.textPrimary,
+                          disabledBackgroundColor: AppColors.cardBorder.withValues(alpha: 0.5),
+                          disabledForegroundColor: AppColors.textSecondary.withValues(alpha: 0.6),
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                        ),
+                        child: Text('Save Bank Details', style: AppTextStyles.actionButtonText.copyWith(fontSize: 16)),
+                      ),
+                    ),
+                  ],
+                ),
         ),
       ),
     );

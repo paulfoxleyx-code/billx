@@ -84,6 +84,9 @@ class OnboardingPreferences extends Equatable {
   final String thermalLayout; // 'Standard', 'Compact', 'Detailed Tax'
   final bool hasSeenFormatSetupPopup;
   final bool enableAiVisionAssistant;
+  final bool logoShowOnInvoice;
+  final bool logoShowOnThermal;
+  final String? logoPath;
 
   const OnboardingPreferences({
     this.billingType = BillingType.both,
@@ -106,6 +109,9 @@ class OnboardingPreferences extends Equatable {
     this.thermalLayout = 'Standard',
     this.hasSeenFormatSetupPopup = false,
     this.enableAiVisionAssistant = true,
+    this.logoShowOnInvoice = true,
+    this.logoShowOnThermal = true,
+    this.logoPath,
   });
 
   OnboardingPreferences copyWith({
@@ -129,6 +135,9 @@ class OnboardingPreferences extends Equatable {
     String? thermalLayout,
     bool? hasSeenFormatSetupPopup,
     bool? enableAiVisionAssistant,
+    bool? logoShowOnInvoice,
+    bool? logoShowOnThermal,
+    String? logoPath,
   }) {
     return OnboardingPreferences(
       billingType: billingType ?? this.billingType,
@@ -151,6 +160,9 @@ class OnboardingPreferences extends Equatable {
       thermalLayout: thermalLayout ?? this.thermalLayout,
       hasSeenFormatSetupPopup: hasSeenFormatSetupPopup ?? this.hasSeenFormatSetupPopup,
       enableAiVisionAssistant: enableAiVisionAssistant ?? this.enableAiVisionAssistant,
+      logoShowOnInvoice: logoShowOnInvoice ?? this.logoShowOnInvoice,
+      logoShowOnThermal: logoShowOnThermal ?? this.logoShowOnThermal,
+      logoPath: logoPath ?? this.logoPath,
     );
   }
 
@@ -176,5 +188,8 @@ class OnboardingPreferences extends Equatable {
         thermalLayout,
         hasSeenFormatSetupPopup,
         enableAiVisionAssistant,
+        logoShowOnInvoice,
+        logoShowOnThermal,
+        logoPath,
       ];
 }

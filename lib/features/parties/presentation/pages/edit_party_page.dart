@@ -4,6 +4,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
+import '../../../../core/widgets/unsaved_changes_dialog.dart';
 import '../../domain/entities/party_item.dart';
 import '../bloc/parties_bloc.dart';
 import '../bloc/parties_event.dart';
@@ -29,17 +30,61 @@ class _EditPartyPageState extends State<EditPartyPage> {
   late final TextEditingController _gstinController;
   late final TextEditingController _termsController;
 
+  bool _isSaving = false;
+  late String _initialName;
+  late String _initialPhone;
+  late String _initialEmail;
+  late String _initialAddress;
+  late String _initialPin;
+  late String _initialGstin;
+  late String _initialTerms;
+
   @override
   void initState() {
     super.initState();
     final party = widget.party;
-    _nameController = TextEditingController(text: party.name);
-    _phoneController = TextEditingController(text: party.phoneNumber);
-    _emailController = TextEditingController(text: party.email ?? '');
-    _addressController = TextEditingController(text: party.businessAddress ?? '');
-    _pinController = TextEditingController(text: party.pinCode ?? '');
-    _gstinController = TextEditingController(text: party.gstin ?? '');
-    _termsController = TextEditingController(text: party.paymentTerms ?? '');
+    _initialName = party.name;
+    _initialPhone = party.phoneNumber;
+    _initialEmail = party.email ?? '';
+    _initialAddress = party.businessAddress ?? '';
+    _initialPin = party.pinCode ?? '';
+    _initialGstin = party.gstin ?? '';
+    _initialTerms = party.paymentTerms ?? '';
+
+    _nameController = TextEditingController(text: _initialName);
+    _phoneController = TextEditingController(text: _initialPhone);
+    _emailController = TextEditingController(text: _initialEmail);
+    _addressController = TextEditingController(text: _initialAddress);
+    _pinController = TextEditingController(text: _initialPin);
+    _gstinController = TextEditingController(text: _initialGstin);
+    _termsController = TextEditingController(text: _initialTerms);
+
+    for (final c in [
+      _nameController,
+      _phoneController,
+      _emailController,
+      _addressController,
+      _pinController,
+      _gstinController,
+      _termsController,
+    ]) {
+      c.addListener(_onFieldChanged);
+    }
+  }
+
+  void _onFieldChanged() {
+    if (mounted) setState(() {});
+  }
+
+  bool get _hasChanges {
+    if (_isSaving) return false;
+    return _nameController.text.trim() != _initialName ||
+        _phoneController.text.trim() != _initialPhone ||
+        _emailController.text.trim() != _initialEmail ||
+        _addressController.text.trim() != _initialAddress ||
+        _pinController.text.trim() != _initialPin ||
+        _gstinController.text.trim() != _initialGstin ||
+        _termsController.text.trim() != _initialTerms;
   }
 
   @override
@@ -56,16 +101,27 @@ class _EditPartyPageState extends State<EditPartyPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: ResponsiveLayout(
-          mobile: (context) => _buildContent(isDesktop: false),
-          tablet: (context) => _buildContent(isDesktop: false),
-          desktop: (context) => _buildContent(isDesktop: true),
+    return PopScope(
+      canPop: !_hasChanges,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop || _isSaving) return;
+        final discard = await UnsavedChangesDialog.show(context);
+        if (discard && context.mounted) {
+          _isSaving = true;
+          Navigator.of(context).pop();
+        }
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        body: SafeArea(
+          child: ResponsiveLayout(
+            mobile: (context) => _buildContent(isDesktop: false),
+            tablet: (context) => _buildContent(isDesktop: false),
+            desktop: (context) => _buildContent(isDesktop: true),
+          ),
         ),
+        bottomNavigationBar: _buildBottomBar(context),
       ),
-      bottomNavigationBar: _buildBottomBar(context),
     );
   }
 
@@ -173,6 +229,15 @@ class _EditPartyPageState extends State<EditPartyPage> {
     final initials = words.length > 1
         ? '${words[0][0]}${words[1][0]}'.toUpperCase()
         : name.substring(0, name.length >= 2 ? 2 : name.length).toUpperCase();
+    _isSaving = true;
+    _initialName = name;
+    _initialPhone = _phoneController.text.trim();
+    _initialEmail = _emailController.text.trim();
+    _initialAddress = _addressController.text.trim();
+    _initialPin = _pinController.text.trim();
+    _initialGstin = _gstinController.text.trim();
+    _initialTerms = _termsController.text.trim();
+
     context.read<PartiesBloc>().add(UpdatePartyEvent(PartyItem(
       id: widget.party.id,
       name: name,
@@ -198,10 +263,12 @@ class _EditPartyPageState extends State<EditPartyPage> {
         child: SizedBox(
           width: double.infinity,
           child: ElevatedButton(
-            onPressed: _saveParty,
+            onPressed: _hasChanges ? _saveParty : null,
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.actionAmber,
               foregroundColor: AppColors.textPrimary,
+              disabledBackgroundColor: AppColors.cardBorder.withValues(alpha: 0.5),
+              disabledForegroundColor: AppColors.textSecondary.withValues(alpha: 0.6),
               elevation: 0,
               padding: const EdgeInsets.symmetric(vertical: 15),
               shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),

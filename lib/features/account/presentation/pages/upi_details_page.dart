@@ -3,6 +3,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
+import '../../../../core/widgets/unsaved_changes_dialog.dart';
 
 class UpiDetailsPage extends StatefulWidget {
   const UpiDetailsPage({super.key});
@@ -16,11 +17,53 @@ class _UpiDetailsPageState extends State<UpiDetailsPage> {
   late final TextEditingController _displayNameController;
   bool _showUpiOnInvoices = true;
 
+  bool _isEditing = false;
+  bool _isSaving = false;
+  late String _initialUpi;
+  late String _initialDisplayName;
+  late bool _initialShowUpi;
+
   @override
   void initState() {
     super.initState();
-    _upiController = TextEditingController();
-    _displayNameController = TextEditingController();
+    _initialUpi = '';
+    _initialDisplayName = '';
+    _initialShowUpi = true;
+
+    _upiController = TextEditingController(text: _initialUpi);
+    _displayNameController = TextEditingController(text: _initialDisplayName);
+    _showUpiOnInvoices = _initialShowUpi;
+
+    _upiController.addListener(_onFieldChanged);
+    _displayNameController.addListener(_onFieldChanged);
+  }
+
+  void _onFieldChanged() {
+    if (mounted) setState(() {});
+  }
+
+  bool get _hasChanges {
+    if (_isSaving) return false;
+    return _upiController.text != _initialUpi ||
+        _displayNameController.text != _initialDisplayName ||
+        _showUpiOnInvoices != _initialShowUpi;
+  }
+
+  void _resetToInitial() {
+    _upiController.text = _initialUpi;
+    _displayNameController.text = _initialDisplayName;
+    _showUpiOnInvoices = _initialShowUpi;
+  }
+
+  Future<void> _handleCancel() async {
+    if (_hasChanges) {
+      final discard = await UnsavedChangesDialog.show(context);
+      if (!discard) return;
+    }
+    setState(() {
+      _resetToInitial();
+      _isEditing = false;
+    });
   }
 
   @override
@@ -32,16 +75,27 @@ class _UpiDetailsPageState extends State<UpiDetailsPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: ResponsiveLayout(
-          mobile: (context) => _buildMobile(),
-          tablet: (context) => _buildConstrained(isDesktop: false),
-          desktop: (context) => _buildConstrained(isDesktop: true),
+    return PopScope(
+      canPop: !_hasChanges,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop || _isSaving) return;
+        final discard = await UnsavedChangesDialog.show(context);
+        if (discard && context.mounted) {
+          _isSaving = true;
+          Navigator.of(context).pop();
+        }
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        body: SafeArea(
+          child: ResponsiveLayout(
+            mobile: (context) => _buildMobile(),
+            tablet: (context) => _buildConstrained(isDesktop: false),
+            desktop: (context) => _buildConstrained(isDesktop: true),
+          ),
         ),
+        bottomNavigationBar: _buildBottomBar(context),
       ),
-      bottomNavigationBar: _buildBottomBar(context),
     );
   }
 
@@ -152,16 +206,21 @@ class _UpiDetailsPageState extends State<UpiDetailsPage> {
         const SizedBox(height: 7),
         TextField(
           controller: controller,
+          readOnly: !_isEditing,
           textInputAction: textInputAction ?? TextInputAction.next,
           onSubmitted: onSubmitted ?? (_) => FocusScope.of(context).nextFocus(),
           decoration: InputDecoration(
             hintText: hint,
             hintStyle: AppTextStyles.cardSubtitle,
             filled: true,
-            fillColor: AppColors.searchBarBg,
+            fillColor: _isEditing ? AppColors.searchBarBg : AppColors.background,
             border: OutlineInputBorder(
               borderRadius: AppDimensions.borderRadiusLarge,
-              borderSide: BorderSide.none,
+              borderSide: _isEditing ? BorderSide.none : const BorderSide(color: AppColors.cardBorder, width: 1),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: AppDimensions.borderRadiusLarge,
+              borderSide: _isEditing ? BorderSide.none : const BorderSide(color: AppColors.cardBorder, width: 1),
             ),
             contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
           ),
@@ -192,7 +251,7 @@ class _UpiDetailsPageState extends State<UpiDetailsPage> {
             width: double.infinity,
             height: 52,
             child: OutlinedButton(
-              onPressed: () => _showComingSoon(),
+              onPressed: _isEditing ? () => _showComingSoon() : null,
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.primaryBlue,
                 side: const BorderSide(color: AppColors.primaryBlue, width: 1.5),
@@ -226,7 +285,7 @@ class _UpiDetailsPageState extends State<UpiDetailsPage> {
           ),
           Switch(
             value: _showUpiOnInvoices,
-            onChanged: (value) => setState(() => _showUpiOnInvoices = value),
+            onChanged: _isEditing ? (value) => setState(() => _showUpiOnInvoices = value) : null,
             activeThumbColor: AppColors.textWhite,
             activeTrackColor: AppColors.primaryBlue,
             inactiveThumbColor: AppColors.background,
@@ -238,6 +297,12 @@ class _UpiDetailsPageState extends State<UpiDetailsPage> {
   }
 
   void _saveUpiDetails() {
+    _initialUpi = _upiController.text;
+    _initialDisplayName = _displayNameController.text;
+    _initialShowUpi = _showUpiOnInvoices;
+    setState(() {
+      _isEditing = false;
+    });
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('UPI details saved'),
@@ -258,16 +323,62 @@ class _UpiDetailsPageState extends State<UpiDetailsPage> {
         child: SizedBox(
           height: 56,
           width: double.infinity,
-          child: ElevatedButton(
-            onPressed: _saveUpiDetails,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.actionAmber,
-              foregroundColor: AppColors.textPrimary,
-              elevation: 0,
-              shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
-            ),
-            child: Text('Save UPI Details', style: AppTextStyles.actionButtonText.copyWith(fontSize: 16)),
-          ),
+          child: !_isEditing
+              ? ElevatedButton.icon(
+                  onPressed: () => setState(() => _isEditing = true),
+                  icon: const Icon(Icons.edit, size: 18),
+                  label: Text('Edit UPI Details', style: AppTextStyles.actionButtonText.copyWith(fontSize: 16)),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primaryBlueLight,
+                    foregroundColor: AppColors.primaryBlueDark,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: AppDimensions.borderRadiusLarge,
+                    ),
+                  ),
+                )
+              : Row(
+                  children: [
+                    Expanded(
+                      flex: 1,
+                      child: OutlinedButton(
+                        onPressed: _handleCancel,
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.textPrimary,
+                          side: const BorderSide(color: AppColors.cardBorder, width: 1.5),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: AppDimensions.borderRadiusLarge,
+                          ),
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                        ),
+                        child: Text(
+                          'Cancel',
+                          style: AppTextStyles.actionButtonText.copyWith(
+                            fontSize: 15,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      flex: 2,
+                      child: ElevatedButton(
+                        onPressed: _hasChanges ? _saveUpiDetails : null,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.actionAmber,
+                          foregroundColor: AppColors.textPrimary,
+                          disabledBackgroundColor: AppColors.cardBorder.withValues(alpha: 0.5),
+                          disabledForegroundColor: AppColors.textSecondary.withValues(alpha: 0.6),
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                        ),
+                        child: Text('Save UPI Details', style: AppTextStyles.actionButtonText.copyWith(fontSize: 16)),
+                      ),
+                    ),
+                  ],
+                ),
         ),
       ),
     );

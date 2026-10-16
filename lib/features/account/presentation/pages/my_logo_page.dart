@@ -1,12 +1,19 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/widgets/common_app_bar.dart';
+import '../../../../core/widgets/unsaved_changes_dialog.dart';
+import '../../domain/entities/onboarding_preferences.dart';
+import '../../domain/entities/user_profile.dart';
+import '../bloc/account_bloc.dart';
+import '../bloc/account_event.dart';
+import '../bloc/account_state.dart';
 import 'choose_image_page.dart';
 import 'logo_preview_page.dart';
 import 'remove_logo_page.dart';
@@ -19,29 +26,126 @@ class MyLogoPage extends StatefulWidget {
 }
 
 class _MyLogoPageState extends State<MyLogoPage> {
-  bool _showOnInvoices = true;
-  bool _hasLogo = true;
+  late bool _showOnInvoices;
+  late bool _showOnThermal;
+  late bool _initialShowOnInvoices;
+  late bool _initialShowOnThermal;
   File? _logoFile;
+  File? _initialLogoFile;
+  bool _hasLogo = true;
+
+  late BillingType _billingType;
+  late String _activePreviewFormat; // 'invoice' or 'thermal'
+
+  @override
+  void initState() {
+    super.initState();
+    _showOnInvoices = true;
+    _showOnThermal = true;
+    _initialShowOnInvoices = true;
+    _initialShowOnThermal = true;
+    _billingType = BillingType.both;
+    _activePreviewFormat = 'invoice';
+
+    // Safely load active preferences from AccountBloc if available
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      try {
+        final state = context.read<AccountBloc>().state;
+        if (state is AccountLoadedState) {
+          final prefs = state.preferences;
+          setState(() {
+            _billingType = prefs.billingType;
+            _showOnInvoices = prefs.logoShowOnInvoice;
+            _showOnThermal = prefs.logoShowOnThermal;
+            _initialShowOnInvoices = _showOnInvoices;
+            _initialShowOnThermal = _showOnThermal;
+
+            if (prefs.logoPath != null && prefs.logoPath!.isNotEmpty) {
+              final f = File(prefs.logoPath!);
+              if (f.existsSync()) {
+                _logoFile = f;
+                _initialLogoFile = f;
+                _hasLogo = true;
+              }
+            }
+
+            if (_billingType == BillingType.thermal) {
+              _activePreviewFormat = 'thermal';
+            } else {
+              _activePreviewFormat = 'invoice';
+            }
+          });
+        }
+      } catch (_) {}
+    });
+  }
+
+  bool get _hasChanges {
+    return _showOnInvoices != _initialShowOnInvoices ||
+        _showOnThermal != _initialShowOnThermal ||
+        _logoFile?.path != _initialLogoFile?.path;
+  }
+
+  UserProfile _getProfile() {
+    try {
+      final state = context.read<AccountBloc>().state;
+      if (state is AccountLoadedState) {
+        return state.profile;
+      }
+    } catch (_) {}
+    return const UserProfile(
+      id: '1',
+      name: 'Ananya Sharma',
+      storeName: 'Ananya Stores',
+      initials: 'AS',
+      phoneNumber: '9876543210',
+      email: 'ananya@example.com',
+      gstin: '32ABCDE1234F1Z5',
+      address: 'Market Road, Irinjalakuda',
+      upiId: 'ananya@upi',
+    );
+  }
+
+  OnboardingPreferences _getPreferences() {
+    try {
+      final state = context.read<AccountBloc>().state;
+      if (state is AccountLoadedState) {
+        return state.preferences;
+      }
+    } catch (_) {}
+    return const OnboardingPreferences();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: const CommonAppBar(
-        title: 'My Logo',
-        subtitle: 'Your brand on every bill',
-        showBackButton: true,
+    return PopScope(
+      canPop: !_hasChanges,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop) return;
+        final shouldDiscard = await UnsavedChangesDialog.show(context);
+        if (shouldDiscard && context.mounted) {
+          Navigator.of(context).pop();
+        }
+      },
+      child: Scaffold(
         backgroundColor: AppColors.background,
-      ),
-      body: SafeArea(
-        top: false,
-        child: ResponsiveLayout(
-          mobile: (context) => _buildMobile(),
-          tablet: (context) => _buildTabletDesktopView(isDesktop: false),
-          desktop: (context) => _buildTabletDesktopView(isDesktop: true),
+        appBar: const CommonAppBar(
+          title: 'My Logo',
+          subtitle: 'Your brand on every bill',
+          showBackButton: true,
+          backgroundColor: AppColors.background,
         ),
+        body: SafeArea(
+          top: false,
+          child: ResponsiveLayout(
+            mobile: (context) => _buildMobile(),
+            tablet: (context) => _buildTabletDesktopView(isDesktop: false),
+            desktop: (context) => _buildTabletDesktopView(isDesktop: true),
+          ),
+        ),
+        bottomNavigationBar: _buildBottomBar(context),
       ),
-      bottomNavigationBar: _buildBottomBar(context),
     );
   }
 
@@ -52,6 +156,12 @@ class _MyLogoPageState extends State<MyLogoPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const SizedBox(height: 12),
+          _buildBillingModeBanner(),
+          const SizedBox(height: 14),
+          if (_billingType == BillingType.both) ...[
+            _buildFormatSelectorPills(),
+            const SizedBox(height: 16),
+          ],
           _buildLogoPreviewCard(isWide: false),
           const SizedBox(height: 18),
           _buildActionsGroup(),
@@ -63,7 +173,6 @@ class _MyLogoPageState extends State<MyLogoPage> {
     );
   }
 
-  // Tablet & Desktop 2-column balanced layout (following PartiesPage and ProductsPage pattern)
   Widget _buildTabletDesktopView({required bool isDesktop}) {
     return Center(
       child: ConstrainedBox(
@@ -92,6 +201,12 @@ class _MyLogoPageState extends State<MyLogoPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      _buildBillingModeBanner(),
+                      const SizedBox(height: 16),
+                      if (_billingType == BillingType.both) ...[
+                        _buildFormatSelectorPills(),
+                        const SizedBox(height: 16),
+                      ],
                       _buildLogoPreviewCard(isWide: true),
                       const SizedBox(height: 20),
                       _buildActionsGroup(),
@@ -126,52 +241,298 @@ class _MyLogoPageState extends State<MyLogoPage> {
     );
   }
 
+  // ── Active Billing Mode Banner ─────────────────────────────────────────────
+  Widget _buildBillingModeBanner() {
+    IconData icon;
+    String title;
+    String subtitle;
+    Color badgeColor;
+
+    switch (_billingType) {
+      case BillingType.both:
+        icon = Icons.auto_awesome;
+        title = 'Hybrid Billing Active';
+        subtitle = 'App supports Standard Invoices (A4) & Thermal Receipts (POS)';
+        badgeColor = AppColors.primaryBlue;
+        break;
+      case BillingType.invoice:
+        icon = Icons.description_outlined;
+        title = 'Standard Invoice Mode';
+        subtitle = 'Formal A4 / PDF / Eco invoices for GST & tax billing';
+        badgeColor = const Color(0xFF0284C7);
+        break;
+      case BillingType.thermal:
+        icon = Icons.receipt_long_outlined;
+        title = 'Thermal POS Printing Mode';
+        subtitle = '58mm / 80mm fast thermal receipts via Bluetooth / USB';
+        badgeColor = const Color(0xFF15803D);
+        break;
+    }
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: badgeColor.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: badgeColor.withValues(alpha: 0.25)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: badgeColor.withValues(alpha: 0.15),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, size: 18, color: badgeColor),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: badgeColor,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    color: Color(0xFF475569),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ── Format Selector Pills (Invoice vs Thermal) ─────────────────────────────
+  Widget _buildFormatSelectorPills() {
+    return Container(
+      decoration: BoxDecoration(
+        color: const Color(0xFFF1F5F9),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.cardBorder),
+      ),
+      padding: const EdgeInsets.all(4),
+      child: Row(
+        children: [
+          Expanded(
+            child: _formatPill(
+              title: 'Standard Invoice (A4)',
+              icon: Icons.description_outlined,
+              isSelected: _activePreviewFormat == 'invoice',
+              onTap: () => setState(() => _activePreviewFormat = 'invoice'),
+            ),
+          ),
+          Expanded(
+            child: _formatPill(
+              title: 'Thermal POS (Receipt)',
+              icon: Icons.receipt_long_outlined,
+              isSelected: _activePreviewFormat == 'thermal',
+              onTap: () => setState(() => _activePreviewFormat = 'thermal'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _formatPill({
+    required String title,
+    required IconData icon,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(9),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+        decoration: BoxDecoration(
+          color: isSelected ? Colors.white : Colors.transparent,
+          borderRadius: BorderRadius.circular(9),
+          boxShadow: isSelected
+              ? [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.05),
+                    blurRadius: 4,
+                    offset: const Offset(0, 2),
+                  ),
+                ]
+              : null,
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              icon,
+              size: 15,
+              color: isSelected ? AppColors.primaryBlue : AppColors.textSecondary,
+            ),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                title,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                  color: isSelected ? AppColors.primaryBlue : AppColors.textSecondary,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ── Preview Card (Invoice Header or Thermal Receipt Header) ─────────────────
   Widget _buildLogoPreviewCard({required bool isWide}) {
+    if (_activePreviewFormat == 'thermal') {
+      return _buildThermalLogoPreviewCard(isWide: isWide);
+    }
+    return _buildInvoiceLogoPreviewCard(isWide: isWide);
+  }
+
+  // Standard A4 / PDF Invoice Preview Card
+  Widget _buildInvoiceLogoPreviewCard({required bool isWide}) {
     final bool fileExists = _logoFile != null && _logoFile!.existsSync();
+    final profile = _getProfile();
 
     return Container(
       width: double.infinity,
       padding: EdgeInsets.symmetric(
-        vertical: isWide ? 40 : 34,
+        vertical: isWide ? 34 : 26,
         horizontal: 20,
       ),
       decoration: BoxDecoration(
         color: AppColors.primaryBlueLight,
         borderRadius: AppDimensions.borderRadiusLarge,
+        border: Border.all(color: const Color(0xFFDCE7FE)),
       ),
       child: Column(
         children: [
-          if (fileExists)
-            ClipRRect(
-              borderRadius: BorderRadius.circular(16),
-              child: Image.file(
-                _logoFile!,
-                width: isWide ? 110 : 90,
-                height: isWide ? 110 : 90,
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => Text(
-                  'AS',
-                  style: AppTextStyles.storeTitle.copyWith(
-                    fontSize: isWide ? 44 : 38,
-                    letterSpacing: 0,
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Flexible(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0F3E99).withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: const Text(
+                    'A4 INVOICE',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF0F3E99),
+                      letterSpacing: 0.5,
+                    ),
                   ),
                 ),
               ),
-            )
-          else
-            Text(
-              _hasLogo ? 'AS' : 'AS',
-              style: AppTextStyles.storeTitle.copyWith(
-                fontSize: isWide ? 44 : 38,
-                letterSpacing: 0,
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: _showOnInvoices
+                      ? const Color(0xFFDCFCE7)
+                      : const Color(0xFFF1F5F9),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      _showOnInvoices
+                          ? Icons.check_circle_outline
+                          : Icons.visibility_off_outlined,
+                      size: 13,
+                      color: _showOnInvoices
+                          ? const Color(0xFF15803D)
+                          : const Color(0xFF64748B),
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      _showOnInvoices ? 'Logo Enabled' : 'Logo Hidden',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        color: _showOnInvoices
+                            ? const Color(0xFF15803D)
+                            : const Color(0xFF64748B),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          if (_showOnInvoices) ...[
+            if (fileExists)
+              ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: Image.file(
+                  _logoFile!,
+                  width: isWide ? 100 : 80,
+                  height: isWide ? 100 : 80,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => Text(
+                    'AS',
+                    style: AppTextStyles.storeTitle.copyWith(
+                      fontSize: isWide ? 44 : 38,
+                      letterSpacing: 0,
+                    ),
+                  ),
+                ),
+              )
+            else
+              Text(
+                _hasLogo ? 'AS' : 'AS',
+                style: AppTextStyles.storeTitle.copyWith(
+                  fontSize: isWide ? 44 : 38,
+                  letterSpacing: 0,
+                ),
+              ),
+          ] else ...[
+            Container(
+              width: isWide ? 100 : 80,
+              height: isWide ? 100 : 80,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xFFCBD5E1)),
+              ),
+              alignment: Alignment.center,
+              child: const Icon(
+                Icons.business_outlined,
+                size: 36,
+                color: Color(0xFF94A3B8),
               ),
             ),
+          ],
           const SizedBox(height: 12),
           Text(
-            'Ananya Stores',
+            profile.storeName.isNotEmpty ? profile.storeName : 'Ananya Stores',
             style: AppTextStyles.cardTitle.copyWith(fontSize: 16),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 6),
           Text(
             fileExists ? 'Custom uploaded logo' : 'Current logo',
             style: AppTextStyles.cardSubtitle,
@@ -181,7 +542,228 @@ class _MyLogoPageState extends State<MyLogoPage> {
     );
   }
 
+  // Thermal POS Receipt Top Center Preview Card
+  Widget _buildThermalLogoPreviewCard({required bool isWide}) {
+    final bool fileExists = _logoFile != null && _logoFile!.existsSync();
+    final profile = _getProfile();
+
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.symmetric(
+        vertical: isWide ? 28 : 22,
+        horizontal: 20,
+      ),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: AppDimensions.borderRadiusLarge,
+        border: Border.all(color: const Color(0xFFCBD5E1)),
+      ),
+      child: Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Flexible(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF15803D).withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: const Text(
+                    'THERMAL POS',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF15803D),
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: _showOnThermal
+                      ? const Color(0xFFDCFCE7)
+                      : const Color(0xFFF1F5F9),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      _showOnThermal
+                          ? Icons.check_circle_outline
+                          : Icons.visibility_off_outlined,
+                      size: 13,
+                      color: _showOnThermal
+                          ? const Color(0xFF15803D)
+                          : const Color(0xFF64748B),
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      _showOnThermal ? 'Logo Enabled' : 'Logo Hidden',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        color: _showOnThermal
+                            ? const Color(0xFF15803D)
+                            : const Color(0xFF64748B),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          // Thermal Receipt Top Center Box Simulation
+          Container(
+            width: 240,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.04),
+                  blurRadius: 6,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                if (_showOnThermal) ...[
+                  Container(
+                    width: 54,
+                    height: 54,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      border: Border.all(
+                          color: const Color(0xFF0F172A), width: 1.5),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    alignment: Alignment.center,
+                    child: fileExists
+                        ? Image.file(
+                            _logoFile!,
+                            width: 54,
+                            height: 54,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => const Text(
+                              'AS',
+                              style: TextStyle(
+                                fontFamily: 'monospace',
+                                fontSize: 20,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          )
+                        : const Text(
+                            'AS',
+                            style: TextStyle(
+                              fontFamily: 'monospace',
+                              fontSize: 20,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    '▲ TOP CENTER LOGO ▲',
+                    style: TextStyle(
+                      fontFamily: 'monospace',
+                      fontSize: 8.5,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF64748B),
+                    ),
+                  ),
+                ] else ...[
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF1F5F9),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: const Text(
+                      '[No logo on receipt]',
+                      style: TextStyle(
+                        fontFamily: 'monospace',
+                        fontSize: 10,
+                        color: Color(0xFF94A3B8),
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 8),
+                Text(
+                  profile.storeName.isNotEmpty
+                      ? profile.storeName.toUpperCase()
+                      : 'ANANYA STORES',
+                  style: const TextStyle(
+                    fontFamily: 'monospace',
+                    fontSize: 13,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 0.5,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  profile.address.isNotEmpty
+                      ? profile.address
+                      : 'Market Road, Irinjalakuda',
+                  style: const TextStyle(
+                    fontFamily: 'monospace',
+                    fontSize: 10,
+                    color: Color(0xFF64748B),
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  '--------------------------------',
+                  style: TextStyle(
+                    fontFamily: 'monospace',
+                    fontSize: 10,
+                    color: Color(0xFFCBD5E1),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Item               Qty     Price',
+                  style: TextStyle(
+                    fontFamily: 'monospace',
+                    fontSize: 9.5,
+                    color: Color(0xFF94A3B8),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            _showOnThermal
+                ? 'Printed at the top center of thermal rolls'
+                : 'Receipt prints store name without logo',
+            style: AppTextStyles.cardSubtitle,
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ── Actions Group ──────────────────────────────────────────────────────────
   Widget _buildActionsGroup() {
+    final profile = _getProfile();
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -200,7 +782,7 @@ class _MyLogoPageState extends State<MyLogoPage> {
               if (mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
-                    content: Text('Logo updated successfully!'),
+                    content: Text('Logo updated! Tap Save Logo to apply.'),
                     backgroundColor: Color(0xFF16A34A),
                     behavior: SnackBarBehavior.floating,
                   ),
@@ -214,7 +796,20 @@ class _MyLogoPageState extends State<MyLogoPage> {
           label: 'Preview on invoice',
           filled: false,
           onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const LogoPreviewPage()),
+            MaterialPageRoute(
+              builder: (_) => LogoPreviewPage(
+                logoFile: _logoFile,
+                billingType: _billingType,
+                showOnInvoice: _showOnInvoices,
+                showOnThermal: _showOnThermal,
+                storeName: profile.storeName.isNotEmpty
+                    ? profile.storeName
+                    : 'Ananya Stores',
+                address: profile.address.isNotEmpty
+                    ? profile.address
+                    : 'Market Road, Irinjalakuda',
+              ),
+            ),
           ),
         ),
         const SizedBox(height: 14),
@@ -256,6 +851,7 @@ class _MyLogoPageState extends State<MyLogoPage> {
     );
   }
 
+  // ── Guidelines & Format Target Toggles ─────────────────────────────────────
   Widget _buildGuidelinesAndToggle() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -277,8 +873,32 @@ class _MyLogoPageState extends State<MyLogoPage> {
             style: AppTextStyles.cardSubtitle,
           ),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 22),
+
+        // Destination Selection Title
+        Text(
+          'Where should your logo appear?',
+          style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Choose which bill formats display your store brand logo.',
+          style: AppTextStyles.cardSubtitle,
+        ),
+        const SizedBox(height: 14),
+
+        // Quick destination selector if Hybrid mode
+        if (_billingType == BillingType.both) ...[
+          _buildQuickDestinationSelector(),
+          const SizedBox(height: 14),
+        ],
+
+        // Toggle: Standard Invoice
         _buildInvoiceToggle(),
+
+        // Toggle: Thermal POS Receipts
+        _buildThermalToggle(),
+
         const SizedBox(height: 18),
         Container(
           width: double.infinity,
@@ -303,6 +923,158 @@ class _MyLogoPageState extends State<MyLogoPage> {
           ),
         ),
       ],
+    );
+  }
+
+  // Quick preset chips (Both | Invoices | Thermal)
+  Widget _buildQuickDestinationSelector() {
+    final isBoth = _showOnInvoices && _showOnThermal;
+    final isInvoiceOnly = _showOnInvoices && !_showOnThermal;
+    final isThermalOnly = !_showOnInvoices && _showOnThermal;
+
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        ChoiceChip(
+          label: const Text('Both Formats'),
+          selected: isBoth,
+          onSelected: (val) {
+            if (val) {
+              setState(() {
+                _showOnInvoices = true;
+                _showOnThermal = true;
+              });
+            }
+          },
+          selectedColor: AppColors.primaryBlueLight,
+          labelStyle: TextStyle(
+            color: isBoth ? AppColors.primaryBlue : AppColors.textSecondary,
+            fontWeight: isBoth ? FontWeight.w700 : FontWeight.w500,
+            fontSize: 12,
+          ),
+        ),
+        ChoiceChip(
+          label: const Text('Invoices Only'),
+          selected: isInvoiceOnly,
+          onSelected: (val) {
+            if (val) {
+              setState(() {
+                _showOnInvoices = true;
+                _showOnThermal = false;
+                _activePreviewFormat = 'invoice';
+              });
+            }
+          },
+          selectedColor: AppColors.primaryBlueLight,
+          labelStyle: TextStyle(
+            color: isInvoiceOnly
+                ? AppColors.primaryBlue
+                : AppColors.textSecondary,
+            fontWeight: isInvoiceOnly ? FontWeight.w700 : FontWeight.w500,
+            fontSize: 12,
+          ),
+        ),
+        ChoiceChip(
+          label: const Text('Thermal Only'),
+          selected: isThermalOnly,
+          onSelected: (val) {
+            if (val) {
+              setState(() {
+                _showOnInvoices = false;
+                _showOnThermal = true;
+                _activePreviewFormat = 'thermal';
+              });
+            }
+          },
+          selectedColor: AppColors.primaryBlueLight,
+          labelStyle: TextStyle(
+            color: isThermalOnly
+                ? AppColors.primaryBlue
+                : AppColors.textSecondary,
+            fontWeight: isThermalOnly ? FontWeight.w700 : FontWeight.w500,
+            fontSize: 12,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildInvoiceToggle() {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: AppColors.cardBorder)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Show on invoices',
+                  style: AppTextStyles.cardTitle.copyWith(
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Include your logo on shared bills',
+                  style: AppTextStyles.cardSubtitle,
+                ),
+              ],
+            ),
+          ),
+          Switch(
+            value: _showOnInvoices,
+            onChanged: (value) => setState(() => _showOnInvoices = value),
+            activeThumbColor: AppColors.textWhite,
+            activeTrackColor: AppColors.primaryBlue,
+            inactiveThumbColor: AppColors.background,
+            inactiveTrackColor: AppColors.cardBorder,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildThermalToggle() {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: AppColors.cardBorder)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Show on thermal receipts',
+                  style: AppTextStyles.cardTitle.copyWith(
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Print logo at the top center of POS receipts',
+                  style: AppTextStyles.cardSubtitle,
+                ),
+              ],
+            ),
+          ),
+          Switch(
+            value: _showOnThermal,
+            onChanged: (value) => setState(() => _showOnThermal = value),
+            activeThumbColor: AppColors.textWhite,
+            activeTrackColor: AppColors.primaryBlue,
+            inactiveThumbColor: AppColors.background,
+            inactiveTrackColor: AppColors.cardBorder,
+          ),
+        ],
+      ),
     );
   }
 
@@ -354,45 +1126,6 @@ class _MyLogoPageState extends State<MyLogoPage> {
     );
   }
 
-  Widget _buildInvoiceToggle() {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppColors.cardBorder)),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Show on invoices',
-                  style: AppTextStyles.cardTitle.copyWith(
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Include your logo on shared bills',
-                  style: AppTextStyles.cardSubtitle,
-                ),
-              ],
-            ),
-          ),
-          Switch(
-            value: _showOnInvoices,
-            onChanged: (value) => setState(() => _showOnInvoices = value),
-            activeThumbColor: AppColors.textWhite,
-            activeTrackColor: AppColors.primaryBlue,
-            inactiveThumbColor: AppColors.background,
-            inactiveTrackColor: AppColors.cardBorder,
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildBottomBar(BuildContext context) {
     return Container(
       decoration: const BoxDecoration(
@@ -406,10 +1139,14 @@ class _MyLogoPageState extends State<MyLogoPage> {
           height: 56,
           width: double.infinity,
           child: ElevatedButton(
-            onPressed: () => _showMessage('Logo preferences saved'),
+            onPressed: _hasChanges ? _savePreferences : null,
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.actionAmber,
-              foregroundColor: AppColors.textPrimary,
+              backgroundColor:
+                  _hasChanges ? AppColors.actionAmber : const Color(0xFFE2E8F0),
+              foregroundColor:
+                  _hasChanges ? AppColors.textPrimary : const Color(0xFF94A3B8),
+              disabledBackgroundColor: const Color(0xFFE2E8F0),
+              disabledForegroundColor: const Color(0xFF94A3B8),
               elevation: 0,
               shape: RoundedRectangleBorder(
                 borderRadius: AppDimensions.borderRadiusLarge,
@@ -425,9 +1162,31 @@ class _MyLogoPageState extends State<MyLogoPage> {
     );
   }
 
-  void _showMessage(String message) {
+  void _savePreferences() {
+    try {
+      final currentPrefs = _getPreferences();
+      final updatedPrefs = currentPrefs.copyWith(
+        logoShowOnInvoice: _showOnInvoices,
+        logoShowOnThermal: _showOnThermal,
+        logoPath: _logoFile?.path,
+      );
+      context
+          .read<AccountBloc>()
+          .add(SavePreferencesEvent(updatedPrefs));
+    } catch (_) {}
+
+    setState(() {
+      _initialShowOnInvoices = _showOnInvoices;
+      _initialShowOnThermal = _showOnThermal;
+      _initialLogoFile = _logoFile;
+    });
+
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+      const SnackBar(
+        content: Text('Logo preferences saved'),
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: Color(0xFF15803D),
+      ),
     );
   }
 }

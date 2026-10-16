@@ -8,6 +8,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
+import '../../../../core/widgets/unsaved_changes_dialog.dart';
 
 class CustomizeDesignPage extends StatefulWidget {
   const CustomizeDesignPage({super.key});
@@ -20,6 +21,21 @@ class _CustomizeDesignPageState extends State<CustomizeDesignPage> {
   late final TextEditingController _templateController;
   late final TextEditingController _termsController;
   late final TextEditingController _upiController;
+
+  late String _initialTemplate;
+  late String _initialTerms;
+  late String _initialUpi;
+  late bool _initialShowLogo;
+  late bool _initialShowSignature;
+  late bool _initialShowGstin;
+  late bool _initialShowAddress;
+  late bool _initialShowBankDetails;
+  late bool _initialShowQrCode;
+  late bool _initialShowTerms;
+  late String _initialPlacement;
+  late Color _initialBrandColor;
+  late String _initialFontSize;
+  bool _isSaving = false;
 
   // Toggles
   bool _showLogo = true;
@@ -58,9 +74,61 @@ class _CustomizeDesignPageState extends State<CustomizeDesignPage> {
   @override
   void initState() {
     super.initState();
-    _templateController = TextEditingController();
-    _termsController = TextEditingController();
-    _upiController = TextEditingController();
+    _initialTemplate = '';
+    _initialTerms = '';
+    _initialUpi = '';
+    _initialShowLogo = true;
+    _initialShowSignature = true;
+    _initialShowGstin = true;
+    _initialShowAddress = true;
+    _initialShowBankDetails = false;
+    _initialShowQrCode = false;
+    _initialShowTerms = true;
+    _initialPlacement = 'Left Aligned';
+    _initialBrandColor = const Color(0xFF0F3E99);
+    _initialFontSize = 'Medium';
+
+    _templateController = TextEditingController(text: _initialTemplate);
+    _termsController = TextEditingController(text: _initialTerms);
+    _upiController = TextEditingController(text: _initialUpi);
+
+    _showLogo = _initialShowLogo;
+    _showSignature = _initialShowSignature;
+    _showGstin = _initialShowGstin;
+    _showAddress = _initialShowAddress;
+    _showBankDetails = _initialShowBankDetails;
+    _showQrCode = _initialShowQrCode;
+    _showTerms = _initialShowTerms;
+    _placement = _initialPlacement;
+    _brandColor = _initialBrandColor;
+    _fontSize = _initialFontSize;
+
+    _templateController.addListener(_onFieldChanged);
+    _termsController.addListener(_onFieldChanged);
+    _upiController.addListener(_onFieldChanged);
+  }
+
+  void _onFieldChanged() {
+    if (mounted) setState(() {});
+  }
+
+  bool get _hasChanges {
+    if (_isSaving) return false;
+    return _templateController.text != _initialTemplate ||
+        _termsController.text != _initialTerms ||
+        _upiController.text != _initialUpi ||
+        _showLogo != _initialShowLogo ||
+        _showSignature != _initialShowSignature ||
+        _showGstin != _initialShowGstin ||
+        _showAddress != _initialShowAddress ||
+        _showBankDetails != _initialShowBankDetails ||
+        _showQrCode != _initialShowQrCode ||
+        _showTerms != _initialShowTerms ||
+        _placement != _initialPlacement ||
+        _brandColor != _initialBrandColor ||
+        _fontSize != _initialFontSize ||
+        _logoFile != null ||
+        _signatureFile != null;
   }
 
   @override
@@ -72,6 +140,20 @@ class _CustomizeDesignPageState extends State<CustomizeDesignPage> {
   }
 
   void _saveLayout() {
+    _initialTemplate = _templateController.text;
+    _initialTerms = _termsController.text;
+    _initialUpi = _upiController.text;
+    _initialShowLogo = _showLogo;
+    _initialShowSignature = _showSignature;
+    _initialShowGstin = _showGstin;
+    _initialShowAddress = _showAddress;
+    _initialShowBankDetails = _showBankDetails;
+    _initialShowQrCode = _showQrCode;
+    _initialShowTerms = _showTerms;
+    _initialPlacement = _placement;
+    _initialBrandColor = _brandColor;
+    _initialFontSize = _fontSize;
+    setState(() {});
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('✅ Invoice design saved successfully'),
@@ -153,16 +235,27 @@ class _CustomizeDesignPageState extends State<CustomizeDesignPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: ResponsiveLayout(
-          mobile: (context) => _buildMobile(),
-          tablet: (context) => _buildConstrained(isDesktop: false),
-          desktop: (context) => _buildConstrained(isDesktop: true),
+    return PopScope(
+      canPop: !_hasChanges,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop || _isSaving) return;
+        final discard = await UnsavedChangesDialog.show(context);
+        if (discard && context.mounted) {
+          _isSaving = true;
+          Navigator.of(context).pop();
+        }
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        body: SafeArea(
+          child: ResponsiveLayout(
+            mobile: (context) => _buildMobile(),
+            tablet: (context) => _buildConstrained(isDesktop: false),
+            desktop: (context) => _buildConstrained(isDesktop: true),
+          ),
         ),
+        bottomNavigationBar: _bottomBar(context),
       ),
-      bottomNavigationBar: _bottomBar(context),
     );
   }
 
@@ -1073,10 +1166,12 @@ class _CustomizeDesignPageState extends State<CustomizeDesignPage> {
         height: 52,
         width: double.infinity,
         child: ElevatedButton(
-          onPressed: _saveLayout,
+          onPressed: _hasChanges ? _saveLayout : null,
           style: ElevatedButton.styleFrom(
             backgroundColor: AppColors.actionAmber,
             foregroundColor: AppColors.textPrimary,
+            disabledBackgroundColor: AppColors.cardBorder.withValues(alpha: 0.5),
+            disabledForegroundColor: AppColors.textSecondary.withValues(alpha: 0.6),
             elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: AppDimensions.borderRadiusLarge,

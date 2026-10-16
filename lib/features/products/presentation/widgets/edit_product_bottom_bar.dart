@@ -6,12 +6,14 @@ import '../../../../core/constants/app_text_styles.dart';
 /// Fixed bottom action dock with Cancel and Save Product buttons.
 class EditProductBottomBar extends StatelessWidget {
   final VoidCallback onCancel;
-  final VoidCallback onSave;
+  final VoidCallback? onSave;
+  final bool isSaveEnabled;
 
   const EditProductBottomBar({
     super.key,
     required this.onCancel,
     required this.onSave,
+    this.isSaveEnabled = true,
   });
 
   @override
@@ -65,10 +67,12 @@ class EditProductBottomBar extends StatelessWidget {
               child: SizedBox(
                 height: 50,
                 child: ElevatedButton(
-                  onPressed: onSave,
+                  onPressed: isSaveEnabled ? onSave : null,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.actionAmber,
                     foregroundColor: AppColors.textPrimary,
+                    disabledBackgroundColor: AppColors.cardBorder.withValues(alpha: 0.5),
+                    disabledForegroundColor: AppColors.textSecondary.withValues(alpha: 0.6),
                     elevation: 0,
                     shape: RoundedRectangleBorder(
                       borderRadius: AppDimensions.borderRadiusLarge,

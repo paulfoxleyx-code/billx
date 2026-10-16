@@ -4,31 +4,99 @@ import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/widgets/common_app_bar.dart';
+import '../../../../core/widgets/unsaved_changes_dialog.dart';
 import 'bank_account_page.dart';
 import 'upi_details_page.dart';
 
-class PaymentDetailsPage extends StatelessWidget {
+class PaymentDetailsPage extends StatefulWidget {
   const PaymentDetailsPage({super.key});
 
   @override
+  State<PaymentDetailsPage> createState() => _PaymentDetailsPageState();
+}
+
+class _PaymentDetailsPageState extends State<PaymentDetailsPage> {
+  bool _isSaving = false;
+
+  late bool _initialUpi;
+  late bool _initialBank;
+  late bool _initialCash;
+  late bool _initialCard;
+
+  late bool _upi;
+  late bool _bank;
+  late bool _cash;
+  late bool _card;
+
+  @override
+  void initState() {
+    super.initState();
+    _initialUpi = true;
+    _initialBank = true;
+    _initialCash = true;
+    _initialCard = false;
+
+    _upi = _initialUpi;
+    _bank = _initialBank;
+    _cash = _initialCash;
+    _card = _initialCard;
+  }
+
+  bool get _hasChanges {
+    if (_isSaving) return false;
+    return _upi != _initialUpi ||
+        _bank != _initialBank ||
+        _cash != _initialCash ||
+        _card != _initialCard;
+  }
+
+  void _savePreferences() {
+    _isSaving = true;
+    _initialUpi = _upi;
+    _initialBank = _bank;
+    _initialCash = _cash;
+    _initialCard = _card;
+    setState(() {
+      _isSaving = false;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Payment preferences saved'),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: const CommonAppBar(
-        title: 'Payment Details',
-        subtitle: 'Let clients pay you easily',
-        showBackButton: true,
+    return PopScope(
+      canPop: !_hasChanges,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop || _isSaving) return;
+        final discard = await UnsavedChangesDialog.show(context);
+        if (discard && context.mounted) {
+          _isSaving = true;
+          Navigator.of(context).pop();
+        }
+      },
+      child: Scaffold(
         backgroundColor: AppColors.background,
-      ),
-      body: SafeArea(
-        top: false,
-        child: ResponsiveLayout(
-          mobile: (context) => _buildMobile(context),
-          tablet: (context) => _buildConstrained(context, isDesktop: false),
-          desktop: (context) => _buildConstrained(context, isDesktop: true),
+        appBar: const CommonAppBar(
+          title: 'Payment Details',
+          subtitle: 'Let clients pay you easily',
+          showBackButton: true,
+          backgroundColor: AppColors.background,
         ),
+        body: SafeArea(
+          top: false,
+          child: ResponsiveLayout(
+            mobile: (context) => _buildMobile(context),
+            tablet: (context) => _buildConstrained(context, isDesktop: false),
+            desktop: (context) => _buildConstrained(context, isDesktop: true),
+          ),
+        ),
+        bottomNavigationBar: _buildBottomBar(context),
       ),
-      bottomNavigationBar: _buildBottomBar(context),
     );
   }
 
@@ -85,25 +153,29 @@ class PaymentDetailsPage extends StatelessWidget {
         const SizedBox(height: 20),
         Text('Accepted payments', style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17)),
         const SizedBox(height: 20),
-        const _PaymentToggle(
+        _paymentToggle(
           title: 'UPI',
           subtitle: 'Accept payments to your UPI ID',
-          initialValue: true,
+          value: _upi,
+          onChanged: (val) => setState(() => _upi = val),
         ),
-        const _PaymentToggle(
+        _paymentToggle(
           title: 'Bank transfer',
           subtitle: 'Show bank details on invoices',
-          initialValue: true,
+          value: _bank,
+          onChanged: (val) => setState(() => _bank = val),
         ),
-        const _PaymentToggle(
+        _paymentToggle(
           title: 'Cash',
           subtitle: 'Record cash received at the counter',
-          initialValue: true,
+          value: _cash,
+          onChanged: (val) => setState(() => _cash = val),
         ),
-        const _PaymentToggle(
+        _paymentToggle(
           title: 'Card',
           subtitle: 'Record card payments',
-          initialValue: false,
+          value: _card,
+          onChanged: (val) => setState(() => _card = val),
         ),
         const SizedBox(height: 28),
       ],
@@ -144,6 +216,42 @@ class PaymentDetailsPage extends StatelessWidget {
     );
   }
 
+  Widget _paymentToggle({
+    required String title,
+    required String subtitle,
+    required bool value,
+    required ValueChanged<bool> onChanged,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: AppColors.cardBorder)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w500)),
+                const SizedBox(height: 4),
+                Text(subtitle, style: AppTextStyles.cardSubtitle),
+              ],
+            ),
+          ),
+          Switch(
+            value: value,
+            onChanged: onChanged,
+            activeThumbColor: AppColors.textWhite,
+            activeTrackColor: AppColors.primaryBlue,
+            inactiveThumbColor: AppColors.background,
+            inactiveTrackColor: AppColors.cardBorder,
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildBottomBar(BuildContext context) {
     return Container(
       decoration: const BoxDecoration(
@@ -157,74 +265,18 @@ class PaymentDetailsPage extends StatelessWidget {
           height: 56,
           width: double.infinity,
           child: ElevatedButton(
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Payment preferences saved'),
-                  behavior: SnackBarBehavior.floating,
-                ),
-              );
-            },
+            onPressed: _hasChanges ? _savePreferences : null,
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.actionAmber,
               foregroundColor: AppColors.textPrimary,
+              disabledBackgroundColor: AppColors.cardBorder.withValues(alpha: 0.5),
+              disabledForegroundColor: AppColors.textSecondary.withValues(alpha: 0.6),
               elevation: 0,
               shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
             ),
             child: Text('Save Preferences', style: AppTextStyles.actionButtonText.copyWith(fontSize: 16)),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _PaymentToggle extends StatefulWidget {
-  final String title;
-  final String subtitle;
-  final bool initialValue;
-
-  const _PaymentToggle({
-    required this.title,
-    required this.subtitle,
-    required this.initialValue,
-  });
-
-  @override
-  State<_PaymentToggle> createState() => _PaymentToggleState();
-}
-
-class _PaymentToggleState extends State<_PaymentToggle> {
-  late bool _value = widget.initialValue;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 16),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppColors.cardBorder)),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(widget.title, style: AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w500)),
-                const SizedBox(height: 4),
-                Text(widget.subtitle, style: AppTextStyles.cardSubtitle),
-              ],
-            ),
-          ),
-          Switch(
-            value: _value,
-            onChanged: (value) => setState(() => _value = value),
-            activeThumbColor: AppColors.textWhite,
-            activeTrackColor: AppColors.primaryBlue,
-            inactiveThumbColor: AppColors.background,
-            inactiveTrackColor: AppColors.cardBorder,
-          ),
-        ],
       ),
     );
   }

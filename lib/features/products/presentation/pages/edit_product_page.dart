@@ -4,6 +4,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
+import '../../../../core/widgets/unsaved_changes_dialog.dart';
 import '../../domain/entities/product_item.dart';
 import '../bloc/products_bloc.dart';
 import '../bloc/products_event.dart';
@@ -31,6 +32,14 @@ class _EditProductPageState extends State<EditProductPage> {
   late final TextEditingController _categoryController;
   late final TextEditingController _gstController;
 
+  bool _isSaving = false;
+  late String _initialName;
+  late String _initialPrice;
+  late String _initialUnit;
+  late String _initialStock;
+  late String _initialCategory;
+  late String _initialGst;
+
   late String _heroPriceDisplay;
   String? _errorMessage;
 
@@ -38,24 +47,55 @@ class _EditProductPageState extends State<EditProductPage> {
   void initState() {
     super.initState();
     final p = widget.product;
-    _nameController = TextEditingController(text: p.name);
-    _priceController = TextEditingController(
-      text: p.price.toStringAsFixed(2),
-    );
-    _unitController = TextEditingController(
-      text: p.unit.isNotEmpty
-          ? '${p.unit[0].toUpperCase()}${p.unit.substring(1)}'
-          : '',
-    );
-    _stockController = TextEditingController(text: p.stockQuantity.toString());
-    _categoryController = TextEditingController(text: p.category);
-    _gstController = TextEditingController(
-      text: p.gstRate.toStringAsFixed(
-        p.gstRate.truncateToDouble() == p.gstRate ? 0 : 1,
-      ),
+    _initialName = p.name;
+    _initialPrice = p.price.toStringAsFixed(2);
+    _initialUnit = p.unit.isNotEmpty
+        ? '${p.unit[0].toUpperCase()}${p.unit.substring(1)}'
+        : '';
+    _initialStock = p.stockQuantity.toString();
+    _initialCategory = p.category;
+    _initialGst = p.gstRate.toStringAsFixed(
+      p.gstRate.truncateToDouble() == p.gstRate ? 0 : 1,
     );
 
+    _nameController = TextEditingController(text: _initialName);
+    _priceController = TextEditingController(text: _initialPrice);
+    _unitController = TextEditingController(text: _initialUnit);
+    _stockController = TextEditingController(text: _initialStock);
+    _categoryController = TextEditingController(text: _initialCategory);
+    _gstController = TextEditingController(text: _initialGst);
+
+    for (final c in [
+      _nameController,
+      _priceController,
+      _unitController,
+      _stockController,
+      _categoryController,
+      _gstController,
+    ]) {
+      c.addListener(_onFieldChanged);
+    }
+
     _heroPriceDisplay = _formatHeroPrice(p.price);
+  }
+
+  void _onFieldChanged() {
+    if (mounted) setState(() {});
+  }
+
+  bool get _hasChanges {
+    if (_isSaving) return false;
+    final currentPriceClean = _priceController.text.replaceAll('₹', '').trim();
+    final currentGstClean = _gstController.text.replaceAll('%', '').trim();
+    final initialPriceClean = _initialPrice.replaceAll('₹', '').trim();
+    final initialGstClean = _initialGst.replaceAll('%', '').trim();
+
+    return _nameController.text.trim() != _initialName.trim() ||
+        currentPriceClean != initialPriceClean ||
+        _unitController.text.trim() != _initialUnit.trim() ||
+        _stockController.text.trim() != _initialStock.trim() ||
+        _categoryController.text.trim() != _initialCategory.trim() ||
+        currentGstClean != initialGstClean;
   }
 
   @override
@@ -118,6 +158,14 @@ class _EditProductPageState extends State<EditProductPage> {
       return;
     }
 
+    _isSaving = true;
+    _initialName = name;
+    _initialPrice = price.toStringAsFixed(2);
+    _initialUnit = unit;
+    _initialStock = stock.toString();
+    _initialCategory = category;
+    _initialGst = gstRate.toString();
+
     final updated = widget.product.copyWith(
       name: name,
       price: price,
@@ -133,18 +181,38 @@ class _EditProductPageState extends State<EditProductPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.scaffoldBackground,
-      body: SafeArea(
-        child: ResponsiveLayout(
-          mobile: (ctx) => _buildMobileView(ctx),
-          tablet: (ctx) => _buildTabletDesktopView(ctx, isDesktop: false),
-          desktop: (ctx) => _buildTabletDesktopView(ctx, isDesktop: true),
+    return PopScope(
+      canPop: !_hasChanges,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop || _isSaving) return;
+        final discard = await UnsavedChangesDialog.show(context);
+        if (discard && context.mounted) {
+          _isSaving = true;
+          Navigator.of(context).pop();
+        }
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.scaffoldBackground,
+        body: SafeArea(
+          child: ResponsiveLayout(
+            mobile: (ctx) => _buildMobileView(ctx),
+            tablet: (ctx) => _buildTabletDesktopView(ctx, isDesktop: false),
+            desktop: (ctx) => _buildTabletDesktopView(ctx, isDesktop: true),
+          ),
         ),
-      ),
-      bottomNavigationBar: EditProductBottomBar(
-        onCancel: () => Navigator.of(context).maybePop(),
-        onSave: _onSaveProduct,
+        bottomNavigationBar: EditProductBottomBar(
+          isSaveEnabled: _hasChanges,
+          onCancel: () async {
+            if (_hasChanges) {
+              final discard = await UnsavedChangesDialog.show(context);
+              if (!discard) return;
+            }
+            if (context.mounted) {
+              Navigator.of(context).pop();
+            }
+          },
+          onSave: _onSaveProduct,
+        ),
       ),
     );
   }

@@ -160,6 +160,6 @@ void main() {
     expect(find.text('Tax details'), findsOneWidget);
     expect(find.text('GST registration'), findsOneWidget);
     expect(find.text('GSTIN'), findsOneWidget);
-    expect(find.text('Save Changes'), findsOneWidget);
+    expect(find.text('Edit Details'), findsOneWidget);
   });
 }

@@ -16,6 +16,7 @@ import '../widgets/profile_hero_card.dart';
 import 'edit_profile_page.dart';
 import 'app_settings_page.dart';
 import 'confirm_logout_page.dart';
+import 'my_contact_details_page.dart';
 import 'my_details_page.dart';
 import 'my_logo_page.dart';
 import 'payment_details_page.dart';
@@ -42,6 +43,17 @@ class AccountPage extends StatelessWidget {
         builder: (_) => BlocProvider.value(
           value: context.read<AccountBloc>(),
           child: MyDetailsPage(profile: profile),
+        ),
+      ),
+    );
+  }
+
+  void _openMyContactDetails(BuildContext context, UserProfile profile) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => BlocProvider.value(
+          value: context.read<AccountBloc>(),
+          child: MyContactDetailsPage(profile: profile),
         ),
       ),
     );
@@ -90,15 +102,6 @@ class AccountPage extends StatelessWidget {
     );
   }
 
-  void _showInfoSnackBar(BuildContext context, String title) {
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('$title settings coming soon'),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -206,7 +209,7 @@ class AccountPage extends StatelessWidget {
           AccountMenuItemTile(
             icon: Icons.phone_outlined,
             title: 'My Contact Details',
-            onTap: () => _showInfoSnackBar(context, 'My Contact Details'),
+            onTap: () => _openMyContactDetails(context, profile),
           ),
           AccountMenuItemTile(
             icon: Icons.account_balance_wallet_outlined,
@@ -319,7 +322,7 @@ class AccountPage extends StatelessWidget {
                       AccountMenuItemTile(
                         icon: Icons.phone_outlined,
                         title: 'My Contact Details',
-                        onTap: () => _showInfoSnackBar(context, 'My Contact Details'),
+                        onTap: () => _openMyContactDetails(context, profile),
                       ),
                       AccountMenuItemTile(
                         icon: Icons.account_balance_wallet_outlined,

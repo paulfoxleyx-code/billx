@@ -125,7 +125,7 @@ class ProductsSectionCard extends StatelessWidget {
                                   Text(
                                     product.name,
                                     style: AppTextStyles.cardTitle.copyWith(
-                                      fontSize: 14.5,
+                                      fontSize: 16,
                                       fontWeight: FontWeight.w700,
                                     ),
                                     maxLines: 1,
@@ -138,7 +138,7 @@ class ProductsSectionCard extends StatelessWidget {
                                         ? '⏱️ ${product.durationMinutes} mins • ₹${product.unitPrice.toStringAsFixed(0)}'
                                         : '₹${product.unitPrice.toStringAsFixed(0)}${product.unit != null ? ' / ${product.unit}' : ''}',
                                     style: AppTextStyles.cardSubtitle.copyWith(
-                                      fontSize: 12,
+                                      fontSize: 13.5,
                                       color: const Color(0xFF64748B),
                                     ),
                                   ),
@@ -216,7 +216,7 @@ class ProductsSectionCard extends StatelessWidget {
                             Text(
                               '₹${product.lineTotal.toStringAsFixed(2)}',
                               style: AppTextStyles.billAmount.copyWith(
-                                fontSize: 14.5,
+                                fontSize: 16.5,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),

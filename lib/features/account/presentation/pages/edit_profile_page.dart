@@ -7,6 +7,7 @@ import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/services/image_picker_service.dart';
 import '../../../../core/widgets/common_app_bar.dart';
+import '../../../../core/widgets/unsaved_changes_dialog.dart';
 import '../../domain/entities/user_profile.dart';
 import '../bloc/account_bloc.dart';
 import '../bloc/account_event.dart';
@@ -25,14 +26,41 @@ class _EditProfilePageState extends State<EditProfilePage> {
   late final TextEditingController _emailController;
   late final TextEditingController _phoneController;
   String? _photoPath;
+  bool _isSaving = false;
+
+  late String _initialName;
+  late String _initialEmail;
+  late String _initialPhone;
+  late String? _initialPhotoPath;
 
   @override
   void initState() {
     super.initState();
-    _photoPath = widget.profile.photoPath;
-    _nameController = TextEditingController(text: widget.profile.name);
-    _emailController = TextEditingController(text: widget.profile.email);
-    _phoneController = TextEditingController(text: widget.profile.phoneNumber);
+    _initialPhotoPath = widget.profile.photoPath;
+    _initialName = widget.profile.name;
+    _initialEmail = widget.profile.email;
+    _initialPhone = widget.profile.phoneNumber;
+
+    _photoPath = _initialPhotoPath;
+    _nameController = TextEditingController(text: _initialName);
+    _emailController = TextEditingController(text: _initialEmail);
+    _phoneController = TextEditingController(text: _initialPhone);
+
+    for (final c in [_nameController, _emailController, _phoneController]) {
+      c.addListener(_onFieldChanged);
+    }
+  }
+
+  void _onFieldChanged() {
+    if (mounted) setState(() {});
+  }
+
+  bool get _hasChanges {
+    if (_isSaving) return false;
+    return _nameController.text.trim() != _initialName ||
+        _emailController.text.trim() != _initialEmail ||
+        _phoneController.text.trim() != _initialPhone ||
+        _photoPath != _initialPhotoPath;
   }
 
   @override
@@ -46,6 +74,12 @@ class _EditProfilePageState extends State<EditProfilePage> {
   void _save() {
     final name = _nameController.text.trim();
     if (name.isEmpty) return;
+
+    _isSaving = true;
+    _initialName = name;
+    _initialEmail = _emailController.text.trim();
+    _initialPhone = _phoneController.text.trim();
+    _initialPhotoPath = _photoPath;
 
     final nameParts = name.split(RegExp(r'\s+'));
     final initials = nameParts.length > 1
@@ -63,7 +97,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
         ),
       ),
     );
-    Navigator.of(context).maybePop();
+    Navigator.of(context).pop();
   }
 
   void _pickProfilePhoto() {
@@ -87,23 +121,34 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: const CommonAppBar(
-        title: 'Edit Profile',
-        subtitle: 'Your personal details',
-        showBackButton: true,
+    return PopScope(
+      canPop: !_hasChanges,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop || _isSaving) return;
+        final discard = await UnsavedChangesDialog.show(context);
+        if (discard && context.mounted) {
+          _isSaving = true;
+          Navigator.of(context).pop();
+        }
+      },
+      child: Scaffold(
         backgroundColor: AppColors.background,
-      ),
-      body: SafeArea(
-        top: false,
-        child: ResponsiveLayout(
-          mobile: (context) => _buildMobile(context),
-          tablet: (context) => _buildTabletDesktopView(context, isDesktop: false),
-          desktop: (context) => _buildTabletDesktopView(context, isDesktop: true),
+        appBar: const CommonAppBar(
+          title: 'Edit Profile',
+          subtitle: 'Your personal details',
+          showBackButton: true,
+          backgroundColor: AppColors.background,
         ),
+        body: SafeArea(
+          top: false,
+          child: ResponsiveLayout(
+            mobile: (context) => _buildMobile(context),
+            tablet: (context) => _buildTabletDesktopView(context, isDesktop: false),
+            desktop: (context) => _buildTabletDesktopView(context, isDesktop: true),
+          ),
+        ),
+        bottomNavigationBar: _buildBottomBar(),
       ),
-      bottomNavigationBar: _buildBottomBar(),
     );
   }
 
@@ -337,10 +382,12 @@ class _EditProfilePageState extends State<EditProfilePage> {
           height: 56,
           width: double.infinity,
           child: ElevatedButton(
-            onPressed: _save,
+            onPressed: _hasChanges ? _save : null,
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.actionAmber,
               foregroundColor: AppColors.textPrimary,
+              disabledBackgroundColor: AppColors.cardBorder.withValues(alpha: 0.5),
+              disabledForegroundColor: AppColors.textSecondary.withValues(alpha: 0.6),
               elevation: 0,
               shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
             ),

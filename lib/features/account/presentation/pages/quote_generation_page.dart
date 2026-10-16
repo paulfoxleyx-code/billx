@@ -148,7 +148,7 @@ class _QuoteGenerationPageState extends State<QuoteGenerationPage> {
               MaterialPageRoute(builder: (_) => const CreateQuotePage()),
             ),
             icon: const Icon(Icons.add, size: 20),
-            label: Text('+ New Quote', style: AppTextStyles.actionButtonText.copyWith(color: AppColors.primaryBlue)),
+            label: Text('New Quote', style: AppTextStyles.actionButtonText.copyWith(color: AppColors.primaryBlue)),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.primaryBlueLight,
               foregroundColor: AppColors.primaryBlue,

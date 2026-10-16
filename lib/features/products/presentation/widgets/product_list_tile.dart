@@ -32,7 +32,7 @@ class ProductListTile extends StatelessWidget {
                 children: [
                   Text(
                     product.name,
-                    style: AppTextStyles.cardTitle.copyWith(fontSize: 16, fontWeight: FontWeight.w700),
+                    style: AppTextStyles.cardTitle.copyWith(fontSize: 17.5, fontWeight: FontWeight.w700),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -41,7 +41,7 @@ class ProductListTile extends StatelessWidget {
                     children: [
                       Text(
                         '₹${product.price.toInt()}',
-                        style: AppTextStyles.cardTitle.copyWith(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+                        style: AppTextStyles.cardTitle.copyWith(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
                       ),
                       Expanded(
                         child: Text(

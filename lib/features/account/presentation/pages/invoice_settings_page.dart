@@ -4,6 +4,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
+import '../../../../core/widgets/unsaved_changes_dialog.dart';
 import '../bloc/account_bloc.dart';
 import 'invoice_layout_page.dart';
 
@@ -22,14 +23,75 @@ class _InvoiceSettingsPageState extends State<InvoiceSettingsPage> {
   late final TextEditingController _termsController;
   bool _roundOffTotal = false;
 
+  bool _isEditing = false;
+  bool _isSaving = false;
+  late String _initialPrefix;
+  late String _initialNumber;
+  late String _initialPriceEntry;
+  late String _initialGst;
+  late String _initialTerms;
+  late bool _initialRoundOff;
+
   @override
   void initState() {
     super.initState();
-    _prefixController = TextEditingController(text: 'INV-2026-');
-    _numberController = TextEditingController(text: '049');
-    _priceEntryController = TextEditingController(text: 'Exclusive of GST');
-    _gstController = TextEditingController(text: 'Use product-specific rate');
-    _termsController = TextEditingController(text: 'Due in 7 days');
+    _initialPrefix = 'INV-2026-';
+    _initialNumber = '049';
+    _initialPriceEntry = 'Exclusive of GST';
+    _initialGst = 'Use product-specific rate';
+    _initialTerms = 'Due in 7 days';
+    _initialRoundOff = false;
+
+    _prefixController = TextEditingController(text: _initialPrefix);
+    _numberController = TextEditingController(text: _initialNumber);
+    _priceEntryController = TextEditingController(text: _initialPriceEntry);
+    _gstController = TextEditingController(text: _initialGst);
+    _termsController = TextEditingController(text: _initialTerms);
+    _roundOffTotal = _initialRoundOff;
+
+    for (final c in [
+      _prefixController,
+      _numberController,
+      _priceEntryController,
+      _gstController,
+      _termsController,
+    ]) {
+      c.addListener(_onFieldChanged);
+    }
+  }
+
+  void _onFieldChanged() {
+    if (mounted) setState(() {});
+  }
+
+  bool get _hasChanges {
+    if (_isSaving) return false;
+    return _prefixController.text != _initialPrefix ||
+        _numberController.text != _initialNumber ||
+        _priceEntryController.text != _initialPriceEntry ||
+        _gstController.text != _initialGst ||
+        _termsController.text != _initialTerms ||
+        _roundOffTotal != _initialRoundOff;
+  }
+
+  void _resetToInitial() {
+    _prefixController.text = _initialPrefix;
+    _numberController.text = _initialNumber;
+    _priceEntryController.text = _initialPriceEntry;
+    _gstController.text = _initialGst;
+    _termsController.text = _initialTerms;
+    _roundOffTotal = _initialRoundOff;
+  }
+
+  Future<void> _handleCancel() async {
+    if (_hasChanges) {
+      final discard = await UnsavedChangesDialog.show(context);
+      if (!discard) return;
+    }
+    setState(() {
+      _resetToInitial();
+      _isEditing = false;
+    });
   }
 
   @override
@@ -44,16 +106,27 @@ class _InvoiceSettingsPageState extends State<InvoiceSettingsPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: ResponsiveLayout(
-          mobile: (context) => _buildMobile(),
-          tablet: (context) => _buildConstrained(isDesktop: false),
-          desktop: (context) => _buildConstrained(isDesktop: true),
+    return PopScope(
+      canPop: !_hasChanges,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop || _isSaving) return;
+        final discard = await UnsavedChangesDialog.show(context);
+        if (discard && context.mounted) {
+          _isSaving = true;
+          Navigator.of(context).pop();
+        }
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        body: SafeArea(
+          child: ResponsiveLayout(
+            mobile: (context) => _buildMobile(),
+            tablet: (context) => _buildConstrained(isDesktop: false),
+            desktop: (context) => _buildConstrained(isDesktop: true),
+          ),
         ),
+        bottomNavigationBar: _buildBottomBar(context),
       ),
-      bottomNavigationBar: _buildBottomBar(context),
     );
   }
 
@@ -195,14 +268,19 @@ class _InvoiceSettingsPageState extends State<InvoiceSettingsPage> {
         const SizedBox(height: 7),
         TextField(
           controller: controller,
+          readOnly: !_isEditing,
           textInputAction: textInputAction ?? TextInputAction.next,
           onSubmitted: onSubmitted ?? (_) => FocusScope.of(context).nextFocus(),
           decoration: InputDecoration(
             filled: true,
-            fillColor: AppColors.searchBarBg,
+            fillColor: _isEditing ? AppColors.searchBarBg : AppColors.background,
             border: OutlineInputBorder(
               borderRadius: AppDimensions.borderRadiusLarge,
-              borderSide: BorderSide.none,
+              borderSide: _isEditing ? BorderSide.none : const BorderSide(color: AppColors.cardBorder, width: 1),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: AppDimensions.borderRadiusLarge,
+              borderSide: _isEditing ? BorderSide.none : const BorderSide(color: AppColors.cardBorder, width: 1),
             ),
             contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
           ),
@@ -231,7 +309,7 @@ class _InvoiceSettingsPageState extends State<InvoiceSettingsPage> {
           ),
           Switch(
             value: _roundOffTotal,
-            onChanged: (value) => setState(() => _roundOffTotal = value),
+            onChanged: _isEditing ? (value) => setState(() => _roundOffTotal = value) : null,
             activeThumbColor: AppColors.textWhite,
             activeTrackColor: AppColors.primaryBlue,
             inactiveThumbColor: AppColors.background,
@@ -243,6 +321,15 @@ class _InvoiceSettingsPageState extends State<InvoiceSettingsPage> {
   }
 
   void _saveSettings() {
+    _initialPrefix = _prefixController.text;
+    _initialNumber = _numberController.text;
+    _initialPriceEntry = _priceEntryController.text;
+    _initialGst = _gstController.text;
+    _initialTerms = _termsController.text;
+    _initialRoundOff = _roundOffTotal;
+    setState(() {
+      _isEditing = false;
+    });
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Invoice settings saved'), behavior: SnackBarBehavior.floating),
     );
@@ -260,16 +347,62 @@ class _InvoiceSettingsPageState extends State<InvoiceSettingsPage> {
         child: SizedBox(
           height: 56,
           width: double.infinity,
-          child: ElevatedButton(
-            onPressed: _saveSettings,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.actionAmber,
-              foregroundColor: AppColors.textPrimary,
-              elevation: 0,
-              shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
-            ),
-            child: Text('Save Settings', style: AppTextStyles.actionButtonText.copyWith(fontSize: 16)),
-          ),
+          child: !_isEditing
+              ? ElevatedButton.icon(
+                  onPressed: () => setState(() => _isEditing = true),
+                  icon: const Icon(Icons.edit, size: 18),
+                  label: Text('Edit Invoice Settings', style: AppTextStyles.actionButtonText.copyWith(fontSize: 16)),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primaryBlueLight,
+                    foregroundColor: AppColors.primaryBlueDark,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: AppDimensions.borderRadiusLarge,
+                    ),
+                  ),
+                )
+              : Row(
+                  children: [
+                    Expanded(
+                      flex: 1,
+                      child: OutlinedButton(
+                        onPressed: _handleCancel,
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.textPrimary,
+                          side: const BorderSide(color: AppColors.cardBorder, width: 1.5),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: AppDimensions.borderRadiusLarge,
+                          ),
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                        ),
+                        child: Text(
+                          'Cancel',
+                          style: AppTextStyles.actionButtonText.copyWith(
+                            fontSize: 15,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      flex: 2,
+                      child: ElevatedButton(
+                        onPressed: _hasChanges ? _saveSettings : null,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.actionAmber,
+                          foregroundColor: AppColors.textPrimary,
+                          disabledBackgroundColor: AppColors.cardBorder.withValues(alpha: 0.5),
+                          disabledForegroundColor: AppColors.textSecondary.withValues(alpha: 0.6),
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                        ),
+                        child: Text('Save Settings', style: AppTextStyles.actionButtonText.copyWith(fontSize: 16)),
+                      ),
+                    ),
+                  ],
+                ),
         ),
       ),
     );
