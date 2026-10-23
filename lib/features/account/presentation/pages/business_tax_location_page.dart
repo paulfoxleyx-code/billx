@@ -652,8 +652,8 @@ class _BusinessTaxLocationPageState extends State<BusinessTaxLocationPage> {
             child: ElevatedButton(
               onPressed: _onSaveAndComplete,
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFE2EBF8),
-                foregroundColor: const Color(0xFF0F3E99),
+                backgroundColor: const Color(0xFF0F3E99),
+                foregroundColor: Colors.white,
                 elevation: 0,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
@@ -665,14 +665,14 @@ class _BusinessTaxLocationPageState extends State<BusinessTaxLocationPage> {
                   Text(
                     'Save & Continue',
                     style: TextStyle(
-                      color: Color(0xFF0F3E99),
+                      color: Colors.white,
                       fontWeight: FontWeight.w700,
                       fontSize: 15,
                       letterSpacing: 0.2,
                     ),
                   ),
                   SizedBox(width: 8),
-                  Icon(Icons.arrow_forward, size: 18, color: Color(0xFF0F3E99)),
+                  Icon(Icons.arrow_forward, size: 18, color: Colors.white),
                 ],
               ),
             ),
