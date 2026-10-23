@@ -14,10 +14,16 @@ void main() {
 
   Widget buildTestWidget({
     VoidCallback? onSaveAndContinue,
+    String initialBusinessName = 'Ananya Stores',
+    String initialOwnerName = 'Ananya Varghese',
+    String initialBusinessCategory = 'Stationery & office supplies',
   }) {
     return MaterialApp(
       home: BusinessSetupPage(
         onSaveAndContinue: onSaveAndContinue,
+        initialBusinessName: initialBusinessName,
+        initialOwnerName: initialOwnerName,
+        initialBusinessCategory: initialBusinessCategory,
       ),
     );
   }
@@ -25,10 +31,16 @@ void main() {
   Widget buildTaxLocationTestWidget({
     VoidCallback? onSaveAndContinue,
     String initialCountry = 'India',
+    String initialCity = 'Irinjalakuda',
+    String initialState = 'Kerala',
+    String initialGstin = '32ABCDE1234F1Z5',
   }) {
     return MaterialApp(
       home: BusinessTaxLocationPage(
         initialCountry: initialCountry,
+        initialCity: initialCity,
+        initialState: initialState,
+        initialTaxId: initialGstin,
         onSaveAndContinue: onSaveAndContinue,
       ),
     );
@@ -163,7 +175,9 @@ void main() {
 
     await tester.pumpWidget(
       const MaterialApp(
-        home: VerifyOtpPage(),
+        home: VerifyOtpPage(
+          initialCode: '123456',
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -188,6 +202,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: VerifyOtpPage(
+          initialCode: '123456',
           nextScreenBuilder: (_) => const BusinessSetupPage(),
         ),
       ),

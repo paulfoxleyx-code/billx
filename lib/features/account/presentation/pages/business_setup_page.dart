@@ -898,8 +898,8 @@ class _BusinessSetupPageState extends State<BusinessSetupPage> {
             child: ElevatedButton(
               onPressed: _onSave,
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFE2EBF8),
-                foregroundColor: const Color(0xFF0F3E99),
+                backgroundColor: const Color(0xFF0F3E99),
+                foregroundColor: Colors.white,
                 elevation: 0,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 shape: RoundedRectangleBorder(
@@ -913,7 +913,7 @@ class _BusinessSetupPageState extends State<BusinessSetupPage> {
                     child: Text(
                       buttonText,
                       style: const TextStyle(
-                        color: Color(0xFF0F3E99),
+                        color: Colors.white,
                         fontWeight: FontWeight.w700,
                         fontSize: 15,
                         letterSpacing: 0.2,
@@ -922,7 +922,7 @@ class _BusinessSetupPageState extends State<BusinessSetupPage> {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  const Icon(Icons.arrow_forward, size: 18, color: Color(0xFF0F3E99)),
+                  const Icon(Icons.arrow_forward, size: 18, color: Colors.white),
                 ],
               ),
             ),
