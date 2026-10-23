@@ -279,8 +279,8 @@ class WelcomePage extends StatelessWidget {
                     );
                   },
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFE2EBF8),
-                foregroundColor: const Color(0xFF0F3E99),
+                backgroundColor: const Color(0xFF0F3E99),
+                foregroundColor: Colors.white,
                 elevation: 0,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
@@ -289,7 +289,7 @@ class WelcomePage extends StatelessWidget {
               child: Text(
                 'Get Started',
                 style: AppTextStyles.actionButtonText.copyWith(
-                  color: const Color(0xFF0F3E99),
+                  color: Colors.white,
                   fontWeight: FontWeight.w700,
                   fontSize: 15,
                 ),
