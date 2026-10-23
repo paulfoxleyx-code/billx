@@ -97,9 +97,7 @@ class _ThermalPrinterSettingsPageState
     _printGstBreakdown = true;
     _printQrCode = true;
     _printCopies = 1;
-    _footerController = TextEditingController(
-      text: 'Thank you for your business! Visit again.',
-    );
+    _footerController = TextEditingController();
     _refreshConnectionStatus();
   }
 

@@ -49,4 +49,14 @@ class AccountRepositoryImpl implements AccountRepository {
   Future<void> savePreferences(OnboardingPreferences preferences) async {
     await preferencesDataSource.savePreferences(preferences);
   }
+
+  @override
+  Future<void> sendOtp(String phoneNumber) async {
+    await dataSource.sendOtp(phoneNumber);
+  }
+
+  @override
+  Future<bool> verifyOtp({required String phoneNumber, required String otp}) async {
+    return await dataSource.verifyOtp(phoneNumber: phoneNumber, otp: otp);
+  }
 }

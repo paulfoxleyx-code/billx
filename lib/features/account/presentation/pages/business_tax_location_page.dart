@@ -34,14 +34,14 @@ class BusinessTaxLocationPage extends StatefulWidget {
 
   const BusinessTaxLocationPage({
     super.key,
-    this.businessName = 'Ananya Stores',
-    this.ownerName = 'Ananya Varghese',
-    this.businessCategory = 'Stationery & office supplies',
+    this.businessName = '',
+    this.ownerName = '',
+    this.businessCategory = '',
     this.initialCountry = 'India',
-    this.initialState = 'Kerala',
-    this.initialCity = 'Irinjalakuda',
+    this.initialState = '',
+    this.initialCity = '',
     this.initialTaxRegistration = 'Registered',
-    this.initialTaxId = '32ABCDE1234F1Z5',
+    this.initialTaxId = '',
     this.selectedBillingType = BillingType.both,
     this.selectedBusinessType = BusinessType.vendor,
     this.isCustomCategory = false,
@@ -106,15 +106,9 @@ class _BusinessTaxLocationPageState extends State<BusinessTaxLocationPage> {
     setState(() {
       _selectedCountryConfig = newCountry;
       _taxRegistrationController.text = newCountry.defaultTaxRegistration;
-      if (newCountry.id == 'IN') {
-        _stateController.text = 'Kerala';
-        _cityController.text = 'Irinjalakuda';
-        _taxIdController.text = '32ABCDE1234F1Z5';
-      } else {
-        _stateController.text = newCountry.defaultState;
-        _cityController.text = newCountry.defaultCity;
-        _taxIdController.text = newCountry.defaultTaxId;
-      }
+      _stateController.text = newCountry.defaultState;
+      _cityController.text = newCountry.defaultCity;
+      _taxIdController.text = newCountry.defaultTaxId;
     });
   }
 
@@ -427,6 +421,7 @@ class _BusinessTaxLocationPageState extends State<BusinessTaxLocationPage> {
               child: _buildFieldItem(
                 label: 'City',
                 controller: _cityController,
+                hint: 'Enter city',
                 textInputAction: TextInputAction.next,
                 onSubmitted: (_) => FocusScope.of(context).nextFocus(),
               ),
@@ -436,6 +431,7 @@ class _BusinessTaxLocationPageState extends State<BusinessTaxLocationPage> {
               child: _buildFieldItem(
                 label: _selectedCountryConfig.stateLabel,
                 controller: _stateController,
+                hint: 'Enter ${_selectedCountryConfig.stateLabel.toLowerCase()}',
                 textInputAction: TextInputAction.next,
                 onSubmitted: (_) => FocusScope.of(context).nextFocus(),
               ),

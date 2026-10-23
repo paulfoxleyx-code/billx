@@ -170,6 +170,7 @@ void main() {
               draft: testDraft,
               layout: 'Classic',
               recipientPhoneNumber: '+91 79025 66908',
+              recipientEmail: 'paul91810@gmail.com',
             ),
           ),
         ),

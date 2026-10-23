@@ -35,11 +35,11 @@ class _InvoiceSettingsPageState extends State<InvoiceSettingsPage> {
   @override
   void initState() {
     super.initState();
-    _initialPrefix = 'INV-2026-';
-    _initialNumber = '049';
-    _initialPriceEntry = 'Exclusive of GST';
-    _initialGst = 'Use product-specific rate';
-    _initialTerms = 'Due in 7 days';
+    _initialPrefix = '';
+    _initialNumber = '';
+    _initialPriceEntry = '';
+    _initialGst = '';
+    _initialTerms = '';
     _initialRoundOff = false;
 
     _prefixController = TextEditingController(text: _initialPrefix);
@@ -194,19 +194,20 @@ class _InvoiceSettingsPageState extends State<InvoiceSettingsPage> {
       children: [
         Text('Invoice numbering', style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17)),
         const SizedBox(height: 20),
-        _field('Invoice prefix', _prefixController),
+        _field('Invoice prefix', _prefixController, hint: 'e.g. INV-2026-'),
         const SizedBox(height: 18),
-        _field('Next invoice number', _numberController),
+        _field('Next invoice number', _numberController, hint: 'e.g. 001'),
         const SizedBox(height: 20),
         Text('Tax & payment', style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17)),
         const SizedBox(height: 20),
-        _field('Default price entry', _priceEntryController),
+        _field('Default price entry', _priceEntryController, hint: 'e.g. Exclusive of GST'),
         const SizedBox(height: 18),
-        _field('Default GST rate', _gstController),
+        _field('Default GST rate', _gstController, hint: 'e.g. 18% or product-specific rate'),
         const SizedBox(height: 18),
         _field(
           'Payment terms',
           _termsController,
+          hint: 'e.g. Due on receipt, Due in 7 days',
           textInputAction: TextInputAction.done,
           onSubmitted: (_) => _saveSettings(),
         ),
@@ -258,6 +259,7 @@ class _InvoiceSettingsPageState extends State<InvoiceSettingsPage> {
   Widget _field(
     String label,
     TextEditingController controller, {
+    String? hint,
     TextInputAction? textInputAction,
     ValueChanged<String>? onSubmitted,
   }) {
@@ -272,6 +274,10 @@ class _InvoiceSettingsPageState extends State<InvoiceSettingsPage> {
           textInputAction: textInputAction ?? TextInputAction.next,
           onSubmitted: onSubmitted ?? (_) => FocusScope.of(context).nextFocus(),
           decoration: InputDecoration(
+            hintText: hint,
+            hintStyle: AppTextStyles.cardSubtitle.copyWith(
+              color: const Color(0xFF94A3B8),
+            ),
             filled: true,
             fillColor: _isEditing ? AppColors.searchBarBg : AppColors.background,
             border: OutlineInputBorder(

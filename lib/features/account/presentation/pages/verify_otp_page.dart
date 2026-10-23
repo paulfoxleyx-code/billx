@@ -18,8 +18,8 @@ class VerifyOtpPage extends StatefulWidget {
 
   const VerifyOtpPage({
     super.key,
-    this.phoneNumber = '+91 98765 43210',
-    this.initialCode = '123456',
+    this.phoneNumber = '',
+    this.initialCode = '',
     this.onVerify,
     this.onChangeMobileNumber,
     this.nextScreenBuilder,
@@ -176,7 +176,9 @@ class _VerifyOtpPageState extends State<VerifyOtpPage> {
         ),
         const SizedBox(height: 10),
         Text(
-          'Sent to ${widget.phoneNumber}',
+          widget.phoneNumber.isNotEmpty
+              ? 'Sent to ${widget.phoneNumber}'
+              : 'Sent to your mobile number',
           style: AppTextStyles.cardSubtitle.copyWith(
             fontSize: 14,
             color: const Color(0xFF64748B),
@@ -236,9 +238,15 @@ class _VerifyOtpPageState extends State<VerifyOtpPage> {
               letterSpacing: 10.0,
               color: Color(0xFF1E293B),
             ),
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               counterText: '',
-              contentPadding: EdgeInsets.symmetric(
+              hintText: 'Enter 6-digit code',
+              hintStyle: AppTextStyles.cardSubtitle.copyWith(
+                color: const Color(0xFF94A3B8),
+                fontSize: 15,
+                letterSpacing: 0,
+              ),
+              contentPadding: const EdgeInsets.symmetric(
                 horizontal: 16,
                 vertical: 14,
               ),

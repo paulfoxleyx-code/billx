@@ -737,9 +737,7 @@ class _PaymentCollectedPageState extends State<PaymentCollectedPage> {
               Expanded(
                 child: ElevatedButton.icon(
                   onPressed: () {
-                    final customerPhone = widget.draft.customer.description.contains('+')
-                        ? widget.draft.customer.description
-                        : '+91 79025 66908';
+                    final customerPhone = widget.draft.customer.description;
                     Navigator.of(context).push(
                       MaterialPageRoute(
                         builder: (_) => ShareDocumentPage(

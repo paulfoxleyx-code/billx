@@ -34,7 +34,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
   @override
   void initState() {
     super.initState();
-    _initialTiming = '1 day before the due date';
+    _initialTiming = '';
     _initialPaymentReceived = true;
     _initialUpcomingDues = true;
     _initialOverdueInvoices = true;
@@ -170,7 +170,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
         _toggleRow('Upcoming dues', 'Remind me before an invoice is due', _upcomingDues, (value) => setState(() => _upcomingDues = value)),
         _toggleRow('Overdue invoices', 'Daily summary of overdue balances', _overdueInvoices, (value) => setState(() => _overdueInvoices = value)),
         const SizedBox(height: 18),
-        _field('Reminder timing', _timingController),
+        _field('Reminder timing', _timingController, hint: 'e.g. 1 day before the due date'),
         const SizedBox(height: 20),
         Text('Business & in-app alerts', style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17)),
         const SizedBox(height: 18),
@@ -263,7 +263,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
     );
   }
 
-  Widget _field(String label, TextEditingController controller) {
+  Widget _field(String label, TextEditingController controller, {String? hint}) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -274,6 +274,10 @@ class _NotificationsPageState extends State<NotificationsPage> {
           textInputAction: TextInputAction.done,
           onSubmitted: (_) => _savePreferences(),
           decoration: InputDecoration(
+            hintText: hint,
+            hintStyle: AppTextStyles.cardSubtitle.copyWith(
+              color: const Color(0xFF94A3B8),
+            ),
             filled: true,
             fillColor: AppColors.searchBarBg,
             border: OutlineInputBorder(

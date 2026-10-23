@@ -21,7 +21,7 @@ class _SupportRequestPageState extends State<SupportRequestPage> {
   @override
   void initState() {
     super.initState();
-    _topicController = TextEditingController(text: 'Billing & payments');
+    _topicController = TextEditingController();
     _emailController = TextEditingController();
     _subjectController = TextEditingController();
     _descriptionController = TextEditingController();
@@ -60,7 +60,7 @@ class _SupportRequestPageState extends State<SupportRequestPage> {
           _buildHeader(),
           const SizedBox(height: 28),
           _fieldLabel('Topic'),
-          _field(_topicController, readOnly: true),
+          _field(_topicController, hintText: 'Billing & payments'),
           _fieldLabel('Reply email'),
           _field(_emailController, hintText: 'Enter your email address'),
           _fieldLabel('Subject'),

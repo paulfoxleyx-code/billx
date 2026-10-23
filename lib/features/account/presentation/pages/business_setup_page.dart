@@ -32,13 +32,13 @@ class BusinessSetupPage extends StatefulWidget {
 
   const BusinessSetupPage({
     super.key,
-    this.initialBusinessName = 'Ananya Stores',
-    this.initialOwnerName = 'Ananya Varghese',
-    this.initialBusinessCategory = 'Stationery & office supplies',
-    this.initialState = 'Kerala',
-    this.initialCity = 'Irinjalakuda',
+    this.initialBusinessName = '',
+    this.initialOwnerName = '',
+    this.initialBusinessCategory = '',
+    this.initialState = '',
+    this.initialCity = '',
     this.initialGstRegistration = 'Registered',
-    this.initialGstin = '32ABCDE1234F1Z5',
+    this.initialGstin = '',
     this.initialBillingType = BillingType.both,
     this.initialBusinessType = BusinessType.vendor,
     this.showAllStepsInline = false,
@@ -805,6 +805,7 @@ class _BusinessSetupPageState extends State<BusinessSetupPage> {
         _buildFieldItem(
           label: 'Business name',
           controller: _businessNameController,
+          hint: 'Enter business / store name',
           textInputAction: TextInputAction.next,
           onSubmitted: (_) => FocusScope.of(context).nextFocus(),
         ),
@@ -812,6 +813,7 @@ class _BusinessSetupPageState extends State<BusinessSetupPage> {
         _buildFieldItem(
           label: 'Owner name',
           controller: _ownerNameController,
+          hint: 'Enter owner name',
           textInputAction: TextInputAction.next,
           onSubmitted: (_) => FocusScope.of(context).nextFocus(),
         ),
@@ -819,6 +821,7 @@ class _BusinessSetupPageState extends State<BusinessSetupPage> {
         _buildFieldItem(
           label: 'Business category',
           controller: _categoryController,
+          hint: 'Select or enter business category',
           textInputAction: TextInputAction.done,
           onSubmitted: (_) => _onSave(),
         ),
@@ -829,6 +832,7 @@ class _BusinessSetupPageState extends State<BusinessSetupPage> {
   Widget _buildFieldItem({
     required String label,
     required TextEditingController controller,
+    String? hint,
     TextInputAction? textInputAction,
     ValueChanged<String>? onSubmitted,
   }) {
@@ -858,8 +862,10 @@ class _BusinessSetupPageState extends State<BusinessSetupPage> {
               fontWeight: FontWeight.w500,
               color: const Color(0xFF1E293B),
             ),
-            decoration: const InputDecoration(
-              contentPadding: EdgeInsets.symmetric(
+            decoration: InputDecoration(
+              hintText: hint,
+              hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+              contentPadding: const EdgeInsets.symmetric(
                 horizontal: 14,
                 vertical: 12,
               ),

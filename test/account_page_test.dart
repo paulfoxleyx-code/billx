@@ -221,7 +221,7 @@ void main() {
     expect(find.text('Bank transfer'), findsOneWidget);
     expect(find.text('Cash'), findsOneWidget);
     expect(find.text('Card'), findsOneWidget);
-    expect(find.text('Save Preferences'), findsOneWidget);
+    expect(find.text('Save Preferences'), findsNothing);
 
     await tester.tap(find.text('Bank account'));
     await tester.pumpAndSettle();

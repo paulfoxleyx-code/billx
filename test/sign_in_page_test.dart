@@ -48,10 +48,10 @@ void main() {
     expect(find.text('+91 98765 43210'), findsOneWidget);
     expect(find.byType(TextField), findsOneWidget);
 
-    // 4. Info box and footnote
+    // 4. Footnote and verified removal of info box
     expect(
       find.text('Use the number linked to your business account.'),
-      findsOneWidget,
+      findsNothing,
     );
     expect(
       find.text('Your mobile number is used to access your business account.'),
@@ -104,6 +104,37 @@ void main() {
     expect(sentPhone, equals('+91 98765 43210'));
   });
 
+  testWidgets('Empty phone number does not navigate and displays validation error message', (WidgetTester tester) async {
+    bool onSendOtpCalled = false;
+
+    await tester.pumpWidget(
+      buildTestWidget(
+        initialPhoneNumber: '',
+        onSendOtp: (_) => onSendOtpCalled = true,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Ensure phone field is empty
+    expect(find.byType(TextField), findsOneWidget);
+
+    // Tap Send OTP
+    await tester.tap(find.text('Send OTP'));
+    await tester.pumpAndSettle();
+
+    // Validation message should appear and callback should NOT be called
+    expect(onSendOtpCalled, isFalse);
+    expect(find.text('Please enter a valid phone number'), findsWidgets);
+  });
+
+  testWidgets('Country code picker renders dial code (+91) with dropdown icon', (WidgetTester tester) async {
+    await tester.pumpWidget(buildTestWidget());
+    await tester.pumpAndSettle();
+
+    expect(find.text('+91'), findsOneWidget);
+    expect(find.byIcon(Icons.arrow_drop_down), findsOneWidget);
+  });
+
   testWidgets('WelcomePage Get Started navigates to SignInPage', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1.0;
@@ -128,3 +159,4 @@ void main() {
     expect(find.text('Sign in with your mobile'), findsOneWidget);
   });
 }
+

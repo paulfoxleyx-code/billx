@@ -33,8 +33,8 @@ class _LanguageRegionPageState extends State<LanguageRegionPage> {
   void initState() {
     super.initState();
     _initialLanguage = 'English';
-    _initialCountry = 'India';
-    _initialCurrency = 'INR · Indian rupee';
+    _initialCountry = '';
+    _initialCurrency = '';
 
     _selectedLanguage = _initialLanguage;
     _countryController = TextEditingController(text: _initialCountry);
@@ -156,11 +156,12 @@ class _LanguageRegionPageState extends State<LanguageRegionPage> {
         const SizedBox(height: 20),
         Text('Regional formats', style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17)),
         const SizedBox(height: 20),
-        _field('Country', _countryController),
+        _field('Country', _countryController, hint: 'e.g. India, United States'),
         const SizedBox(height: 18),
         _field(
           'Currency',
           _currencyController,
+          hint: 'e.g. INR · Indian rupee, USD · US dollar',
           textInputAction: TextInputAction.done,
           onSubmitted: (_) => _savePreferences(),
         ),
@@ -210,6 +211,7 @@ class _LanguageRegionPageState extends State<LanguageRegionPage> {
   Widget _field(
     String label,
     TextEditingController controller, {
+    String? hint,
     TextInputAction textInputAction = TextInputAction.next,
     void Function(String)? onSubmitted,
   }) {
@@ -223,6 +225,10 @@ class _LanguageRegionPageState extends State<LanguageRegionPage> {
           textInputAction: textInputAction,
           onSubmitted: onSubmitted ?? (_) => FocusScope.of(context).nextFocus(),
           decoration: InputDecoration(
+            hintText: hint,
+            hintStyle: AppTextStyles.cardSubtitle.copyWith(
+              color: const Color(0xFF94A3B8),
+            ),
             filled: true,
             fillColor: AppColors.searchBarBg,
             border: OutlineInputBorder(

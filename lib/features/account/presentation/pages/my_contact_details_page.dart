@@ -70,29 +70,23 @@ class _MyContactDetailsPageState extends State<MyContactDetailsPage> {
       }
     } catch (_) {}
 
-    _initialPhone = widget.profile.phoneNumber.isNotEmpty
-        ? widget.profile.phoneNumber
-        : '+91 98765 43210';
+    _initialPhone = widget.profile.phoneNumber;
     _initialAltPhone = '';
-    _initialEmail = widget.profile.email.isNotEmpty
-        ? widget.profile.email
-        : 'contact@billx.io';
-    _initialWebsite = 'www.billx.io';
+    _initialEmail = widget.profile.email;
+    _initialWebsite = '';
 
     final addrParts = widget.profile.address.split(',');
     _initialStreet = addrParts.isNotEmpty && addrParts[0].trim().isNotEmpty
         ? addrParts[0].trim()
-        : 'Shop No. 4, Ground Floor, Grand Bazar';
-    _initialLandmark = addrParts.length > 3
-        ? addrParts[1].trim()
-        : 'Opp. Town Hall, Main Road';
+        : '';
+    _initialLandmark = addrParts.length > 3 ? addrParts[1].trim() : '';
     _initialCity = prefs.city.isNotEmpty
         ? prefs.city
-        : (addrParts.length > 1 ? addrParts[addrParts.length - 2].trim() : 'Irinjalakuda');
+        : (addrParts.length > 1 ? addrParts[addrParts.length - 2].trim() : '');
     _initialState = prefs.state.isNotEmpty
         ? prefs.state
-        : (addrParts.isNotEmpty ? addrParts.last.trim() : 'Kerala');
-    _initialPinCode = '680121';
+        : (addrParts.isNotEmpty ? addrParts.last.trim() : '');
+    _initialPinCode = '';
 
     _initialUsePrimaryForWhatsApp = true;
     _initialPrintPhoneOnInvoices = true;
@@ -489,7 +483,7 @@ class _MyContactDetailsPageState extends State<MyContactDetailsPage> {
           label: 'Official business email',
           controller: _emailController,
           prefixIcon: Icons.email_outlined,
-          hint: 'orders@ananyastores.in',
+          hint: 'e.g. orders@yourstore.in',
           keyboardType: TextInputType.emailAddress,
           helperText: 'Prints on formal A4 invoices and e-way bill exports',
         ),
@@ -535,7 +529,7 @@ class _MyContactDetailsPageState extends State<MyContactDetailsPage> {
               child: _field(
                 label: 'City / Town',
                 controller: _cityController,
-                hint: 'Irinjalakuda',
+                hint: 'Enter city',
               ),
             ),
             const SizedBox(width: 12),
@@ -543,7 +537,7 @@ class _MyContactDetailsPageState extends State<MyContactDetailsPage> {
               child: _field(
                 label: 'State',
                 controller: _stateController,
-                hint: 'Kerala',
+                hint: 'Enter state',
               ),
             ),
           ],
@@ -553,7 +547,7 @@ class _MyContactDetailsPageState extends State<MyContactDetailsPage> {
           label: 'PIN / Postal Code',
           controller: _pinCodeController,
           prefixIcon: Icons.pin_drop_outlined,
-          hint: '680121',
+          hint: 'Enter 6-digit PIN',
           keyboardType: TextInputType.number,
         ),
       ],

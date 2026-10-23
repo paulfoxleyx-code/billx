@@ -75,16 +75,17 @@ class _ItemDetailsPageState extends State<ItemDetailsPage> {
           Text('${widget.product.stockQuantity} packs in stock', style: AppTextStyles.cardSubtitle.copyWith(fontSize: 13)),
           const SizedBox(height: 24),
           _fieldLabel('Quantity'),
-          _field(_quantityController),
+          _field(_quantityController, hint: 'e.g. 1'),
           _fieldLabel('Unit'),
-          _field(_unitController),
+          _field(_unitController, hint: 'e.g. Pack'),
           _fieldLabel('Rate per pack'),
-          _field(_rateController),
+          _field(_rateController, hint: 'e.g. 400.00'),
           _fieldLabel('Item discount'),
-          _field(_discountController),
+          _field(_discountController, hint: 'e.g. 0.00'),
           _fieldLabel('GST rate'),
           _field(
             _gstController,
+            hint: 'e.g. 18%',
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => Navigator.of(context).pop(),
           ),
@@ -143,6 +144,7 @@ class _ItemDetailsPageState extends State<ItemDetailsPage> {
 
   Widget _field(
     TextEditingController controller, {
+    String? hint,
     TextInputAction textInputAction = TextInputAction.next,
     void Function(String)? onSubmitted,
   }) {
@@ -154,6 +156,11 @@ class _ItemDetailsPageState extends State<ItemDetailsPage> {
         onSubmitted: onSubmitted ?? (_) => FocusScope.of(context).nextFocus(),
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         decoration: InputDecoration(
+          hintText: hint,
+          hintStyle: AppTextStyles.cardSubtitle.copyWith(
+            fontSize: 15,
+            color: const Color(0xFF94A3B8),
+          ),
           filled: true,
           fillColor: AppColors.searchBarBg,
           border: OutlineInputBorder(borderRadius: AppDimensions.borderRadiusLarge, borderSide: BorderSide.none),

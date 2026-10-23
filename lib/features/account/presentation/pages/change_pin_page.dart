@@ -56,12 +56,13 @@ class _ChangePinPageState extends State<ChangePinPage> {
           _buildHeader(),
           const SizedBox(height: 28),
           _fieldLabel('Current PIN'),
-          _pinField(_currentController),
+          _pinField(_currentController, hint: 'Enter current 4-digit PIN'),
           _fieldLabel('New 4-digit PIN'),
-          _pinField(_newController),
+          _pinField(_newController, hint: 'Enter new 4-digit PIN'),
           _fieldLabel('Confirm new PIN'),
           _pinField(
             _confirmController,
+            hint: 'Re-enter new 4-digit PIN',
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => Navigator.of(context).pop(),
           ),
@@ -135,6 +136,7 @@ class _ChangePinPageState extends State<ChangePinPage> {
 
   Widget _pinField(
     TextEditingController controller, {
+    String? hint,
     TextInputAction? textInputAction,
     ValueChanged<String>? onSubmitted,
   }) {
@@ -149,6 +151,11 @@ class _ChangePinPageState extends State<ChangePinPage> {
         onSubmitted: onSubmitted ?? (_) => FocusScope.of(context).nextFocus(),
         decoration: InputDecoration(
           counterText: '',
+          hintText: hint ?? 'Enter 4-digit PIN',
+          hintStyle: AppTextStyles.cardSubtitle.copyWith(
+            color: const Color(0xFF94A3B8),
+            fontSize: 15,
+          ),
           filled: true,
           fillColor: AppColors.searchBarBg,
           border: OutlineInputBorder(borderRadius: AppDimensions.borderRadiusLarge, borderSide: BorderSide.none),

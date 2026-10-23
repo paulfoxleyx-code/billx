@@ -134,20 +134,21 @@ class _EditPartyPageState extends State<EditPartyPage> {
           _buildHeader(),
           const SizedBox(height: 28),
           _fieldLabel('Party name'),
-          _field(_nameController),
+          _field(_nameController, hint: 'Enter party / client name'),
           _fieldLabel('Mobile number'),
-          _field(_phoneController),
+          _field(_phoneController, hint: 'Enter mobile number (e.g. +91 98765 43210)'),
           _fieldLabel('Email'),
-          _field(_emailController),
+          _field(_emailController, hint: 'e.g. client@example.com'),
           _fieldLabel('Billing address'),
-          _field(_addressController),
+          _field(_addressController, hint: 'Enter billing address'),
           _fieldLabel('PIN code'),
-          _field(_pinController),
+          _field(_pinController, hint: 'Enter 6-digit PIN'),
           _fieldLabel('GSTIN'),
-          _field(_gstinController),
+          _field(_gstinController, hint: 'e.g. 32ABCDE1234F1Z5'),
           _fieldLabel('Payment terms'),
           _field(
             _termsController,
+            hint: 'e.g. Net 15, Net 30, Due on receipt',
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => _saveParty(),
           ),
@@ -203,6 +204,7 @@ class _EditPartyPageState extends State<EditPartyPage> {
 
   Widget _field(
     TextEditingController controller, {
+    String? hint,
     TextInputAction? textInputAction,
     ValueChanged<String>? onSubmitted,
   }) {
@@ -213,6 +215,11 @@ class _EditPartyPageState extends State<EditPartyPage> {
         textInputAction: textInputAction ?? TextInputAction.next,
         onSubmitted: onSubmitted ?? (_) => FocusScope.of(context).nextFocus(),
         decoration: InputDecoration(
+          hintText: hint,
+          hintStyle: AppTextStyles.cardSubtitle.copyWith(
+            fontSize: 15,
+            color: const Color(0xFF94A3B8),
+          ),
           filled: true,
           fillColor: AppColors.searchBarBg,
           border: OutlineInputBorder(borderRadius: AppDimensions.borderRadiusLarge, borderSide: BorderSide.none),

@@ -61,9 +61,7 @@ class _SelectPrintingModePageState extends State<SelectPrintingModePage> {
     _printGstBreakdown = true;
     _printQrCode = true;
     _printCopies = 1;
-    _footerMessageController = TextEditingController(
-      text: 'Thank you for your business! Visit again.',
-    );
+    _footerMessageController = TextEditingController();
     try {
       final accountState = context.read<AccountBloc>().state;
       if (accountState is AccountLoadedState) {
@@ -692,7 +690,8 @@ class _SelectPrintingModePageState extends State<SelectPrintingModePage> {
               onSubmitted: (_) => _onContinuePressed(),
               decoration: const InputDecoration(
                 contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                hintText: 'Thank you for your visit!',
+                hintText: 'e.g. Thank you for your business! Visit again.',
+                hintStyle: TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
                 border: InputBorder.none,
                 isDense: true,
               ),

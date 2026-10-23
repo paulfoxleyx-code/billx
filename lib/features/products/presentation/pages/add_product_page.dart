@@ -35,7 +35,7 @@ class _AddProductPageState extends State<AddProductPage> {
     _nameController = TextEditingController();
     _unitController = TextEditingController(text: _selectedUnit);
     _priceController = TextEditingController();
-    _stockController = TextEditingController(text: '0');
+    _stockController = TextEditingController();
     _categoryController = TextEditingController();
   }
 
@@ -68,7 +68,8 @@ class _AddProductPageState extends State<AddProductPage> {
   void _save({required bool addAnother}) {
     final name = _nameController.text.trim();
     final price = double.tryParse(_priceController.text.trim());
-    final stock = int.tryParse(_stockController.text.trim());
+    final stockText = _stockController.text.trim();
+    final stock = stockText.isEmpty ? 0 : int.tryParse(stockText);
 
     if (name.isEmpty ||
         price == null ||
@@ -107,7 +108,7 @@ class _AddProductPageState extends State<AddProductPage> {
     if (addAnother) {
       _nameController.clear();
       _priceController.clear();
-      _stockController.text = '0';
+      _stockController.clear();
       _categoryController.clear();
       setState(() => _errorMessage = null);
     } else {

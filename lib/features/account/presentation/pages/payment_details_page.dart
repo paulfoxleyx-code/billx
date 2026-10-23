@@ -4,7 +4,6 @@ import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/widgets/common_app_bar.dart';
-import '../../../../core/widgets/unsaved_changes_dialog.dart';
 import 'bank_account_page.dart';
 import 'upi_details_page.dart';
 
@@ -16,86 +15,28 @@ class PaymentDetailsPage extends StatefulWidget {
 }
 
 class _PaymentDetailsPageState extends State<PaymentDetailsPage> {
-  bool _isSaving = false;
-
-  late bool _initialUpi;
-  late bool _initialBank;
-  late bool _initialCash;
-  late bool _initialCard;
-
-  late bool _upi;
-  late bool _bank;
-  late bool _cash;
-  late bool _card;
-
-  @override
-  void initState() {
-    super.initState();
-    _initialUpi = true;
-    _initialBank = true;
-    _initialCash = true;
-    _initialCard = false;
-
-    _upi = _initialUpi;
-    _bank = _initialBank;
-    _cash = _initialCash;
-    _card = _initialCard;
-  }
-
-  bool get _hasChanges {
-    if (_isSaving) return false;
-    return _upi != _initialUpi ||
-        _bank != _initialBank ||
-        _cash != _initialCash ||
-        _card != _initialCard;
-  }
-
-  void _savePreferences() {
-    _isSaving = true;
-    _initialUpi = _upi;
-    _initialBank = _bank;
-    _initialCash = _cash;
-    _initialCard = _card;
-    setState(() {
-      _isSaving = false;
-    });
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Payment preferences saved'),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
-  }
+  bool _upi = true;
+  bool _bank = true;
+  bool _cash = true;
+  bool _card = false;
 
   @override
   Widget build(BuildContext context) {
-    return PopScope(
-      canPop: !_hasChanges,
-      onPopInvokedWithResult: (didPop, result) async {
-        if (didPop || _isSaving) return;
-        final discard = await UnsavedChangesDialog.show(context);
-        if (discard && context.mounted) {
-          _isSaving = true;
-          Navigator.of(context).pop();
-        }
-      },
-      child: Scaffold(
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: const CommonAppBar(
+        title: 'Payment Details',
+        subtitle: 'Let clients pay you easily',
+        showBackButton: true,
         backgroundColor: AppColors.background,
-        appBar: const CommonAppBar(
-          title: 'Payment Details',
-          subtitle: 'Let clients pay you easily',
-          showBackButton: true,
-          backgroundColor: AppColors.background,
+      ),
+      body: SafeArea(
+        top: false,
+        child: ResponsiveLayout(
+          mobile: (context) => _buildMobile(context),
+          tablet: (context) => _buildConstrained(context, isDesktop: false),
+          desktop: (context) => _buildConstrained(context, isDesktop: true),
         ),
-        body: SafeArea(
-          top: false,
-          child: ResponsiveLayout(
-            mobile: (context) => _buildMobile(context),
-            tablet: (context) => _buildConstrained(context, isDesktop: false),
-            desktop: (context) => _buildConstrained(context, isDesktop: true),
-          ),
-        ),
-        bottomNavigationBar: _buildBottomBar(context),
       ),
     );
   }
@@ -251,33 +192,5 @@ class _PaymentDetailsPageState extends State<PaymentDetailsPage> {
       ),
     );
   }
-
-  Widget _buildBottomBar(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.background,
-        border: Border(top: BorderSide(color: AppColors.cardBorder)),
-      ),
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 56,
-          width: double.infinity,
-          child: ElevatedButton(
-            onPressed: _hasChanges ? _savePreferences : null,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.actionAmber,
-              foregroundColor: AppColors.textPrimary,
-              disabledBackgroundColor: AppColors.cardBorder.withValues(alpha: 0.5),
-              disabledForegroundColor: AppColors.textSecondary.withValues(alpha: 0.6),
-              elevation: 0,
-              shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
-            ),
-            child: Text('Save Preferences', style: AppTextStyles.actionButtonText.copyWith(fontSize: 16)),
-          ),
-        ),
-      ),
-    );
-  }
 }
+

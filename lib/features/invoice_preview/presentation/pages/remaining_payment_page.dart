@@ -172,22 +172,26 @@ class _RemainingPaymentPageState extends State<RemainingPaymentPage> {
         _buildFormField(
           label: 'Amount received',
           controller: _amountReceivedController,
+          hintText: 'e.g. ₹1,150.00',
           keyboardType: TextInputType.number,
         ),
         const SizedBox(height: 20),
         _buildFormField(
           label: 'Payment method',
           controller: _paymentMethodController,
+          hintText: 'e.g. Cash, UPI, Card',
         ),
         const SizedBox(height: 20),
         _buildFormField(
           label: 'Payment date',
           controller: _paymentDateController,
+          hintText: 'e.g. 17 Sep 2026',
         ),
         const SizedBox(height: 20),
         _buildFormField(
           label: 'Notes',
           controller: _notesController,
+          hintText: 'e.g. Final payment',
           textInputAction: TextInputAction.done,
           onSubmitted: (_) => _savePayment(),
         ),
@@ -281,6 +285,7 @@ class _RemainingPaymentPageState extends State<RemainingPaymentPage> {
   Widget _buildFormField({
     required String label,
     required TextEditingController controller,
+    String? hintText,
     TextInputType? keyboardType,
     TextInputAction? textInputAction,
     ValueChanged<String>? onSubmitted,
@@ -307,6 +312,11 @@ class _RemainingPaymentPageState extends State<RemainingPaymentPage> {
             color: AppColors.textPrimary,
           ),
           decoration: InputDecoration(
+            hintText: hintText,
+            hintStyle: AppTextStyles.cardSubtitle.copyWith(
+              fontSize: 15,
+              color: AppColors.textSecondary,
+            ),
             filled: true,
             fillColor: const Color(0xFFF1F5F9),
             border: OutlineInputBorder(

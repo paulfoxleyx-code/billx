@@ -23,6 +23,7 @@ class EditProfilePage extends StatefulWidget {
 
 class _EditProfilePageState extends State<EditProfilePage> {
   late final TextEditingController _nameController;
+  late final TextEditingController _roleController;
   late final TextEditingController _emailController;
   late final TextEditingController _phoneController;
   String? _photoPath;
@@ -43,6 +44,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
     _photoPath = _initialPhotoPath;
     _nameController = TextEditingController(text: _initialName);
+    _roleController = TextEditingController();
     _emailController = TextEditingController(text: _initialEmail);
     _phoneController = TextEditingController(text: _initialPhone);
 
@@ -66,6 +68,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
   @override
   void dispose() {
     _nameController.dispose();
+    _roleController.dispose();
     _emailController.dispose();
     _phoneController.dispose();
     super.dispose();
@@ -304,15 +307,16 @@ class _EditProfilePageState extends State<EditProfilePage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _field('Owner name', _nameController),
+        _field('Owner name', _nameController, hint: 'Enter full name'),
         const SizedBox(height: 18),
-        _field('Role', TextEditingController(text: 'Business owner'), readOnly: true),
+        _field('Role', _roleController, hint: 'e.g. Business owner', readOnly: true),
         const SizedBox(height: 18),
-        _field('Email', _emailController, keyboardType: TextInputType.emailAddress),
+        _field('Email', _emailController, hint: 'Enter email address', keyboardType: TextInputType.emailAddress),
         const SizedBox(height: 18),
         _field(
           'Mobile',
           _phoneController,
+          hint: 'Enter mobile number',
           keyboardType: TextInputType.phone,
           textInputAction: TextInputAction.done,
           onSubmitted: (_) => _save(),
@@ -339,6 +343,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
   Widget _field(
     String label,
     TextEditingController controller, {
+    String? hint,
     bool readOnly = false,
     TextInputType? keyboardType,
     TextInputAction? textInputAction,
@@ -356,6 +361,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
           textInputAction: textInputAction ?? (readOnly ? null : TextInputAction.next),
           onSubmitted: onSubmitted ?? (readOnly ? null : (_) => FocusScope.of(context).nextFocus()),
           decoration: InputDecoration(
+            hintText: hint,
+            hintStyle: AppTextStyles.cardSubtitle.copyWith(
+              color: const Color(0xFF94A3B8),
+            ),
             filled: true,
             fillColor: AppColors.searchBarBg,
             border: OutlineInputBorder(

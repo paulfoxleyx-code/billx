@@ -18,7 +18,7 @@ class SearchPage extends StatefulWidget {
 
   const SearchPage({
     super.key,
-    this.initialQuery = 'Sample search',
+    this.initialQuery = '',
     this.onClearSearch,
     this.onBack,
     this.onAvatarTap,

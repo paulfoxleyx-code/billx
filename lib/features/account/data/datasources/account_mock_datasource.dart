@@ -6,10 +6,15 @@ abstract class AccountDataSource {
   Future<void> logout();
   Future<bool> isAuthenticated();
   Future<void> setAuthenticated(bool value);
+  Future<void> sendOtp(String phoneNumber);
+  Future<bool> verifyOtp({required String phoneNumber, required String otp});
 }
 
 class AccountMockDataSource implements AccountDataSource {
   bool _isAuthenticated;
+  String? _lastSentOtpPhoneNumber;
+
+  String? get lastSentOtpPhoneNumber => _lastSentOtpPhoneNumber;
 
   AccountMockDataSource({bool isAuthenticated = true})
       // ignore: prefer_initializing_formals
@@ -55,5 +60,17 @@ class AccountMockDataSource implements AccountDataSource {
   Future<void> setAuthenticated(bool value) async {
     await Future.delayed(const Duration(milliseconds: 50));
     _isAuthenticated = value;
+  }
+
+  @override
+  Future<void> sendOtp(String phoneNumber) async {
+    await Future.delayed(const Duration(milliseconds: 100));
+    _lastSentOtpPhoneNumber = phoneNumber;
+  }
+
+  @override
+  Future<bool> verifyOtp({required String phoneNumber, required String otp}) async {
+    await Future.delayed(const Duration(milliseconds: 100));
+    return otp.length == 6;
   }
 }

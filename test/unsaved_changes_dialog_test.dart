@@ -243,7 +243,7 @@ void main() {
       expect(find.byType(UnsavedChangesDialog), findsNothing);
     });
 
-    testWidgets('PaymentDetailsPage Save Preferences is disabled until an option is changed', (tester) async {
+    testWidgets('PaymentDetailsPage switches toggle immediately without Save Preferences button', (tester) async {
       tester.view.physicalSize = const Size(820, 1180);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -251,36 +251,22 @@ void main() {
       await tester.pumpWidget(const MaterialApp(home: PaymentDetailsPage()));
       await tester.pumpAndSettle();
 
-      // Initially Save Preferences must be disabled
-      final initialBtn = tester.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Save Preferences'));
-      expect(initialBtn.onPressed, isNull);
+      // Verify no Save Preferences button exists
+      expect(find.text('Save Preferences'), findsNothing);
+
+      // Verify Card switch is initially false
+      final initialCardSwitch = tester.widget<Switch>(find.byType(Switch).last);
+      expect(initialCardSwitch.value, isFalse);
 
       // Tap Card switch (last switch) to enable it
       await tester.tap(find.byType(Switch).last);
       await tester.pumpAndSettle();
 
-      // Now button must be enabled
-      final enabledBtn = tester.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Save Preferences'));
-      expect(enabledBtn.onPressed, isNotNull);
+      // Verify Card switch is now true
+      final toggledCardSwitch = tester.widget<Switch>(find.byType(Switch).last);
+      expect(toggledCardSwitch.value, isTrue);
 
-      // Revert Card switch back
-      await tester.tap(find.byType(Switch).last);
-      await tester.pumpAndSettle();
-
-      // Button should be disabled again
-      final revertedBtn = tester.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Save Preferences'));
-      expect(revertedBtn.onPressed, isNull);
-
-      // Change switch again and tap Save Preferences
-      await tester.tap(find.byType(Switch).last);
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(ElevatedButton, 'Save Preferences'));
-      await tester.pumpAndSettle();
-
-      // Verify success snackbar and button disabled again
-      expect(find.text('Payment preferences saved'), findsOneWidget);
-      final savedBtn = tester.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Save Preferences'));
-      expect(savedBtn.onPressed, isNull);
+      // Attempt pop / back - no dialog appears because state is auto-saved
       expect(find.byType(UnsavedChangesDialog), findsNothing);
     });
 

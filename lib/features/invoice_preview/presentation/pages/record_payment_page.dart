@@ -28,7 +28,7 @@ class _RecordPaymentPageState extends State<RecordPaymentPage> {
   void initState() {
     super.initState();
     _amountController = TextEditingController();
-    _paymentMethodController = TextEditingController(text: 'UPI');
+    _paymentMethodController = TextEditingController();
     _referenceController = TextEditingController();
     _notesController = TextEditingController();
     _dateController = TextEditingController();
@@ -126,23 +126,23 @@ class _RecordPaymentPageState extends State<RecordPaymentPage> {
         Text('Outstanding balance', style: AppTextStyles.cardSubtitle.copyWith(fontSize: 15)),
         const SizedBox(height: 18),
         _fieldLabel('Amount received'),
-        _textField(_amountController, '₹1,000.00', keyboardType: TextInputType.number),
+        _textField(_amountController, 'e.g. ₹1,000.00', keyboardType: TextInputType.number),
         const SizedBox(height: 12),
         Text('Enter the full amount or a partial payment.', style: AppTextStyles.cardSubtitle.copyWith(fontSize: 14)),
         const SizedBox(height: 18),
         _fieldLabel('Payment method'),
-        _textField(_paymentMethodController, 'UPI', isReadOnly: true, hasBackground: true),
+        _textField(_paymentMethodController, 'e.g. UPI, Cash, Card', hasBackground: true),
         const SizedBox(height: 18),
         _fieldLabel('Payment date'),
-        _textField(_dateController, '17 Sep 2026', isReadOnly: true, hasBackground: true),
+        _textField(_dateController, 'e.g. 17 Sep 2026', hasBackground: true),
         const SizedBox(height: 18),
         _fieldLabel('Reference number'),
-        _textField(_referenceController, 'UPI-170926-1047 (optional)', hasBackground: true),
+        _textField(_referenceController, 'e.g. UPI-170926-1047 (optional)', hasBackground: true),
         const SizedBox(height: 18),
         _fieldLabel('Notes'),
         _textField(
           _notesController,
-          'First instalment',
+          'e.g. First instalment',
           hasBackground: true,
           textInputAction: TextInputAction.done,
           onSubmitted: (_) => _savePayment(),

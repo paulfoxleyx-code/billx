@@ -161,12 +161,12 @@ class _UpiDetailsPageState extends State<UpiDetailsPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _field('UPI ID', _upiController, hint: 'e.g. yourname@upi'),
+        _field('UPI ID', _upiController, hint: 'Enter UPI ID (e.g. merchant@upi)'),
         const SizedBox(height: 18),
         _field(
           'Display name',
           _displayNameController,
-          hint: 'e.g. Store name',
+          hint: 'Enter payee or business name',
           textInputAction: TextInputAction.done,
           onSubmitted: (_) => _saveUpiDetails(),
         ),

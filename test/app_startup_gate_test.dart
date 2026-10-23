@@ -49,6 +49,8 @@ void main() {
       // 2. SignInPage (Screen 18)
       expect(find.byType(SignInPage), findsOneWidget);
       expect(find.text('Sign in with your mobile'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), '9876543210');
+      await tester.pumpAndSettle();
       final sendOtpBtn = find.text('Send OTP');
       expect(sendOtpBtn, findsOneWidget);
       await tester.tap(sendOtpBtn);

@@ -33,8 +33,8 @@ class ShareDocumentPage extends StatefulWidget {
     this.draft,
     this.invoiceDetail,
     this.layout,
-    this.recipientPhoneNumber = '+91 79025 66908',
-    this.recipientEmail = 'paul91810@gmail.com',
+    this.recipientPhoneNumber = '',
+    this.recipientEmail = '',
   });
 
   @override
@@ -384,7 +384,7 @@ class _ShareDocumentPageState extends State<ShareDocumentPage> {
                 },
                 decoration: InputDecoration(
                   prefixIcon: const Icon(Icons.phone_android_rounded, color: Color(0xFF16A34A)),
-                  hintText: '+91 79025 66908',
+                  hintText: 'Enter WhatsApp number (e.g. +91 98765 43210)',
                   filled: true,
                   fillColor: const Color(0xFFF8FAFC),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -475,7 +475,7 @@ class _ShareDocumentPageState extends State<ShareDocumentPage> {
                 },
                 decoration: InputDecoration(
                   prefixIcon: const Icon(Icons.email_outlined, color: Color(0xFF0F3E99)),
-                  hintText: 'paul91810@gmail.com',
+                  hintText: 'Enter email address (e.g. client@example.com)',
                   filled: true,
                   fillColor: const Color(0xFFF8FAFC),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -712,7 +712,9 @@ class _ShareDocumentPageState extends State<ShareDocumentPage> {
           _shareOption(
             context,
             title: 'WhatsApp',
-            subtitle: 'Attach & send $_currentLayout PDF to $_phoneNumber',
+            subtitle: _phoneNumber.isNotEmpty
+                ? 'Attach & send $_currentLayout PDF to $_phoneNumber'
+                : 'Attach & send $_currentLayout PDF via WhatsApp',
             action: 'WhatsApp',
             icon: Icons.chat_bubble_rounded,
             iconColor: const Color(0xFF16A34A),
@@ -723,7 +725,9 @@ class _ShareDocumentPageState extends State<ShareDocumentPage> {
           _shareOption(
             context,
             title: 'WhatsApp (Invoice Image)',
-            subtitle: 'Send $_currentLayout photo to $_phoneNumber',
+            subtitle: _phoneNumber.isNotEmpty
+                ? 'Send $_currentLayout photo to $_phoneNumber'
+                : 'Send $_currentLayout photo via WhatsApp',
             action: 'WhatsApp_Image',
             icon: Icons.image_rounded,
             iconColor: const Color(0xFF059669),
@@ -734,7 +738,9 @@ class _ShareDocumentPageState extends State<ShareDocumentPage> {
           _shareOption(
             context,
             title: 'Email',
-            subtitle: 'Send $_currentLayout PDF directly to $_emailAddress',
+            subtitle: _emailAddress.isNotEmpty
+                ? 'Send $_currentLayout PDF directly to $_emailAddress'
+                : 'Send $_currentLayout PDF via Email',
             action: 'Email',
             icon: Icons.mail_rounded,
             iconColor: const Color(0xFF2563EB),
@@ -1029,7 +1035,7 @@ class _ShareDocumentPageState extends State<ShareDocumentPage> {
             iconColor: const Color(0xFF16A34A),
             iconBg: const Color(0xFFDCFCE7),
             label: 'Target WhatsApp Number',
-            value: _phoneNumber,
+            value: _phoneNumber.isNotEmpty ? _phoneNumber : 'Not set',
             valueColor: const Color(0xFF0F172A),
             buttonLabel: 'Edit',
             buttonIcon: Icons.edit_outlined,
@@ -1047,7 +1053,7 @@ class _ShareDocumentPageState extends State<ShareDocumentPage> {
             iconColor: const Color(0xFF2563EB),
             iconBg: const Color(0xFFEFF6FF),
             label: 'Target Email Address',
-            value: _emailAddress,
+            value: _emailAddress.isNotEmpty ? _emailAddress : 'Not set',
             valueColor: const Color(0xFF0F172A),
             buttonLabel: 'Edit Email',
             buttonIcon: Icons.edit_outlined,

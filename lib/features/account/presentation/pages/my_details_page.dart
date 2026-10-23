@@ -67,18 +67,15 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
 
     _initialBusinessName = widget.profile.storeName;
     _initialLegalName = widget.profile.storeName;
-    _initialType = 'Sole proprietorship';
-    _initialCategory = 'Stationery & office supplies';
+    _initialType = '';
+    _initialCategory = '';
     _initialCountryConfig = _selectedCountryConfig;
-    _initialCity = prefs.city.isNotEmpty ? prefs.city : _selectedCountryConfig.defaultCity;
-    _initialState = prefs.state.isNotEmpty ? prefs.state : _selectedCountryConfig.defaultState;
+    _initialCity = prefs.city;
+    _initialState = prefs.state;
     _initialTaxRegistration = prefs.taxRegistration.isNotEmpty
         ? prefs.taxRegistration
         : _selectedCountryConfig.defaultTaxRegistration;
     _initialTaxId = widget.profile.gstin.isNotEmpty ? widget.profile.gstin : prefs.taxId;
-    if (_initialTaxId.isEmpty) {
-      _initialTaxId = _selectedCountryConfig.defaultTaxId;
-    }
 
     _businessNameController = TextEditingController(text: _initialBusinessName);
     _legalNameController = TextEditingController(text: _initialLegalName);
@@ -372,13 +369,13 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
           style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17),
         ),
         const SizedBox(height: 18),
-        _field('Business name', _businessNameController),
+        _field('Business name', _businessNameController, hint: 'Enter business name'),
         const SizedBox(height: 16),
-        _field('Legal business name', _legalNameController),
+        _field('Legal business name', _legalNameController, hint: 'Enter legal business name'),
         const SizedBox(height: 16),
-        _field('Business type', _typeController),
+        _field('Business type', _typeController, hint: 'e.g. Sole proprietorship, Partnership'),
         const SizedBox(height: 16),
-        _field('Business category', _categoryController),
+        _field('Business category', _categoryController, hint: 'e.g. Retail, Grocery, Stationery'),
       ],
     );
   }
@@ -401,11 +398,15 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
         Row(
           children: [
             Expanded(
-              child: _field('City', _cityController),
+              child: _field('City', _cityController, hint: 'Enter city'),
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: _field(_selectedCountryConfig.stateLabel, _stateController),
+              child: _field(
+                _selectedCountryConfig.stateLabel,
+                _stateController,
+                hint: 'Enter ${_selectedCountryConfig.stateLabel.toLowerCase()}',
+              ),
             ),
           ],
         ),
