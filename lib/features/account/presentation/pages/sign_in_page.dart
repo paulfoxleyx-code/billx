@@ -422,8 +422,8 @@ class _SignInPageState extends State<SignInPage> {
             child: ElevatedButton(
               onPressed: state.isLoading ? null : () => _submit(context),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFE2EBF8),
-                foregroundColor: const Color(0xFF0F3E99),
+                backgroundColor: const Color(0xFF0F3E99),
+                foregroundColor: Colors.white,
                 elevation: 0,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
@@ -436,13 +436,13 @@ class _SignInPageState extends State<SignInPage> {
                       child: CircularProgressIndicator(
                         strokeWidth: 2.5,
                         valueColor:
-                            AlwaysStoppedAnimation<Color>(Color(0xFF0F3E99)),
+                            AlwaysStoppedAnimation<Color>(Colors.white),
                       ),
                     )
                   : Text(
                       'Send OTP',
                       style: AppTextStyles.actionButtonText.copyWith(
-                        color: const Color(0xFF0F3E99),
+                        color: Colors.white,
                         fontWeight: FontWeight.w700,
                         fontSize: 15,
                       ),
