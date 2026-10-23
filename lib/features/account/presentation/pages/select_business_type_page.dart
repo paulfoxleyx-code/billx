@@ -482,8 +482,8 @@ class _SelectBusinessTypePageState extends State<SelectBusinessTypePage> {
             child: ElevatedButton(
               onPressed: _onContinuePressed,
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFE2EBF8),
-                foregroundColor: const Color(0xFF0F3E99),
+                backgroundColor: const Color(0xFF0F3E99),
+                foregroundColor: Colors.white,
                 elevation: 0,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 shape: RoundedRectangleBorder(
@@ -497,7 +497,7 @@ class _SelectBusinessTypePageState extends State<SelectBusinessTypePage> {
                     child: Text(
                       'Continue to Printing Setup',
                       style: TextStyle(
-                        color: Color(0xFF0F3E99),
+                        color: Colors.white,
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 0.2,
@@ -506,7 +506,7 @@ class _SelectBusinessTypePageState extends State<SelectBusinessTypePage> {
                     ),
                   ),
                   SizedBox(width: 8),
-                  Icon(Icons.arrow_forward, size: 18, color: Color(0xFF0F3E99)),
+                  Icon(Icons.arrow_forward, size: 18, color: Colors.white),
                 ],
               ),
             ),
