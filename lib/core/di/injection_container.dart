@@ -63,7 +63,10 @@ import '../../features/account/domain/usecases/update_user_profile_usecase.dart'
 import '../../features/account/domain/entities/auth_phone_number.dart';
 import '../../features/account/domain/usecases/send_otp_usecase.dart';
 import '../../features/account/domain/usecases/validate_phone_number_usecase.dart';
+import '../../features/account/domain/usecases/validate_otp_usecase.dart';
+import '../../features/account/domain/usecases/verify_otp_usecase.dart';
 import '../../features/account/presentation/bloc/sign_in/sign_in_bloc.dart';
+import '../../features/account/presentation/bloc/verify_otp/verify_otp_bloc.dart';
 import '../../features/account/presentation/bloc/account_bloc.dart';
 import '../../features/account/presentation/bloc/account_event.dart';
 import '../../features/ai_assistant/data/repositories/ai_vision_repository_impl.dart';
@@ -147,6 +150,8 @@ class InjectionContainer {
   static late SaveOnboardingPreferencesUseCase saveOnboardingPreferencesUseCase;
   static late ValidatePhoneNumberUseCase validatePhoneNumberUseCase;
   static late SendOtpUseCase sendOtpUseCase;
+  static late ValidateOtpUseCase validateOtpUseCase;
+  static late VerifyOtpUseCase verifyOtpUseCase;
 
   static void init({
     bool isAuthenticated = true,
@@ -228,6 +233,8 @@ class InjectionContainer {
     saveOnboardingPreferencesUseCase = SaveOnboardingPreferencesUseCase(accountRepository);
     validatePhoneNumberUseCase = const ValidatePhoneNumberUseCase();
     sendOtpUseCase = SendOtpUseCase(accountRepository);
+    validateOtpUseCase = const ValidateOtpUseCase();
+    verifyOtpUseCase = VerifyOtpUseCase(accountRepository);
   }
 
   static DashboardBloc createDashboardBloc() {
@@ -299,6 +306,18 @@ class InjectionContainer {
       initialPhone: initialPhoneNumber != null && initialPhoneNumber.trim().isNotEmpty
           ? AuthPhoneNumber.parse(initialPhoneNumber)
           : null,
+    );
+  }
+
+  static VerifyOtpBloc createVerifyOtpBloc({
+    String phoneNumber = '',
+    String initialCode = '',
+  }) {
+    return VerifyOtpBloc(
+      validateOtpUseCase: validateOtpUseCase,
+      verifyOtpUseCase: verifyOtpUseCase,
+      phoneNumber: phoneNumber,
+      initialCode: initialCode,
     );
   }
 

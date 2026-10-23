@@ -112,6 +112,42 @@ void main() {
     expect(verifiedCode, equals('123456'));
   });
 
+  testWidgets('Empty OTP code does not navigate and displays Enter valid OTP', (WidgetTester tester) async {
+    bool onVerifyCalled = false;
+
+    await tester.pumpWidget(
+      buildTestWidget(
+        initialCode: '',
+        onVerify: (_) => onVerifyCalled = true,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Verify & Continue'));
+    await tester.pumpAndSettle();
+
+    expect(onVerifyCalled, isFalse);
+    expect(find.text('Enter valid OTP'), findsWidgets);
+  });
+
+  testWidgets('Incomplete OTP code does not navigate and displays Enter valid OTP', (WidgetTester tester) async {
+    bool onVerifyCalled = false;
+
+    await tester.pumpWidget(
+      buildTestWidget(
+        initialCode: '123',
+        onVerify: (_) => onVerifyCalled = true,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Verify & Continue'));
+    await tester.pumpAndSettle();
+
+    expect(onVerifyCalled, isFalse);
+    expect(find.text('Enter valid OTP'), findsWidgets);
+  });
+
   testWidgets('SignInPage default Send OTP navigates to VerifyOtpPage with phone number', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1.0;

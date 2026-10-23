@@ -59,6 +59,8 @@ void main() {
       // 3. VerifyOtpPage (Screen 19)
       expect(find.byType(VerifyOtpPage), findsOneWidget);
       expect(find.text('Enter the 6-digit code'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), '123456');
+      await tester.pumpAndSettle();
       final verifyBtn = find.text('Verify & Continue');
       expect(verifyBtn, findsOneWidget);
       await tester.tap(verifyBtn);

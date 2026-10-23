@@ -1,20 +1,27 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/di/injection_container.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/responsive_scaler.dart';
+import '../bloc/verify_otp/verify_otp_bloc.dart';
+import '../bloc/verify_otp/verify_otp_event.dart';
+import '../bloc/verify_otp/verify_otp_state.dart';
 import 'select_business_type_page.dart';
 
 /// Screen displaying the Verify OTP view (Screen 19)
 /// with full responsive support for Mobile, Tablet, and Desktop.
+/// Adheres to Clean Architecture, BLoC state management, and SOLID principles.
 class VerifyOtpPage extends StatefulWidget {
   final String phoneNumber;
   final String initialCode;
   final void Function(String code)? onVerify;
   final VoidCallback? onChangeMobileNumber;
   final WidgetBuilder? nextScreenBuilder;
+  final VerifyOtpBloc? bloc;
 
   const VerifyOtpPage({
     super.key,
@@ -23,6 +30,7 @@ class VerifyOtpPage extends StatefulWidget {
     this.onVerify,
     this.onChangeMobileNumber,
     this.nextScreenBuilder,
+    this.bloc,
   });
 
   @override
@@ -31,43 +39,129 @@ class VerifyOtpPage extends StatefulWidget {
 
 class _VerifyOtpPageState extends State<VerifyOtpPage> {
   late final TextEditingController _codeController;
+  late final VerifyOtpBloc _verifyOtpBloc;
+  late final bool _isInternalBloc;
 
   @override
   void initState() {
     super.initState();
     _codeController = TextEditingController(text: widget.initialCode);
+
+    if (widget.bloc != null) {
+      _verifyOtpBloc = widget.bloc!;
+      _isInternalBloc = false;
+    } else {
+      _verifyOtpBloc = InjectionContainer.createVerifyOtpBloc(
+        phoneNumber: widget.phoneNumber,
+        initialCode: widget.initialCode,
+      );
+      _isInternalBloc = true;
+    }
   }
 
   @override
   void dispose() {
     _codeController.dispose();
+    if (_isInternalBloc) {
+      _verifyOtpBloc.close();
+    }
     super.dispose();
+  }
+
+  void _verify(BuildContext context) {
+    context.read<VerifyOtpBloc>().add(
+          VerifyOtpSubmitted(
+            codeOverride: _codeController.text,
+          ),
+        );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: ResponsiveLayout(
-          mobile: (context) => _buildMobileView(context),
-          tablet: (context) => _buildTabletView(context),
-          desktop: (context) => _buildDesktopView(context),
-        ),
+    return BlocProvider.value(
+      value: _verifyOtpBloc,
+      child: BlocConsumer<VerifyOtpBloc, VerifyOtpState>(
+        listener: (context, state) {
+          if (state.isFailure && state.errorMessage != null) {
+            ScaffoldMessenger.of(context).hideCurrentSnackBar();
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Row(
+                  children: [
+                    const Icon(
+                      Icons.error_outline,
+                      color: Colors.white,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        state.errorMessage!,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                backgroundColor: const Color(0xFFDC2626),
+                behavior: SnackBarBehavior.floating,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                duration: const Duration(seconds: 3),
+              ),
+            );
+          } else if (state.isSuccess) {
+            final code = state.otpCode.isNotEmpty
+                ? state.otpCode
+                : _codeController.text;
+
+            if (widget.onVerify != null) {
+              widget.onVerify!(code);
+            } else if (widget.nextScreenBuilder != null) {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: widget.nextScreenBuilder!,
+                ),
+              );
+            } else {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const SelectBusinessTypePage(),
+                ),
+              );
+            }
+          }
+        },
+        builder: (context, state) {
+          return Scaffold(
+            backgroundColor: AppColors.background,
+            body: SafeArea(
+              child: ResponsiveLayout(
+                mobile: (context) => _buildMobileView(context, state),
+                tablet: (context) => _buildTabletView(context, state),
+                desktop: (context) => _buildDesktopView(context, state),
+              ),
+            ),
+            bottomNavigationBar: _buildBottomBar(context, state),
+          );
+        },
       ),
-      bottomNavigationBar: _buildBottomBar(context),
     );
   }
 
-  Widget _buildMobileView(BuildContext context) {
+  Widget _buildMobileView(BuildContext context, VerifyOtpState state) {
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
-      child: _buildMainColumn(context),
+      child: _buildMainColumn(context, state),
     );
   }
 
-  Widget _buildTabletView(BuildContext context) {
+  Widget _buildTabletView(BuildContext context, VerifyOtpState state) {
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: AppDimensions.screenPaddingTablet,
@@ -81,13 +175,13 @@ class _VerifyOtpPageState extends State<VerifyOtpPage> {
             borderRadius: AppDimensions.borderRadiusLarge,
             border: Border.all(color: AppColors.cardBorder),
           ),
-          child: _buildMainColumn(context),
+          child: _buildMainColumn(context, state),
         ),
       ),
     );
   }
 
-  Widget _buildDesktopView(BuildContext context) {
+  Widget _buildDesktopView(BuildContext context, VerifyOtpState state) {
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: AppDimensions.screenPaddingDesktop,
@@ -101,13 +195,13 @@ class _VerifyOtpPageState extends State<VerifyOtpPage> {
             borderRadius: AppDimensions.borderRadiusLarge,
             border: Border.all(color: AppColors.cardBorder),
           ),
-          child: _buildMainColumn(context),
+          child: _buildMainColumn(context, state),
         ),
       ),
     );
   }
 
-  Widget _buildMainColumn(BuildContext context) {
+  Widget _buildMainColumn(BuildContext context, VerifyOtpState state) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -115,13 +209,13 @@ class _VerifyOtpPageState extends State<VerifyOtpPage> {
         const SizedBox(height: 28),
         _buildHeadingSection(),
         const SizedBox(height: 24),
-        _buildInputField(),
+        _buildInputField(context, state),
         const SizedBox(height: 16),
         _buildResendTimer(),
         const SizedBox(height: 16),
         _buildChangeMobileButton(context),
         const SizedBox(height: 18),
-        _buildSecurityBox(),
+        _buildSecurityNote(),
         const SizedBox(height: 20),
       ],
     );
@@ -188,25 +282,9 @@ class _VerifyOtpPageState extends State<VerifyOtpPage> {
     );
   }
 
-  void _verify() {
-    if (widget.onVerify != null) {
-      widget.onVerify!(_codeController.text);
-    } else if (widget.nextScreenBuilder != null) {
-      Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: widget.nextScreenBuilder!,
-        ),
-      );
-    } else {
-      Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => const SelectBusinessTypePage(),
-        ),
-      );
-    }
-  }
+  Widget _buildInputField(BuildContext context, VerifyOtpState state) {
+    final hasError = state.errorMessage != null;
 
-  Widget _buildInputField() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -223,12 +301,19 @@ class _VerifyOtpPageState extends State<VerifyOtpPage> {
           decoration: BoxDecoration(
             color: const Color(0xFFF1F5F9),
             borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: hasError ? const Color(0xFFDC2626) : Colors.transparent,
+              width: hasError ? 1.5 : 1.0,
+            ),
           ),
           child: TextField(
             controller: _codeController,
             keyboardType: TextInputType.number,
             textInputAction: TextInputAction.done,
-            onSubmitted: (_) => _verify(),
+            onSubmitted: (_) => _verify(context),
+            onChanged: (val) {
+              context.read<VerifyOtpBloc>().add(VerifyOtpCodeChanged(val));
+            },
             obscureText: true,
             obscuringCharacter: '•',
             maxLength: 6,
@@ -255,6 +340,29 @@ class _VerifyOtpPageState extends State<VerifyOtpPage> {
             ),
           ),
         ),
+        if (hasError) ...[
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              const Icon(
+                Icons.error_outline,
+                size: 15,
+                color: Color(0xFFDC2626),
+              ),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  state.errorMessage!,
+                  style: const TextStyle(
+                    color: Color(0xFFDC2626),
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
       ],
     );
   }
@@ -274,7 +382,8 @@ class _VerifyOtpPageState extends State<VerifyOtpPage> {
       width: double.infinity,
       height: 50,
       child: OutlinedButton(
-        onPressed: widget.onChangeMobileNumber ?? () => Navigator.of(context).maybePop(),
+        onPressed: widget.onChangeMobileNumber ??
+            () => Navigator.of(context).maybePop(),
         style: OutlinedButton.styleFrom(
           foregroundColor: const Color(0xFF0F3E99),
           side: const BorderSide(color: Color(0xFF0F3E99), width: 1.5),
@@ -294,26 +403,18 @@ class _VerifyOtpPageState extends State<VerifyOtpPage> {
     );
   }
 
-  Widget _buildSecurityBox() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF0F4FA),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Text(
-        'Never share this code with anyone, including support.',
-        style: AppTextStyles.cardSubtitle.copyWith(
-          fontSize: 13.5,
-          color: const Color(0xFF334155),
-          height: 1.4,
-        ),
+  Widget _buildSecurityNote() {
+    return Text(
+      'Never share this code with anyone, including support.',
+      style: AppTextStyles.cardSubtitle.copyWith(
+        fontSize: 13,
+        color: const Color(0xFF64748B),
+        height: 1.4,
       ),
     );
   }
 
-  Widget _buildBottomBar(BuildContext context) {
+  Widget _buildBottomBar(BuildContext context, VerifyOtpState state) {
     return Container(
       decoration: const BoxDecoration(
         color: AppColors.background,
@@ -329,7 +430,7 @@ class _VerifyOtpPageState extends State<VerifyOtpPage> {
             width: double.infinity,
             height: 50,
             child: ElevatedButton(
-              onPressed: _verify,
+              onPressed: state.isLoading ? null : () => _verify(context),
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFFE2EBF8),
                 foregroundColor: const Color(0xFF0F3E99),
@@ -338,14 +439,24 @@ class _VerifyOtpPageState extends State<VerifyOtpPage> {
                   borderRadius: BorderRadius.circular(16),
                 ),
               ),
-              child: Text(
-                'Verify & Continue',
-                style: AppTextStyles.actionButtonText.copyWith(
-                  color: const Color(0xFF0F3E99),
-                  fontWeight: FontWeight.w700,
-                  fontSize: 15,
-                ),
-              ),
+              child: state.isLoading
+                  ? const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.5,
+                        valueColor:
+                            AlwaysStoppedAnimation<Color>(Color(0xFF0F3E99)),
+                      ),
+                    )
+                  : Text(
+                      'Verify & Continue',
+                      style: AppTextStyles.actionButtonText.copyWith(
+                        color: const Color(0xFF0F3E99),
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                      ),
+                    ),
             ),
           ),
         ),
