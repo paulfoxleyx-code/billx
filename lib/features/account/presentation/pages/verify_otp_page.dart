@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -20,6 +22,8 @@ class VerifyOtpPage extends StatefulWidget {
   final String initialCode;
   final void Function(String code)? onVerify;
   final VoidCallback? onChangeMobileNumber;
+  final VoidCallback? onResendOtp;
+  final int initialCountdownSeconds;
   final WidgetBuilder? nextScreenBuilder;
   final VerifyOtpBloc? bloc;
 
@@ -29,6 +33,8 @@ class VerifyOtpPage extends StatefulWidget {
     this.initialCode = '',
     this.onVerify,
     this.onChangeMobileNumber,
+    this.onResendOtp,
+    this.initialCountdownSeconds = 30,
     this.nextScreenBuilder,
     this.bloc,
   });
@@ -41,11 +47,15 @@ class _VerifyOtpPageState extends State<VerifyOtpPage> {
   late final TextEditingController _codeController;
   late final VerifyOtpBloc _verifyOtpBloc;
   late final bool _isInternalBloc;
+  Timer? _countdownTimer;
+  late int _secondsRemaining;
 
   @override
   void initState() {
     super.initState();
     _codeController = TextEditingController(text: widget.initialCode);
+    _secondsRemaining = widget.initialCountdownSeconds;
+    _startCountdownTimer();
 
     if (widget.bloc != null) {
       _verifyOtpBloc = widget.bloc!;
@@ -59,8 +69,72 @@ class _VerifyOtpPageState extends State<VerifyOtpPage> {
     }
   }
 
+  void _startCountdownTimer() {
+    _countdownTimer?.cancel();
+    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) return;
+      if (_secondsRemaining > 0) {
+        setState(() {
+          _secondsRemaining--;
+        });
+      } else {
+        timer.cancel();
+      }
+    });
+  }
+
+  void _handleResendOtp() {
+    setState(() {
+      _secondsRemaining = widget.initialCountdownSeconds > 0
+          ? widget.initialCountdownSeconds
+          : 30;
+    });
+    _startCountdownTimer();
+
+    _verifyOtpBloc.add(const VerifyOtpResendRequested());
+
+    if (widget.onResendOtp != null) {
+      widget.onResendOtp!();
+    }
+
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            const Icon(
+              Icons.check_circle_outline,
+              color: Colors.white,
+              size: 20,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                widget.phoneNumber.isNotEmpty
+                    ? 'New OTP code sent to ${widget.phoneNumber}'
+                    : 'New OTP code sent to your mobile number',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 14,
+                ),
+              ),
+            ),
+          ],
+        ),
+        backgroundColor: const Color(0xFF0F3E99),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+        ),
+        duration: const Duration(seconds: 3),
+      ),
+    );
+  }
+
   @override
   void dispose() {
+    _countdownTimer?.cancel();
     _codeController.dispose();
     if (_isInternalBloc) {
       _verifyOtpBloc.close();
@@ -69,11 +143,11 @@ class _VerifyOtpPageState extends State<VerifyOtpPage> {
   }
 
   void _verify(BuildContext context) {
-    context.read<VerifyOtpBloc>().add(
-          VerifyOtpSubmitted(
-            codeOverride: _codeController.text,
-          ),
-        );
+    _verifyOtpBloc.add(
+      VerifyOtpSubmitted(
+        codeOverride: _codeController.text,
+      ),
+    );
   }
 
   @override
@@ -368,11 +442,43 @@ class _VerifyOtpPageState extends State<VerifyOtpPage> {
   }
 
   Widget _buildResendTimer() {
-    return Text(
-      'Resend code in 00:30',
-      style: AppTextStyles.cardSubtitle.copyWith(
-        fontSize: 14,
-        color: const Color(0xFF64748B),
+    if (_secondsRemaining > 0) {
+      final minutes = (_secondsRemaining ~/ 60).toString().padLeft(2, '0');
+      final seconds = (_secondsRemaining % 60).toString().padLeft(2, '0');
+      return Text(
+        'Resend code in $minutes:$seconds',
+        style: AppTextStyles.cardSubtitle.copyWith(
+          fontSize: 14,
+          color: const Color(0xFF64748B),
+        ),
+      );
+    }
+
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: TextButton.icon(
+        onPressed: _handleResendOtp,
+        icon: const Icon(
+          Icons.refresh_rounded,
+          size: 16,
+          color: Color(0xFF0F3E99),
+        ),
+        label: const Text(
+          'Resend OTP',
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            color: Color(0xFF0F3E99),
+          ),
+        ),
+        style: TextButton.styleFrom(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          backgroundColor: const Color(0xFFEFF6FF),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(8),
+            side: const BorderSide(color: Color(0xFFBFDBFE)),
+          ),
+        ),
       ),
     );
   }
@@ -432,8 +538,8 @@ class _VerifyOtpPageState extends State<VerifyOtpPage> {
             child: ElevatedButton(
               onPressed: state.isLoading ? null : () => _verify(context),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFE2EBF8),
-                foregroundColor: const Color(0xFF0F3E99),
+                backgroundColor: const Color(0xFF0F3E99),
+                foregroundColor: Colors.white,
                 elevation: 0,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
@@ -446,13 +552,13 @@ class _VerifyOtpPageState extends State<VerifyOtpPage> {
                       child: CircularProgressIndicator(
                         strokeWidth: 2.5,
                         valueColor:
-                            AlwaysStoppedAnimation<Color>(Color(0xFF0F3E99)),
+                            AlwaysStoppedAnimation<Color>(Colors.white),
                       ),
                     )
                   : Text(
                       'Verify & Continue',
                       style: AppTextStyles.actionButtonText.copyWith(
-                        color: const Color(0xFF0F3E99),
+                        color: Colors.white,
                         fontWeight: FontWeight.w700,
                         fontSize: 15,
                       ),

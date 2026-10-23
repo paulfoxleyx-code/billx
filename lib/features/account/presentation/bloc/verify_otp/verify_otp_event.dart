@@ -31,3 +31,8 @@ class VerifyOtpSubmitted extends VerifyOtpEvent {
 class VerifyOtpClearError extends VerifyOtpEvent {
   const VerifyOtpClearError();
 }
+
+/// Dispatched when user taps 'Resend OTP' button
+class VerifyOtpResendRequested extends VerifyOtpEvent {
+  const VerifyOtpResendRequested();
+}

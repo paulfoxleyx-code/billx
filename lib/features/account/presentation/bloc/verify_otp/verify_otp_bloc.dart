@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../domain/usecases/send_otp_usecase.dart';
 import '../../../domain/usecases/validate_otp_usecase.dart';
 import '../../../domain/usecases/verify_otp_usecase.dart';
 import 'verify_otp_event.dart';
@@ -10,10 +11,12 @@ import 'verify_otp_state.dart';
 class VerifyOtpBloc extends Bloc<VerifyOtpEvent, VerifyOtpState> {
   final ValidateOtpUseCase validateOtpUseCase;
   final VerifyOtpUseCase verifyOtpUseCase;
+  final SendOtpUseCase? sendOtpUseCase;
 
   VerifyOtpBloc({
     required this.validateOtpUseCase,
     required this.verifyOtpUseCase,
+    this.sendOtpUseCase,
     String phoneNumber = '',
     String initialCode = '',
   }) : super(
@@ -25,6 +28,7 @@ class VerifyOtpBloc extends Bloc<VerifyOtpEvent, VerifyOtpState> {
     on<VerifyOtpCodeChanged>(_onCodeChanged);
     on<VerifyOtpClearError>(_onClearError);
     on<VerifyOtpSubmitted>(_onSubmitted);
+    on<VerifyOtpResendRequested>(_onResendRequested);
   }
 
   void _onCodeChanged(
@@ -100,6 +104,20 @@ class VerifyOtpBloc extends Bloc<VerifyOtpEvent, VerifyOtpState> {
           errorMessage: 'Failed to verify OTP: ${e.toString()}',
         ),
       );
+    }
+  }
+
+  Future<void> _onResendRequested(
+    VerifyOtpResendRequested event,
+    Emitter<VerifyOtpState> emit,
+  ) async {
+    emit(state.copyWith(clearError: true));
+    try {
+      if (state.phoneNumber.isNotEmpty) {
+        await sendOtpUseCase?.call(state.phoneNumber);
+      }
+    } catch (_) {
+      // Non-blocking for UI countdown
     }
   }
 }

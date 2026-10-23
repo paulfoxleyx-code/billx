@@ -316,6 +316,7 @@ class InjectionContainer {
     return VerifyOtpBloc(
       validateOtpUseCase: validateOtpUseCase,
       verifyOtpUseCase: verifyOtpUseCase,
+      sendOtpUseCase: sendOtpUseCase,
       phoneNumber: phoneNumber,
       initialCode: initialCode,
     );

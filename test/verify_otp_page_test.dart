@@ -15,6 +15,8 @@ void main() {
     String initialCode = '123456',
     void Function(String)? onVerify,
     VoidCallback? onChangeMobileNumber,
+    VoidCallback? onResendOtp,
+    int initialCountdownSeconds = 30,
   }) {
     return MaterialApp(
       home: VerifyOtpPage(
@@ -22,6 +24,8 @@ void main() {
         initialCode: initialCode,
         onVerify: onVerify,
         onChangeMobileNumber: onChangeMobileNumber,
+        onResendOtp: onResendOtp,
+        initialCountdownSeconds: initialCountdownSeconds,
       ),
     );
   }
@@ -179,5 +183,55 @@ void main() {
 
     expect(find.byType(VerifyOtpPage), findsNothing);
     expect(find.byType(SignInPage), findsOneWidget);
+  });
+
+  testWidgets('VerifyOtpPage counts down from 30 seconds and shows Resend OTP button when finished', (WidgetTester tester) async {
+    await tester.pumpWidget(buildTestWidget(initialCountdownSeconds: 30));
+    await tester.pump();
+
+    // Initially at 30 seconds
+    expect(find.text('Resend code in 00:30'), findsOneWidget);
+    expect(find.text('Resend OTP'), findsNothing);
+
+    // After 10 seconds: 20 seconds remaining
+    await tester.pump(const Duration(seconds: 10));
+    expect(find.text('Resend code in 00:20'), findsOneWidget);
+    expect(find.text('Resend OTP'), findsNothing);
+
+    // After another 20 seconds: countdown finished, Resend OTP button appears
+    await tester.pump(const Duration(seconds: 20));
+    expect(find.text('Resend OTP'), findsOneWidget);
+    expect(find.text('Resend code in 00:00'), findsNothing);
+  });
+
+  testWidgets('Tapping Resend OTP restarts countdown from 30 seconds and invokes callback', (WidgetTester tester) async {
+    bool resendFired = false;
+
+    await tester.pumpWidget(
+      buildTestWidget(
+        initialCountdownSeconds: 0,
+        onResendOtp: () {
+          resendFired = true;
+        },
+      ),
+    );
+    await tester.pump();
+
+    // At 0 seconds, Resend OTP button is immediately visible
+    expect(find.text('Resend OTP'), findsOneWidget);
+    expect(find.text('Resend code in 00:30'), findsNothing);
+
+    // Tap Resend OTP
+    await tester.tap(find.text('Resend OTP'));
+    await tester.pump();
+
+    // Restarts from 30 seconds countdown
+    expect(find.text('Resend code in 00:30'), findsOneWidget);
+    expect(find.text('Resend OTP'), findsNothing);
+    expect(resendFired, isTrue);
+
+    // Ticks down after 5 seconds
+    await tester.pump(const Duration(seconds: 5));
+    expect(find.text('Resend code in 00:25'), findsOneWidget);
   });
 }
