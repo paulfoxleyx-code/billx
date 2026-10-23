@@ -11,7 +11,7 @@ import '../../domain/entities/onboarding_preferences.dart';
 import '../bloc/account_bloc.dart';
 import '../bloc/account_event.dart';
 import '../bloc/account_state.dart';
-import 'invoice_layout_page.dart';
+import '../widgets/invoice_layout_preview_modal.dart';
 
 /// Dedicated Onboarding / Settings Screen for selecting the default Invoice Layout.
 /// Displays the 3 available templates: Classic (Recommended), Compact, and Modern Branded.
@@ -340,10 +340,12 @@ class _SelectInvoiceLayoutPageState extends State<SelectInvoiceLayoutPage> {
                 const SizedBox(width: 8),
                 TextButton.icon(
                   onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const InvoiceLayoutPage(),
-                      ),
+                    InvoiceLayoutPreviewModal.show(
+                      context,
+                      layoutKey: template.id,
+                      layoutTitle: template.title,
+                      isCurrentlySelected: isSelected,
+                      onSelect: () => _onLayoutSelected(template.id),
                     );
                   },
                   icon: const Icon(Icons.fullscreen, size: 16, color: AppColors.primaryBlue),

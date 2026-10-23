@@ -11,7 +11,7 @@ import '../bloc/account_bloc.dart';
 import '../bloc/account_event.dart';
 import '../bloc/account_state.dart';
 import 'business_setup_page.dart';
-import 'invoice_layout_page.dart';
+import '../widgets/invoice_layout_preview_modal.dart';
 
 /// Dedicated Onboarding Screen (Step 2 of 3): Printing & Billing Setup
 /// Asks merchant how they bill customers (Standard Invoice, Thermal POS, or Both),
@@ -1106,10 +1106,16 @@ class _SelectPrintingModePageState extends State<SelectPrintingModePage> {
                 const SizedBox(width: 8),
                 InkWell(
                   onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const InvoiceLayoutPage(),
-                      ),
+                    InvoiceLayoutPreviewModal.show(
+                      context,
+                      layoutKey: keyName,
+                      layoutTitle: title,
+                      isCurrentlySelected: selected,
+                      onSelect: () {
+                        setState(() {
+                          _selectedInvoiceLayout = keyName;
+                        });
+                      },
                     );
                   },
                   borderRadius: BorderRadius.circular(6),
