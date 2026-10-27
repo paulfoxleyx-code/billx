@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl_phone_field/intl_phone_field.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
+import '../../../account/domain/entities/country_tax_config.dart';
+import '../../../account/presentation/bloc/account_bloc.dart';
+import '../../../account/presentation/bloc/account_state.dart';
 import '../../domain/entities/party_item.dart';
 import '../bloc/parties_bloc.dart';
 import '../bloc/parties_event.dart';
@@ -25,6 +29,11 @@ class _AddPartyPageState extends State<AddPartyPage> {
   late final TextEditingController _gstinController;
   late final TextEditingController _balanceController;
 
+  late CountryTaxConfig _selectedTaxConfig;
+  late String _selectedCountryISOCode;
+  late String _selectedCountryDialCode;
+  bool _didInitCountry = false;
+
   String? _errorMessage;
 
   @override
@@ -35,6 +44,71 @@ class _AddPartyPageState extends State<AddPartyPage> {
     _addressController = TextEditingController();
     _gstinController = TextEditingController();
     _balanceController = TextEditingController();
+
+    _selectedTaxConfig = CountryTaxConfig.supportedCountries.first;
+    _selectedCountryISOCode = 'IN';
+    _selectedCountryDialCode = '+91';
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_didInitCountry) {
+      _didInitCountry = true;
+      try {
+        final accState = context.read<AccountBloc>().state;
+        if (accState is AccountLoadedState && accState.preferences.country.isNotEmpty) {
+          final resolved = CountryTaxConfig.fromCountryName(accState.preferences.country);
+          _selectedTaxConfig = resolved;
+          _selectedCountryISOCode = (resolved.id == 'OTHER' || resolved.id.isEmpty) ? 'IN' : resolved.id;
+          _selectedCountryDialCode = _getDialCodeForIso(_selectedCountryISOCode);
+        }
+      } catch (_) {}
+    }
+  }
+
+  static String _getDialCodeForIso(String iso) {
+    switch (iso.toUpperCase()) {
+      case 'IN':
+        return '+91';
+      case 'AE':
+        return '+971';
+      case 'SA':
+        return '+966';
+      case 'US':
+        return '+1';
+      case 'GB':
+        return '+44';
+      case 'CA':
+        return '+1';
+      case 'AU':
+        return '+61';
+      default:
+        return '+91';
+    }
+  }
+
+  String get _taxFieldLabel => '${_selectedTaxConfig.taxIdLabel} (optional)';
+
+  String get _taxFieldPlaceholder {
+    switch (_selectedTaxConfig.id) {
+      case 'IN':
+        return 'Enter GSTIN';
+      case 'AE':
+        return 'Enter TRN';
+      case 'SA':
+        return 'Enter VAT Account Number';
+      case 'US':
+        return 'Enter EIN or State Tax ID';
+      case 'GB':
+        return 'Enter VAT Number';
+      case 'CA':
+        return 'Enter Business Number (BN / GST)';
+      case 'AU':
+        return 'Enter 11-digit ABN';
+      default:
+        return 'Enter ${_selectedTaxConfig.taxIdLabel}';
+    }
   }
 
   @override
@@ -49,7 +123,7 @@ class _AddPartyPageState extends State<AddPartyPage> {
 
   void _onSaveParty() {
     final name = _nameController.text.trim();
-    final phone = _phoneController.text.trim();
+    final rawPhone = _phoneController.text.trim();
     final address = _addressController.text.trim();
     final gstin = _gstinController.text.trim();
     final balanceText = _balanceController.text.trim().replaceAll('₹', '').replaceAll(',', '');
@@ -62,7 +136,7 @@ class _AddPartyPageState extends State<AddPartyPage> {
       return;
     }
 
-    if (phone.isEmpty) {
+    if (rawPhone.isEmpty) {
       setState(() {
         _errorMessage = 'Please enter mobile number';
       });
@@ -77,9 +151,9 @@ class _AddPartyPageState extends State<AddPartyPage> {
             ? name.substring(0, 2).toUpperCase()
             : name.toUpperCase());
 
-    final formattedPhone = phone.startsWith('+91')
-        ? phone
-        : '+91 $phone';
+    final formattedPhone = rawPhone.startsWith('+')
+        ? rawPhone
+        : '$_selectedCountryDialCode $rawPhone';
 
     final newParty = PartyItem(
       id: 'party_${DateTime.now().millisecondsSinceEpoch}',
@@ -221,18 +295,86 @@ class _AddPartyPageState extends State<AddPartyPage> {
         ),
         const SizedBox(height: 18),
 
-        // 2. Mobile Number
-        AddPartyTextField(
-          label: 'Mobile number',
-          prefixText: '+91',
-          placeholder: 'Enter 10-digit number',
-          keyboardType: TextInputType.phone,
-          controller: _phoneController,
-          onChanged: (_) {
-            if (_errorMessage != null) {
-              setState(() => _errorMessage = null);
-            }
-          },
+        // 2. Mobile Number with Country Picker
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Mobile number',
+              style: AppTextStyles.cardTitle.copyWith(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Container(
+              decoration: BoxDecoration(
+                color: const Color(0xFFF1F5F9),
+                borderRadius: AppDimensions.borderRadiusLarge,
+                border: Border.all(
+                  color: (_errorMessage != null &&
+                          _errorMessage!.toLowerCase().contains('mobile'))
+                      ? const Color(0xFFDC2626)
+                      : const Color(0xFFE2E8F0),
+                  width: 1,
+                ),
+              ),
+              child: IntlPhoneField(
+                controller: _phoneController,
+                initialCountryCode: _selectedCountryISOCode,
+                disableLengthCheck: true,
+                showDropdownIcon: true,
+                dropdownIconPosition: IconPosition.trailing,
+                dropdownIcon: const Icon(
+                  Icons.arrow_drop_down,
+                  color: Color(0xFF64748B),
+                  size: 20,
+                ),
+                flagsButtonPadding: const EdgeInsets.only(left: 12, right: 4),
+                dropdownTextStyle: AppTextStyles.cardSubtitle.copyWith(
+                  fontSize: 15,
+                  color: AppColors.textPrimary,
+                  fontWeight: FontWeight.w600,
+                ),
+                style: AppTextStyles.cardSubtitle.copyWith(
+                  fontSize: 15,
+                  color: AppColors.textPrimary,
+                  fontWeight: FontWeight.w500,
+                ),
+                keyboardType: TextInputType.phone,
+                textInputAction: TextInputAction.next,
+                onChanged: (_) {
+                  if (_errorMessage != null) {
+                    setState(() => _errorMessage = null);
+                  }
+                },
+                onCountryChanged: (country) {
+                  setState(() {
+                    _selectedCountryISOCode = country.code;
+                    _selectedCountryDialCode = '+${country.dialCode}';
+                    _selectedTaxConfig = CountryTaxConfig.fromIsoOrPhone(
+                      country.code,
+                      '+${country.dialCode}',
+                    );
+                  });
+                },
+                decoration: InputDecoration(
+                  hintText: _selectedCountryISOCode == 'IN'
+                      ? 'Enter 10-digit number'
+                      : 'Enter mobile number',
+                  hintStyle: const TextStyle(
+                    color: Color(0xFF94A3B8),
+                    fontSize: 15,
+                  ),
+                  border: InputBorder.none,
+                  isDense: true,
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                ),
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 18),
 
@@ -244,10 +386,10 @@ class _AddPartyPageState extends State<AddPartyPage> {
         ),
         const SizedBox(height: 18),
 
-        // 4. GSTIN (optional)
+        // 4. Tax Field (dynamic: GSTIN, TRN, VAT, EIN, ABN based on country)
         AddPartyTextField(
-          label: 'GSTIN (optional)',
-          placeholder: 'Enter GSTIN',
+          label: _taxFieldLabel,
+          placeholder: _taxFieldPlaceholder,
           controller: _gstinController,
         ),
         const SizedBox(height: 18),

@@ -88,14 +88,15 @@ void main() {
     expect(find.text('Party name'), findsOneWidget);
     expect(find.text('Rahul Menon'), findsOneWidget);
     expect(find.text('Mobile number'), findsOneWidget);
-    expect(find.text('+91 98470 12345'), findsOneWidget);
+    expect(find.text('+91'), findsOneWidget);
+    expect(find.text('98470 12345'), findsOneWidget);
     expect(find.text('Email'), findsOneWidget);
     expect(find.text('rahul@example.com'), findsOneWidget);
     expect(find.text('Billing address'), findsOneWidget);
     expect(find.text('Irinjalakuda, Kerala'), findsOneWidget);
     expect(find.text('PIN code'), findsOneWidget);
     expect(find.text('680121'), findsOneWidget);
-    expect(find.text('GSTIN'), findsOneWidget);
+    expect(find.text('GSTIN (optional)'), findsOneWidget);
     expect(find.text('Not registered'), findsOneWidget);
     expect(find.text('Payment terms'), findsOneWidget);
     expect(find.text('7 days'), findsOneWidget);

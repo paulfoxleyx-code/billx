@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl_phone_field/intl_phone_field.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/widgets/unsaved_changes_dialog.dart';
+import '../../../account/domain/entities/country_tax_config.dart';
 import '../../domain/entities/party_item.dart';
 import '../bloc/parties_bloc.dart';
 import '../bloc/parties_event.dart';
@@ -30,6 +32,11 @@ class _EditPartyPageState extends State<EditPartyPage> {
   late final TextEditingController _gstinController;
   late final TextEditingController _termsController;
 
+  late CountryTaxConfig _selectedTaxConfig;
+  late String _selectedCountryISOCode;
+  late String _selectedCountryDialCode;
+  late String _initialCountryISOCode;
+
   bool _isSaving = false;
   late String _initialName;
   late String _initialPhone;
@@ -43,6 +50,12 @@ class _EditPartyPageState extends State<EditPartyPage> {
   void initState() {
     super.initState();
     final party = widget.party;
+    final initialTaxConfig = CountryTaxConfig.fromIsoOrPhone(null, party.phoneNumber);
+    _selectedTaxConfig = initialTaxConfig;
+    _selectedCountryISOCode = (initialTaxConfig.id == 'OTHER' || initialTaxConfig.id.isEmpty) ? 'IN' : initialTaxConfig.id;
+    _selectedCountryDialCode = _getDialCodeForIso(_selectedCountryISOCode);
+    _initialCountryISOCode = _selectedCountryISOCode;
+
     _initialName = party.name;
     _initialPhone = party.phoneNumber;
     _initialEmail = party.email ?? '';
@@ -51,8 +64,16 @@ class _EditPartyPageState extends State<EditPartyPage> {
     _initialGstin = party.gstin ?? '';
     _initialTerms = party.paymentTerms ?? '';
 
+    // Strip dial code prefix from display text for IntlPhoneField
+    String phoneText = _initialPhone.trim();
+    if (phoneText.startsWith(_selectedCountryDialCode)) {
+      phoneText = phoneText.substring(_selectedCountryDialCode.length).trim();
+    } else if (phoneText.startsWith('+91')) {
+      phoneText = phoneText.substring(3).trim();
+    }
+
     _nameController = TextEditingController(text: _initialName);
-    _phoneController = TextEditingController(text: _initialPhone);
+    _phoneController = TextEditingController(text: phoneText);
     _emailController = TextEditingController(text: _initialEmail);
     _addressController = TextEditingController(text: _initialAddress);
     _pinController = TextEditingController(text: _initialPin);
@@ -72,14 +93,64 @@ class _EditPartyPageState extends State<EditPartyPage> {
     }
   }
 
+  static String _getDialCodeForIso(String iso) {
+    switch (iso.toUpperCase()) {
+      case 'IN':
+        return '+91';
+      case 'AE':
+        return '+971';
+      case 'SA':
+        return '+966';
+      case 'US':
+        return '+1';
+      case 'GB':
+        return '+44';
+      case 'CA':
+        return '+1';
+      case 'AU':
+        return '+61';
+      default:
+        return '+91';
+    }
+  }
+
+  String get _taxFieldLabel => '${_selectedTaxConfig.taxIdLabel} (optional)';
+
+  String get _taxFieldPlaceholder {
+    switch (_selectedTaxConfig.id) {
+      case 'IN':
+        return 'Enter GSTIN (e.g. 32ABCDE1234F1Z5)';
+      case 'AE':
+        return 'Enter TRN (15-digit TRN)';
+      case 'SA':
+        return 'Enter VAT Account Number';
+      case 'US':
+        return 'Enter EIN or State Tax ID';
+      case 'GB':
+        return 'Enter VAT Number (e.g. GB 123 4567 89)';
+      case 'CA':
+        return 'Enter Business Number (BN / GST)';
+      case 'AU':
+        return 'Enter 11-digit ABN';
+      default:
+        return 'Enter ${_selectedTaxConfig.taxIdLabel}';
+    }
+  }
+
   void _onFieldChanged() {
     if (mounted) setState(() {});
   }
 
   bool get _hasChanges {
     if (_isSaving) return false;
+    final currentRawPhone = _phoneController.text.trim();
+    final formattedCurrentPhone = currentRawPhone.startsWith('+')
+        ? currentRawPhone
+        : '$_selectedCountryDialCode $currentRawPhone';
+
     return _nameController.text.trim() != _initialName ||
-        _phoneController.text.trim() != _initialPhone ||
+        formattedCurrentPhone != _initialPhone ||
+        _selectedCountryISOCode != _initialCountryISOCode ||
         _emailController.text.trim() != _initialEmail ||
         _addressController.text.trim() != _initialAddress ||
         _pinController.text.trim() != _initialPin ||
@@ -136,15 +207,66 @@ class _EditPartyPageState extends State<EditPartyPage> {
           _fieldLabel('Party name'),
           _field(_nameController, hint: 'Enter party / client name'),
           _fieldLabel('Mobile number'),
-          _field(_phoneController, hint: 'Enter mobile number (e.g. +91 98765 43210)'),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 18),
+            child: Container(
+              decoration: BoxDecoration(
+                color: AppColors.searchBarBg,
+                borderRadius: AppDimensions.borderRadiusLarge,
+              ),
+              child: IntlPhoneField(
+                controller: _phoneController,
+                initialCountryCode: _selectedCountryISOCode,
+                disableLengthCheck: true,
+                showDropdownIcon: true,
+                dropdownIconPosition: IconPosition.trailing,
+                dropdownIcon: const Icon(
+                  Icons.arrow_drop_down,
+                  color: Color(0xFF64748B),
+                  size: 20,
+                ),
+                flagsButtonPadding: const EdgeInsets.only(left: 12, right: 4),
+                dropdownTextStyle: AppTextStyles.cardSubtitle.copyWith(
+                  fontSize: 15,
+                  color: AppColors.textPrimary,
+                  fontWeight: FontWeight.w600,
+                ),
+                style: AppTextStyles.cardSubtitle.copyWith(fontSize: 15),
+                keyboardType: TextInputType.phone,
+                onCountryChanged: (country) {
+                  setState(() {
+                    _selectedCountryISOCode = country.code;
+                    _selectedCountryDialCode = '+${country.dialCode}';
+                    _selectedTaxConfig = CountryTaxConfig.fromIsoOrPhone(
+                      country.code,
+                      '+${country.dialCode}',
+                    );
+                  });
+                },
+                decoration: InputDecoration(
+                  hintText: _selectedCountryISOCode == 'IN'
+                      ? 'Enter 10-digit number'
+                      : 'Enter mobile number',
+                  hintStyle: AppTextStyles.cardSubtitle.copyWith(
+                    fontSize: 15,
+                    color: const Color(0xFF94A3B8),
+                  ),
+                  border: InputBorder.none,
+                  isDense: true,
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+                ),
+              ),
+            ),
+          ),
           _fieldLabel('Email'),
           _field(_emailController, hint: 'e.g. client@example.com'),
           _fieldLabel('Billing address'),
           _field(_addressController, hint: 'Enter billing address'),
           _fieldLabel('PIN code'),
           _field(_pinController, hint: 'Enter 6-digit PIN'),
-          _fieldLabel('GSTIN'),
-          _field(_gstinController, hint: 'e.g. 32ABCDE1234F1Z5'),
+          _fieldLabel(_taxFieldLabel),
+          _field(_gstinController, hint: _taxFieldPlaceholder),
           _fieldLabel('Payment terms'),
           _field(
             _termsController,
@@ -236,9 +358,14 @@ class _EditPartyPageState extends State<EditPartyPage> {
     final initials = words.length > 1
         ? '${words[0][0]}${words[1][0]}'.toUpperCase()
         : name.substring(0, name.length >= 2 ? 2 : name.length).toUpperCase();
+    final rawPhone = _phoneController.text.trim();
+    final formattedPhone = rawPhone.startsWith('+')
+        ? rawPhone
+        : '$_selectedCountryDialCode $rawPhone';
+
     _isSaving = true;
     _initialName = name;
-    _initialPhone = _phoneController.text.trim();
+    _initialPhone = formattedPhone;
     _initialEmail = _emailController.text.trim();
     _initialAddress = _addressController.text.trim();
     _initialPin = _pinController.text.trim();
@@ -248,7 +375,7 @@ class _EditPartyPageState extends State<EditPartyPage> {
     context.read<PartiesBloc>().add(UpdatePartyEvent(PartyItem(
       id: widget.party.id,
       name: name,
-      phoneNumber: _phoneController.text.trim(),
+      phoneNumber: formattedPhone,
       initials: initials,
       balance: widget.party.balance,
       status: widget.party.status,

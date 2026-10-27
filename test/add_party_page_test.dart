@@ -161,4 +161,76 @@ void main() {
     // Returned to PartiesPage
     expect(find.text('Clients & their balances'), findsOneWidget);
   });
+
+  testWidgets('Changing country in phone field dynamically updates tax identifier label and hint', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+
+    final partiesBloc = InjectionContainer.createPartiesBloc();
+
+    await tester.pumpWidget(
+      BlocProvider<PartiesBloc>.value(
+        value: partiesBloc,
+        child: const MaterialApp(
+          home: AddPartyPage(),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+
+    // Default is India -> GSTIN
+    expect(find.text('GSTIN (optional)'), findsOneWidget);
+    expect(find.text('Enter GSTIN'), findsOneWidget);
+
+    // Tap country code picker (+91)
+    await tester.tap(find.text('+91'));
+    await tester.pumpAndSettle();
+
+    // In the country picker dialog, search for United Arab Emirates
+    final searchFinder = find.byType(TextField).last;
+    await tester.enterText(searchFinder, 'United Arab Emirates');
+    await tester.pumpAndSettle();
+
+    // Tap the UAE item
+    await tester.tap(find.widgetWithText(ListTile, 'United Arab Emirates'));
+    await tester.pumpAndSettle();
+
+    // Verify tax field updated to TRN
+    expect(find.text('TRN (optional)'), findsOneWidget);
+    expect(find.text('Enter TRN'), findsOneWidget);
+    expect(find.text('+971'), findsOneWidget);
+
+    // Now change to United States
+    await tester.tap(find.text('+971'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).last, 'United States');
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(ListTile, 'United States'));
+    await tester.pumpAndSettle();
+
+    // Verify tax field updated to EIN / State Tax ID
+    expect(find.text('EIN / State Tax ID (optional)'), findsOneWidget);
+    expect(find.text('Enter EIN or State Tax ID'), findsOneWidget);
+    expect(find.text('+1'), findsWidgets);
+
+    // Enter details and save
+    await tester.enterText(find.byType(TextField).at(0), 'Global Client LLC');
+    await tester.enterText(find.byType(TextField).at(1), '5551234567');
+    await tester.enterText(find.byType(TextField).at(3), '12-3456789');
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Save Party'));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+
+    final state = partiesBloc.state as PartiesLoadedState;
+    final savedParty = state.allParties.firstWhere((p) => p.name == 'Global Client LLC');
+    expect(savedParty.phoneNumber, contains('+1'));
+    expect(savedParty.gstin, '12-3456789');
+  });
 }
+

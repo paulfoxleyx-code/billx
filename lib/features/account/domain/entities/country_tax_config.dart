@@ -192,6 +192,58 @@ class CountryTaxConfig {
           return c;
         }
       }
+
+      // Check European / VAT countries
+      const vatCountries = {
+        'DE', 'FR', 'IT', 'ES', 'NL', 'BE', 'AT', 'SE', 'PL', 'CH', 'IE', 'PT', 'GR', 'CZ', 'RO', 'DK', 'FI', 'NO'
+      };
+      if (vatCountries.contains(codeUpper)) {
+        return CountryTaxConfig(
+          id: codeUpper,
+          name: 'Europe',
+          flag: '🇪🇺',
+          taxSystemName: 'VAT (Value Added Tax)',
+          stateLabel: 'State / Region',
+          defaultState: '',
+          cityLabel: 'City',
+          defaultCity: '',
+          taxRegistrationLabel: 'VAT registration',
+          taxRegistrationOptions: const ['VAT Registered', 'Exempt / Non-Registered'],
+          defaultTaxRegistration: 'VAT Registered',
+          taxIdLabel: 'VAT Number',
+          defaultTaxId: '',
+          taxIdHint: 'Enter VAT Identification Number',
+          taxIdDescription: 'Value Added Tax Identification Number',
+          hasGst: false,
+        );
+      }
+
+      const gstCountries = {'NZ', 'SG'};
+      if (gstCountries.contains(codeUpper)) {
+        return CountryTaxConfig(
+          id: codeUpper,
+          name: codeUpper == 'SG' ? 'Singapore' : 'New Zealand',
+          flag: codeUpper == 'SG' ? '🇸🇬' : '🇳🇿',
+          taxSystemName: 'Goods and Services Tax (GST)',
+          stateLabel: 'Region',
+          defaultState: '',
+          cityLabel: 'City',
+          defaultCity: '',
+          taxRegistrationLabel: 'GST registration',
+          taxRegistrationOptions: const ['GST Registered', 'Not Registered'],
+          defaultTaxRegistration: 'GST Registered',
+          taxIdLabel: codeUpper == 'SG' ? 'GST / UEN' : 'GST Number',
+          defaultTaxId: '',
+          taxIdHint: 'Enter GST Registration Number',
+          taxIdDescription: 'Goods and Services Tax Registration Number',
+          hasGst: true,
+        );
+      }
+
+      return supportedCountries.firstWhere(
+        (c) => c.id == 'OTHER',
+        orElse: () => supportedCountries.last,
+      );
     }
     if (phone != null && phone.trim().isNotEmpty) {
       final clean = phone.trim();
