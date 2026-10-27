@@ -338,6 +338,89 @@ class _CategoryProductsPageState extends State<CategoryProductsPage> {
           ),
         ];
 
+      case 'elec_mobiles':
+      case 'elec_chargers':
+      case 'elec_cases':
+      case 'elec_power':
+      case 'elec_laptop_acc':
+      case 'elec_mice_kbd':
+      case 'elec_storage':
+      case 'elec_audio':
+        return const [
+          ProductItem(
+            id: 'elec_1',
+            name: 'Samsung 25W USB-C Fast Charger',
+            price: 1299.0,
+            mrp: 1699.0,
+            unit: 'piece',
+            stockQuantity: 45,
+            category: 'Mobile, Electronics & Computers',
+            subCategory: 'Chargers & Cables',
+            iconEmoji: '🔌',
+            description: 'Super fast charging adapter with Type-C power delivery',
+          ),
+          ProductItem(
+            id: 'elec_2',
+            name: 'Boat Rockerz Bluetooth Earbuds',
+            price: 1499.0,
+            mrp: 2990.0,
+            unit: 'piece',
+            stockQuantity: 30,
+            category: 'Mobile, Electronics & Computers',
+            subCategory: 'Audio & Wearables',
+            iconEmoji: '🎧',
+            description: 'True wireless stereo earbuds with 42H playtime & low latency',
+          ),
+          ProductItem(
+            id: 'elec_3',
+            name: 'Mi 20000mAh Power Bank 3i',
+            price: 2199.0,
+            mrp: 2499.0,
+            unit: 'piece',
+            stockQuantity: 25,
+            category: 'Mobile, Electronics & Computers',
+            subCategory: 'Power & Batteries',
+            iconEmoji: '🔋',
+            description: 'Triple output port 18W fast charging power bank',
+          ),
+          ProductItem(
+            id: 'elec_4',
+            name: 'Logitech B170 Wireless Mouse',
+            price: 595.0,
+            mrp: 895.0,
+            unit: 'piece',
+            stockQuantity: 50,
+            category: 'Mobile, Electronics & Computers',
+            subCategory: 'Computer Peripherals',
+            iconEmoji: '🖱️',
+            description: '2.4 GHz wireless optical mouse with 12 months battery life',
+          ),
+          ProductItem(
+            id: 'elec_5',
+            name: 'SanDisk 128GB Ultra MicroSD Card',
+            price: 849.0,
+            mrp: 1400.0,
+            unit: 'piece',
+            stockQuantity: 60,
+            category: 'Mobile, Electronics & Computers',
+            subCategory: 'Storage & Memory',
+            iconEmoji: '💾',
+            description: 'Class 10 UHS-I micro SDXC memory card up to 140MB/s',
+          ),
+          ProductItem(
+            id: 'elec_6',
+            name: 'Type-C Braided Fast Cable 1.5m',
+            price: 299.0,
+            mrp: 599.0,
+            unit: 'piece',
+            stockQuantity: 80,
+            category: 'Mobile, Electronics & Computers',
+            subCategory: 'Chargers & Cables',
+            iconEmoji: '🔌',
+            description: 'Durable nylon braided 65W charging & data sync cable',
+          ),
+        ];
+
       default:
         // Atta, Rice, Spices, and default categories
         return const [

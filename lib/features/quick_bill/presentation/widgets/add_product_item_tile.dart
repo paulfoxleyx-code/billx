@@ -506,21 +506,25 @@ class AddProductItemTile extends StatelessWidget {
               ),
             ),
             if (hasMrpDiscount)
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 6,
-                  vertical: 2,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE6F4EA),
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: Text(
-                  'SAVE ₹$savingsStr',
-                  style: const TextStyle(
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF137333),
+              Flexible(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE6F4EA),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Text(
+                    'SAVE ₹$savingsStr',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF137333),
+                    ),
                   ),
                 ),
               ),
@@ -557,17 +561,18 @@ class AddProductItemTile extends StatelessWidget {
         const SizedBox(height: 8),
 
         // Price & MRP
-        Row(
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 4,
           children: [
             Text(
               '₹ $priceStr',
               style: AppTextStyles.billAmount.copyWith(
-                fontSize: 17,
+                fontSize: 16,
                 fontWeight: FontWeight.w800,
               ),
             ),
-            if (hasMrpDiscount) ...[
-              const SizedBox(width: 4),
+            if (hasMrpDiscount)
               Text(
                 '₹$mrpStr',
                 style: const TextStyle(
@@ -576,7 +581,6 @@ class AddProductItemTile extends StatelessWidget {
                   decoration: TextDecoration.lineThrough,
                 ),
               ),
-            ],
           ],
         ),
         const SizedBox(height: 10),

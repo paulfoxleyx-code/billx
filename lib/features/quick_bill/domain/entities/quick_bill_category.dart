@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../account/domain/entities/onboarding_preferences.dart';
 
 /// Represents a single category item within a 4-column quick bill category section.
 class QuickBillCategoryItem {
@@ -337,6 +338,102 @@ class QuickBillCategoriesData {
         ],
       ),
     ];
+  }
+
+  static List<QuickBillCategorySection> getElectronicsSections() {
+    return const [
+      QuickBillCategorySection(
+        sectionTitle: 'Mobiles & Accessories',
+        items: [
+          QuickBillCategoryItem(
+            id: 'elec_mobiles',
+            title: 'Mobiles & Tabs',
+            iconEmoji: '📱',
+            backgroundColor: Color(0xFFEFF6FF),
+            filterKey: 'Mobiles & Accessories',
+            subCategories: ['All', 'Smartphones', 'Tablets', 'Feature Phones'],
+            badge: 'POPULAR',
+          ),
+          QuickBillCategoryItem(
+            id: 'elec_chargers',
+            title: 'Chargers & Cables',
+            iconEmoji: '🔌',
+            backgroundColor: Color(0xFFFEF3C7),
+            filterKey: 'Chargers & Cables',
+            subCategories: ['All', 'Fast Chargers', 'Type-C Cables', 'Wireless Pads'],
+          ),
+          QuickBillCategoryItem(
+            id: 'elec_cases',
+            title: 'Covers & Glass',
+            iconEmoji: '🛡️',
+            backgroundColor: Color(0xFFDCFCE7),
+            filterKey: 'Mobiles & Accessories',
+            subCategories: ['All', 'Tempered Glass', 'Back Covers', 'Camera Rings'],
+          ),
+          QuickBillCategoryItem(
+            id: 'elec_power',
+            title: 'Power Banks',
+            iconEmoji: '🔋',
+            backgroundColor: Color(0xFFFFEDD5),
+            filterKey: 'Power & Batteries',
+            subCategories: ['All', '10000mAh', '20000mAh', 'Magnetic Banks'],
+          ),
+        ],
+      ),
+      QuickBillCategorySection(
+        sectionTitle: 'Computers & Peripherals',
+        items: [
+          QuickBillCategoryItem(
+            id: 'elec_laptop_acc',
+            title: 'Laptop Accessories',
+            iconEmoji: '💻',
+            backgroundColor: Color(0xFFEDE9FE),
+            filterKey: 'Computer Peripherals',
+            subCategories: ['All', 'Laptop Stands', 'Cooling Pads', 'Sleeves & Bags'],
+          ),
+          QuickBillCategoryItem(
+            id: 'elec_mice_kbd',
+            title: 'Mice & Keyboards',
+            iconEmoji: '⌨️',
+            backgroundColor: Color(0xFFF1F5F9),
+            filterKey: 'Computer Peripherals',
+            subCategories: ['All', 'Wireless Mice', 'Mechanical Keyboards', 'Mouse Pads'],
+          ),
+          QuickBillCategoryItem(
+            id: 'elec_storage',
+            title: 'Storage & Drives',
+            iconEmoji: '💾',
+            backgroundColor: Color(0xFFE0F2FE),
+            filterKey: 'Storage & Memory',
+            subCategories: ['All', 'MicroSD Cards', 'Pen Drives', 'External SSDs'],
+          ),
+          QuickBillCategoryItem(
+            id: 'elec_audio',
+            title: 'Audio & Wearables',
+            iconEmoji: '🎧',
+            backgroundColor: Color(0xFFFCE7F3),
+            filterKey: 'Audio & Wearables',
+            subCategories: ['All', 'TWS Earbuds', 'Neckbands', 'Smartwatches'],
+          ),
+        ],
+      ),
+    ];
+  }
+
+  static List<QuickBillCategorySection> getSectionsForCategory(
+    String category,
+    BusinessType businessType,
+  ) {
+    if (businessType == BusinessType.services ||
+        category == 'Salon, Spa & Personal Care' ||
+        category == 'Salon & Spa Services' ||
+        category == 'Services') {
+      return getServicesSections();
+    }
+    if (category == 'Mobile, Electronics & Computers') {
+      return getElectronicsSections();
+    }
+    return getGrocerySections();
   }
 }
 

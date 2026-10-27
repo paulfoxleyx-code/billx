@@ -54,6 +54,7 @@ class AddProductsPage extends StatefulWidget {
 
 class _AddProductsPageState extends State<AddProductsPage> {
   late BusinessType _activeBusinessType;
+  late String _activeCategory;
   late final TextEditingController _searchController;
   bool _initialized = false;
 
@@ -67,6 +68,11 @@ class _AddProductsPageState extends State<AddProductsPage> {
     } else {
       _activeBusinessType = BusinessType.vendor;
     }
+
+    _activeCategory = widget.initialCategory ??
+        (_activeBusinessType == BusinessType.services
+            ? 'Salon, Spa & Personal Care'
+            : 'Grocery & Supermarket');
   }
 
   @override
@@ -80,14 +86,19 @@ class _AddProductsPageState extends State<AddProductsPage> {
 
   void _checkAndInitFromBloc() {
     if (widget.initialBusinessType != null) {
+      final bType = widget.initialBusinessType!;
+      final category = widget.initialCategory ??
+          (bType == BusinessType.services
+              ? 'Salon, Spa & Personal Care'
+              : 'Grocery & Supermarket');
+      setState(() {
+        _activeBusinessType = bType;
+        _activeCategory = category;
+      });
       context.read<ProductsBloc>().add(
         LoadProductsEvent(
-          businessType: widget.initialBusinessType,
-          category:
-              widget.initialCategory ??
-              (widget.initialBusinessType == BusinessType.services
-                  ? 'Salon, Spa & Personal Care'
-                  : 'Grocery & Supermarket'),
+          businessType: bType,
+          category: category,
         ),
       );
       return;
@@ -97,28 +108,26 @@ class _AddProductsPageState extends State<AddProductsPage> {
       final accountState = context.read<AccountBloc>().state;
       if (accountState is AccountLoadedState) {
         final prefs = accountState.preferences;
-        if (prefs.businessType == BusinessType.services ||
-            prefs.businessCategory == 'Salon, Spa & Personal Care') {
-          setState(() {
-            _activeBusinessType = BusinessType.services;
-          });
-          context.read<ProductsBloc>().add(
-            const LoadProductsEvent(
-              businessType: BusinessType.services,
-              category: 'Salon, Spa & Personal Care',
-            ),
-          );
-        } else {
-          setState(() {
-            _activeBusinessType = BusinessType.vendor;
-          });
-          context.read<ProductsBloc>().add(
-            const LoadProductsEvent(
-              businessType: BusinessType.vendor,
-              category: 'Grocery & Supermarket',
-            ),
-          );
-        }
+        final bType = prefs.businessType;
+        final category = (widget.initialCategory != null &&
+                widget.initialCategory!.isNotEmpty)
+            ? widget.initialCategory!
+            : (prefs.businessCategory.isNotEmpty
+                ? prefs.businessCategory
+                : (bType == BusinessType.services
+                    ? 'Salon, Spa & Personal Care'
+                    : 'Grocery & Supermarket'));
+
+        setState(() {
+          _activeBusinessType = bType;
+          _activeCategory = category;
+        });
+        context.read<ProductsBloc>().add(
+          LoadProductsEvent(
+            businessType: bType,
+            category: category,
+          ),
+        );
       }
     } catch (_) {
       // In standalone tests where AccountBloc is not in widget tree
@@ -230,9 +239,59 @@ class _AddProductsPageState extends State<AddProductsPage> {
     );
   }
 
+  String _getCategoryEmoji(String category) {
+    switch (category) {
+      case 'Mobile, Electronics & Computers':
+        return '📱';
+      case 'Clothing, Apparel & Footwear':
+        return '👕';
+      case 'Hardware, Electrical & Sanitary':
+        return '🔧';
+      case 'Pharmacy & Medical Store':
+        return '💊';
+      case 'Restaurant, Bakery & Cafe':
+        return '☕';
+      case 'Wholesale Distributor & FMCG':
+        return '📦';
+      case 'Books & Stationery Store':
+        return '📚';
+      case 'Grocery & Supermarket':
+        return '🌾';
+      case 'Salon, Spa & Personal Care':
+      case 'Salon & Spa Services':
+        return '✂️';
+      case 'Repair & Maintenance (Auto/Home)':
+        return '🛠️';
+      case 'IT, Creative, Freelance & Web':
+        return '💻';
+      case 'Accounting, Legal & Consulting':
+        return '💼';
+      case 'Education, Tuition & Coaching':
+        return '🎓';
+      case 'Healthcare, Clinic & Diagnostics':
+        return '🏥';
+      case 'Logistics, Transport & Delivery':
+        return '🚚';
+      case 'Cleaning & Facility Services':
+        return '🧹';
+      default:
+        return _activeBusinessType == BusinessType.services ? '💼' : '🏬';
+    }
+  }
+
+  String _getCategoryBadgeLabel(String category) {
+    if (category == 'Salon, Spa & Personal Care') {
+      return 'Salon & Spa Services';
+    }
+    return category;
+  }
+
   // Business Category Badge showing user's selected business type
   Widget _buildBusinessCategoryBadge() {
     final isServices = _activeBusinessType == BusinessType.services;
+    final emoji = _getCategoryEmoji(_activeCategory);
+    final label = _getCategoryBadgeLabel(_activeCategory);
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
@@ -246,9 +305,9 @@ class _AddProductsPageState extends State<AddProductsPage> {
         crossAxisAlignment: WrapCrossAlignment.center,
         spacing: 6,
         children: [
-          Text(isServices ? '✂️' : '🌾', style: const TextStyle(fontSize: 13)),
+          Text(emoji, style: const TextStyle(fontSize: 13)),
           Text(
-            isServices ? 'Salon & Spa Services' : 'Grocery & Supermarket',
+            label,
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
@@ -372,6 +431,7 @@ class _AddProductsPageState extends State<AddProductsPage> {
   /// Carousel of featured store banners matching Image 3
   Widget _buildShopByStoreCarousel(BuildContext context) {
     final isServices = _activeBusinessType == BusinessType.services;
+    final isElectronics = _activeCategory == 'Mobile, Electronics & Computers';
     final stores = isServices
         ? [
             {
@@ -393,32 +453,59 @@ class _AddProductsPageState extends State<AddProductsPage> {
               'category': 'serv_massage',
             },
           ]
-        : [
-            {
-              'title': 'Fresh Wednesday\nBazaar',
-              'emoji': '🥬',
-              'colors': [const Color(0xFF10B981), const Color(0xFF047857)],
-              'category': 'fresh_veg',
-            },
-            {
-              'title': 'The Daily\nStore',
-              'emoji': '🌾',
-              'colors': [const Color(0xFFF59E0B), const Color(0xFFD97706)],
-              'category': 'atta_rice',
-            },
-            {
-              'title': 'Dairy, Breads\n& Breakfast',
-              'emoji': '🥛',
-              'colors': [const Color(0xFF3B82F6), const Color(0xFF1D4ED8)],
-              'category': 'dairy_eggs',
-            },
-            {
-              'title': 'Snacks &\nBeverage Bar',
-              'emoji': '🍪',
-              'colors': [const Color(0xFF8B5CF6), const Color(0xFF6D28D9)],
-              'category': 'biscuits',
-            },
-          ];
+        : isElectronics
+            ? [
+                {
+                  'title': 'Mobile Hub &\nFlagships',
+                  'emoji': '📱',
+                  'colors': [const Color(0xFF2563EB), const Color(0xFF1D4ED8)],
+                  'category': 'elec_mobiles',
+                },
+                {
+                  'title': 'Audio &\nWearables',
+                  'emoji': '🎧',
+                  'colors': [const Color(0xFF8B5CF6), const Color(0xFF6D28D9)],
+                  'category': 'elec_audio',
+                },
+                {
+                  'title': 'Power &\nCables',
+                  'emoji': '🔌',
+                  'colors': [const Color(0xFFF59E0B), const Color(0xFFD97706)],
+                  'category': 'elec_chargers',
+                },
+                {
+                  'title': 'PC, Laptops\n& Drives',
+                  'emoji': '💻',
+                  'colors': [const Color(0xFF10B981), const Color(0xFF047857)],
+                  'category': 'elec_laptop_acc',
+                },
+              ]
+            : [
+                {
+                  'title': 'Fresh Wednesday\nBazaar',
+                  'emoji': '🥬',
+                  'colors': [const Color(0xFF10B981), const Color(0xFF047857)],
+                  'category': 'fresh_veg',
+                },
+                {
+                  'title': 'The Daily\nStore',
+                  'emoji': '🌾',
+                  'colors': [const Color(0xFFF59E0B), const Color(0xFFD97706)],
+                  'category': 'atta_rice',
+                },
+                {
+                  'title': 'Dairy, Breads\n& Breakfast',
+                  'emoji': '🥛',
+                  'colors': [const Color(0xFF3B82F6), const Color(0xFF1D4ED8)],
+                  'category': 'dairy_eggs',
+                },
+                {
+                  'title': 'Snacks &\nBeverage Bar',
+                  'emoji': '🍪',
+                  'colors': [const Color(0xFF8B5CF6), const Color(0xFF6D28D9)],
+                  'category': 'biscuits',
+                },
+              ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -445,9 +532,11 @@ class _AddProductsPageState extends State<AddProductsPage> {
               final colors = store['colors'] as List<Color>;
               return InkWell(
                 onTap: () {
-                  final sections = isServices
-                      ? QuickBillCategoriesData.getServicesSections()
-                      : QuickBillCategoriesData.getGrocerySections();
+                  final sections =
+                      QuickBillCategoriesData.getSectionsForCategory(
+                    _activeCategory,
+                    _activeBusinessType,
+                  );
                   final item = sections
                       .expand((s) => s.items)
                       .firstWhere(
@@ -512,9 +601,10 @@ class _AddProductsPageState extends State<AddProductsPage> {
 
   /// 4-Column category sections (4 items per row)
   Widget _build4ColumnCategorySections(BuildContext context) {
-    final sections = _activeBusinessType == BusinessType.services
-        ? QuickBillCategoriesData.getServicesSections()
-        : QuickBillCategoriesData.getGrocerySections();
+    final sections = QuickBillCategoriesData.getSectionsForCategory(
+      _activeCategory,
+      _activeBusinessType,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -684,12 +774,14 @@ class _AddProductsPageState extends State<AddProductsPage> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Expanded(
+                Expanded(
                   child: Text(
-                    'Frequently Billed Items',
+                    isServices
+                        ? 'Popular Services'
+                        : 'Frequently Billed Items',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w800,
                       color: Color(0xFF0F172A),

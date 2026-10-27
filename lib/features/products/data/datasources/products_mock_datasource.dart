@@ -259,6 +259,165 @@ class ProductsMockDataSource implements ProductsDataSource {
     ),
   ];
 
+  static const List<ProductItemModel> _electronicsProducts = [
+    ProductItemModel(
+      id: 'elec_1',
+      name: 'Samsung 25W USB-C Fast Charger',
+      price: 1299.0,
+      mrp: 1699.0,
+      unit: 'piece',
+      stockQuantity: 45,
+      category: 'Mobile, Electronics & Computers',
+      subCategory: 'Chargers & Cables',
+      itemCode: 'ELEC-101',
+      iconEmoji: '🔌',
+      description: 'Super fast charging adapter with Type-C power delivery',
+    ),
+    ProductItemModel(
+      id: 'elec_2',
+      name: 'Boat Rockerz Bluetooth Earbuds',
+      price: 1499.0,
+      mrp: 2990.0,
+      unit: 'piece',
+      stockQuantity: 30,
+      category: 'Mobile, Electronics & Computers',
+      subCategory: 'Audio & Wearables',
+      itemCode: 'ELEC-102',
+      iconEmoji: '🎧',
+      description: 'True wireless stereo earbuds with 42H playtime & low latency',
+    ),
+    ProductItemModel(
+      id: 'elec_3',
+      name: 'Mi 20000mAh Power Bank 3i',
+      price: 2199.0,
+      mrp: 2499.0,
+      unit: 'piece',
+      stockQuantity: 25,
+      category: 'Mobile, Electronics & Computers',
+      subCategory: 'Power & Batteries',
+      itemCode: 'ELEC-103',
+      iconEmoji: '🔋',
+      description: 'Triple output port 18W fast charging power bank',
+    ),
+    ProductItemModel(
+      id: 'elec_4',
+      name: 'Logitech B170 Wireless Mouse',
+      price: 595.0,
+      mrp: 895.0,
+      unit: 'piece',
+      stockQuantity: 50,
+      category: 'Mobile, Electronics & Computers',
+      subCategory: 'Computer Peripherals',
+      itemCode: 'ELEC-104',
+      iconEmoji: '🖱️',
+      description: '2.4 GHz wireless optical mouse with 12 months battery life',
+    ),
+    ProductItemModel(
+      id: 'elec_5',
+      name: 'SanDisk 128GB Ultra MicroSD Card',
+      price: 849.0,
+      mrp: 1400.0,
+      unit: 'piece',
+      stockQuantity: 60,
+      category: 'Mobile, Electronics & Computers',
+      subCategory: 'Storage & Memory',
+      itemCode: 'ELEC-105',
+      iconEmoji: '💾',
+      description: 'Class 10 UHS-I micro SDXC memory card up to 140MB/s',
+    ),
+    ProductItemModel(
+      id: 'elec_6',
+      name: 'Type-C Braided Fast Cable 1.5m',
+      price: 299.0,
+      mrp: 599.0,
+      unit: 'piece',
+      stockQuantity: 80,
+      category: 'Mobile, Electronics & Computers',
+      subCategory: 'Chargers & Cables',
+      itemCode: 'ELEC-106',
+      iconEmoji: '🔌',
+      description: 'Durable nylon braided 65W charging & data sync cable',
+    ),
+    ProductItemModel(
+      id: 'elec_7',
+      name: 'HP Wireless Multimedia Keyboard',
+      price: 1150.0,
+      mrp: 1599.0,
+      unit: 'piece',
+      stockQuantity: 20,
+      category: 'Mobile, Electronics & Computers',
+      subCategory: 'Computer Peripherals',
+      itemCode: 'ELEC-107',
+      iconEmoji: '⌨️',
+      description: 'Spill-resistant slim full-size quiet key wireless keyboard',
+    ),
+    ProductItemModel(
+      id: 'elec_8',
+      name: '9H Tempered Glass Screen Guard',
+      price: 199.0,
+      mrp: 499.0,
+      unit: 'piece',
+      stockQuantity: 100,
+      category: 'Mobile, Electronics & Computers',
+      subCategory: 'Mobiles & Accessories',
+      itemCode: 'ELEC-108',
+      iconEmoji: '📱',
+      description: 'Ultra-clear edge to edge shatterproof protective screen protector',
+    ),
+    ProductItemModel(
+      id: 'elec_9',
+      name: 'Noise ColorFit Smartwatch',
+      price: 1999.0,
+      mrp: 3999.0,
+      unit: 'piece',
+      stockQuantity: 22,
+      category: 'Mobile, Electronics & Computers',
+      subCategory: 'Audio & Wearables',
+      itemCode: 'ELEC-109',
+      iconEmoji: '⌚',
+      description: '1.8-inch display Bluetooth calling smartwatch with SpO2 monitor',
+    ),
+    ProductItemModel(
+      id: 'elec_10',
+      name: 'Ergonomic Aluminum Laptop Stand',
+      price: 999.0,
+      mrp: 1899.0,
+      unit: 'piece',
+      stockQuantity: 18,
+      category: 'Mobile, Electronics & Computers',
+      subCategory: 'Computer Peripherals',
+      itemCode: 'ELEC-110',
+      iconEmoji: '💻',
+      description: 'Adjustable height ventilated notebook desk riser holder',
+    ),
+    ProductItemModel(
+      id: 'elec_11',
+      name: '4-Port High Speed USB 3.0 Hub',
+      price: 499.0,
+      mrp: 899.0,
+      unit: 'piece',
+      stockQuantity: 35,
+      category: 'Mobile, Electronics & Computers',
+      subCategory: 'Computer Peripherals',
+      itemCode: 'ELEC-111',
+      iconEmoji: '🖨️',
+      description: 'Slim multiport adapter with 5Gbps fast data transfer',
+    ),
+    ProductItemModel(
+      id: 'elec_12',
+      name: 'Shockproof Silicone Phone Case',
+      price: 249.0,
+      mrp: 499.0,
+      unit: 'piece',
+      stockQuantity: 70,
+      category: 'Mobile, Electronics & Computers',
+      subCategory: 'Mobiles & Accessories',
+      itemCode: 'ELEC-112',
+      iconEmoji: '🛡️',
+      description: 'Anti-drop matte finish protective mobile phone back cover',
+    ),
+  ];
+
   static const List<ProductItemModel> _salonServices = [
     ProductItemModel(
       id: 'sal_1',
@@ -446,6 +605,8 @@ class ProductsMockDataSource implements ProductsDataSource {
       List.unmodifiable(_stationeryProducts);
   static List<ProductItemModel> get groceryProducts =>
       List.unmodifiable(_groceryProducts);
+  static List<ProductItemModel> get electronicsProducts =>
+      List.unmodifiable(_electronicsProducts);
   static List<ProductItemModel> get salonServices =>
       List.unmodifiable(_salonServices);
 
@@ -463,11 +624,15 @@ class ProductsMockDataSource implements ProductsDataSource {
     await Future.delayed(const Duration(milliseconds: 50));
     if (businessType == BusinessType.services ||
         category == 'Salon, Spa & Personal Care' ||
+        category == 'Salon & Spa Services' ||
         category == 'Services') {
       return List.unmodifiable(_salonServices);
     }
     if (category == 'Grocery & Supermarket') {
       return List.unmodifiable(_groceryProducts);
+    }
+    if (category == 'Mobile, Electronics & Computers') {
+      return List.unmodifiable(_electronicsProducts);
     }
     return List.unmodifiable(_products);
   }
@@ -480,6 +645,7 @@ class ProductsMockDataSource implements ProductsDataSource {
     await Future.delayed(const Duration(milliseconds: 50));
     if (businessType == BusinessType.services ||
         category == 'Salon, Spa & Personal Care' ||
+        category == 'Salon & Spa Services' ||
         category == 'Services') {
       return const ProductsSummaryModel(
         totalStockValue: 11530.0,
@@ -503,6 +669,19 @@ class ProductsMockDataSource implements ProductsDataSource {
           'Dairy & Eggs': 3,
           'Oils & Spices': 3,
           'Beverages & Snacks': 2,
+        },
+      );
+    }
+    if (category == 'Mobile, Electronics & Computers') {
+      return const ProductsSummaryModel(
+        totalStockValue: 124500.0,
+        totalProductsCount: 12,
+        categoryCounts: {
+          'All': 12,
+          'Mobiles & Accessories': 3,
+          'Chargers & Cables': 3,
+          'Computer Peripherals': 3,
+          'Audio & Wearables': 3,
         },
       );
     }
