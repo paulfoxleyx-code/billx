@@ -85,6 +85,10 @@ void main() {
       // 6. BusinessSetupPage (Step 3)
       expect(find.byType(BusinessSetupPage), findsOneWidget);
       expect(find.text('Business Setup'), findsOneWidget);
+      final textFields = find.byType(TextField);
+      await tester.enterText(textFields.at(0), 'Ananya Stores');
+      await tester.enterText(textFields.at(1), 'Ananya Varghese');
+      await tester.pumpAndSettle();
       final continueToLocationBtn = find.text('Continue to Location & Tax');
       expect(continueToLocationBtn, findsOneWidget);
       await tester.tap(continueToLocationBtn);

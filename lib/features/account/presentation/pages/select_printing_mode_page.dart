@@ -80,18 +80,24 @@ class _SelectPrintingModePageState extends State<SelectPrintingModePage> {
 
   void _onContinuePressed() {
     // Persist to BLoC
+    String categoryToPass = widget.businessCategory;
     try {
       final accountBloc = context.read<AccountBloc>();
       final currentState = accountBloc.state;
       OnboardingPreferences currentPrefs = const OnboardingPreferences();
       if (currentState is AccountLoadedState) {
         currentPrefs = currentState.preferences;
+        if (currentPrefs.businessCategory.isNotEmpty &&
+            (widget.businessCategory.isEmpty ||
+                widget.businessCategory == 'Grocery & Supermarket')) {
+          categoryToPass = currentPrefs.businessCategory;
+        }
       }
 
       final updatedPrefs = currentPrefs.copyWith(
         billingType: _selectedBillingType,
         businessType: widget.businessType,
-        businessCategory: widget.businessCategory,
+        businessCategory: categoryToPass,
         isCustomCategory: widget.isCustomCategory,
         paperSize: _selectedPaperSize,
         printerInterface: _printerInterface,
@@ -115,7 +121,7 @@ class _SelectPrintingModePageState extends State<SelectPrintingModePage> {
           builder: (_) => BusinessSetupPage(
             initialBillingType: _selectedBillingType,
             initialBusinessType: widget.businessType,
-            initialBusinessCategory: widget.businessCategory,
+            initialBusinessCategory: categoryToPass,
           ),
         ),
       );

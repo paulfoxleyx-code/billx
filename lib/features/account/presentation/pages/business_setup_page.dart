@@ -65,6 +65,12 @@ class _BusinessSetupPageState extends State<BusinessSetupPage> {
   late final TextEditingController _gstRegistrationController;
   late final TextEditingController _gstinController;
 
+  late final FocusNode _businessNameFocusNode;
+  late final FocusNode _ownerNameFocusNode;
+  DateTime? _lastSaveTime;
+  String? _businessNameError;
+  String? _ownerNameError;
+
   late BillingType _selectedBillingType;
   late BusinessType _selectedBusinessType;
   late String _selectedCategory;
@@ -99,6 +105,8 @@ class _BusinessSetupPageState extends State<BusinessSetupPage> {
   @override
   void initState() {
     super.initState();
+    _businessNameFocusNode = FocusNode();
+    _ownerNameFocusNode = FocusNode();
     _businessNameController = TextEditingController(
       text: widget.initialBusinessName,
     );
@@ -118,18 +126,63 @@ class _BusinessSetupPageState extends State<BusinessSetupPage> {
     _selectedBusinessType = widget.initialBusinessType;
     _selectedCategory = widget.initialBusinessCategory;
 
+    // Retrieve chosen category and preferences from AccountBloc (from Step 1)
+    try {
+      final accountState = context.read<AccountBloc>().state;
+      if (accountState is AccountLoadedState) {
+        final prefs = accountState.preferences;
+        if (prefs.businessCategory.isNotEmpty &&
+            (widget.initialBusinessCategory.isEmpty ||
+                widget.initialBusinessCategory == 'Grocery & Supermarket')) {
+          _selectedCategory = prefs.businessCategory;
+          _categoryController.text = prefs.businessCategory;
+        }
+        if (widget.initialBusinessType == BusinessType.vendor) {
+          _selectedBusinessType = prefs.businessType;
+        }
+        if (widget.initialBillingType == BillingType.both) {
+          _selectedBillingType = prefs.billingType;
+        }
+      }
+    } catch (_) {}
+
     final isKnownCategory =
-        _vendorCategories.contains(widget.initialBusinessCategory) ||
-        _serviceCategories.contains(widget.initialBusinessCategory) ||
-        widget.initialBusinessCategory == 'Stationery & office supplies';
-    if (!isKnownCategory && widget.initialBusinessCategory.isNotEmpty) {
+        _vendorCategories.contains(_selectedCategory) ||
+        _serviceCategories.contains(_selectedCategory) ||
+        _selectedCategory == 'Stationery & office supplies';
+    if (!isKnownCategory && _selectedCategory.isNotEmpty) {
       _isCustomCategory = true;
-      _customCategoryController.text = widget.initialBusinessCategory;
+      _customCategoryController.text = _selectedCategory;
     }
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    try {
+      final accountState = context.read<AccountBloc>().state;
+      if (accountState is AccountLoadedState) {
+        final prefs = accountState.preferences;
+        if (prefs.businessCategory.isNotEmpty &&
+            (widget.initialBusinessCategory.isEmpty ||
+                widget.initialBusinessCategory == 'Grocery & Supermarket' ||
+                _selectedCategory.isEmpty ||
+                _selectedCategory == 'Grocery & Supermarket')) {
+          setState(() {
+            _selectedCategory = prefs.businessCategory;
+            _categoryController.text = prefs.businessCategory;
+            _selectedBusinessType = prefs.businessType;
+            _selectedBillingType = prefs.billingType;
+          });
+        }
+      }
+    } catch (_) {}
+  }
+
+  @override
   void dispose() {
+    _businessNameFocusNode.dispose();
+    _ownerNameFocusNode.dispose();
     _businessNameController.dispose();
     _ownerNameController.dispose();
     _categoryController.dispose();
@@ -149,12 +202,102 @@ class _BusinessSetupPageState extends State<BusinessSetupPage> {
     });
   }
 
+  void _showErrorSnackBar(String message) {
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            const Icon(
+              Icons.error_outline,
+              color: Colors.white,
+              size: 20,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                message,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 14,
+                ),
+              ),
+            ),
+          ],
+        ),
+        backgroundColor: const Color(0xFFDC2626),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+        ),
+        duration: const Duration(seconds: 3),
+      ),
+    );
+  }
+
   void _onSave() {
+    final businessName = _businessNameController.text.trim();
+    final ownerName = _ownerNameController.text.trim();
+
+    String? bError;
+    String? oError;
+    String? toastMessage;
+
+    if (businessName.isEmpty) {
+      bError = 'Business name is required';
+    }
+    if (ownerName.isEmpty) {
+      oError = 'Owner name is required';
+    }
+
+    if (bError != null && oError != null) {
+      toastMessage = 'Please enter business name and owner name';
+    } else if (bError != null) {
+      toastMessage = 'Please enter business name';
+    } else if (oError != null) {
+      toastMessage = 'Please enter owner name';
+    }
+
+    if (bError != null || oError != null) {
+      setState(() {
+        _businessNameError = bError;
+        _ownerNameError = oError;
+      });
+
+      _showErrorSnackBar(toastMessage!);
+
+      if (bError != null) {
+        _businessNameFocusNode.requestFocus();
+      } else {
+        _ownerNameFocusNode.requestFocus();
+      }
+      return;
+    }
+
+    if (_businessNameError != null || _ownerNameError != null) {
+      setState(() {
+        _businessNameError = null;
+        _ownerNameError = null;
+      });
+    }
+
+    final now = DateTime.now();
+    if (_lastSaveTime != null &&
+        now.difference(_lastSaveTime!) < const Duration(milliseconds: 500)) {
+      return;
+    }
+    _lastSaveTime = now;
+
     final finalCategory = _isCustomCategory
         ? (_customCategoryController.text.trim().isNotEmpty
-              ? _customCategoryController.text.trim()
-              : 'Custom Business')
-        : _categoryController.text.trim();
+            ? _customCategoryController.text.trim()
+            : 'Custom Business')
+        : (_selectedCategory.isNotEmpty
+            ? _selectedCategory
+            : (_categoryController.text.trim().isNotEmpty
+                ? _categoryController.text.trim()
+                : 'Grocery & Supermarket'));
 
     final preferences = OnboardingPreferences(
       billingType: _selectedBillingType,
@@ -805,25 +948,176 @@ class _BusinessSetupPageState extends State<BusinessSetupPage> {
         _buildFieldItem(
           label: 'Business name',
           controller: _businessNameController,
+          focusNode: _businessNameFocusNode,
           hint: 'Enter business / store name',
+          isRequired: true,
+          errorText: _businessNameError,
+          onChanged: (val) {
+            if (_businessNameError != null && val.trim().isNotEmpty) {
+              setState(() {
+                _businessNameError = null;
+              });
+            }
+          },
           textInputAction: TextInputAction.next,
-          onSubmitted: (_) => FocusScope.of(context).nextFocus(),
+          onEditingComplete: () {
+            if (_businessNameController.text.trim().isEmpty) {
+              setState(() {
+                _businessNameError = 'Business name is required';
+              });
+              _showErrorSnackBar('Please enter business name');
+              _businessNameFocusNode.requestFocus();
+              return;
+            }
+            _ownerNameFocusNode.requestFocus();
+            if (_ownerNameController.text.isNotEmpty) {
+              _ownerNameController.selection = TextSelection(
+                baseOffset: 0,
+                extentOffset: _ownerNameController.text.length,
+              );
+            }
+          },
+          onSubmitted: (_) {
+            if (_businessNameController.text.trim().isEmpty) {
+              setState(() {
+                _businessNameError = 'Business name is required';
+              });
+              _showErrorSnackBar('Please enter business name');
+              _businessNameFocusNode.requestFocus();
+              return;
+            }
+            _ownerNameFocusNode.requestFocus();
+            if (_ownerNameController.text.isNotEmpty) {
+              _ownerNameController.selection = TextSelection(
+                baseOffset: 0,
+                extentOffset: _ownerNameController.text.length,
+              );
+            }
+          },
         ),
         const SizedBox(height: 14),
         _buildFieldItem(
           label: 'Owner name',
           controller: _ownerNameController,
+          focusNode: _ownerNameFocusNode,
           hint: 'Enter owner name',
-          textInputAction: TextInputAction.next,
-          onSubmitted: (_) => FocusScope.of(context).nextFocus(),
+          isRequired: true,
+          errorText: _ownerNameError,
+          onChanged: (val) {
+            if (_ownerNameError != null && val.trim().isNotEmpty) {
+              setState(() {
+                _ownerNameError = null;
+              });
+            }
+          },
+          textInputAction: TextInputAction.done,
+          onEditingComplete: () {
+            _ownerNameFocusNode.unfocus();
+            _onSave();
+          },
+          onSubmitted: (_) {
+            _ownerNameFocusNode.unfocus();
+            _onSave();
+          },
         ),
         const SizedBox(height: 14),
-        _buildFieldItem(
-          label: 'Business category',
-          controller: _categoryController,
-          hint: 'Select or enter business category',
-          textInputAction: TextInputAction.done,
-          onSubmitted: (_) => _onSave(),
+        _buildCategoryDisplayItem(),
+      ],
+    );
+  }
+
+  String _getCategoryEmoji(String category) {
+    switch (category) {
+      case 'Mobile, Electronics & Computers':
+        return '📱';
+      case 'Clothing, Apparel & Footwear':
+        return '👕';
+      case 'Hardware, Electrical & Sanitary':
+        return '🔧';
+      case 'Pharmacy & Medical Store':
+        return '💊';
+      case 'Restaurant, Bakery & Cafe':
+        return '☕';
+      case 'Wholesale Distributor & FMCG':
+        return '📦';
+      case 'Books & Stationery Store':
+      case 'Stationery & office supplies':
+        return '📚';
+      case 'Grocery & Supermarket':
+        return '🌾';
+      case 'Salon, Spa & Personal Care':
+      case 'Salon & Spa Services':
+        return '✂️';
+      case 'Repair & Maintenance (Auto/Home)':
+        return '🛠️';
+      case 'IT, Creative, Freelance & Web':
+        return '💻';
+      case 'Accounting, Legal & Consulting':
+        return '💼';
+      case 'Education, Tuition & Coaching':
+        return '🎓';
+      case 'Healthcare, Clinic & Diagnostics':
+        return '🏥';
+      case 'Logistics, Transport & Delivery':
+        return '🚚';
+      case 'Cleaning & Facility Services':
+        return '🧹';
+      default:
+        return _selectedBusinessType == BusinessType.services ? '💼' : '🏬';
+    }
+  }
+
+  Widget _buildCategoryDisplayItem() {
+    final emoji = _getCategoryEmoji(_selectedCategory);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Business category',
+          style: AppTextStyles.cardTitle.copyWith(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: AppColors.textPrimary,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 12,
+          ),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF1F5F9),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Row(
+            children: [
+              Text(
+                emoji,
+                style: const TextStyle(fontSize: 18),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  _selectedCategory.isNotEmpty
+                      ? _selectedCategory
+                      : 'Grocery & Supermarket',
+                  style: AppTextStyles.cardTitle.copyWith(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    color: const Color(0xFF1E293B),
+                  ),
+                ),
+              ),
+              const Icon(
+                Icons.lock_outline,
+                size: 16,
+                color: Color(0xFF94A3B8),
+              ),
+            ],
+          ),
         ),
       ],
     );
@@ -833,30 +1127,58 @@ class _BusinessSetupPageState extends State<BusinessSetupPage> {
     required String label,
     required TextEditingController controller,
     String? hint,
+    FocusNode? focusNode,
+    bool isRequired = false,
+    String? errorText,
+    ValueChanged<String>? onChanged,
     TextInputAction? textInputAction,
     ValueChanged<String>? onSubmitted,
+    VoidCallback? onEditingComplete,
   }) {
+    final hasError = errorText != null && errorText.isNotEmpty;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: AppTextStyles.cardTitle.copyWith(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: AppColors.textPrimary,
-          ),
+        Row(
+          children: [
+            Text(
+              label,
+              style: AppTextStyles.cardTitle.copyWith(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            if (isRequired) ...[
+              const SizedBox(width: 4),
+              const Text(
+                '*',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFFDC2626),
+                ),
+              ),
+            ],
+          ],
         ),
         const SizedBox(height: 6),
         Container(
           decoration: BoxDecoration(
-            color: const Color(0xFFF1F5F9),
+            color: hasError ? const Color(0xFFFEF2F2) : const Color(0xFFF1F5F9),
             borderRadius: BorderRadius.circular(10),
+            border: hasError
+                ? Border.all(color: const Color(0xFFEF4444), width: 1.2)
+                : null,
           ),
           child: TextField(
             controller: controller,
+            focusNode: focusNode,
             textInputAction: textInputAction ?? TextInputAction.next,
-            onSubmitted: onSubmitted ?? (_) => FocusScope.of(context).nextFocus(),
+            onChanged: onChanged,
+            onEditingComplete: onEditingComplete,
+            onSubmitted: onSubmitted,
             style: AppTextStyles.cardTitle.copyWith(
               fontSize: 14,
               fontWeight: FontWeight.w500,
@@ -874,6 +1196,30 @@ class _BusinessSetupPageState extends State<BusinessSetupPage> {
             ),
           ),
         ),
+        if (hasError) ...[
+          const SizedBox(height: 5),
+          Padding(
+            padding: const EdgeInsets.only(left: 4),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.error_outline,
+                  size: 13,
+                  color: Color(0xFFDC2626),
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  errorText,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: Color(0xFFDC2626),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ],
     );
   }

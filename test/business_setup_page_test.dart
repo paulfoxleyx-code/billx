@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:billx/core/di/injection_container.dart';
+import 'package:billx/features/account/domain/entities/onboarding_preferences.dart';
+import 'package:billx/features/account/presentation/bloc/account_bloc.dart';
+import 'package:billx/features/account/presentation/bloc/account_event.dart';
 import 'package:billx/features/account/presentation/pages/business_setup_page.dart';
 import 'package:billx/features/account/presentation/pages/business_tax_location_page.dart';
 import 'package:billx/features/account/presentation/pages/select_business_type_page.dart';
@@ -220,5 +224,210 @@ void main() {
     expect(find.text('Business Setup'), findsOneWidget);
     expect(find.text('Let us set up your shop'), findsOneWidget);
     expect(find.text('Business name'), findsOneWidget);
+  });
+
+  testWidgets('Business category is non-editable display showing chosen category from Step 1', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+
+    await tester.pumpWidget(
+      buildTestWidget(
+        initialBusinessCategory: 'Mobile, Electronics & Computers',
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Verify it displays the selected category and its icon
+    expect(find.text('Mobile, Electronics & Computers'), findsOneWidget);
+    expect(find.text('📱'), findsOneWidget);
+    expect(find.byIcon(Icons.lock_outline), findsOneWidget);
+
+    // Verify it is NOT an editable TextField (only Business name & Owner name are TextFields)
+    expect(find.byType(TextField), findsNWidgets(2));
+  });
+
+  testWidgets('BusinessSetupPage automatically displays category saved in AccountBloc from Step 1', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+
+    final accountBloc = InjectionContainer.createAccountBloc();
+    accountBloc.add(
+      const SavePreferencesEvent(
+        OnboardingPreferences(
+          businessType: BusinessType.vendor,
+          businessCategory: 'Mobile, Electronics & Computers',
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+
+    await tester.pumpWidget(
+      BlocProvider<AccountBloc>.value(
+        value: accountBloc,
+        child: const MaterialApp(
+          home: BusinessSetupPage(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Verify BusinessSetupPage automatically retrieved and displayed the category
+    expect(find.text('Mobile, Electronics & Computers'), findsOneWidget);
+    expect(find.text('📱'), findsOneWidget);
+  });
+
+  testWidgets('Pressing enter in Business name moves focus to Owner name, and Enter in Owner name triggers continue', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+
+    bool didSave = false;
+    await tester.pumpWidget(
+      buildTestWidget(
+        initialBusinessName: 'Super Mart',
+        initialOwnerName: 'John Doe',
+        onSaveAndContinue: () {
+          didSave = true;
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final textFields = find.byType(TextField);
+    expect(textFields, findsNWidgets(2));
+
+    // Submit Enter on Business name (first text field)
+    await tester.showKeyboard(textFields.first);
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await tester.pumpAndSettle();
+
+    // Verify Owner name field now has focus
+    final ownerFieldFinder = textFields.at(1);
+    final ownerTextField = tester.widget<TextField>(ownerFieldFinder);
+    expect(ownerTextField.focusNode?.hasFocus, isTrue);
+
+    // Verify Owner name text is selected
+    expect(ownerTextField.controller?.selection.isCollapsed, isFalse);
+    expect(ownerTextField.controller?.selection.textInside(ownerTextField.controller!.text), 'John Doe');
+
+    // Submit Enter on Owner name (second text field)
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+
+    // Verify continue was triggered
+    expect(didSave, isTrue);
+  });
+
+  testWidgets('Validation shows error messages when Business name and Owner name are empty on submit', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+
+    bool didSave = false;
+    await tester.pumpWidget(
+      buildTestWidget(
+        initialBusinessName: '',
+        initialOwnerName: '',
+        onSaveAndContinue: () {
+          didSave = true;
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Tap Continue to Location & Tax button with empty fields
+    await tester.tap(find.text('Continue to Location & Tax'));
+    await tester.pumpAndSettle();
+
+    // Verify error messages appear inline
+    expect(find.text('Business name is required'), findsOneWidget);
+    expect(find.text('Owner name is required'), findsOneWidget);
+
+    // Verify toast / SnackBar message appears
+    expect(find.text('Please enter business name and owner name'), findsOneWidget);
+
+    // Verify submission did not continue
+    expect(didSave, isFalse);
+  });
+
+  testWidgets('Validation shows error message when only Owner name is empty', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+
+    bool didSave = false;
+    await tester.pumpWidget(
+      buildTestWidget(
+        initialBusinessName: 'My Electronics Shop',
+        initialOwnerName: '',
+        onSaveAndContinue: () {
+          didSave = true;
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Tap Continue
+    await tester.tap(find.text('Continue to Location & Tax'));
+    await tester.pumpAndSettle();
+
+    // Business name has no error, Owner name has error
+    expect(find.text('Business name is required'), findsNothing);
+    expect(find.text('Owner name is required'), findsOneWidget);
+    expect(find.text('Please enter owner name'), findsOneWidget);
+    expect(didSave, isFalse);
+  });
+
+  testWidgets('Pressing Enter on empty Business name shows error and prevents moving to Owner name', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+
+    await tester.pumpWidget(
+      buildTestWidget(
+        initialBusinessName: '',
+        initialOwnerName: 'Jane Doe',
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final textFields = find.byType(TextField);
+    await tester.showKeyboard(textFields.first);
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await tester.pumpAndSettle();
+
+    // Error should appear for business name
+    expect(find.text('Business name is required'), findsOneWidget);
+    expect(find.text('Please enter business name'), findsOneWidget);
+
+    // Focus should remain on Business name
+    final businessTextField = tester.widget<TextField>(textFields.first);
+    expect(businessTextField.focusNode?.hasFocus, isTrue);
+  });
+
+  testWidgets('BusinessSetupPage fields start empty with placeholder hints for customer input', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: BusinessSetupPage(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final textFields = find.byType(TextField);
+    expect(textFields, findsNWidgets(2));
+
+    final businessField = tester.widget<TextField>(textFields.first);
+    final ownerField = tester.widget<TextField>(textFields.at(1));
+
+    expect(businessField.controller?.text, isEmpty);
+    expect(ownerField.controller?.text, isEmpty);
+    expect(find.text('Enter business / store name'), findsOneWidget);
+    expect(find.text('Enter owner name'), findsOneWidget);
   });
 }

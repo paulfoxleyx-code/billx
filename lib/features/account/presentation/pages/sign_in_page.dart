@@ -75,10 +75,8 @@ class _SignInPageState extends State<SignInPage> {
 
   void _submit(BuildContext context) {
     context.read<SignInBloc>().add(
-          SignInSubmitted(
-            phoneNumberOverride: _phoneController.text,
-          ),
-        );
+      SignInSubmitted(phoneNumberOverride: _phoneController.text),
+    );
   }
 
   @override
@@ -135,9 +133,7 @@ class _SignInPageState extends State<SignInPage> {
             } else {
               Navigator.of(context).push(
                 MaterialPageRoute(
-                  builder: (_) => VerifyOtpPage(
-                    phoneNumber: targetPhone,
-                  ),
+                  builder: (_) => VerifyOtpPage(phoneNumber: targetPhone),
                 ),
               );
             }
@@ -309,7 +305,9 @@ class _SignInPageState extends State<SignInPage> {
           ),
           child: IntlPhoneField(
             controller: _phoneController,
-            initialCountryCode: _resolveInitialISOCode(widget.initialPhoneNumber),
+            initialCountryCode: _resolveInitialISOCode(
+              widget.initialPhoneNumber,
+            ),
             disableLengthCheck: true,
             showDropdownIcon: true,
             dropdownIconPosition: IconPosition.trailing,
@@ -334,20 +332,20 @@ class _SignInPageState extends State<SignInPage> {
             onSubmitted: (_) => _submit(context),
             onChanged: (phone) {
               context.read<SignInBloc>().add(
-                    SignInPhoneNumberChanged(
-                      phoneNumber: phone.number,
-                      countryCode: phone.countryCode,
-                      countryISOCode: phone.countryISOCode,
-                    ),
-                  );
+                SignInPhoneNumberChanged(
+                  phoneNumber: phone.number,
+                  countryCode: phone.countryCode,
+                  countryISOCode: phone.countryISOCode,
+                ),
+              );
             },
             onCountryChanged: (country) {
               context.read<SignInBloc>().add(
-                    SignInCountryChanged(
-                      countryCode: '+${country.dialCode}',
-                      countryISOCode: country.code,
-                    ),
-                  );
+                SignInCountryChanged(
+                  countryCode: '+${country.dialCode}',
+                  countryISOCode: country.code,
+                ),
+              );
             },
             decoration: InputDecoration(
               hintText: 'Enter mobile number',
@@ -391,8 +389,6 @@ class _SignInPageState extends State<SignInPage> {
     );
   }
 
-
-
   Widget _buildFootnote() {
     return Text(
       'Your mobile number is used to access your business account.',
@@ -435,8 +431,7 @@ class _SignInPageState extends State<SignInPage> {
                       height: 22,
                       child: CircularProgressIndicator(
                         strokeWidth: 2.5,
-                        valueColor:
-                            AlwaysStoppedAnimation<Color>(Colors.white),
+                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                       ),
                     )
                   : Text(
