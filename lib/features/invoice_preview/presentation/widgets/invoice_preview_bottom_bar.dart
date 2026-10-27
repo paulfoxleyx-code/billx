@@ -91,7 +91,7 @@ class InvoicePreviewBottomBar extends StatelessWidget {
                     onPressed: (isDownloading || isSharing) ? null : onShareTap,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.actionAmber,
-                      foregroundColor: AppColors.textPrimary,
+                      foregroundColor: Colors.white,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(25),
@@ -105,7 +105,7 @@ class InvoicePreviewBottomBar extends StatelessWidget {
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
                               valueColor: AlwaysStoppedAnimation<Color>(
-                                AppColors.textPrimary,
+                                Colors.white,
                               ),
                             ),
                           )
@@ -114,7 +114,7 @@ class InvoicePreviewBottomBar extends StatelessWidget {
                             child: Text(
                               'Share',
                               style: AppTextStyles.actionButtonText.copyWith(
-                                color: AppColors.textPrimary,
+                                color: Colors.white,
                                 fontWeight: FontWeight.w700,
                                 fontSize: 15,
                               ),

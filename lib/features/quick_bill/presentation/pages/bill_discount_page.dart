@@ -210,7 +210,7 @@ class _BillDiscountPageState extends State<BillDiscountPage> {
             onPressed: _applyDiscount,
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.actionAmber,
-              foregroundColor: AppColors.textPrimary,
+              foregroundColor: Colors.white,
               elevation: 0,
               padding: const EdgeInsets.symmetric(vertical: 15),
               shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),

@@ -11,10 +11,10 @@ class AppColors {
   static const Color primaryBlueBorder = Color(0xFFBFDBFE);
 
   // Accent / Action Colors
-  static const Color actionAmber = Color(0xFFFFB703);
-  static const Color actionAmberDark = Color(0xFFF59E0B);
-  static const Color actionAmberLight = Color(0xFFFEF3C7);
-  static const Color actionAmberBorder = Color(0xFFFCD34D);
+  static const Color actionAmber = Color(0xFF0F3E99);
+  static const Color actionAmberDark = Color(0xFF0A2E73);
+  static const Color actionAmberLight = Color(0xFFEFF6FF);
+  static const Color actionAmberBorder = Color(0xFFBFDBFE);
 
   // Status Colors
   static const Color statusPaidBg = Color(0xFFFFFBEB);
@@ -72,8 +72,8 @@ class AppColors {
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
     colors: [
-      Color(0xFFFFC107),
-      Color(0xFFFFA000),
+      Color(0xFF0F3E99),
+      Color(0xFF0A2E73),
     ],
   );
 }

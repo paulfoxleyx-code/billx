@@ -310,7 +310,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
               onPressed: _hasChanges ? _savePreferences : null,
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.actionAmber,
-                foregroundColor: AppColors.textPrimary,
+                foregroundColor: Colors.white,
                 disabledBackgroundColor: AppColors.cardBorder.withValues(alpha: 0.5),
                 disabledForegroundColor: AppColors.textSecondary.withValues(alpha: 0.6),
                 elevation: 0,

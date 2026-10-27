@@ -205,7 +205,7 @@ class _AiPromptCardState extends State<AiPromptCard> {
                                   height: 14,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,
-                                    color: AppColors.textPrimary,
+                                    color: Colors.white,
                                   ),
                                 )
                               : const Icon(Icons.auto_awesome, size: 13),
@@ -218,7 +218,7 @@ class _AiPromptCardState extends State<AiPromptCard> {
                           ),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppColors.actionAmber,
-                            foregroundColor: AppColors.textPrimary,
+                            foregroundColor: Colors.white,
                             elevation: 0,
                             padding: const EdgeInsets.symmetric(horizontal: 8),
                             shape: RoundedRectangleBorder(

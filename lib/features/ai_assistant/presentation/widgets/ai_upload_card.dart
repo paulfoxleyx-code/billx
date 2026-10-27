@@ -80,7 +80,7 @@ class AiUploadCard extends StatelessWidget {
                     label: const Text('Take Photo'),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.actionAmber,
-                      foregroundColor: AppColors.textPrimary,
+                      foregroundColor: Colors.white,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),

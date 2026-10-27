@@ -101,7 +101,7 @@ class QuickBillBottomBar extends StatelessWidget {
                         : (onCollectPaymentTap ?? onSaveAndShareTap),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.actionAmber,
-                      foregroundColor: AppColors.textPrimary,
+                      foregroundColor: Colors.white,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(25),
@@ -115,7 +115,7 @@ class QuickBillBottomBar extends StatelessWidget {
                             child: CircularProgressIndicator(
                               strokeWidth: 2.5,
                               valueColor: AlwaysStoppedAnimation<Color>(
-                                AppColors.textPrimary,
+                                Colors.white,
                               ),
                             ),
                           )
@@ -127,13 +127,13 @@ class QuickBillBottomBar extends StatelessWidget {
                                 const Icon(
                                   Icons.payments_outlined,
                                   size: 19,
-                                  color: AppColors.textPrimary,
+                                  color: Colors.white,
                                 ),
                                 const SizedBox(width: 8),
                                 Text(
                                   primaryButtonText,
                                   style: AppTextStyles.actionButtonText.copyWith(
-                                    color: AppColors.textPrimary,
+                                    color: Colors.white,
                                     fontWeight: FontWeight.w700,
                                     fontSize: 15,
                                   ),

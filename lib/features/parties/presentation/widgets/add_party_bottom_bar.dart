@@ -56,7 +56,7 @@ class AddPartyBottomBar extends StatelessWidget {
             ),
             const SizedBox(width: 16),
 
-            // Filled Amber Save Party Button
+            // Filled Blue Save Party Button
             Expanded(
               child: SizedBox(
                 height: 50,
@@ -64,7 +64,7 @@ class AddPartyBottomBar extends StatelessWidget {
                   onPressed: onSave,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.actionAmber,
-                    foregroundColor: AppColors.textPrimary,
+                    foregroundColor: Colors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
                       borderRadius: AppDimensions.borderRadiusLarge,
@@ -73,7 +73,7 @@ class AddPartyBottomBar extends StatelessWidget {
                   child: Text(
                     'Save Party',
                     style: AppTextStyles.actionButtonText.copyWith(
-                      color: AppColors.textPrimary,
+                      color: Colors.white,
                       fontWeight: FontWeight.w700,
                       fontSize: 16,
                     ),

@@ -215,7 +215,7 @@ class QuotePreviewPage extends StatelessWidget {
                   onPressed: () => _showMessage(context, 'Create bill coming soon'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.actionAmber,
-                    foregroundColor: AppColors.textPrimary,
+                    foregroundColor: Colors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
                   ),

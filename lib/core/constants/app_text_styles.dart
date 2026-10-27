@@ -82,7 +82,7 @@ class AppTextStyles {
   static TextStyle get actionButtonText => GoogleFonts.inter(
         fontSize: 15,
         fontWeight: FontWeight.w700,
-        color: AppColors.textPrimary,
+        color: AppColors.textWhite,
         letterSpacing: 0.1,
       );
 

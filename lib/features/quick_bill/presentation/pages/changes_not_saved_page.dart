@@ -316,7 +316,7 @@ class ChangesNotSavedPage extends StatelessWidget {
                   onPressed: onRetrySave,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.actionAmber,
-                    foregroundColor: Colors.black,
+                    foregroundColor: Colors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),
@@ -325,7 +325,7 @@ class ChangesNotSavedPage extends StatelessWidget {
                   child: Text(
                     'Retry Save',
                     style: AppTextStyles.actionButtonText.copyWith(
-                      color: Colors.black,
+                      color: Colors.white,
                       fontWeight: FontWeight.w700,
                       fontSize: 15,
                     ),

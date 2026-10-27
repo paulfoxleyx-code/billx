@@ -1189,7 +1189,7 @@ class _PaymentCollectedPageState extends State<PaymentCollectedPage> {
               ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.actionAmber,
-                foregroundColor: AppColors.textPrimary,
+                foregroundColor: Colors.white,
                 elevation: 0,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
@@ -1642,7 +1642,7 @@ class _PaymentCollectedPageState extends State<PaymentCollectedPage> {
                     label: const Text('Simulate Print (Test)'),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.actionAmber,
-                      foregroundColor: AppColors.textPrimary,
+                      foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       padding: const EdgeInsets.symmetric(vertical: 13),
                     ),

@@ -120,7 +120,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                             ),
                             child: const Icon(
                               Icons.receipt_long,
-                              color: AppColors.textPrimary,
+                              color: Colors.white,
                               size: 24,
                             ),
                           ),
@@ -320,7 +320,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
-                  color: Color(0x33FFB703),
+                  color: Color(0x330F3E99),
                   offset: Offset(0, 4),
                   blurRadius: 10,
                 ),
@@ -328,7 +328,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
             ),
             child: const Icon(
               Icons.add,
-              color: AppColors.textPrimary,
+              color: Colors.white,
               size: 28,
             ),
           ),

@@ -375,7 +375,7 @@ class InvoiceDetailsPage extends StatelessWidget {
             ),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.actionAmber,
-              foregroundColor: AppColors.textPrimary,
+              foregroundColor: Colors.white,
               elevation: 0,
               shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
             ),

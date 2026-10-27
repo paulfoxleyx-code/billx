@@ -222,7 +222,7 @@ class _AdjustStockPageState extends State<AdjustStockPage> {
             onPressed: _saveAdjustment,
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.actionAmber,
-              foregroundColor: AppColors.textPrimary,
+              foregroundColor: Colors.white,
               elevation: 0,
               padding: const EdgeInsets.symmetric(vertical: 15),
               shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),

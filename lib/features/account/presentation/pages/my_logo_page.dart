@@ -1144,7 +1144,7 @@ class _MyLogoPageState extends State<MyLogoPage> {
               backgroundColor:
                   _hasChanges ? AppColors.actionAmber : const Color(0xFFE2E8F0),
               foregroundColor:
-                  _hasChanges ? AppColors.textPrimary : const Color(0xFF94A3B8),
+                  _hasChanges ? Colors.white : const Color(0xFF94A3B8),
               disabledBackgroundColor: const Color(0xFFE2E8F0),
               disabledForegroundColor: const Color(0xFF94A3B8),
               elevation: 0,

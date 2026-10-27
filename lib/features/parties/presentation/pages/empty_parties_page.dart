@@ -304,7 +304,7 @@ class EmptyPartiesPage extends StatelessWidget {
             color: AppColors.actionAmber,
             shape: BoxShape.circle,
           ),
-          child: const Icon(Icons.add, color: Colors.black, size: 28),
+          child: const Icon(Icons.add, color: Colors.white, size: 28),
         ),
         const SizedBox(height: 4),
         const Text(

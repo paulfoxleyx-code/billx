@@ -59,7 +59,7 @@ class AiBottomActionBar extends StatelessWidget {
                   onPressed: isProcessing ? null : onProcess,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.actionAmber,
-                    foregroundColor: AppColors.textPrimary,
+                    foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     elevation: 0,
                     shape: RoundedRectangleBorder(
@@ -112,7 +112,7 @@ class AiBottomActionBar extends StatelessWidget {
                 onPressed: isProcessing ? null : onProcess,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.actionAmber,
-                  foregroundColor: AppColors.textPrimary,
+                  foregroundColor: Colors.white,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),

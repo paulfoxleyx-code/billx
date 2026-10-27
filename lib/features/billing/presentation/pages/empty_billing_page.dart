@@ -224,7 +224,7 @@ class EmptyBillingPage extends StatelessWidget {
                 },
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.actionAmber,
-              foregroundColor: AppColors.textPrimary,
+              foregroundColor: Colors.white,
               elevation: 0,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
@@ -233,7 +233,7 @@ class EmptyBillingPage extends StatelessWidget {
             child: Text(
               '+ New Bill',
               style: AppTextStyles.actionButtonText.copyWith(
-                color: AppColors.textPrimary,
+                color: Colors.white,
                 fontWeight: FontWeight.w700,
                 fontSize: 15,
               ),
@@ -342,7 +342,7 @@ class EmptyBillingPage extends StatelessWidget {
             color: AppColors.actionAmber,
             shape: BoxShape.circle,
           ),
-          child: const Icon(Icons.add, color: Colors.black, size: 28),
+          child: const Icon(Icons.add, color: Colors.white, size: 28),
         ),
         const SizedBox(height: 4),
         const Text(

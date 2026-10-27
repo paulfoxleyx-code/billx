@@ -70,7 +70,7 @@ class EditProductBottomBar extends StatelessWidget {
                   onPressed: isSaveEnabled ? onSave : null,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.actionAmber,
-                    foregroundColor: AppColors.textPrimary,
+                    foregroundColor: Colors.white,
                     disabledBackgroundColor: AppColors.cardBorder.withValues(alpha: 0.5),
                     disabledForegroundColor: AppColors.textSecondary.withValues(alpha: 0.6),
                     elevation: 0,
@@ -81,7 +81,7 @@ class EditProductBottomBar extends StatelessWidget {
                   child: Text(
                     'Save Product',
                     style: AppTextStyles.actionButtonText.copyWith(
-                      color: AppColors.textPrimary,
+                      color: Colors.white,
                       fontWeight: FontWeight.w700,
                       fontSize: 16,
                     ),

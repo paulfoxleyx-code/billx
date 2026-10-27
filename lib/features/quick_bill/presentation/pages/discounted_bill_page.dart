@@ -544,7 +544,7 @@ class DiscountedBillPage extends StatelessWidget {
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.actionAmber,
-                    foregroundColor: AppColors.textPrimary,
+                    foregroundColor: Colors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(25),
@@ -553,7 +553,7 @@ class DiscountedBillPage extends StatelessWidget {
                   child: Text(
                     'Save & Share',
                     style: AppTextStyles.actionButtonText.copyWith(
-                      color: AppColors.textPrimary,
+                      color: Colors.white,
                       fontWeight: FontWeight.w700,
                       fontSize: 15,
                     ),

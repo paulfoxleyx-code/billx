@@ -254,7 +254,7 @@ class _CreateQuotePageState extends State<CreateQuotePage> {
                   onPressed: () => _showSaved(),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.actionAmber,
-                    foregroundColor: AppColors.textPrimary,
+                    foregroundColor: Colors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
                   ),
