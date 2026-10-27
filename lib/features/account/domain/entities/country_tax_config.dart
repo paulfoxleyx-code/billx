@@ -182,4 +182,40 @@ class CountryTaxConfig {
       hasGst: false,
     ),
   ];
+
+  /// Resolves CountryTaxConfig from ISO code (e.g. 'IN', 'AE', 'US') or phone dial prefix.
+  static CountryTaxConfig fromIsoOrPhone(String? isoCode, [String? phone]) {
+    if (isoCode != null && isoCode.trim().isNotEmpty) {
+      final codeUpper = isoCode.trim().toUpperCase();
+      for (final c in supportedCountries) {
+        if (c.id.toUpperCase() == codeUpper) {
+          return c;
+        }
+      }
+    }
+    if (phone != null && phone.trim().isNotEmpty) {
+      final clean = phone.trim();
+      if (clean.startsWith('+91')) return supportedCountries[0]; // India
+      if (clean.startsWith('+971')) return supportedCountries[1]; // UAE
+      if (clean.startsWith('+966')) return supportedCountries[2]; // Saudi
+      if (clean.startsWith('+1')) return supportedCountries[3]; // US
+      if (clean.startsWith('+44')) return supportedCountries[4]; // UK
+      if (clean.startsWith('+61')) return supportedCountries[6]; // Australia
+    }
+    return supportedCountries.first;
+  }
+
+  /// Resolves CountryTaxConfig from country name (e.g. 'India', 'United States').
+  static CountryTaxConfig fromCountryName(String? name) {
+    if (name == null || name.trim().isEmpty) {
+      return supportedCountries.first;
+    }
+    final clean = name.trim().toLowerCase();
+    for (final c in supportedCountries) {
+      if (c.name.toLowerCase() == clean) {
+        return c;
+      }
+    }
+    return supportedCountries.first;
+  }
 }

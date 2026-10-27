@@ -299,7 +299,15 @@ class _BusinessSetupPageState extends State<BusinessSetupPage> {
                 ? _categoryController.text.trim()
                 : 'Grocery & Supermarket'));
 
-    final preferences = OnboardingPreferences(
+    OnboardingPreferences currentPrefs = const OnboardingPreferences();
+    try {
+      final state = context.read<AccountBloc>().state;
+      if (state is AccountLoadedState) {
+        currentPrefs = state.preferences;
+      }
+    } catch (_) {}
+
+    final preferences = currentPrefs.copyWith(
       billingType: _selectedBillingType,
       businessType: _selectedBusinessType,
       businessCategory: finalCategory,
@@ -336,6 +344,7 @@ class _BusinessSetupPageState extends State<BusinessSetupPage> {
             businessName: _businessNameController.text.trim(),
             ownerName: _ownerNameController.text.trim(),
             businessCategory: finalCategory,
+            initialCountry: preferences.country,
             initialState: widget.initialState,
             initialCity: widget.initialCity,
             initialTaxRegistration: widget.initialGstRegistration,

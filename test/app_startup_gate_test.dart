@@ -97,6 +97,25 @@ void main() {
       // 7. BusinessTaxLocationPage (Step 4)
       expect(find.byType(BusinessTaxLocationPage), findsOneWidget);
       expect(find.text('Location & Tax Setup'), findsOneWidget);
+
+      // User selects State and City from pickers
+      await tester.tap(find.text('Select State'));
+      await tester.pumpAndSettle();
+      final searchStateField = find.widgetWithText(TextField, 'Search state...');
+      await tester.enterText(searchStateField, 'Kerala');
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ListTile, 'Kerala'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Select City'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ListTile, 'Kochi'));
+      await tester.pumpAndSettle();
+
+      // User selects Unregistered tax registration
+      await tester.tap(find.text('Unregistered'));
+      await tester.pumpAndSettle();
+
       final saveContinueBtn = find.text('Save & Continue');
       expect(saveContinueBtn, findsOneWidget);
       await tester.tap(saveContinueBtn);

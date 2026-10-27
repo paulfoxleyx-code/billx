@@ -8,6 +8,11 @@ import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/di/injection_container.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/responsive_scaler.dart';
+import '../../domain/entities/country_tax_config.dart';
+import '../../domain/entities/onboarding_preferences.dart';
+import '../bloc/account_bloc.dart';
+import '../bloc/account_event.dart';
+import '../bloc/account_state.dart';
 import '../bloc/sign_in/sign_in_bloc.dart';
 import '../bloc/sign_in/sign_in_event.dart';
 import '../bloc/sign_in/sign_in_state.dart';
@@ -127,6 +132,24 @@ class _SignInPageState extends State<SignInPage> {
             } else {
               targetPhone = state.completePhoneNumber;
             }
+
+            // Save picked country to AccountBloc preferences so Step 4 inherits it automatically
+            try {
+              final matchedCountry = CountryTaxConfig.fromIsoOrPhone(
+                state.countryISOCode,
+                targetPhone,
+              );
+              final accountBloc = context.read<AccountBloc>();
+              final accState = accountBloc.state;
+              final curPrefs = (accState is AccountLoadedState)
+                  ? accState.preferences
+                  : const OnboardingPreferences();
+              accountBloc.add(
+                SavePreferencesEvent(
+                  curPrefs.copyWith(country: matchedCountry.name),
+                ),
+              );
+            } catch (_) {}
 
             if (widget.onSendOtp != null) {
               widget.onSendOtp!(targetPhone);

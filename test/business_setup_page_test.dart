@@ -430,4 +430,203 @@ void main() {
     expect(find.text('Enter business / store name'), findsOneWidget);
     expect(find.text('Enter owner name'), findsOneWidget);
   });
+
+  testWidgets('BusinessTaxLocationPage defaults to country saved in AccountBloc from Sign In', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+
+    final accountBloc = InjectionContainer.createAccountBloc();
+    accountBloc.add(
+      const SavePreferencesEvent(
+        OnboardingPreferences(
+          country: 'United Arab Emirates',
+          businessCategory: 'Grocery & Supermarket',
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+
+    await tester.pumpWidget(
+      BlocProvider<AccountBloc>.value(
+        value: accountBloc,
+        child: const MaterialApp(
+          home: BusinessTaxLocationPage(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Verify UAE was selected initially based on Sign In preference
+    expect(find.text('United Arab Emirates'), findsOneWidget);
+    expect(find.text('Applied Tax Framework: VAT (5% Value Added Tax)'), findsOneWidget);
+    expect(find.text('Emirate'), findsOneWidget);
+  });
+
+  testWidgets('BusinessTaxLocationPage opens State bottom sheet picker and allows selecting a state with GST code', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+
+    await tester.pumpWidget(
+      buildTaxLocationTestWidget(
+        initialCountry: 'India',
+        initialState: 'Kerala',
+        initialCity: 'Kochi',
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Verify initial state and GST badge
+    expect(find.text('State'), findsOneWidget);
+    expect(find.text('GST: 32'), findsOneWidget);
+    expect(find.text('Kerala'), findsOneWidget);
+
+    // Tap on the State picker box to open bottom sheet
+    await tester.tap(find.text('Kerala'));
+    await tester.pumpAndSettle();
+
+    // Verify bottom sheet title
+    expect(find.text('Select State'), findsOneWidget);
+
+    // Search for Tamil Nadu
+    final searchField = find.widgetWithText(TextField, 'Search state...');
+    expect(searchField, findsOneWidget);
+    await tester.enterText(searchField, 'Tamil');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tamil Nadu'), findsOneWidget);
+
+    // Tap Tamil Nadu (GST: 33)
+    await tester.tap(find.text('Tamil Nadu'));
+    await tester.pumpAndSettle();
+
+    // State should now be updated to Tamil Nadu with GST: 33
+    expect(find.text('Tamil Nadu'), findsOneWidget);
+    expect(find.text('GST: 33'), findsOneWidget);
+  });
+
+  testWidgets('BusinessTaxLocationPage allows switching to manual state and city entry', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+
+    await tester.pumpWidget(
+      buildTaxLocationTestWidget(
+        initialCountry: 'India',
+        initialState: 'Kerala',
+        initialCity: 'Kochi',
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Tap the edit icon next to State to switch to manual entry
+    final editIcons = find.byIcon(Icons.edit_note);
+    expect(editIcons, findsNWidgets(2)); // One for State, one for City
+
+    await tester.tap(editIcons.first);
+    await tester.pumpAndSettle();
+
+    // Now a TextField for manual State entry should be visible with a 'List' button
+    expect(find.widgetWithText(TextField, 'Kerala'), findsOneWidget);
+    expect(find.text('List'), findsOneWidget);
+
+    // Enter a custom state
+    await tester.enterText(find.widgetWithText(TextField, 'Kerala'), 'Custom Province');
+    await tester.pumpAndSettle();
+    expect(find.text('Custom Province'), findsOneWidget);
+
+    expect(find.text('Custom Province'), findsOneWidget);
+  });
+
+  testWidgets('Validation requires State and City, preventing Save & Continue if empty', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+
+    bool didSave = false;
+    await tester.pumpWidget(
+      buildTaxLocationTestWidget(
+        initialCountry: 'India',
+        initialState: '',
+        initialCity: '',
+        initialGstin: '',
+        onSaveAndContinue: () {
+          didSave = true;
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Tap Save & Continue with empty State and City
+    await tester.tap(find.text('Save & Continue'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Please select or enter state'), findsOneWidget);
+    expect(find.text('Please select or enter city'), findsOneWidget);
+    expect(didSave, isFalse);
+  });
+
+  testWidgets('Validation requires GSTIN when Registered, preventing Save & Continue if empty', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+
+    bool didSave = false;
+    await tester.pumpWidget(
+      buildTaxLocationTestWidget(
+        initialCountry: 'India',
+        initialState: 'Kerala',
+        initialCity: 'Kochi',
+        initialGstin: '',
+        onSaveAndContinue: () {
+          didSave = true;
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Tap Save & Continue with Registered status but empty GSTIN
+    await tester.tap(find.text('Save & Continue'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Please enter GSTIN for registered business'), findsOneWidget);
+    expect(didSave, isFalse);
+  });
+
+  testWidgets('Selecting Unregistered deactivates Tax ID field and allows Save & Continue without GSTIN', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+
+    bool didSave = false;
+    await tester.pumpWidget(
+      buildTaxLocationTestWidget(
+        initialCountry: 'India',
+        initialState: 'Kerala',
+        initialCity: 'Kochi',
+        initialGstin: '',
+        onSaveAndContinue: () {
+          didSave = true;
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Tap Unregistered chip
+    await tester.tap(find.text('Unregistered'));
+    await tester.pumpAndSettle();
+
+    // Verify Tax ID field is deactivated and shows lock icon
+    expect(find.text('Not applicable for unregistered business'), findsOneWidget);
+    expect(find.byIcon(Icons.lock_outline), findsOneWidget);
+
+    // Tap Save & Continue
+    await tester.tap(find.text('Save & Continue'));
+    await tester.pumpAndSettle();
+
+    // Should succeed and invoke onSaveAndContinue
+    expect(didSave, isTrue);
+  });
 }
+
