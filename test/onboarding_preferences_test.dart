@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -125,6 +126,26 @@ void main() {
       expect(find.text('What type of business do you run?'), findsOneWidget);
       expect(find.text('Continue to Printing Setup'), findsOneWidget);
     });
+
+    testWidgets('Pressing Enter key on keyboard navigates to next screen in SelectBusinessTypePage', (tester) async {
+      bool continued = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: BlocProvider<AccountBloc>.value(
+            value: InjectionContainer.createAccountBloc(),
+            child: SelectBusinessTypePage(
+              onContinue: () => continued = true,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+
+      expect(continued, isTrue);
+    });
   });
 
   group('Dedicated Screen 2: SelectPrintingModePage Tests', () {
@@ -248,6 +269,26 @@ void main() {
       expect(find.text('Thermal Printer Configuration'), findsOneWidget);
       expect(find.text('Standard Invoice Options (A4 / PDF)'), findsOneWidget);
       expect(find.text('Continue to Business Details'), findsOneWidget);
+    });
+
+    testWidgets('Pressing Enter key on keyboard navigates to next screen in SelectPrintingModePage', (tester) async {
+      bool continued = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: BlocProvider<AccountBloc>.value(
+            value: InjectionContainer.createAccountBloc(),
+            child: SelectPrintingModePage(
+              onContinue: () => continued = true,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+
+      expect(continued, isTrue);
     });
   });
 

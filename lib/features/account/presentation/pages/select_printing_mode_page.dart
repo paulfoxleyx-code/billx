@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -50,6 +51,8 @@ class _SelectPrintingModePageState extends State<SelectPrintingModePage> {
   late int _printCopies;
   late String _selectedInvoiceLayout;
   late final TextEditingController _footerMessageController;
+  final FocusNode _keyboardFocusNode = FocusNode();
+  DateTime? _lastContinueTime;
 
   @override
   void initState() {
@@ -70,15 +73,28 @@ class _SelectPrintingModePageState extends State<SelectPrintingModePage> {
         }
       }
     } catch (_) {}
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _keyboardFocusNode.requestFocus();
+      }
+    });
   }
 
   @override
   void dispose() {
+    _keyboardFocusNode.dispose();
     _footerMessageController.dispose();
     super.dispose();
   }
 
   void _onContinuePressed() {
+    final now = DateTime.now();
+    if (_lastContinueTime != null &&
+        now.difference(_lastContinueTime!) < const Duration(milliseconds: 500)) {
+      return;
+    }
+    _lastContinueTime = now;
+
     // Persist to BLoC
     String categoryToPass = widget.businessCategory;
     try {
@@ -130,16 +146,26 @@ class _SelectPrintingModePageState extends State<SelectPrintingModePage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: ResponsiveLayout(
-          mobile: (context) => _buildMobileView(context),
-          tablet: (context) => _buildTabletView(context),
-          desktop: (context) => _buildDesktopView(context),
+    return CallbackShortcuts(
+      bindings: <ShortcutActivator, VoidCallback>{
+        const SingleActivator(LogicalKeyboardKey.enter): _onContinuePressed,
+        const SingleActivator(LogicalKeyboardKey.numpadEnter): _onContinuePressed,
+      },
+      child: Focus(
+        focusNode: _keyboardFocusNode,
+        autofocus: true,
+        child: Scaffold(
+          backgroundColor: AppColors.background,
+          body: SafeArea(
+            child: ResponsiveLayout(
+              mobile: (context) => _buildMobileView(context),
+              tablet: (context) => _buildTabletView(context),
+              desktop: (context) => _buildDesktopView(context),
+            ),
+          ),
+          bottomNavigationBar: _buildBottomBar(context),
         ),
       ),
-      bottomNavigationBar: _buildBottomBar(context),
     );
   }
 

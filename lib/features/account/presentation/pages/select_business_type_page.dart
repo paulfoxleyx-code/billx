@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -34,6 +35,8 @@ class SelectBusinessTypePage extends StatefulWidget {
 class _SelectBusinessTypePageState extends State<SelectBusinessTypePage> {
   late BusinessType _selectedBusinessType;
   late String _selectedCategory;
+  final FocusNode _keyboardFocusNode = FocusNode();
+  DateTime? _lastContinueTime;
 
   // Curated categories for Vendor / Retail / Wholesale
   static const List<String> _vendorCategories = [
@@ -68,6 +71,17 @@ class _SelectBusinessTypePageState extends State<SelectBusinessTypePage> {
         ? BusinessType.services
         : BusinessType.vendor;
     _selectedCategory = widget.initialCategory ?? 'Grocery & Supermarket';
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _keyboardFocusNode.requestFocus();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _keyboardFocusNode.dispose();
+    super.dispose();
   }
 
   List<String> get _currentCategoryList {
@@ -83,6 +97,13 @@ class _SelectBusinessTypePageState extends State<SelectBusinessTypePage> {
   }
 
   void _onContinuePressed() {
+    final now = DateTime.now();
+    if (_lastContinueTime != null &&
+        now.difference(_lastContinueTime!) < const Duration(milliseconds: 500)) {
+      return;
+    }
+    _lastContinueTime = now;
+
     // Save to BLoC state
     try {
       final accountBloc = context.read<AccountBloc>();
@@ -120,16 +141,26 @@ class _SelectBusinessTypePageState extends State<SelectBusinessTypePage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: ResponsiveLayout(
-          mobile: (context) => _buildMobileView(context),
-          tablet: (context) => _buildTabletView(context),
-          desktop: (context) => _buildDesktopView(context),
+    return CallbackShortcuts(
+      bindings: <ShortcutActivator, VoidCallback>{
+        const SingleActivator(LogicalKeyboardKey.enter): _onContinuePressed,
+        const SingleActivator(LogicalKeyboardKey.numpadEnter): _onContinuePressed,
+      },
+      child: Focus(
+        focusNode: _keyboardFocusNode,
+        autofocus: true,
+        child: Scaffold(
+          backgroundColor: AppColors.background,
+          body: SafeArea(
+            child: ResponsiveLayout(
+              mobile: (context) => _buildMobileView(context),
+              tablet: (context) => _buildTabletView(context),
+              desktop: (context) => _buildDesktopView(context),
+            ),
+          ),
+          bottomNavigationBar: _buildBottomBar(context),
         ),
       ),
-      bottomNavigationBar: _buildBottomBar(context),
     );
   }
 
