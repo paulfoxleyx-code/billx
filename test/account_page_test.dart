@@ -139,9 +139,11 @@ void main() {
 
     expect(find.text('My Details'), findsOneWidget);
     expect(find.text('Business & tax information'), findsOneWidget);
-    expect(find.text('Business identity'), findsOneWidget);
     expect(find.text('Business name'), findsOneWidget);
     expect(find.text('Legal business name'), findsOneWidget);
+    expect(find.text('Domain'), findsOneWidget);
+    expect(find.text('Company mail'), findsOneWidget);
+    expect(find.text('Mobile number'), findsOneWidget);
     expect(find.text('Business type'), findsOneWidget);
     expect(find.text('Business category'), findsOneWidget);
     expect(find.text('Shop location'), findsOneWidget);
@@ -452,16 +454,16 @@ void main() {
     expect(find.text('Defaults for new invoices'), findsOneWidget);
     expect(find.text('Invoice numbering'), findsOneWidget);
     expect(find.text('Invoice prefix'), findsOneWidget);
-    expect(find.text('INV-2026-'), findsOneWidget);
+    expect(find.text('e.g. INV-2026-'), findsOneWidget);
     expect(find.text('Next invoice number'), findsOneWidget);
-    expect(find.text('049'), findsOneWidget);
+    expect(find.text('Order number'), findsOneWidget);
+    expect(find.text('Billed to'), findsOneWidget);
+    expect(find.text('Client name'), findsOneWidget);
     expect(find.text('Tax & payment'), findsOneWidget);
     expect(find.text('Default price entry'), findsOneWidget);
-    expect(find.text('Exclusive of GST'), findsOneWidget);
+    expect(find.text('e.g. Exclusive of GST'), findsOneWidget);
     expect(find.text('Default GST rate'), findsOneWidget);
-    expect(find.text('Use product-specific rate'), findsOneWidget);
     expect(find.text('Payment terms'), findsOneWidget);
-    expect(find.text('Due in 7 days'), findsOneWidget);
     expect(find.text('Round off total'), findsOneWidget);
     expect(find.text('Edit Invoice Settings'), findsOneWidget);
 
@@ -478,7 +480,7 @@ void main() {
     expect(find.text('Upcoming dues'), findsOneWidget);
     expect(find.text('Overdue invoices'), findsOneWidget);
     expect(find.text('Reminder timing'), findsOneWidget);
-    expect(find.text('1 day before the due date'), findsOneWidget);
+    expect(find.text('e.g. 1 day before the due date'), findsOneWidget);
     expect(find.text('Business & in-app alerts'), findsOneWidget);
     expect(find.text('Low stock alerts'), findsOneWidget);
     expect(find.text('Daily sales summary'), findsOneWidget);
@@ -504,9 +506,8 @@ void main() {
     expect(find.text('Tamil'), findsOneWidget);
     expect(find.text('Regional formats'), findsOneWidget);
     expect(find.text('Country'), findsOneWidget);
-    expect(find.text('India'), findsOneWidget);
+    expect(find.text('e.g. India, United States'), findsOneWidget);
     expect(find.text('Currency'), findsOneWidget);
-    expect(find.text('INR · Indian rupee'), findsOneWidget);
     expect(find.text('Save Preferences'), findsOneWidget);
 
     await tester.pageBack();

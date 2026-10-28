@@ -19,6 +19,7 @@ class InvoicePreviewMockDataSource implements InvoicePreviewDataSource {
     // Default mock data matching the Figma screenshot for INV-2026-048
     return InvoiceDetailModel(
       invoiceNumber: invoiceNumber.isEmpty ? 'INV-2026-048' : invoiceNumber,
+      orderNumber: 'ORD-2026-048',
       issuer: const BusinessEntityModel(
         name: 'Ananya Stores',
         initials: 'AS',
@@ -26,7 +27,9 @@ class InvoicePreviewMockDataSource implements InvoicePreviewDataSource {
       ),
       client: ClientAddressModel(
         clientName: 'Kavya Traders',
+        businessName: 'Kavya Retail Pvt Ltd',
         address: 'Market Road, Irinjalakuda, Kerala 680121',
+        phone: '+91 98765 43210',
         invoiceDate: DateTime(2026, 9, 17),
       ),
       items: const [

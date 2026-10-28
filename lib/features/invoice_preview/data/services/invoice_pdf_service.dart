@@ -602,8 +602,13 @@ class InvoicePdfService {
                       pw.SizedBox(height: 4),
                       pw.Text(
                         invoice.invoiceNumber,
-                        style: const pw.TextStyle(color: PdfColors.white, fontSize: 12),
+                        style: pw.TextStyle(color: PdfColors.white, fontSize: 12, fontWeight: pw.FontWeight.bold),
                       ),
+                      if (invoice.orderNumber != null && invoice.orderNumber!.trim().isNotEmpty)
+                        pw.Text(
+                          'Order: ${invoice.orderNumber!}',
+                          style: const pw.TextStyle(color: PdfColors.grey200, fontSize: 10),
+                        ),
                       pw.Text(
                         dateFormat.format(invoice.client.invoiceDate),
                         style: const pw.TextStyle(color: PdfColors.grey300, fontSize: 10),
@@ -640,9 +645,19 @@ class InvoicePdfService {
                             invoice.client.clientName,
                             style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold),
                           ),
+                          if (invoice.client.businessName != null && invoice.client.businessName!.trim().isNotEmpty)
+                            pw.Text(
+                              invoice.client.businessName!,
+                              style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: PdfColors.grey900),
+                            ),
                           if (invoice.client.address.isNotEmpty)
                             pw.Text(
                               invoice.client.address,
+                              style: const pw.TextStyle(fontSize: 9.5, color: PdfColors.grey700),
+                            ),
+                          if (invoice.client.phone != null && invoice.client.phone!.trim().isNotEmpty)
+                            pw.Text(
+                              'Mobile: ${invoice.client.phone!}',
                               style: const pw.TextStyle(fontSize: 9.5, color: PdfColors.grey700),
                             ),
                         ],
@@ -1458,16 +1473,28 @@ class InvoicePdfService {
     canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(36, 86, 175, 22), const Radius.circular(4)), Paint()..color = const Color(0xFFFFFFFF));
     _paintText(canvas, 'MODERN BRANDED TEMPLATE', const Offset(42, 91), fontSize: 9.5, fontWeight: FontWeight.bold, color: brandBlue);
 
-    _paintText(canvas, 'INVOICE', Offset(width - 236, 28), fontSize: 22, fontWeight: FontWeight.bold, color: const Color(0xFFFFFFFF), textAlign: TextAlign.right, maxWidth: 200);
-    _paintText(canvas, invoice.invoiceNumber, Offset(width - 236, 58), fontSize: 13, fontWeight: FontWeight.w600, color: const Color(0xFFFFFFFF), textAlign: TextAlign.right, maxWidth: 200);
-    _paintText(canvas, dateFormat.format(invoice.client.invoiceDate), Offset(width - 236, 78), fontSize: 11, color: const Color(0xFFCBD5E1), textAlign: TextAlign.right, maxWidth: 200);
+    _paintText(canvas, 'INVOICE', Offset(width - 236, 24), fontSize: 22, fontWeight: FontWeight.bold, color: const Color(0xFFFFFFFF), textAlign: TextAlign.right, maxWidth: 200);
+    _paintText(canvas, invoice.invoiceNumber, Offset(width - 236, 52), fontSize: 13, fontWeight: FontWeight.w600, color: const Color(0xFFFFFFFF), textAlign: TextAlign.right, maxWidth: 200);
+    if (invoice.orderNumber != null && invoice.orderNumber!.trim().isNotEmpty) {
+      _paintText(canvas, 'Order: ${invoice.orderNumber!}', Offset(width - 236, 70), fontSize: 10, color: const Color(0xFFE2E8F0), textAlign: TextAlign.right, maxWidth: 200);
+    }
+    _paintText(canvas, dateFormat.format(invoice.client.invoiceDate), Offset(width - 236, 86), fontSize: 11, color: const Color(0xFFCBD5E1), textAlign: TextAlign.right, maxWidth: 200);
 
     // Billed to
     double y = 150;
     _paintText(canvas, 'BILLED TO', Offset(36, y), fontSize: 10, fontWeight: FontWeight.bold, color: brandBlue);
     _paintText(canvas, invoice.client.clientName, Offset(36, y + 16), fontSize: 14, fontWeight: FontWeight.bold);
+    double clientOffset = y + 34;
+    if (invoice.client.businessName != null && invoice.client.businessName!.trim().isNotEmpty) {
+      _paintText(canvas, invoice.client.businessName!, Offset(36, clientOffset), fontSize: 11, fontWeight: FontWeight.w600, color: const Color(0xFF334155));
+      clientOffset += 16;
+    }
     if (invoice.client.address.isNotEmpty) {
-      _paintText(canvas, invoice.client.address, Offset(36, y + 36), fontSize: 11, color: const Color(0xFF64748B));
+      _paintText(canvas, invoice.client.address, Offset(36, clientOffset), fontSize: 11, color: const Color(0xFF64748B));
+      clientOffset += 16;
+    }
+    if (invoice.client.phone != null && invoice.client.phone!.trim().isNotEmpty) {
+      _paintText(canvas, 'Mobile: ${invoice.client.phone!}', Offset(36, clientOffset), fontSize: 10.5, color: const Color(0xFF64748B));
     }
 
     // Payment status badge

@@ -6,6 +6,7 @@ import 'invoice_line_item.dart';
 /// Complete aggregate domain entity for an invoice in preview mode.
 class InvoiceDetail extends Equatable {
   final String invoiceNumber;
+  final String? orderNumber;
   final BusinessEntity issuer;
   final ClientAddress client;
   final List<InvoiceLineItem> items;
@@ -21,6 +22,7 @@ class InvoiceDetail extends Equatable {
 
   const InvoiceDetail({
     required this.invoiceNumber,
+    this.orderNumber,
     required this.issuer,
     required this.client,
     required this.items,
@@ -37,6 +39,7 @@ class InvoiceDetail extends Equatable {
 
   InvoiceDetail copyWith({
     String? invoiceNumber,
+    String? orderNumber,
     BusinessEntity? issuer,
     ClientAddress? client,
     List<InvoiceLineItem>? items,
@@ -52,6 +55,7 @@ class InvoiceDetail extends Equatable {
   }) {
     return InvoiceDetail(
       invoiceNumber: invoiceNumber ?? this.invoiceNumber,
+      orderNumber: orderNumber ?? this.orderNumber,
       issuer: issuer ?? this.issuer,
       client: client ?? this.client,
       items: items ?? this.items,
@@ -70,6 +74,7 @@ class InvoiceDetail extends Equatable {
   @override
   List<Object?> get props => [
         invoiceNumber,
+        orderNumber,
         issuer,
         client,
         items,

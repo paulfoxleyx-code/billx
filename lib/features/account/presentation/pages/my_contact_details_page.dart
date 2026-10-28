@@ -73,7 +73,7 @@ class _MyContactDetailsPageState extends State<MyContactDetailsPage> {
     _initialPhone = widget.profile.phoneNumber;
     _initialAltPhone = '';
     _initialEmail = widget.profile.email;
-    _initialWebsite = '';
+    _initialWebsite = widget.profile.domain;
 
     final addrParts = widget.profile.address.split(',');
     _initialStreet = addrParts.isNotEmpty && addrParts[0].trim().isNotEmpty
@@ -211,6 +211,7 @@ class _MyContactDetailsPageState extends State<MyContactDetailsPage> {
         phoneNumber: _initialPhone,
         email: _initialEmail,
         address: fullAddress,
+        domain: _initialWebsite,
       );
       accountBloc.add(UpdateProfileEvent(updatedProfile));
     } catch (_) {}
@@ -714,7 +715,10 @@ class _MyContactDetailsPageState extends State<MyContactDetailsPage> {
                   icon: const Icon(Icons.edit, size: 18),
                   label: Text(
                     'Edit Contact Details',
-                    style: AppTextStyles.actionButtonText.copyWith(fontSize: 16),
+                    style: AppTextStyles.actionButtonText.copyWith(
+                      fontSize: 16,
+                      color: AppColors.primaryBlueDark,
+                    ),
                   ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primaryBlueLight,

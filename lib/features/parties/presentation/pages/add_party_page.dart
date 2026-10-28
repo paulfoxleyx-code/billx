@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl_phone_field/intl_phone_field.dart';
+
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../account/domain/entities/country_tax_config.dart';
+import '../../../account/domain/entities/user_profile.dart';
 import '../../../account/presentation/bloc/account_bloc.dart';
 import '../../../account/presentation/bloc/account_state.dart';
 import '../../domain/entities/party_item.dart';
@@ -14,7 +17,7 @@ import '../bloc/parties_event.dart';
 import '../widgets/add_party_bottom_bar.dart';
 import '../widgets/add_party_text_field.dart';
 
-/// Dedicated Add Party page matching Figma design screenshot.
+/// Dedicated Add Party page matching Figma design aesthetic.
 class AddPartyPage extends StatefulWidget {
   const AddPartyPage({super.key});
 
@@ -23,11 +26,19 @@ class AddPartyPage extends StatefulWidget {
 }
 
 class _AddPartyPageState extends State<AddPartyPage> {
-  late final TextEditingController _nameController;
+  late final TextEditingController _clientNameController;
+  late final TextEditingController _businessNameController;
   late final TextEditingController _phoneController;
   late final TextEditingController _addressController;
   late final TextEditingController _gstinController;
   late final TextEditingController _balanceController;
+
+  late final FocusNode _clientNameFocusNode;
+  late final FocusNode _businessNameFocusNode;
+  late final FocusNode _phoneFocusNode;
+  late final FocusNode _addressFocusNode;
+  late final FocusNode _gstinFocusNode;
+  late final FocusNode _balanceFocusNode;
 
   late CountryTaxConfig _selectedTaxConfig;
   late String _selectedCountryISOCode;
@@ -39,11 +50,19 @@ class _AddPartyPageState extends State<AddPartyPage> {
   @override
   void initState() {
     super.initState();
-    _nameController = TextEditingController();
+    _clientNameController = TextEditingController();
+    _businessNameController = TextEditingController();
     _phoneController = TextEditingController();
     _addressController = TextEditingController();
     _gstinController = TextEditingController();
     _balanceController = TextEditingController();
+
+    _clientNameFocusNode = FocusNode();
+    _businessNameFocusNode = FocusNode();
+    _phoneFocusNode = FocusNode();
+    _addressFocusNode = FocusNode();
+    _gstinFocusNode = FocusNode();
+    _balanceFocusNode = FocusNode();
 
     _selectedTaxConfig = CountryTaxConfig.supportedCountries.first;
     _selectedCountryISOCode = 'IN';
@@ -113,26 +132,36 @@ class _AddPartyPageState extends State<AddPartyPage> {
 
   @override
   void dispose() {
-    _nameController.dispose();
+    _clientNameController.dispose();
+    _businessNameController.dispose();
     _phoneController.dispose();
     _addressController.dispose();
     _gstinController.dispose();
     _balanceController.dispose();
+
+    _clientNameFocusNode.dispose();
+    _businessNameFocusNode.dispose();
+    _phoneFocusNode.dispose();
+    _addressFocusNode.dispose();
+    _gstinFocusNode.dispose();
+    _balanceFocusNode.dispose();
     super.dispose();
   }
 
   void _onSaveParty() {
-    final name = _nameController.text.trim();
+    final clientName = _clientNameController.text.trim();
+    final businessName = _businessNameController.text.trim();
     final rawPhone = _phoneController.text.trim();
     final address = _addressController.text.trim();
     final gstin = _gstinController.text.trim();
     final balanceText = _balanceController.text.trim().replaceAll('₹', '').replaceAll(',', '');
     final balance = double.tryParse(balanceText) ?? 0.0;
 
-    if (name.isEmpty) {
+    if (clientName.isEmpty) {
       setState(() {
-        _errorMessage = 'Please enter party name';
+        _errorMessage = 'Please enter client name';
       });
+      _clientNameFocusNode.requestFocus();
       return;
     }
 
@@ -140,16 +169,12 @@ class _AddPartyPageState extends State<AddPartyPage> {
       setState(() {
         _errorMessage = 'Please enter mobile number';
       });
+      _phoneFocusNode.requestFocus();
       return;
     }
 
-    // Generate Initials
-    final words = name.split(' ').where((w) => w.isNotEmpty).toList();
-    final initials = words.length >= 2
-        ? '${words[0][0]}${words[1][0]}'.toUpperCase()
-        : (name.length >= 2
-            ? name.substring(0, 2).toUpperCase()
-            : name.toUpperCase());
+    // Generate Initials from Client Name
+    final initials = UserProfile.computeInitials(clientName);
 
     final formattedPhone = rawPhone.startsWith('+')
         ? rawPhone
@@ -157,7 +182,8 @@ class _AddPartyPageState extends State<AddPartyPage> {
 
     final newParty = PartyItem(
       id: 'party_${DateTime.now().millisecondsSinceEpoch}',
-      name: name,
+      name: clientName,
+      businessName: businessName.isNotEmpty ? businessName : null,
       phoneNumber: formattedPhone,
       initials: initials,
       balance: balance,
@@ -172,18 +198,27 @@ class _AddPartyPageState extends State<AddPartyPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.scaffoldBackground,
-      body: SafeArea(
-        child: ResponsiveLayout(
-          mobile: (ctx) => _buildMobileView(ctx),
-          tablet: (ctx) => _buildTabletDesktopView(ctx, isDesktop: false),
-          desktop: (ctx) => _buildTabletDesktopView(ctx, isDesktop: true),
+    return CallbackShortcuts(
+      bindings: <ShortcutActivator, VoidCallback>{
+        const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(context).maybePop(),
+        const SingleActivator(LogicalKeyboardKey.enter, control: true): _onSaveParty,
+        const SingleActivator(LogicalKeyboardKey.enter, meta: true): _onSaveParty,
+        const SingleActivator(LogicalKeyboardKey.numpadEnter, control: true): _onSaveParty,
+        const SingleActivator(LogicalKeyboardKey.numpadEnter, meta: true): _onSaveParty,
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.scaffoldBackground,
+        body: SafeArea(
+          child: ResponsiveLayout(
+            mobile: (ctx) => _buildMobileView(ctx),
+            tablet: (ctx) => _buildTabletDesktopView(ctx, isDesktop: false),
+            desktop: (ctx) => _buildTabletDesktopView(ctx, isDesktop: true),
+          ),
         ),
-      ),
-      bottomNavigationBar: AddPartyBottomBar(
-        onCancel: () => Navigator.of(context).maybePop(),
-        onSave: _onSaveParty,
+        bottomNavigationBar: AddPartyBottomBar(
+          onCancel: () => Navigator.of(context).maybePop(),
+          onSave: _onSaveParty,
+        ),
       ),
     );
   }
@@ -265,11 +300,16 @@ class _AddPartyPageState extends State<AddPartyPage> {
           const SizedBox(height: 16),
         ],
 
-        // 1. Party Name
+        // 1. Client Name (Required)
         AddPartyTextField(
-          label: 'Party name',
-          placeholder: 'e.g. Kavya Traders',
-          controller: _nameController,
+          label: 'Client name *',
+          placeholder: 'e.g. Ramesh Kumar',
+          controller: _clientNameController,
+          focusNode: _clientNameFocusNode,
+          autofocus: true,
+          hasError: _errorMessage != null && _errorMessage!.toLowerCase().contains('client name'),
+          textInputAction: TextInputAction.next,
+          onSubmitted: (_) => _businessNameFocusNode.requestFocus(),
           onChanged: (_) {
             if (_errorMessage != null) {
               setState(() => _errorMessage = null);
@@ -278,12 +318,23 @@ class _AddPartyPageState extends State<AddPartyPage> {
         ),
         const SizedBox(height: 18),
 
-        // 2. Mobile Number with Country Picker
+        // 2. Business Name (Optional)
+        AddPartyTextField(
+          label: 'Business name (optional)',
+          placeholder: 'e.g. Kavya Traders',
+          controller: _businessNameController,
+          focusNode: _businessNameFocusNode,
+          textInputAction: TextInputAction.next,
+          onSubmitted: (_) => _phoneFocusNode.requestFocus(),
+        ),
+        const SizedBox(height: 18),
+
+        // 3. Mobile Number with Country Picker (Required)
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Mobile number',
+              'Mobile number *',
               style: AppTextStyles.cardTitle.copyWith(
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
@@ -300,11 +351,15 @@ class _AddPartyPageState extends State<AddPartyPage> {
                           _errorMessage!.toLowerCase().contains('mobile'))
                       ? const Color(0xFFDC2626)
                       : const Color(0xFFE2E8F0),
-                  width: 1,
+                  width: (_errorMessage != null &&
+                          _errorMessage!.toLowerCase().contains('mobile'))
+                      ? 1.5
+                      : 1,
                 ),
               ),
               child: IntlPhoneField(
                 controller: _phoneController,
+                focusNode: _phoneFocusNode,
                 initialCountryCode: _selectedCountryISOCode,
                 disableLengthCheck: true,
                 showDropdownIcon: true,
@@ -327,6 +382,7 @@ class _AddPartyPageState extends State<AddPartyPage> {
                 ),
                 keyboardType: TextInputType.phone,
                 textInputAction: TextInputAction.next,
+                onSubmitted: (_) => _addressFocusNode.requestFocus(),
                 onChanged: (_) {
                   if (_errorMessage != null) {
                     setState(() => _errorMessage = null);
@@ -361,28 +417,35 @@ class _AddPartyPageState extends State<AddPartyPage> {
         ),
         const SizedBox(height: 18),
 
-        // 3. Business Address (optional)
+        // 4. Business Address (optional)
         AddPartyTextField(
           label: 'Business address (optional)',
           placeholder: 'Street, city and PIN code',
           controller: _addressController,
+          focusNode: _addressFocusNode,
+          textInputAction: TextInputAction.next,
+          onSubmitted: (_) => _gstinFocusNode.requestFocus(),
         ),
         const SizedBox(height: 18),
 
-        // 4. Tax Field (dynamic: GSTIN, TRN, VAT, EIN, ABN based on country)
+        // 5. Tax Field (dynamic: GSTIN, TRN, VAT, EIN, ABN based on country)
         AddPartyTextField(
           label: _taxFieldLabel,
           placeholder: _taxFieldPlaceholder,
           controller: _gstinController,
+          focusNode: _gstinFocusNode,
+          textInputAction: TextInputAction.next,
+          onSubmitted: (_) => _balanceFocusNode.requestFocus(),
         ),
         const SizedBox(height: 18),
 
-        // 5. Opening Balance (optional)
+        // 6. Opening Balance (optional)
         AddPartyTextField(
           label: 'Opening balance (optional)',
           placeholder: '₹0.00',
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           controller: _balanceController,
+          focusNode: _balanceFocusNode,
           textInputAction: TextInputAction.done,
           onSubmitted: (_) => _onSaveParty(),
         ),

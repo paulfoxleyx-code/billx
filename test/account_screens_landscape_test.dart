@@ -151,10 +151,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Left Column: Business identity
-    expect(find.text('Business identity'), findsOneWidget);
+    // Left Column: Business details
     expect(find.text('Business name'), findsOneWidget);
     expect(find.text('Legal business name'), findsOneWidget);
+    expect(find.text('Domain'), findsOneWidget);
+    expect(find.text('Company mail'), findsOneWidget);
+    expect(find.text('Mobile number'), findsOneWidget);
 
     // Right Column: Tax details
     expect(find.text('Tax details'), findsOneWidget);

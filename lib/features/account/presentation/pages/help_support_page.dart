@@ -130,7 +130,13 @@ class _HelpSupportPageState extends State<HelpSupportPage> {
               elevation: 0,
               shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
             ),
-            child: Text('Send a support request', style: AppTextStyles.actionButtonText.copyWith(fontSize: 16)),
+            child: Text(
+              'Send a support request',
+              style: AppTextStyles.actionButtonText.copyWith(
+                fontSize: 16,
+                color: AppColors.primaryBlueDark,
+              ),
+            ),
           ),
         ),
         const SizedBox(height: 26),

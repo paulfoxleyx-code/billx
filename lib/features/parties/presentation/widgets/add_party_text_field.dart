@@ -9,6 +9,9 @@ class AddPartyTextField extends StatelessWidget {
   final String label;
   final String placeholder;
   final TextEditingController controller;
+  final FocusNode? focusNode;
+  final bool autofocus;
+  final bool hasError;
   final String? prefixText;
   final TextInputType keyboardType;
   final int maxLines;
@@ -21,6 +24,9 @@ class AddPartyTextField extends StatelessWidget {
     required this.label,
     required this.placeholder,
     required this.controller,
+    this.focusNode,
+    this.autofocus = false,
+    this.hasError = false,
     this.prefixText,
     this.keyboardType = TextInputType.text,
     this.maxLines = 1,
@@ -47,7 +53,10 @@ class AddPartyTextField extends StatelessWidget {
           decoration: BoxDecoration(
             color: const Color(0xFFF1F5F9),
             borderRadius: AppDimensions.borderRadiusLarge,
-            border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
+            border: Border.all(
+              color: hasError ? const Color(0xFFDC2626) : const Color(0xFFE2E8F0),
+              width: hasError ? 1.5 : 1,
+            ),
           ),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
           child: Row(
@@ -67,6 +76,8 @@ class AddPartyTextField extends StatelessWidget {
               Expanded(
                 child: TextField(
                   controller: controller,
+                  focusNode: focusNode,
+                  autofocus: autofocus,
                   keyboardType: keyboardType,
                   textInputAction: textInputAction ?? TextInputAction.next,
                   onSubmitted: onSubmitted ?? (_) => FocusScope.of(context).nextFocus(),

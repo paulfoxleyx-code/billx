@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -26,27 +27,69 @@ class MyDetailsPage extends StatefulWidget {
 class _MyDetailsPageState extends State<MyDetailsPage> {
   late final TextEditingController _businessNameController;
   late final TextEditingController _legalNameController;
-  late final TextEditingController _typeController;
-  late final TextEditingController _categoryController;
+  late final TextEditingController _domainController;
+  late final TextEditingController _emailController;
+  late final TextEditingController _phoneController;
   late final TextEditingController _cityController;
   late final TextEditingController _stateController;
   late final TextEditingController _taxIdController;
 
+  // FocusNodes for keyboard flow
+  late final FocusNode _businessNameFocusNode;
+  late final FocusNode _legalNameFocusNode;
+  late final FocusNode _domainFocusNode;
+  late final FocusNode _emailFocusNode;
+  late final FocusNode _phoneFocusNode;
+  late final FocusNode _cityFocusNode;
+  late final FocusNode _stateFocusNode;
+  late final FocusNode _taxIdFocusNode;
+
   late CountryTaxConfig _selectedCountryConfig;
   late String _taxRegistration;
+
+  late BusinessType _selectedBusinessType;
+  late String _selectedCategory;
 
   bool _isEditing = false;
   bool _isSaving = false;
 
   late String _initialBusinessName;
   late String _initialLegalName;
-  late String _initialType;
+  late String _initialDomain;
+  late String _initialEmail;
+  late String _initialPhone;
+  late BusinessType _initialBusinessType;
   late String _initialCategory;
   late CountryTaxConfig _initialCountryConfig;
   late String _initialCity;
   late String _initialState;
   late String _initialTaxRegistration;
   late String _initialTaxId;
+
+  // Curated categories matching "What type of business do you run?" section
+  static const List<String> _vendorCategories = [
+    'Grocery & Supermarket',
+    'Mobile, Electronics & Computers',
+    'Clothing, Apparel & Footwear',
+    'Hardware, Electrical & Sanitary',
+    'Pharmacy & Medical Store',
+    'Restaurant, Bakery & Cafe',
+    'Wholesale Distributor & FMCG',
+    'Books & Stationery Store',
+    'Other',
+  ];
+
+  static const List<String> _serviceCategories = [
+    'Repair & Maintenance (Auto/Home)',
+    'IT, Creative, Freelance & Web',
+    'Accounting, Legal & Consulting',
+    'Salon, Spa & Personal Care',
+    'Education, Tuition & Coaching',
+    'Healthcare, Clinic & Diagnostics',
+    'Logistics, Transport & Delivery',
+    'Cleaning & Facility Services',
+    'Other',
+  ];
 
   @override
   void initState() {
@@ -65,10 +108,20 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
       orElse: () => CountryTaxConfig.supportedCountries.first,
     );
 
+    _selectedBusinessType = prefs.businessType;
+    _selectedCategory = prefs.businessCategory.isNotEmpty
+        ? prefs.businessCategory
+        : (_selectedBusinessType == BusinessType.services
+            ? _serviceCategories.first
+            : _vendorCategories.first);
+
     _initialBusinessName = widget.profile.storeName;
     _initialLegalName = widget.profile.storeName;
-    _initialType = '';
-    _initialCategory = '';
+    _initialDomain = widget.profile.domain;
+    _initialEmail = widget.profile.email;
+    _initialPhone = widget.profile.phoneNumber;
+    _initialBusinessType = _selectedBusinessType;
+    _initialCategory = _selectedCategory;
     _initialCountryConfig = _selectedCountryConfig;
     _initialCity = prefs.city;
     _initialState = prefs.state;
@@ -79,18 +132,29 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
 
     _businessNameController = TextEditingController(text: _initialBusinessName);
     _legalNameController = TextEditingController(text: _initialLegalName);
-    _typeController = TextEditingController(text: _initialType);
-    _categoryController = TextEditingController(text: _initialCategory);
+    _domainController = TextEditingController(text: _initialDomain);
+    _emailController = TextEditingController(text: _initialEmail);
+    _phoneController = TextEditingController(text: _initialPhone);
     _cityController = TextEditingController(text: _initialCity);
     _stateController = TextEditingController(text: _initialState);
     _taxRegistration = _initialTaxRegistration;
     _taxIdController = TextEditingController(text: _initialTaxId);
 
+    _businessNameFocusNode = FocusNode();
+    _legalNameFocusNode = FocusNode();
+    _domainFocusNode = FocusNode();
+    _emailFocusNode = FocusNode();
+    _phoneFocusNode = FocusNode();
+    _cityFocusNode = FocusNode();
+    _stateFocusNode = FocusNode();
+    _taxIdFocusNode = FocusNode();
+
     for (final c in [
       _businessNameController,
       _legalNameController,
-      _typeController,
-      _categoryController,
+      _domainController,
+      _emailController,
+      _phoneController,
       _cityController,
       _stateController,
       _taxIdController,
@@ -107,8 +171,11 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
     if (_isSaving) return false;
     return _businessNameController.text.trim() != _initialBusinessName ||
         _legalNameController.text.trim() != _initialLegalName ||
-        _typeController.text.trim() != _initialType ||
-        _categoryController.text.trim() != _initialCategory ||
+        _domainController.text.trim() != _initialDomain ||
+        _emailController.text.trim() != _initialEmail ||
+        _phoneController.text.trim() != _initialPhone ||
+        _selectedBusinessType != _initialBusinessType ||
+        _selectedCategory != _initialCategory ||
         _selectedCountryConfig.id != _initialCountryConfig.id ||
         _cityController.text.trim() != _initialCity ||
         _stateController.text.trim() != _initialState ||
@@ -119,8 +186,11 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
   void _resetToInitial() {
     _businessNameController.text = _initialBusinessName;
     _legalNameController.text = _initialLegalName;
-    _typeController.text = _initialType;
-    _categoryController.text = _initialCategory;
+    _domainController.text = _initialDomain;
+    _emailController.text = _initialEmail;
+    _phoneController.text = _initialPhone;
+    _selectedBusinessType = _initialBusinessType;
+    _selectedCategory = _initialCategory;
     _selectedCountryConfig = _initialCountryConfig;
     _cityController.text = _initialCity;
     _stateController.text = _initialState;
@@ -132,11 +202,22 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
   void dispose() {
     _businessNameController.dispose();
     _legalNameController.dispose();
-    _typeController.dispose();
-    _categoryController.dispose();
+    _domainController.dispose();
+    _emailController.dispose();
+    _phoneController.dispose();
     _cityController.dispose();
     _stateController.dispose();
     _taxIdController.dispose();
+
+    _businessNameFocusNode.dispose();
+    _legalNameFocusNode.dispose();
+    _domainFocusNode.dispose();
+    _emailFocusNode.dispose();
+    _phoneFocusNode.dispose();
+    _cityFocusNode.dispose();
+    _stateFocusNode.dispose();
+    _taxIdFocusNode.dispose();
+
     super.dispose();
   }
 
@@ -159,6 +240,206 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
     });
   }
 
+  void _showBusinessTypePicker() {
+    if (!_isEditing) return;
+
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.background,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            return SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: AppColors.cardBorder,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Select business model',
+                      style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 18),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Choose what type of business you run',
+                      style: AppTextStyles.cardSubtitle,
+                    ),
+                    const SizedBox(height: 18),
+                    // Option 1: Vendor / Retail / Wholesale
+                    _buildBusinessTypeOptionTile(
+                      type: BusinessType.vendor,
+                      title: 'Vendor / Retail / Wholesale',
+                      badge: 'Products & Inventory',
+                      description: 'Shops selling physical inventory, items, retail or wholesale goods',
+                      icon: Icons.storefront_outlined,
+                      isSelected: _selectedBusinessType == BusinessType.vendor,
+                      onTap: () {
+                        setState(() {
+                          _selectedBusinessType = BusinessType.vendor;
+                          if (!_vendorCategories.contains(_selectedCategory)) {
+                            _selectedCategory = _vendorCategories.first;
+                          }
+                        });
+                        Navigator.of(ctx).pop();
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    // Option 2: Services
+                    _buildBusinessTypeOptionTile(
+                      type: BusinessType.services,
+                      title: 'Services',
+                      badge: 'Billed Services',
+                      description: 'Professionals, repair, agencies, salons, or service providers',
+                      icon: Icons.handyman_outlined,
+                      isSelected: _selectedBusinessType == BusinessType.services,
+                      onTap: () {
+                        setState(() {
+                          _selectedBusinessType = BusinessType.services;
+                          if (!_serviceCategories.contains(_selectedCategory)) {
+                            _selectedCategory = _serviceCategories.first;
+                          }
+                        });
+                        Navigator.of(ctx).pop();
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void _showCategoryPicker() {
+    if (!_isEditing) return;
+
+    final categories = _selectedBusinessType == BusinessType.services
+        ? _serviceCategories
+        : _vendorCategories;
+
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.background,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        return SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(context).size.height * 0.75,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: AppColors.cardBorder,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Select business category',
+                    style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 18),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Choose the primary category for your ${_selectedBusinessType.displayName.toLowerCase()}',
+                    style: AppTextStyles.cardSubtitle,
+                  ),
+                  const SizedBox(height: 16),
+                  Flexible(
+                    child: SingleChildScrollView(
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 10,
+                        children: categories.map((cat) {
+                          final isSelected = cat == _selectedCategory;
+                          return InkWell(
+                            onTap: () {
+                              setState(() => _selectedCategory = cat);
+                              Navigator.of(ctx).pop();
+                            },
+                            borderRadius: BorderRadius.circular(10),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 150),
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                              decoration: BoxDecoration(
+                                color: isSelected
+                                    ? AppColors.primaryBlueLight
+                                    : AppColors.searchBarBg,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: isSelected
+                                      ? AppColors.primaryBlue
+                                      : AppColors.cardBorder,
+                                  width: isSelected ? 1.5 : 1,
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (isSelected) ...[
+                                    const Icon(
+                                      Icons.check_rounded,
+                                      size: 16,
+                                      color: AppColors.primaryBlue,
+                                    ),
+                                    const SizedBox(width: 6),
+                                  ],
+                                  Text(
+                                    cat,
+                                    style: AppTextStyles.cardSubtitle.copyWith(
+                                      fontSize: 13.5,
+                                      fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                                      color: isSelected
+                                          ? AppColors.primaryBlueDark
+                                          : AppColors.textPrimary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   void _save() {
     final businessName = _businessNameController.text.trim();
     final legalName = _legalNameController.text.trim();
@@ -167,8 +448,11 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
     _isSaving = true;
     _initialBusinessName = businessName;
     _initialLegalName = legalName;
-    _initialType = _typeController.text.trim();
-    _initialCategory = _categoryController.text.trim();
+    _initialDomain = _domainController.text.trim();
+    _initialEmail = _emailController.text.trim();
+    _initialPhone = _phoneController.text.trim();
+    _initialBusinessType = _selectedBusinessType;
+    _initialCategory = _selectedCategory;
     _initialCountryConfig = _selectedCountryConfig;
     _initialCity = _cityController.text.trim();
     _initialState = _stateController.text.trim();
@@ -184,6 +468,8 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
       }
 
       final updatedPrefs = currentPrefs.copyWith(
+        businessType: _initialBusinessType,
+        businessCategory: _initialCategory,
         country: _initialCountryConfig.name,
         state: _initialState,
         city: _initialCity,
@@ -196,6 +482,9 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
         storeName: businessName,
         address: '$_initialCity, $_initialState, ${_initialCountryConfig.name}',
         gstin: _initialTaxId,
+        domain: _initialDomain,
+        email: _initialEmail,
+        phoneNumber: _initialPhone,
       );
       accountBloc.add(UpdateProfileEvent(updatedProfile));
     } catch (_) {}
@@ -226,33 +515,67 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
 
   @override
   Widget build(BuildContext context) {
-    return PopScope(
-      canPop: !_hasChanges,
-      onPopInvokedWithResult: (didPop, result) async {
-        if (didPop || _isSaving) return;
-        final discard = await UnsavedChangesDialog.show(context);
-        if (discard && context.mounted) {
-          _isSaving = true;
-          Navigator.of(context).pop();
-        }
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.escape): () {
+          if (_isEditing) {
+            _handleCancel();
+          } else {
+            Navigator.of(context).maybePop();
+          }
+        },
+        const SingleActivator(LogicalKeyboardKey.enter, control: true): () {
+          if (_isEditing) {
+            _save();
+          }
+        },
+        const SingleActivator(LogicalKeyboardKey.enter, meta: true): () {
+          if (_isEditing) {
+            _save();
+          }
+        },
+        const SingleActivator(LogicalKeyboardKey.numpadEnter, control: true): () {
+          if (_isEditing) {
+            _save();
+          }
+        },
+        const SingleActivator(LogicalKeyboardKey.numpadEnter, meta: true): () {
+          if (_isEditing) {
+            _save();
+          }
+        },
       },
-      child: Scaffold(
-        backgroundColor: AppColors.background,
-        appBar: const CommonAppBar(
-          title: 'My Details',
-          subtitle: 'Business & tax information',
-          showBackButton: true,
-          backgroundColor: AppColors.background,
-        ),
-        body: SafeArea(
-          top: false,
-          child: ResponsiveLayout(
-            mobile: (context) => _buildMobile(context),
-            tablet: (context) => _buildTabletDesktopView(context, isDesktop: false),
-            desktop: (context) => _buildTabletDesktopView(context, isDesktop: true),
+      child: Focus(
+        autofocus: true,
+        child: PopScope(
+          canPop: !_hasChanges,
+          onPopInvokedWithResult: (didPop, result) async {
+            if (didPop || _isSaving) return;
+            final discard = await UnsavedChangesDialog.show(context);
+            if (discard && context.mounted) {
+              _isSaving = true;
+              Navigator.of(context).pop();
+            }
+          },
+          child: Scaffold(
+            backgroundColor: AppColors.background,
+            appBar: const CommonAppBar(
+              title: 'My Details',
+              subtitle: 'Business & tax information',
+              showBackButton: true,
+              backgroundColor: AppColors.background,
+            ),
+            body: SafeArea(
+              top: false,
+              child: ResponsiveLayout(
+                mobile: (context) => _buildMobile(context),
+                tablet: (context) => _buildConstrained(context, isDesktop: false),
+                desktop: (context) => _buildConstrained(context, isDesktop: true),
+              ),
+            ),
+            bottomNavigationBar: _buildBottomBar(),
           ),
         ),
-        bottomNavigationBar: _buildBottomBar(),
       ),
     );
   }
@@ -264,93 +587,96 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const SizedBox(height: 12),
-          _buildBusinessIdentitySection(),
-          const SizedBox(height: 20),
+          _buildBusinessSection(),
+          const SizedBox(height: 24),
           _buildShopLocationSection(),
-          const SizedBox(height: 20),
+          const SizedBox(height: 24),
           _buildTaxDetailsSection(),
-          const SizedBox(height: 28),
+          const SizedBox(height: 32),
         ],
       ),
     );
   }
 
-  Widget _buildTabletDesktopView(
-    BuildContext context, {
-    required bool isDesktop,
-  }) {
+  Widget _buildConstrained(BuildContext context, {required bool isDesktop}) {
+    if (isDesktop) {
+      return Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1000),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  flex: 5,
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildBusinessSection(),
+                        const SizedBox(height: 24),
+                        _buildShopLocationSection(),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 32),
+                Expanded(
+                  flex: 5,
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildTaxDetailsSection(),
+                        const SizedBox(height: 24),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: AppColors.primaryBlueLight,
+                            borderRadius: AppDimensions.borderRadiusLarge,
+                          ),
+                          child: Text(
+                            'Your business name, location, and ${_selectedCountryConfig.taxIdLabel} are automatically printed on customer invoices and receipts.',
+                            style: AppTextStyles.cardSubtitle,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     return Center(
       child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: isDesktop ? 1040 : 820,
-        ),
+        constraints: const BoxConstraints(maxWidth: 600),
         child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: EdgeInsets.symmetric(
-            horizontal: isDesktop ? 32 : 24,
-            vertical: 24,
-          ),
-          child: Row(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Left Column: Business Identity Information
-              Expanded(
-                flex: isDesktop ? 5 : 5,
-                child: Column(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(24),
-                      decoration: BoxDecoration(
-                        color: AppColors.background,
-                        borderRadius: AppDimensions.borderRadiusLarge,
-                        border: Border.all(color: AppColors.cardBorder),
-                      ),
-                      child: _buildBusinessIdentitySection(),
-                    ),
-                    const SizedBox(height: 20),
-                    Container(
-                      padding: const EdgeInsets.all(24),
-                      decoration: BoxDecoration(
-                        color: AppColors.background,
-                        borderRadius: AppDimensions.borderRadiusLarge,
-                        border: Border.all(color: AppColors.cardBorder),
-                      ),
-                      child: _buildShopLocationSection(),
-                    ),
-                  ],
+              _buildBusinessSection(),
+              const SizedBox(height: 24),
+              _buildShopLocationSection(),
+              const SizedBox(height: 24),
+              _buildTaxDetailsSection(),
+              const SizedBox(height: 24),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: AppColors.primaryBlueLight,
+                  borderRadius: AppDimensions.borderRadiusLarge,
                 ),
-              ),
-              const SizedBox(width: 24),
-
-              // Right Column: Tax Details & Invoicing Compliance
-              Expanded(
-                flex: isDesktop ? 5 : 5,
-                child: Container(
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: AppColors.background,
-                    borderRadius: AppDimensions.borderRadiusLarge,
-                    border: Border.all(color: AppColors.cardBorder),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _buildTaxDetailsSection(),
-                      const SizedBox(height: 20),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: AppColors.primaryBlueLight,
-                          borderRadius: AppDimensions.borderRadiusLarge,
-                        ),
-                        child: Text(
-                          'Your business name, location, and ${_selectedCountryConfig.taxIdLabel} are automatically printed on customer invoices and receipts.',
-                          style: AppTextStyles.cardSubtitle,
-                        ),
-                      ),
-                    ],
-                  ),
+                child: Text(
+                  'Your business name, location, and ${_selectedCountryConfig.taxIdLabel} are automatically printed on customer invoices and receipts.',
+                  style: AppTextStyles.cardSubtitle,
                 ),
               ),
             ],
@@ -360,23 +686,274 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
     );
   }
 
-  Widget _buildBusinessIdentitySection() {
+  Widget _buildBusinessSection() {
+    final typeName = _selectedBusinessType.displayName;
+    final isVendor = _selectedBusinessType == BusinessType.vendor;
+    final typeBadge = isVendor ? 'Products & Inventory' : 'Billed Services';
+    final typeIcon = isVendor ? Icons.storefront_outlined : Icons.handyman_outlined;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Business identity',
-          style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17),
+        _field(
+          'Business name',
+          _businessNameController,
+          focusNode: _businessNameFocusNode,
+          hint: 'Enter business name',
+          textInputAction: TextInputAction.next,
+          onSubmitted: (_) => _legalNameFocusNode.requestFocus(),
         ),
-        const SizedBox(height: 18),
-        _field('Business name', _businessNameController, hint: 'Enter business name'),
         const SizedBox(height: 16),
-        _field('Legal business name', _legalNameController, hint: 'Enter legal business name'),
+        _field(
+          'Legal business name',
+          _legalNameController,
+          focusNode: _legalNameFocusNode,
+          hint: 'Enter legal business name',
+          textInputAction: TextInputAction.next,
+          onSubmitted: (_) => _domainFocusNode.requestFocus(),
+        ),
         const SizedBox(height: 16),
-        _field('Business type', _typeController, hint: 'e.g. Sole proprietorship, Partnership'),
+        _field(
+          'Domain',
+          _domainController,
+          focusNode: _domainFocusNode,
+          hint: 'e.g. www.aidensupermarket.com',
+          keyboardType: TextInputType.url,
+          textInputAction: TextInputAction.next,
+          onSubmitted: (_) => _emailFocusNode.requestFocus(),
+        ),
         const SizedBox(height: 16),
-        _field('Business category', _categoryController, hint: 'e.g. Retail, Grocery, Stationery'),
+        _field(
+          'Company mail',
+          _emailController,
+          focusNode: _emailFocusNode,
+          hint: 'e.g. contact@aidensupermarket.com',
+          keyboardType: TextInputType.emailAddress,
+          textInputAction: TextInputAction.next,
+          onSubmitted: (_) => _phoneFocusNode.requestFocus(),
+        ),
+        const SizedBox(height: 16),
+        _field(
+          'Mobile number',
+          _phoneController,
+          focusNode: _phoneFocusNode,
+          hint: 'e.g. +91 98765 43210',
+          keyboardType: TextInputType.phone,
+          textInputAction: TextInputAction.next,
+          onSubmitted: (_) => _cityFocusNode.requestFocus(),
+        ),
+        const SizedBox(height: 16),
+
+        // Business Type (Display / Selector Card)
+        Text('Business type', style: AppTextStyles.cardTitle),
+        const SizedBox(height: 7),
+        _buildSelectableCard(
+          title: typeName,
+          subtitle: typeBadge,
+          icon: typeIcon,
+          onTap: _isEditing ? _showBusinessTypePicker : null,
+          isEditing: _isEditing,
+        ),
+        const SizedBox(height: 16),
+
+        // Business Category (Display / Selector Card)
+        Text('Business category', style: AppTextStyles.cardTitle),
+        const SizedBox(height: 7),
+        _buildSelectableCard(
+          title: _selectedCategory,
+          subtitle: 'Category chosen in business setup',
+          icon: Icons.category_outlined,
+          onTap: _isEditing ? _showCategoryPicker : null,
+          isEditing: _isEditing,
+        ),
       ],
+    );
+  }
+
+  Widget _buildSelectableCard({
+    required String title,
+    required String subtitle,
+    required IconData icon,
+    required VoidCallback? onTap,
+    required bool isEditing,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: AppDimensions.borderRadiusLarge,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: isEditing ? AppColors.searchBarBg : AppColors.cardBorder.withValues(alpha: 0.15),
+          borderRadius: AppDimensions.borderRadiusLarge,
+          border: isEditing
+              ? Border.all(color: AppColors.primaryBlue.withValues(alpha: 0.3), width: 1.2)
+              : Border.all(color: AppColors.cardBorder.withValues(alpha: 0.4), width: 1),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: AppColors.primaryBlueLight,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(icon, color: AppColors.primaryBlue, size: 20),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: AppTextStyles.cardTitle.copyWith(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: AppTextStyles.cardSubtitle.copyWith(
+                      fontSize: 12,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (isEditing) ...[
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: AppColors.primaryBlueLight,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Change',
+                      style: AppTextStyles.badgeText.copyWith(
+                        fontSize: 11,
+                        color: AppColors.primaryBlueDark,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(width: 2),
+                    const Icon(
+                      Icons.arrow_drop_down,
+                      size: 16,
+                      color: AppColors.primaryBlueDark,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBusinessTypeOptionTile({
+    required BusinessType type,
+    required String title,
+    required String badge,
+    required String description,
+    required IconData icon,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: AppDimensions.borderRadiusLarge,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: isSelected ? AppColors.primaryBlueLight : AppColors.searchBarBg,
+          borderRadius: AppDimensions.borderRadiusLarge,
+          border: Border.all(
+            color: isSelected ? AppColors.primaryBlue : AppColors.cardBorder,
+            width: isSelected ? 1.5 : 1,
+          ),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: isSelected ? AppColors.primaryBlue : AppColors.cardBorder.withValues(alpha: 0.3),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(
+                icon,
+                color: isSelected ? Colors.white : AppColors.textSecondary,
+                size: 20,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          title,
+                          style: AppTextStyles.cardTitle.copyWith(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w700,
+                            color: isSelected ? AppColors.primaryBlueDark : AppColors.textPrimary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? AppColors.primaryBlue.withValues(alpha: 0.12)
+                              : AppColors.cardBorder.withValues(alpha: 0.3),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          badge,
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            color: isSelected ? AppColors.primaryBlueDark : AppColors.textSecondary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    description,
+                    style: AppTextStyles.cardSubtitle.copyWith(fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Icon(
+              isSelected ? Icons.radio_button_checked : Icons.radio_button_off,
+              color: isSelected ? AppColors.primaryBlue : AppColors.cardBorder,
+              size: 20,
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -398,14 +975,24 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
         Row(
           children: [
             Expanded(
-              child: _field('City', _cityController, hint: 'Enter city'),
+              child: _field(
+                'City',
+                _cityController,
+                focusNode: _cityFocusNode,
+                hint: 'Enter city',
+                textInputAction: TextInputAction.next,
+                onSubmitted: (_) => _stateFocusNode.requestFocus(),
+              ),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: _field(
                 _selectedCountryConfig.stateLabel,
                 _stateController,
+                focusNode: _stateFocusNode,
                 hint: 'Enter ${_selectedCountryConfig.stateLabel.toLowerCase()}',
+                textInputAction: TextInputAction.next,
+                onSubmitted: (_) => _taxIdFocusNode.requestFocus(),
               ),
             ),
           ],
@@ -548,6 +1135,7 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
         _field(
           _selectedCountryConfig.taxIdLabel,
           _taxIdController,
+          focusNode: _taxIdFocusNode,
           hint: _selectedCountryConfig.taxIdHint,
           textInputAction: TextInputAction.done,
           onSubmitted: (_) => _save(),
@@ -612,7 +1200,9 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
   Widget _field(
     String label,
     TextEditingController controller, {
+    FocusNode? focusNode,
     String? hint,
+    TextInputType? keyboardType,
     TextInputAction? textInputAction,
     ValueChanged<String>? onSubmitted,
   }) {
@@ -623,7 +1213,9 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
         const SizedBox(height: 7),
         TextField(
           controller: controller,
+          focusNode: focusNode,
           readOnly: !_isEditing,
+          keyboardType: keyboardType,
           textInputAction: textInputAction ?? TextInputAction.next,
           onSubmitted: onSubmitted ?? (_) => FocusScope.of(context).nextFocus(),
           decoration: InputDecoration(
@@ -634,6 +1226,10 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
             border: OutlineInputBorder(
               borderRadius: AppDimensions.borderRadiusLarge,
               borderSide: BorderSide.none,
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: AppDimensions.borderRadiusLarge,
+              borderSide: const BorderSide(color: AppColors.primaryBlue, width: 1.5),
             ),
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 14,
@@ -663,9 +1259,20 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
           width: double.infinity,
           child: !_isEditing
               ? ElevatedButton.icon(
-                  onPressed: () => setState(() => _isEditing = true),
+                  onPressed: () {
+                    setState(() => _isEditing = true);
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      _businessNameFocusNode.requestFocus();
+                    });
+                  },
                   icon: const Icon(Icons.edit, size: 18),
-                  label: Text('Edit Details', style: AppTextStyles.actionButtonText.copyWith(fontSize: 16)),
+                  label: Text(
+                    'Edit Details',
+                    style: AppTextStyles.actionButtonText.copyWith(
+                      fontSize: 16,
+                      color: AppColors.primaryBlueDark,
+                    ),
+                  ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primaryBlueLight,
                     foregroundColor: AppColors.primaryBlueDark,

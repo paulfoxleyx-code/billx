@@ -21,6 +21,7 @@ enum PartyStatus {
 class PartyItem extends Equatable {
   final String id;
   final String name;
+  final String? businessName;
   final String phoneNumber;
   final String initials;
   final double balance;
@@ -34,6 +35,7 @@ class PartyItem extends Equatable {
   const PartyItem({
     required this.id,
     required this.name,
+    this.businessName,
     required this.phoneNumber,
     required this.initials,
     required this.balance,
@@ -49,6 +51,7 @@ class PartyItem extends Equatable {
   List<Object?> get props => [
         id,
         name,
+        businessName,
         phoneNumber,
         initials,
         balance,

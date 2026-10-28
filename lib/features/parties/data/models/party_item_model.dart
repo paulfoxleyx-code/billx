@@ -4,6 +4,7 @@ class PartyItemModel extends PartyItem {
   const PartyItemModel({
     required super.id,
     required super.name,
+    super.businessName,
     required super.phoneNumber,
     required super.initials,
     required super.balance,
@@ -19,6 +20,7 @@ class PartyItemModel extends PartyItem {
     return PartyItemModel(
       id: json['id'] as String,
       name: json['name'] as String,
+      businessName: json['businessName'] as String?,
       phoneNumber: json['phoneNumber'] as String,
       initials: json['initials'] as String,
       balance: (json['balance'] as num).toDouble(),
@@ -38,6 +40,7 @@ class PartyItemModel extends PartyItem {
     return {
       'id': id,
       'name': name,
+      if (businessName != null) 'businessName': businessName,
       'phoneNumber': phoneNumber,
       'initials': initials,
       'balance': balance,
@@ -54,6 +57,7 @@ class PartyItemModel extends PartyItem {
     return PartyItemModel(
       id: entity.id,
       name: entity.name,
+      businessName: entity.businessName,
       phoneNumber: entity.phoneNumber,
       initials: entity.initials,
       balance: entity.balance,

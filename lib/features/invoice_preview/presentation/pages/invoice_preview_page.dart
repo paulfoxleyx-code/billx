@@ -1077,16 +1077,43 @@ class _InvoicePreviewPageState extends State<InvoicePreviewPage> {
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
-                            const SizedBox(height: 2),
-                            Text(
-                              invoice.client.address,
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: AppColors.textSecondary,
+                            if (invoice.client.businessName != null &&
+                                invoice.client.businessName!.trim().isNotEmpty) ...[
+                              const SizedBox(height: 1),
+                              Text(
+                                invoice.client.businessName!,
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF1E293B),
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                            ],
+                            if (invoice.client.address.trim().isNotEmpty) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                invoice.client.address,
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: AppColors.textSecondary,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
+                            if (invoice.client.phone != null &&
+                                invoice.client.phone!.trim().isNotEmpty) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                'Mobile: ${invoice.client.phone}',
+                                style: const TextStyle(
+                                  fontSize: 10.5,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                       ),

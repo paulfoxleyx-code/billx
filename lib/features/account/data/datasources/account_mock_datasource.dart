@@ -30,6 +30,7 @@ class AccountMockDataSource implements AccountDataSource {
     gstin: '32ABCDE1234F1Z5',
     address: 'Market Road, Irinjalakuda, Kerala 680121',
     upiId: 'ananya@oksbi',
+    domain: 'www.ananyastores.in',
   );
 
   @override

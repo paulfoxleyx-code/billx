@@ -6,6 +6,7 @@ import 'invoice_line_item_model.dart';
 class InvoiceDetailModel extends InvoiceDetail {
   const InvoiceDetailModel({
     required super.invoiceNumber,
+    super.orderNumber,
     required super.issuer,
     required super.client,
     required super.items,
@@ -23,6 +24,7 @@ class InvoiceDetailModel extends InvoiceDetail {
   factory InvoiceDetailModel.fromJson(Map<String, dynamic> json) {
     return InvoiceDetailModel(
       invoiceNumber: json['invoiceNumber'] as String,
+      orderNumber: json['orderNumber'] as String?,
       issuer: BusinessEntityModel.fromJson(json['issuer'] as Map<String, dynamic>),
       client: ClientAddressModel.fromJson(json['client'] as Map<String, dynamic>),
       items: (json['items'] as List<dynamic>)
@@ -43,6 +45,7 @@ class InvoiceDetailModel extends InvoiceDetail {
   Map<String, dynamic> toJson() {
     return {
       'invoiceNumber': invoiceNumber,
+      'orderNumber': orderNumber,
       'issuer': (issuer as BusinessEntityModel).toJson(),
       'client': (client as ClientAddressModel).toJson(),
       'items': items.map((i) => (i as InvoiceLineItemModel).toJson()).toList(),

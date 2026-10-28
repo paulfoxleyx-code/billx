@@ -5,7 +5,7 @@ import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../domain/entities/client_address.dart';
 
-/// Card showing "BILL TO" recipient information, address, and invoice date.
+/// Card showing "BILL TO" recipient information, business name, address, mobile number, and invoice date.
 class BillToCard extends StatelessWidget {
   final ClientAddress client;
 
@@ -40,7 +40,7 @@ class BillToCard extends StatelessWidget {
           ),
           const SizedBox(height: 6),
 
-          // Client / Party Name
+          // Client Name
           Text(
             client.clientName,
             style: AppTextStyles.storeTitle.copyWith(
@@ -48,18 +48,45 @@ class BillToCard extends StatelessWidget {
               fontWeight: FontWeight.w800,
             ),
           ),
+
+          // Business Name (optional)
+          if (client.businessName != null && client.businessName!.trim().isNotEmpty) ...[
+            const SizedBox(height: 2),
+            Text(
+              client.businessName!,
+              style: AppTextStyles.cardSubtitle.copyWith(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textPrimary,
+              ),
+            ),
+          ],
           const SizedBox(height: 6),
 
           // Address
-          Text(
-            client.address,
-            style: AppTextStyles.cardSubtitle.copyWith(
-              fontSize: 13,
-              color: AppColors.textSecondary,
-              height: 1.35,
+          if (client.address.trim().isNotEmpty) ...[
+            Text(
+              client.address,
+              style: AppTextStyles.cardSubtitle.copyWith(
+                fontSize: 13,
+                color: AppColors.textSecondary,
+                height: 1.35,
+              ),
             ),
-          ),
-          const SizedBox(height: 8),
+            const SizedBox(height: 4),
+          ],
+
+          // Mobile / Phone Number
+          if (client.phone != null && client.phone!.trim().isNotEmpty) ...[
+            Text(
+              'Mobile: ${client.phone}',
+              style: AppTextStyles.cardSubtitle.copyWith(
+                fontSize: 13,
+                color: AppColors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 6),
+          ],
 
           // Invoice date
           Text(

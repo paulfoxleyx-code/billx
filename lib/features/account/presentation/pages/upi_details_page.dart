@@ -327,7 +327,13 @@ class _UpiDetailsPageState extends State<UpiDetailsPage> {
               ? ElevatedButton.icon(
                   onPressed: () => setState(() => _isEditing = true),
                   icon: const Icon(Icons.edit, size: 18),
-                  label: Text('Edit UPI Details', style: AppTextStyles.actionButtonText.copyWith(fontSize: 16)),
+                  label: Text(
+                    'Edit UPI Details',
+                    style: AppTextStyles.actionButtonText.copyWith(
+                      fontSize: 16,
+                      color: AppColors.primaryBlueDark,
+                    ),
+                  ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primaryBlueLight,
                     foregroundColor: AppColors.primaryBlueDark,

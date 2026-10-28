@@ -362,7 +362,13 @@ class InvoiceDetailsPage extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 14),
               shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
             ),
-            child: Text('Preview', style: AppTextStyles.actionButtonText.copyWith(fontSize: 16)),
+            child: Text(
+              'Preview',
+              style: AppTextStyles.actionButtonText.copyWith(
+                fontSize: 16,
+                color: AppColors.primaryBlue,
+              ),
+            ),
           ),
         ),
         const SizedBox(width: 12),
