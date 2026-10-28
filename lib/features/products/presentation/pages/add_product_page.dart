@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -43,6 +44,15 @@ class _AddProductPageState extends State<AddProductPage> {
   late final TextEditingController _specialistController;
   late final TextEditingController _descriptionController;
 
+  late final FocusNode _nameFocusNode;
+  late final FocusNode _unitFocusNode;
+  late final FocusNode _priceFocusNode;
+  late final FocusNode _specialistFocusNode;
+  late final FocusNode _stockFocusNode;
+  late final FocusNode _mrpFocusNode;
+  late final FocusNode _itemCodeFocusNode;
+  late final FocusNode _descriptionFocusNode;
+
   CategoryPattern? _pattern;
   bool _isLoadingPattern = true;
 
@@ -63,6 +73,15 @@ class _AddProductPageState extends State<AddProductPage> {
     _itemCodeController = TextEditingController();
     _specialistController = TextEditingController();
     _descriptionController = TextEditingController();
+
+    _nameFocusNode = FocusNode();
+    _unitFocusNode = FocusNode();
+    _priceFocusNode = FocusNode();
+    _specialistFocusNode = FocusNode();
+    _stockFocusNode = FocusNode();
+    _mrpFocusNode = FocusNode();
+    _itemCodeFocusNode = FocusNode();
+    _descriptionFocusNode = FocusNode();
 
     _selectedUnit = 'piece';
     _selectedIcon = '🏬';
@@ -120,6 +139,15 @@ class _AddProductPageState extends State<AddProductPage> {
 
   @override
   void dispose() {
+    _nameFocusNode.dispose();
+    _unitFocusNode.dispose();
+    _priceFocusNode.dispose();
+    _specialistFocusNode.dispose();
+    _stockFocusNode.dispose();
+    _mrpFocusNode.dispose();
+    _itemCodeFocusNode.dispose();
+    _descriptionFocusNode.dispose();
+
     _nameController.dispose();
     _unitController.dispose();
     _priceController.dispose();
@@ -228,18 +256,30 @@ class _AddProductPageState extends State<AddProductPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: _isLoadingPattern
-            ? const Center(child: CircularProgressIndicator())
-            : ResponsiveLayout(
-                mobile: (context) => _buildMobile(context),
-                tablet: (context) => _buildTabletDesktop(context, isDesktop: false),
-                desktop: (context) => _buildTabletDesktop(context, isDesktop: true),
-              ),
+    return CallbackShortcuts(
+      bindings: <ShortcutActivator, VoidCallback>{
+        const SingleActivator(LogicalKeyboardKey.enter, control: true): () =>
+            _save(addAnother: false),
+        const SingleActivator(LogicalKeyboardKey.enter, meta: true): () =>
+            _save(addAnother: false),
+        const SingleActivator(LogicalKeyboardKey.enter, control: true, shift: true):
+            () => _save(addAnother: true),
+        const SingleActivator(LogicalKeyboardKey.enter, meta: true, shift: true):
+            () => _save(addAnother: true),
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        body: SafeArea(
+          child: _isLoadingPattern
+              ? const Center(child: CircularProgressIndicator())
+              : ResponsiveLayout(
+                  mobile: (context) => _buildMobile(context),
+                  tablet: (context) => _buildTabletDesktop(context, isDesktop: false),
+                  desktop: (context) => _buildTabletDesktop(context, isDesktop: true),
+                ),
+        ),
+        bottomNavigationBar: _buildBottomBar(),
       ),
-      bottomNavigationBar: _buildBottomBar(),
     );
   }
 
@@ -443,11 +483,21 @@ class _AddProductPageState extends State<AddProductPage> {
                 pattern.isService ? pattern.nameLabel : 'Product name',
                 pattern.namePlaceholder,
                 _nameController,
+                focusNode: _nameFocusNode,
+                textInputAction: TextInputAction.next,
+                onSubmitted: (_) => _unitFocusNode.requestFocus(),
               ),
               const SizedBox(height: 16),
 
               // Unit Text Field & Chips
-              _field('Unit', pattern.defaultUnit, _unitController),
+              _field(
+                'Unit',
+                pattern.defaultUnit,
+                _unitController,
+                focusNode: _unitFocusNode,
+                textInputAction: TextInputAction.next,
+                onSubmitted: (_) => _priceFocusNode.requestFocus(),
+              ),
               const SizedBox(height: 10),
               Wrap(
                 spacing: 8,
@@ -461,8 +511,23 @@ class _AddProductPageState extends State<AddProductPage> {
                 pattern.isService ? pattern.priceLabel : 'Final selling price',
                 pattern.pricePlaceholder,
                 _priceController,
+                focusNode: _priceFocusNode,
                 numeric: true,
                 prefix: '₹ ',
+                textInputAction: TextInputAction.next,
+                onSubmitted: (_) {
+                  if (pattern.hasSpecialist) {
+                    _specialistFocusNode.requestFocus();
+                  } else if (pattern.hasStock) {
+                    _stockFocusNode.requestFocus();
+                  } else if (pattern.hasMrp) {
+                    _mrpFocusNode.requestFocus();
+                  } else if (pattern.hasItemCode) {
+                    _itemCodeFocusNode.requestFocus();
+                  } else {
+                    _descriptionFocusNode.requestFocus();
+                  }
+                },
               ),
 
               // Duration chips for Service categories
@@ -510,6 +575,15 @@ class _AddProductPageState extends State<AddProductPage> {
                   pattern.specialistLabel,
                   pattern.specialistPlaceholder,
                   _specialistController,
+                  focusNode: _specialistFocusNode,
+                  textInputAction: TextInputAction.next,
+                  onSubmitted: (_) {
+                    if (pattern.hasItemCode) {
+                      _itemCodeFocusNode.requestFocus();
+                    } else {
+                      _descriptionFocusNode.requestFocus();
+                    }
+                  },
                 ),
               ],
             ],
@@ -530,7 +604,18 @@ class _AddProductPageState extends State<AddProductPage> {
                   'Opening stock',
                   '0',
                   _stockController,
+                  focusNode: _stockFocusNode,
                   numeric: true,
+                  textInputAction: TextInputAction.next,
+                  onSubmitted: (_) {
+                    if (pattern.hasMrp) {
+                      _mrpFocusNode.requestFocus();
+                    } else if (pattern.hasItemCode) {
+                      _itemCodeFocusNode.requestFocus();
+                    } else {
+                      _descriptionFocusNode.requestFocus();
+                    }
+                  },
                 ),
                 const SizedBox(height: 16),
               ],
@@ -541,8 +626,17 @@ class _AddProductPageState extends State<AddProductPage> {
                   pattern.mrpLabel,
                   '0.00',
                   _mrpController,
+                  focusNode: _mrpFocusNode,
                   numeric: true,
                   prefix: '₹ ',
+                  textInputAction: TextInputAction.next,
+                  onSubmitted: (_) {
+                    if (pattern.hasItemCode) {
+                      _itemCodeFocusNode.requestFocus();
+                    } else {
+                      _descriptionFocusNode.requestFocus();
+                    }
+                  },
                 ),
                 const SizedBox(height: 16),
               ],
@@ -628,6 +722,9 @@ class _AddProductPageState extends State<AddProductPage> {
                   pattern.itemCodeLabel,
                   'e.g. BAR-101, SKU',
                   _itemCodeController,
+                  focusNode: _itemCodeFocusNode,
+                  textInputAction: TextInputAction.next,
+                  onSubmitted: (_) => _descriptionFocusNode.requestFocus(),
                 ),
                 const SizedBox(height: 16),
               ],
@@ -637,6 +734,7 @@ class _AddProductPageState extends State<AddProductPage> {
                 'Description / Details',
                 pattern.descriptionPlaceholder,
                 _descriptionController,
+                focusNode: _descriptionFocusNode,
                 textInputAction: TextInputAction.done,
                 onSubmitted: (_) => _save(addAnother: false),
               ),
@@ -757,6 +855,7 @@ class _AddProductPageState extends State<AddProductPage> {
     TextEditingController controller, {
     bool numeric = false,
     String? prefix,
+    FocusNode? focusNode,
     TextInputAction? textInputAction,
     ValueChanged<String>? onSubmitted,
   }) {
@@ -773,6 +872,7 @@ class _AddProductPageState extends State<AddProductPage> {
         const SizedBox(height: 8),
         TextField(
           controller: controller,
+          focusNode: focusNode,
           keyboardType: numeric
               ? const TextInputType.numberWithOptions(decimal: true)
               : TextInputType.text,

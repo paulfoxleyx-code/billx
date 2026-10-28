@@ -127,7 +127,7 @@ void main() {
       expect(find.text('Continue to Printing Setup'), findsOneWidget);
     });
 
-    testWidgets('Pressing Enter key on keyboard navigates to next screen in SelectBusinessTypePage', (tester) async {
+    testWidgets('Pressing Enter key on keyboard jumps to categories and then continues in SelectBusinessTypePage', (tester) async {
       bool continued = false;
       await tester.pumpWidget(
         MaterialApp(
@@ -141,9 +141,63 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      // First Enter: moves focus from Business Model to Category
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
+      expect(continued, isFalse);
 
+      // Second Enter: confirms current category and continues
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(continued, isTrue);
+    });
+
+    testWidgets('Arrow keys navigate business models and categories, and Enter confirms selection and continues', (tester) async {
+      bool continued = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: BlocProvider<AccountBloc>.value(
+            value: InjectionContainer.createAccountBloc(),
+            child: SelectBusinessTypePage(
+              onContinue: () => continued = true,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 1. Initial selection is Vendor
+      // Press ArrowDown -> selects Services
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(FilterChip, 'Repair & Maintenance (Auto/Home)'), findsOneWidget);
+
+      // 2. Press ArrowUp -> switches back to Vendor
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(FilterChip, 'Grocery & Supermarket'), findsOneWidget);
+
+      // 3. Press Enter -> jumps to categories section
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(continued, isFalse);
+
+      // 4. Press ArrowRight -> moves to 'Mobile, Electronics & Computers'
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pumpAndSettle();
+
+      // 5. Press Enter -> selects 'Mobile, Electronics & Computers'
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(continued, isFalse);
+
+      final chipFinder = find.widgetWithText(FilterChip, 'Mobile, Electronics & Computers');
+      final chip = tester.widget<FilterChip>(chipFinder);
+      expect(chip.selected, isTrue);
+
+      // 6. Press Enter again -> continues to Printing Setup
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
       expect(continued, isTrue);
     });
   });

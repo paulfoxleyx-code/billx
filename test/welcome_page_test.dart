@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:billx/core/di/injection_container.dart';
@@ -86,6 +87,24 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Get Started'));
+    await tester.pumpAndSettle();
+
+    expect(getStartedTriggered, isTrue);
+  });
+
+  testWidgets('Pressing Enter on keyboard triggers onGetStarted', (WidgetTester tester) async {
+    bool getStartedTriggered = false;
+
+    await tester.pumpWidget(
+      buildTestWidget(
+        onGetStarted: () {
+          getStartedTriggered = true;
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
 
     expect(getStartedTriggered, isTrue);

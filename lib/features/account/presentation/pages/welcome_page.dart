@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
@@ -9,7 +10,7 @@ import 'sign_in_page.dart';
 
 /// Screen displaying the Welcome and Onboarding view (Screen 17)
 /// with full responsive support for Mobile, Tablet, and Desktop.
-class WelcomePage extends StatelessWidget {
+class WelcomePage extends StatefulWidget {
   final VoidCallback? onGetStarted;
   final bool showBackButton;
 
@@ -20,17 +21,74 @@ class WelcomePage extends StatelessWidget {
   });
 
   @override
+  State<WelcomePage> createState() => _WelcomePageState();
+}
+
+class _WelcomePageState extends State<WelcomePage> {
+  final FocusNode _keyboardFocusNode = FocusNode();
+  DateTime? _lastPressedTime;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _keyboardFocusNode.requestFocus();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _keyboardFocusNode.dispose();
+    super.dispose();
+  }
+
+  void _handleGetStarted(BuildContext context) {
+    final now = DateTime.now();
+    if (_lastPressedTime != null &&
+        now.difference(_lastPressedTime!) < const Duration(milliseconds: 500)) {
+      return;
+    }
+    _lastPressedTime = now;
+
+    if (widget.onGetStarted != null) {
+      widget.onGetStarted!();
+    } else {
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => const SignInPage(),
+        ),
+      );
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: ResponsiveLayout(
-          mobile: (context) => _buildMobileView(context),
-          tablet: (context) => _buildTabletView(context),
-          desktop: (context) => _buildDesktopView(context),
+    return CallbackShortcuts(
+      bindings: <ShortcutActivator, VoidCallback>{
+        const SingleActivator(LogicalKeyboardKey.enter): () =>
+            _handleGetStarted(context),
+        const SingleActivator(LogicalKeyboardKey.numpadEnter): () =>
+            _handleGetStarted(context),
+        const SingleActivator(LogicalKeyboardKey.space): () =>
+            _handleGetStarted(context),
+      },
+      child: Focus(
+        focusNode: _keyboardFocusNode,
+        autofocus: true,
+        child: Scaffold(
+          backgroundColor: AppColors.background,
+          body: SafeArea(
+            child: ResponsiveLayout(
+              mobile: (context) => _buildMobileView(context),
+              tablet: (context) => _buildTabletView(context),
+              desktop: (context) => _buildDesktopView(context),
+            ),
+          ),
+          bottomNavigationBar: _buildBottomBar(context),
         ),
       ),
-      bottomNavigationBar: _buildBottomBar(context),
     );
   }
 
@@ -118,7 +176,7 @@ class WelcomePage extends StatelessWidget {
   }
 
   Widget _buildHeader(BuildContext context) {
-    if (showBackButton) {
+    if (widget.showBackButton) {
       return Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -270,14 +328,7 @@ class WelcomePage extends StatelessWidget {
             width: double.infinity,
             height: 50,
             child: ElevatedButton(
-              onPressed: onGetStarted ??
-                  () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const SignInPage(),
-                      ),
-                    );
-                  },
+              onPressed: () => _handleGetStarted(context),
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF0F3E99),
                 foregroundColor: Colors.white,

@@ -2,6 +2,7 @@ import 'package:billx/core/di/injection_container.dart';
 import 'package:billx/features/account/domain/entities/onboarding_preferences.dart';
 import 'package:billx/features/products/presentation/pages/add_product_page.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -116,5 +117,19 @@ void main() {
     expect(find.text('MRP (Maximum retail price)'), findsOneWidget);
     expect(find.text('Opening stock'), findsOneWidget);
     expect(find.text('Model / Serial No / Barcode'), findsOneWidget);
+  });
+
+  testWidgets('Enter key transitions from product name to unit and saves on done', (tester) async {
+    await pumpPage(tester, const Size(390, 844));
+
+    final fields = find.byType(TextField);
+    // Enter Product Name
+    await tester.enterText(fields.at(0), 'Hammer 500g');
+    // Press Enter on Product Name -> moves focus directly to Unit field
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await tester.pumpAndSettle();
+
+    final unitField = tester.widget<TextField>(fields.at(1));
+    expect(unitField.focusNode?.hasFocus, isTrue);
   });
 }

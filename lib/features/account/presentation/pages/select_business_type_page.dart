@@ -13,6 +13,12 @@ import '../bloc/account_event.dart';
 import '../bloc/account_state.dart';
 import 'select_printing_mode_page.dart';
 
+enum _FocusSection {
+  businessModel,
+  category,
+  continueButton,
+}
+
 /// Dedicated Onboarding Screen (Step 1 of 3): Business Type & Category
 /// Asks merchant whether they run a Vendor/Retail store, Services, or Both,
 /// and lets them pick their specific business category.
@@ -36,6 +42,10 @@ class _SelectBusinessTypePageState extends State<SelectBusinessTypePage> {
   late BusinessType _selectedBusinessType;
   late String _selectedCategory;
   final FocusNode _keyboardFocusNode = FocusNode();
+  final ScrollController _scrollController = ScrollController();
+  final GlobalKey _categorySectionKey = GlobalKey();
+  _FocusSection _focusSection = _FocusSection.businessModel;
+  int _focusedCategoryIndex = 0;
   DateTime? _lastContinueTime;
 
   // Curated categories for Vendor / Retail / Wholesale
@@ -71,6 +81,8 @@ class _SelectBusinessTypePageState extends State<SelectBusinessTypePage> {
         ? BusinessType.services
         : BusinessType.vendor;
     _selectedCategory = widget.initialCategory ?? 'Grocery & Supermarket';
+    _syncCategoryOnTypeChange();
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         _keyboardFocusNode.requestFocus();
@@ -81,6 +93,7 @@ class _SelectBusinessTypePageState extends State<SelectBusinessTypePage> {
   @override
   void dispose() {
     _keyboardFocusNode.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -90,10 +103,206 @@ class _SelectBusinessTypePageState extends State<SelectBusinessTypePage> {
         : _vendorCategories;
   }
 
+  void _syncCategoryOnTypeChange() {
+    final list = _currentCategoryList;
+    if (!list.contains(_selectedCategory)) {
+      _selectedCategory = list.first;
+    }
+    _focusedCategoryIndex = list.indexOf(_selectedCategory);
+    if (_focusedCategoryIndex < 0) {
+      _focusedCategoryIndex = 0;
+    }
+  }
+
+  void _scrollToCategorySection() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_categorySectionKey.currentContext != null) {
+        Scrollable.ensureVisible(
+          _categorySectionKey.currentContext!,
+          duration: const Duration(milliseconds: 250),
+          alignment: 0.1,
+        );
+      }
+    });
+  }
+
   void _onCategorySelected(String category) {
     setState(() {
       _selectedCategory = category;
+      _focusedCategoryIndex = _currentCategoryList.indexOf(category);
+      if (_focusedCategoryIndex < 0) {
+        _focusedCategoryIndex = 0;
+      }
+      _focusSection = _FocusSection.category;
     });
+  }
+
+  KeyEventResult _handleKeyEvent(KeyDownEvent event) {
+    final key = event.logicalKey;
+    final isControlOrMeta = HardwareKeyboard.instance.isControlPressed ||
+        HardwareKeyboard.instance.isMetaPressed;
+    final isShift = HardwareKeyboard.instance.isShiftPressed;
+
+    // Quick submit with Ctrl+Enter or Cmd+Enter anytime
+    if (isControlOrMeta &&
+        (key == LogicalKeyboardKey.enter || key == LogicalKeyboardKey.numpadEnter)) {
+      _onContinuePressed();
+      return KeyEventResult.handled;
+    }
+
+    // Tab navigation between sections
+    if (key == LogicalKeyboardKey.tab) {
+      setState(() {
+        if (isShift) {
+          switch (_focusSection) {
+            case _FocusSection.continueButton:
+              _focusSection = _FocusSection.category;
+              break;
+            case _FocusSection.category:
+              _focusSection = _FocusSection.businessModel;
+              break;
+            case _FocusSection.businessModel:
+              _focusSection = _FocusSection.continueButton;
+              break;
+          }
+        } else {
+          switch (_focusSection) {
+            case _FocusSection.businessModel:
+              _focusSection = _FocusSection.category;
+              _scrollToCategorySection();
+              break;
+            case _FocusSection.category:
+              _focusSection = _FocusSection.continueButton;
+              break;
+            case _FocusSection.continueButton:
+              _focusSection = _FocusSection.businessModel;
+              break;
+          }
+        }
+      });
+      return KeyEventResult.handled;
+    }
+
+    switch (_focusSection) {
+      case _FocusSection.businessModel:
+        if (key == LogicalKeyboardKey.arrowDown) {
+          setState(() {
+            if (_selectedBusinessType == BusinessType.vendor) {
+              _selectedBusinessType = BusinessType.services;
+              _syncCategoryOnTypeChange();
+            } else {
+              // Pressing down from services moves focus to categories
+              _focusSection = _FocusSection.category;
+              _scrollToCategorySection();
+            }
+          });
+          return KeyEventResult.handled;
+        } else if (key == LogicalKeyboardKey.arrowUp) {
+          setState(() {
+            if (_selectedBusinessType == BusinessType.services) {
+              _selectedBusinessType = BusinessType.vendor;
+              _syncCategoryOnTypeChange();
+            }
+          });
+          return KeyEventResult.handled;
+        } else if (key == LogicalKeyboardKey.enter || key == LogicalKeyboardKey.numpadEnter) {
+          // Enter confirms business model and jumps to categories
+          setState(() {
+            _focusSection = _FocusSection.category;
+            _focusedCategoryIndex = _currentCategoryList.indexOf(_selectedCategory);
+            if (_focusedCategoryIndex < 0) {
+              _focusedCategoryIndex = 0;
+            }
+          });
+          _scrollToCategorySection();
+          return KeyEventResult.handled;
+        } else if (key == LogicalKeyboardKey.space) {
+          setState(() {
+            _selectedBusinessType = (_selectedBusinessType == BusinessType.vendor)
+                ? BusinessType.services
+                : BusinessType.vendor;
+            _syncCategoryOnTypeChange();
+          });
+          return KeyEventResult.handled;
+        }
+        break;
+
+      case _FocusSection.category:
+        final categories = _currentCategoryList;
+        if (key == LogicalKeyboardKey.arrowRight) {
+          setState(() {
+            if (_focusedCategoryIndex < categories.length - 1) {
+              _focusedCategoryIndex++;
+            }
+          });
+          return KeyEventResult.handled;
+        } else if (key == LogicalKeyboardKey.arrowLeft) {
+          setState(() {
+            if (_focusedCategoryIndex > 0) {
+              _focusedCategoryIndex--;
+            }
+          });
+          return KeyEventResult.handled;
+        } else if (key == LogicalKeyboardKey.arrowDown) {
+          setState(() {
+            if (_focusedCategoryIndex + 2 < categories.length) {
+              _focusedCategoryIndex += 2;
+            } else if (_focusedCategoryIndex < categories.length - 1) {
+              _focusedCategoryIndex = categories.length - 1;
+            } else {
+              _focusSection = _FocusSection.continueButton;
+            }
+          });
+          return KeyEventResult.handled;
+        } else if (key == LogicalKeyboardKey.arrowUp) {
+          setState(() {
+            if (_focusedCategoryIndex >= 2) {
+              _focusedCategoryIndex -= 2;
+            } else {
+              // Move back up to business model
+              _focusSection = _FocusSection.businessModel;
+            }
+          });
+          return KeyEventResult.handled;
+        } else if (key == LogicalKeyboardKey.space) {
+          // Space selects the highlighted category
+          setState(() {
+            _selectedCategory = categories[_focusedCategoryIndex];
+          });
+          return KeyEventResult.handled;
+        } else if (key == LogicalKeyboardKey.enter || key == LogicalKeyboardKey.numpadEnter) {
+          final targetCategory = categories[_focusedCategoryIndex];
+          if (_selectedCategory != targetCategory) {
+            // First Enter: select that category!
+            setState(() {
+              _selectedCategory = targetCategory;
+            });
+            return KeyEventResult.handled;
+          } else {
+            // Already selected: next Enter continues to printing setup!
+            _onContinuePressed();
+            return KeyEventResult.handled;
+          }
+        }
+        break;
+
+      case _FocusSection.continueButton:
+        if (key == LogicalKeyboardKey.arrowUp) {
+          setState(() {
+            _focusSection = _FocusSection.category;
+            _focusedCategoryIndex = _currentCategoryList.length - 1;
+          });
+          return KeyEventResult.handled;
+        } else if (key == LogicalKeyboardKey.enter ||
+            key == LogicalKeyboardKey.numpadEnter ||
+            key == LogicalKeyboardKey.space) {
+          _onContinuePressed();
+          return KeyEventResult.handled;
+        }
+        break;
+    }
+
+    return KeyEventResult.ignored;
   }
 
   void _onContinuePressed() {
@@ -141,14 +350,22 @@ class _SelectBusinessTypePageState extends State<SelectBusinessTypePage> {
 
   @override
   Widget build(BuildContext context) {
-    return CallbackShortcuts(
-      bindings: <ShortcutActivator, VoidCallback>{
-        const SingleActivator(LogicalKeyboardKey.enter): _onContinuePressed,
-        const SingleActivator(LogicalKeyboardKey.numpadEnter): _onContinuePressed,
+    return Focus(
+      focusNode: _keyboardFocusNode,
+      autofocus: true,
+      onKeyEvent: (node, event) {
+        if (event is KeyDownEvent) {
+          return _handleKeyEvent(event);
+        }
+        return KeyEventResult.ignored;
       },
-      child: Focus(
-        focusNode: _keyboardFocusNode,
-        autofocus: true,
+      child: GestureDetector(
+        onTap: () {
+          if (!_keyboardFocusNode.hasFocus) {
+            _keyboardFocusNode.requestFocus();
+          }
+        },
+        behavior: HitTestBehavior.translucent,
         child: Scaffold(
           backgroundColor: AppColors.background,
           body: SafeArea(
@@ -166,6 +383,7 @@ class _SelectBusinessTypePageState extends State<SelectBusinessTypePage> {
 
   Widget _buildMobileView(BuildContext context) {
     return SingleChildScrollView(
+      controller: _scrollController,
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
       child: _buildMainColumn(context),
@@ -174,6 +392,7 @@ class _SelectBusinessTypePageState extends State<SelectBusinessTypePage> {
 
   Widget _buildTabletView(BuildContext context) {
     return SingleChildScrollView(
+      controller: _scrollController,
       physics: const AlwaysScrollableScrollPhysics(),
       padding: AppDimensions.screenPaddingTablet,
       child: ResponsiveScaler.centeredContainer(
@@ -194,6 +413,7 @@ class _SelectBusinessTypePageState extends State<SelectBusinessTypePage> {
 
   Widget _buildDesktopView(BuildContext context) {
     return SingleChildScrollView(
+      controller: _scrollController,
       physics: const AlwaysScrollableScrollPhysics(),
       padding: AppDimensions.screenPaddingDesktop,
       child: ResponsiveScaler.centeredContainer(
@@ -321,16 +541,14 @@ class _SelectBusinessTypePageState extends State<SelectBusinessTypePage> {
     required IconData icon,
   }) {
     final isSelected = _selectedBusinessType == type;
+    final isFocused = _focusSection == _FocusSection.businessModel && isSelected;
 
     return InkWell(
       onTap: () {
         setState(() {
           _selectedBusinessType = type;
-          // Set first category if current isn't in new list
-          final list = _currentCategoryList;
-          if (!list.contains(_selectedCategory)) {
-            _selectedCategory = list.first;
-          }
+          _focusSection = _FocusSection.businessModel;
+          _syncCategoryOnTypeChange();
         });
       },
       borderRadius: BorderRadius.circular(16),
@@ -341,18 +559,28 @@ class _SelectBusinessTypePageState extends State<SelectBusinessTypePage> {
           color: isSelected ? const Color(0xFFF0F5FF) : Colors.white,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isSelected ? const Color(0xFF0F3E99) : const Color(0xFFE2E8F0),
-            width: isSelected ? 2.0 : 1.0,
+            color: isFocused
+                ? const Color(0xFF0F3E99)
+                : (isSelected ? const Color(0xFF0F3E99) : const Color(0xFFE2E8F0)),
+            width: isFocused ? 2.5 : (isSelected ? 2.0 : 1.0),
           ),
-          boxShadow: isSelected
+          boxShadow: isFocused
               ? [
                   BoxShadow(
-                    color: const Color(0xFF0F3E99).withValues(alpha: 0.08),
+                    color: const Color(0xFF0F3E99).withValues(alpha: 0.16),
                     blurRadius: 10,
                     offset: const Offset(0, 4),
                   ),
                 ]
-              : [],
+              : (isSelected
+                  ? [
+                      BoxShadow(
+                        color: const Color(0xFF0F3E99).withValues(alpha: 0.08),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ]
+                  : []),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -436,66 +664,77 @@ class _SelectBusinessTypePageState extends State<SelectBusinessTypePage> {
   Widget _buildCategoriesSection() {
     final categories = _currentCategoryList;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'Select business category',
-                style: AppTextStyles.sectionHeaderTitle.copyWith(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
+    return Container(
+      key: _categorySectionKey,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Select business category',
+                  style: AppTextStyles.sectionHeaderTitle.copyWith(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary,
+                  ),
                 ),
               ),
-            ),
-            Text(
-              '${categories.length} choices',
-              style: const TextStyle(
-                fontSize: 12,
-                color: Color(0xFF94A3B8),
-                fontWeight: FontWeight.w500,
+              Text(
+                '${categories.length} choices',
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: Color(0xFF94A3B8),
+                  fontWeight: FontWeight.w500,
+                ),
               ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: categories.map((cat) {
-            final isSelected = _selectedCategory == cat;
+            ],
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: List.generate(categories.length, (index) {
+              final cat = categories[index];
+              final isSelected = _selectedCategory == cat;
+              final isFocused = _focusSection == _FocusSection.category &&
+                  _focusedCategoryIndex == index;
 
-            return FilterChip(
-              label: Text(cat),
-              selected: isSelected,
-              onSelected: (_) => _onCategorySelected(cat),
-              selectedColor: const Color(0xFFE2EBF8),
-              checkmarkColor: const Color(0xFF0F3E99),
-              labelStyle: TextStyle(
-                fontSize: 13,
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                color: isSelected ? const Color(0xFF0F3E99) : const Color(0xFF334155),
-              ),
-              backgroundColor: const Color(0xFFF8FAFC),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-                side: BorderSide(
-                  color: isSelected ? const Color(0xFF0F3E99) : const Color(0xFFE2E8F0),
-                  width: isSelected ? 1.5 : 1.0,
+              return FilterChip(
+                key: ValueKey('category_chip_$cat'),
+                label: Text(cat),
+                selected: isSelected,
+                onSelected: (_) => _onCategorySelected(cat),
+                selectedColor: isFocused ? const Color(0xFFD6E4FA) : const Color(0xFFE2EBF8),
+                checkmarkColor: const Color(0xFF0F3E99),
+                labelStyle: TextStyle(
+                  fontSize: 13,
+                  fontWeight: isSelected || isFocused ? FontWeight.w700 : FontWeight.w500,
+                  color: isSelected || isFocused ? const Color(0xFF0F3E99) : const Color(0xFF334155),
                 ),
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            );
-          }).toList(),
-        ),
-      ],
+                backgroundColor: isFocused ? const Color(0xFFF0F5FF) : const Color(0xFFF8FAFC),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  side: BorderSide(
+                    color: (isSelected || isFocused)
+                        ? const Color(0xFF0F3E99)
+                        : const Color(0xFFE2E8F0),
+                    width: isFocused ? 2.0 : (isSelected ? 1.5 : 1.0),
+                  ),
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              );
+            }),
+          ),
+        ],
+      ),
     );
   }
 
   Widget _buildBottomBar(BuildContext context) {
+    final isButtonFocused = _focusSection == _FocusSection.continueButton;
+
     return Container(
       decoration: const BoxDecoration(
         color: AppColors.background,
@@ -513,9 +752,12 @@ class _SelectBusinessTypePageState extends State<SelectBusinessTypePage> {
             child: ElevatedButton(
               onPressed: _onContinuePressed,
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF0F3E99),
+                backgroundColor: isButtonFocused ? const Color(0xFF0A2B6D) : const Color(0xFF0F3E99),
                 foregroundColor: Colors.white,
-                elevation: 0,
+                elevation: isButtonFocused ? 4 : 0,
+                side: isButtonFocused
+                    ? const BorderSide(color: Color(0xFF93C5FD), width: 2.0)
+                    : BorderSide.none,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
