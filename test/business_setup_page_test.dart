@@ -345,8 +345,8 @@ void main() {
     expect(find.text('Business name is required'), findsOneWidget);
     expect(find.text('Owner name is required'), findsOneWidget);
 
-    // Verify toast / SnackBar message appears
-    expect(find.text('Please enter business name and owner name'), findsOneWidget);
+    // Verify toast / SnackBar does NOT appear
+    expect(find.byType(SnackBar), findsNothing);
 
     // Verify submission did not continue
     expect(didSave, isFalse);
@@ -376,7 +376,7 @@ void main() {
     // Business name has no error, Owner name has error
     expect(find.text('Business name is required'), findsNothing);
     expect(find.text('Owner name is required'), findsOneWidget);
-    expect(find.text('Please enter owner name'), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
     expect(didSave, isFalse);
   });
 
@@ -400,7 +400,7 @@ void main() {
 
     // Error should appear for business name
     expect(find.text('Business name is required'), findsOneWidget);
-    expect(find.text('Please enter business name'), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
 
     // Focus should remain on Business name
     final businessTextField = tester.widget<TextField>(textFields.first);

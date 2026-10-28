@@ -1,4 +1,5 @@
 import 'package:billx/core/di/injection_container.dart';
+import 'package:billx/features/products/data/datasources/products_mock_datasource.dart';
 import 'package:billx/features/products/presentation/bloc/products_bloc.dart';
 import 'package:billx/features/quick_bill/presentation/bloc/quick_bill_bloc.dart';
 import 'package:billx/features/quick_bill/presentation/pages/add_products_page.dart';
@@ -9,7 +10,14 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  setUp(InjectionContainer.init);
+  setUp(() {
+    ProductsMockDataSource.enableDemoProducts = true;
+    InjectionContainer.init();
+  });
+
+  tearDown(() {
+    ProductsMockDataSource.enableDemoProducts = false;
+  });
 
   Widget buildPage() {
     return MultiBlocProvider(

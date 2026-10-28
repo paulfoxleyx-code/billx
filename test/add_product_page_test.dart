@@ -1,4 +1,5 @@
 import 'package:billx/core/di/injection_container.dart';
+import 'package:billx/features/account/domain/entities/onboarding_preferences.dart';
 import 'package:billx/features/products/presentation/pages/add_product_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -56,5 +57,64 @@ void main() {
 
     expect(find.text('Add Product'), findsOneWidget);
     expect(find.text('Test Product'), findsNothing);
+  });
+
+  testWidgets('AddProductPage dynamically renders Service Pattern for Salon, Spa & Personal Care', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(
+      BlocProvider(
+        create: (_) => InjectionContainer.createProductsBloc(),
+        child: const MaterialApp(
+          home: AddProductPage(
+            category: 'Salon, Spa & Personal Care',
+            businessType: BusinessType.services,
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+
+    // Verify adapts to Service Pattern
+    expect(find.text('Add Service'), findsOneWidget);
+    expect(find.text('Tailored service configuration for Salon, Spa & Personal Care'), findsOneWidget);
+    expect(find.text('Service fee (₹)'), findsOneWidget);
+    expect(find.text('Service duration'), findsOneWidget);
+    expect(find.text('30 mins'), findsOneWidget);
+    expect(find.text('Stylist / Specialist role'), findsOneWidget);
+
+    // Stock & Barcode should NOT be shown for services
+    expect(find.text('Opening stock'), findsNothing);
+    expect(find.text('Scan barcode to fill name and unit'), findsNothing);
+  });
+
+  testWidgets('AddProductPage dynamically renders Device Pattern for Mobile, Electronics & Computers', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(
+      BlocProvider(
+        create: (_) => InjectionContainer.createProductsBloc(),
+        child: const MaterialApp(
+          home: AddProductPage(
+            category: 'Mobile, Electronics & Computers',
+            businessType: BusinessType.vendor,
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+
+    // Verify adapts to Electronics Pattern
+    expect(find.text('Add Product'), findsOneWidget);
+    expect(find.text('Mobile, Electronics & Computers'), findsOneWidget);
+    expect(find.text('MRP (Maximum retail price)'), findsOneWidget);
+    expect(find.text('Opening stock'), findsOneWidget);
+    expect(find.text('Model / Serial No / Barcode'), findsOneWidget);
   });
 }

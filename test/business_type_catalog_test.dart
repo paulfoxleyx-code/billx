@@ -1,4 +1,5 @@
 import 'package:billx/core/di/injection_container.dart';
+import 'package:billx/features/products/data/datasources/products_mock_datasource.dart';
 import 'package:billx/features/account/domain/entities/onboarding_preferences.dart';
 import 'package:billx/features/account/presentation/bloc/account_bloc.dart';
 import 'package:billx/features/account/presentation/bloc/account_event.dart';
@@ -14,7 +15,12 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   setUp(() {
+    ProductsMockDataSource.enableDemoProducts = true;
     InjectionContainer.init();
+  });
+
+  tearDown(() {
+    ProductsMockDataSource.enableDemoProducts = false;
   });
 
   Widget buildTestApp({

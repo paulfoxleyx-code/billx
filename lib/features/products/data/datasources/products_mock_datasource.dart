@@ -1,6 +1,7 @@
 import '../../../account/domain/entities/onboarding_preferences.dart';
 import '../models/product_item_model.dart';
 import '../models/products_summary_model.dart';
+import 'catalog_json_loader.dart';
 
 abstract class ProductsDataSource {
   Future<List<ProductItemModel>> getProducts({
@@ -601,6 +602,10 @@ class ProductsMockDataSource implements ProductsDataSource {
     ),
   ];
 
+  /// Controls whether hardcoded demo products are returned.
+  /// Defaults to false so users start with a clean catalogue and only see products they add.
+  static bool enableDemoProducts = false;
+
   static List<ProductItemModel> get stationeryProducts =>
       List.unmodifiable(_stationeryProducts);
   static List<ProductItemModel> get groceryProducts =>
@@ -611,9 +616,12 @@ class ProductsMockDataSource implements ProductsDataSource {
       List.unmodifiable(_salonServices);
 
   late final List<ProductItemModel> _products;
+  final Map<String, List<ProductItemModel>> _categoryProductsMap = {};
 
   ProductsMockDataSource() {
-    _products = List<ProductItemModel>.from(_stationeryProducts);
+    _products = enableDemoProducts
+        ? List<ProductItemModel>.from(_stationeryProducts)
+        : <ProductItemModel>[];
   }
 
   @override
@@ -622,19 +630,43 @@ class ProductsMockDataSource implements ProductsDataSource {
     String? category,
   }) async {
     await Future.delayed(const Duration(milliseconds: 50));
-    if (businessType == BusinessType.services ||
-        category == 'Salon, Spa & Personal Care' ||
-        category == 'Salon & Spa Services' ||
-        category == 'Services') {
-      return List.unmodifiable(_salonServices);
+    final catKey = category?.trim() ??
+        (businessType == BusinessType.services
+            ? 'Salon, Spa & Personal Care'
+            : 'All');
+
+    if (catKey == 'All') {
+      if (!_categoryProductsMap.containsKey('All')) {
+        _categoryProductsMap['All'] = List<ProductItemModel>.from(_products);
+      }
+      return List.unmodifiable(_categoryProductsMap['All']!);
     }
-    if (category == 'Grocery & Supermarket') {
-      return List.unmodifiable(_groceryProducts);
+
+    if (!_categoryProductsMap.containsKey(catKey)) {
+      List<ProductItemModel> loaded = await CatalogJsonLoader.getProducts(
+        businessType: businessType,
+        category: category,
+      );
+
+      // Fallback if asset loading is empty (only when demo products are enabled, e.g. tests)
+      if (loaded.isEmpty && enableDemoProducts) {
+        if (businessType == BusinessType.services ||
+            category == 'Salon, Spa & Personal Care' ||
+            category == 'Salon & Spa Services' ||
+            category == 'Services') {
+          loaded = _salonServices;
+        } else if (category == 'Grocery & Supermarket') {
+          loaded = _groceryProducts;
+        } else if (category == 'Mobile, Electronics & Computers') {
+          loaded = _electronicsProducts;
+        } else {
+          loaded = _stationeryProducts;
+        }
+      }
+      _categoryProductsMap[catKey] = List<ProductItemModel>.from(loaded);
     }
-    if (category == 'Mobile, Electronics & Computers') {
-      return List.unmodifiable(_electronicsProducts);
-    }
-    return List.unmodifiable(_products);
+
+    return List.unmodifiable(_categoryProductsMap[catKey]!);
   }
 
   @override
@@ -643,75 +675,58 @@ class ProductsMockDataSource implements ProductsDataSource {
     String? category,
   }) async {
     await Future.delayed(const Duration(milliseconds: 50));
-    if (businessType == BusinessType.services ||
-        category == 'Salon, Spa & Personal Care' ||
-        category == 'Salon & Spa Services' ||
-        category == 'Services') {
-      return const ProductsSummaryModel(
-        totalStockValue: 11530.0,
-        totalProductsCount: 12,
-        categoryCounts: {
-          'All': 12,
-          'Hair Styling': 3,
-          'Facial & Skin': 3,
-          'Hair Spa & Care': 3,
-          'Nail Care & Massage': 3,
-        },
-      );
+    final items = await getProducts(businessType: businessType, category: category);
+    double totalStock = 0.0;
+    final Map<String, int> counts = {'All': items.length};
+
+    for (final p in items) {
+      totalStock += p.price * p.stockQuantity;
+      final sub = p.subCategory ?? p.category;
+      if (sub.isNotEmpty) {
+        counts[sub] = (counts[sub] ?? 0) + 1;
+      }
     }
-    if (category == 'Grocery & Supermarket') {
-      return const ProductsSummaryModel(
-        totalStockValue: 56420.0,
-        totalProductsCount: 12,
-        categoryCounts: {
-          'All': 12,
-          'Grains & Staples': 4,
-          'Dairy & Eggs': 3,
-          'Oils & Spices': 3,
-          'Beverages & Snacks': 2,
-        },
-      );
-    }
-    if (category == 'Mobile, Electronics & Computers') {
-      return const ProductsSummaryModel(
-        totalStockValue: 124500.0,
-        totalProductsCount: 12,
-        categoryCounts: {
-          'All': 12,
-          'Mobiles & Accessories': 3,
-          'Chargers & Cables': 3,
-          'Computer Peripherals': 3,
-          'Audio & Wearables': 3,
-        },
-      );
-    }
-    return const ProductsSummaryModel(
-      totalStockValue: 86450.0,
-      totalProductsCount: 24,
-      categoryCounts: {
-        'All': 24,
-        'Stationery': 12,
-        'Paper': 8,
-        'Other': 4,
-      },
+
+    return ProductsSummaryModel(
+      totalStockValue: totalStock,
+      totalProductsCount: items.length,
+      categoryCounts: counts,
     );
   }
 
   @override
   Future<void> deleteProduct(String productId) async {
     await Future.delayed(const Duration(milliseconds: 50));
+    for (final list in _categoryProductsMap.values) {
+      list.removeWhere((p) => p.id == productId);
+    }
     _products.removeWhere((p) => p.id == productId);
   }
 
   @override
   Future<void> addProduct(ProductItemModel product) async {
     await Future.delayed(const Duration(milliseconds: 50));
+    final catKey = product.category.trim();
+    if (_categoryProductsMap.containsKey(catKey)) {
+      _categoryProductsMap[catKey]!.insert(0, product);
+    } else {
+      _categoryProductsMap[catKey] = [product];
+    }
+    if (_categoryProductsMap.containsKey('All') && catKey != 'All') {
+      _categoryProductsMap['All']!.insert(0, product);
+    }
     _products.insert(0, product);
   }
 
   @override
   Future<void> updateProduct(ProductItemModel product) async {
     await Future.delayed(const Duration(milliseconds: 50));
+    for (final list in _categoryProductsMap.values) {
+      final index = list.indexWhere((p) => p.id == product.id);
+      if (index != -1) {
+        list[index] = product;
+      }
+    }
     final index = _products.indexWhere((p) => p.id == product.id);
     if (index != -1) {
       _products[index] = product;

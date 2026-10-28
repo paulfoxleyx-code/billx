@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../products/data/datasources/products_mock_datasource.dart';
 import '../../../products/domain/entities/product_item.dart';
 import '../../../products/presentation/bloc/products_bloc.dart';
 import '../../../products/presentation/bloc/products_state.dart';
+import '../../../products/presentation/pages/add_product_page.dart';
 import '../../domain/entities/quick_bill_category.dart';
 import '../../domain/entities/quick_bill_draft.dart';
 import '../bloc/quick_bill_bloc.dart';
@@ -546,7 +548,7 @@ class _CategoryProductsPageState extends State<CategoryProductsPage> {
                     ));
           }).toList();
 
-          if (categoryProducts.isEmpty) {
+          if (categoryProducts.isEmpty && ProductsMockDataSource.enableDemoProducts) {
             categoryProducts = _getCuratedFallbackProducts();
           }
 
@@ -633,6 +635,23 @@ class _CategoryProductsPageState extends State<CategoryProductsPage> {
               ),
             ),
       actions: [
+        IconButton(
+          icon: const Icon(
+            Icons.add_circle_outline_rounded,
+            color: Color(0xFF0F3E99),
+            size: 24,
+          ),
+          tooltip: 'Add Product',
+          onPressed: () {
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => AddProductPage(
+                  category: widget.category.title,
+                ),
+              ),
+            );
+          },
+        ),
         IconButton(
           icon: Icon(
             _isSearching ? Icons.close : Icons.search_rounded,
@@ -1042,36 +1061,66 @@ class _CategoryProductsPageState extends State<CategoryProductsPage> {
 
   Widget _buildEmptyState() {
     return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: const BoxDecoration(
-              color: Color(0xFFF1F5F9),
-              shape: BoxShape.circle,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: const BoxDecoration(
+                color: Color(0xFFF1F5F9),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.inventory_2_outlined,
+                size: 36,
+                color: Color(0xFF94A3B8),
+              ),
             ),
-            child: const Icon(
-              Icons.search_off_rounded,
-              size: 36,
-              color: Color(0xFF94A3B8),
+            const SizedBox(height: 12),
+            const Text(
+              'No products in this category yet',
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF1E293B),
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
-          const Text(
-            'No products in this subcategory',
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: Color(0xFF475569),
+            const SizedBox(height: 4),
+            const Text(
+              'Only products you add will be shown here.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
             ),
-          ),
-          const SizedBox(height: 4),
-          const Text(
-            'Select another subcategory from the left',
-            style: TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
-          ),
-        ],
+            const SizedBox(height: 16),
+            ElevatedButton.icon(
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => AddProductPage(
+                      category: widget.category.title,
+                    ),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.add_rounded, size: 18),
+              label: const Text('Add Product to this Category'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF0F3E99),
+                foregroundColor: Colors.white,
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 10,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

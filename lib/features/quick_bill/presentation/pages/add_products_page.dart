@@ -21,6 +21,7 @@ import '../bloc/quick_bill_event.dart';
 import '../bloc/quick_bill_state.dart';
 import '../widgets/add_product_item_tile.dart';
 import '../widgets/add_products_search_bar.dart';
+import '../../../products/presentation/pages/add_product_page.dart';
 import 'category_products_page.dart';
 import 'quick_counter_bill_page.dart';
 
@@ -186,6 +187,58 @@ class _AddProductsPageState extends State<AddProductsPage> {
     }
   }
 
+  Future<void> _openAddProductPage({
+    String? initialName,
+  }) async {
+    final result = await Navigator.of(context).push<ProductItem>(
+      MaterialPageRoute(
+        builder: (_) => AddProductPage(
+          category: _activeCategory,
+          businessType: _activeBusinessType,
+          initialName: initialName,
+        ),
+      ),
+    );
+
+    if (result != null && mounted) {
+      context.read<ProductsBloc>().add(
+        LoadProductsEvent(
+          businessType: _activeBusinessType,
+          category: _activeCategory,
+        ),
+      );
+    }
+  }
+
+  Widget _buildAddProductButton(BuildContext context) {
+    final isServices = _activeBusinessType == BusinessType.services;
+    final label = isServices ? 'Add Service' : 'Add Product';
+    return SizedBox(
+      height: 38,
+      child: ElevatedButton.icon(
+        onPressed: () => _openAddProductPage(),
+        icon: const Icon(Icons.add_rounded, size: 18),
+        label: Text(
+          label,
+          style: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.2,
+          ),
+        ),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: const Color(0xFF0F3E99),
+          foregroundColor: Colors.white,
+          elevation: 0,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(8),
+          ),
+        ),
+      ),
+    );
+  }
+
   // ─── Shared top controls (header + category badge + search + count) ─────────
   Widget _buildTopControls(
     BuildContext context,
@@ -220,6 +273,8 @@ class _AddProductsPageState extends State<AddProductsPage> {
         Row(
           children: [
             _buildActionPill(context, icon: Icons.mic_none, label: 'Voice'),
+            const SizedBox(width: 10),
+            _buildAddProductButton(context),
           ],
         ),
         const SizedBox(height: 16),
@@ -396,24 +451,148 @@ class _AddProductsPageState extends State<AddProductsPage> {
     return Column(children: rows);
   }
 
-  Widget _buildEmptyResults() {
+  Widget _buildEmptyProductsState(BuildContext context, bool isServices) {
+    final label = isServices ? 'Add Service' : 'Add Product';
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 40),
-      alignment: Alignment.center,
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 36),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          const Icon(Icons.search_off, size: 48, color: Color(0xFF94A3B8)),
-          const SizedBox(height: 12),
+          Container(
+            width: 58,
+            height: 58,
+            decoration: BoxDecoration(
+              color: const Color(0xFFEFF6FF),
+              shape: BoxShape.circle,
+              border: Border.all(color: const Color(0xFFBFDBFE)),
+            ),
+            child: Center(
+              child: Text(
+                _getCategoryEmoji(_activeCategory),
+                style: const TextStyle(fontSize: 28),
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
           Text(
-            'No matching items found',
-            style: AppTextStyles.cardTitle.copyWith(
-              color: AppColors.textSecondary,
-              fontSize: 15,
+            isServices ? 'No Services Added Yet' : 'No Products Added Yet',
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF0F172A),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            isServices
+                ? 'Only services you add will appear here. Tap below to create your service catalogue.'
+                : 'Only products you add will appear here. Tap below to create your product catalogue.',
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 13,
+              color: Color(0xFF64748B),
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 18),
+          ElevatedButton.icon(
+            onPressed: () => _openAddProductPage(),
+            icon: const Icon(Icons.add_rounded, size: 18),
+            label: Text('+ $label'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF0F3E99),
+              foregroundColor: Colors.white,
+              elevation: 0,
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
             ),
           ),
         ],
       ),
     );
+  }
+
+  Widget _buildSearchEmptyState(
+    BuildContext context,
+    String query,
+    bool isServices,
+  ) {
+    final label = isServices ? 'Add Service' : 'Add Product';
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 36),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: const BoxDecoration(
+              color: Color(0xFFF1F5F9),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.search_off_rounded,
+              size: 32,
+              color: Color(0xFF94A3B8),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'No items matching "$query"',
+            style: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF0F172A),
+            ),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Create this item directly and add it to your catalogue.',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+          ),
+          const SizedBox(height: 18),
+          ElevatedButton.icon(
+            onPressed: () => _openAddProductPage(initialName: query),
+            icon: const Icon(Icons.add_rounded, size: 18),
+            label: Text('Add "$query" as $label'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF0F3E99),
+              foregroundColor: Colors.white,
+              elevation: 0,
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEmptyResults() {
+    final isServices = _activeBusinessType == BusinessType.services;
+    final query = _searchController.text.trim();
+    if (query.isNotEmpty) {
+      return _buildSearchEmptyState(context, query, isServices);
+    }
+    return _buildEmptyProductsState(context, isServices);
   }
 
   // ─── Quick Bill Category Navigation & Handlers ─────────────────────────
@@ -752,7 +931,13 @@ class _AddProductsPageState extends State<AddProductsPage> {
         children: [
           _buildTopControls(context, billState, selectedCount, productsState),
           if (isSearching) ...[
-            if (isServices)
+            if (productsState.filteredProducts.isEmpty)
+              _buildSearchEmptyState(
+                context,
+                _searchController.text.trim(),
+                isServices,
+              )
+            else if (isServices)
               _buildServiceList(context, draft, productsState.filteredProducts)
             else
               _buildProductGrid(
@@ -801,7 +986,9 @@ class _AddProductsPageState extends State<AddProductsPage> {
               ],
             ),
             const SizedBox(height: 12),
-            if (isServices)
+            if (productsState.filteredProducts.isEmpty)
+              _buildEmptyProductsState(context, isServices)
+            else if (isServices)
               _buildServiceList(context, draft, productsState.filteredProducts)
             else
               _buildProductGrid(
@@ -850,7 +1037,13 @@ class _AddProductsPageState extends State<AddProductsPage> {
                 productsState,
               ),
               if (isSearching) ...[
-                if (isServices)
+                if (productsState.filteredProducts.isEmpty)
+                  _buildSearchEmptyState(
+                    context,
+                    _searchController.text.trim(),
+                    isServices,
+                  )
+                else if (isServices)
                   _buildServiceList(
                     context,
                     draft,
@@ -868,7 +1061,39 @@ class _AddProductsPageState extends State<AddProductsPage> {
                 const SizedBox(height: 20),
                 _build4ColumnCategorySections(context),
                 const SizedBox(height: 12),
-                if (isServices)
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        isServices
+                            ? 'Popular Services'
+                            : 'Frequently Billed Items',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF0F172A),
+                          letterSpacing: -0.3,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      '${productsState.filteredProducts.length} items',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF64748B),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                if (productsState.filteredProducts.isEmpty)
+                  _buildEmptyProductsState(context, isServices)
+                else if (isServices)
                   _buildServiceList(
                     context,
                     draft,
@@ -940,7 +1165,13 @@ class _AddProductsPageState extends State<AddProductsPage> {
                       ),
                     ),
                     const SizedBox(height: 14),
-                    if (isServices)
+                    if (productsState.filteredProducts.isEmpty)
+                      _buildSearchEmptyState(
+                        context,
+                        _searchController.text.trim(),
+                        isServices,
+                      )
+                    else if (isServices)
                       _buildServiceList(
                         context,
                         draft,
@@ -1026,7 +1257,9 @@ class _AddProductsPageState extends State<AddProductsPage> {
                             ],
                           ),
                           const SizedBox(height: 14),
-                          if (isServices)
+                          if (productsState.filteredProducts.isEmpty)
+                            _buildEmptyProductsState(context, isServices)
+                          else if (isServices)
                             _buildServiceList(
                               context,
                               draft,
@@ -1163,6 +1396,8 @@ class _AddProductsPageState extends State<AddProductsPage> {
               ),
               const SizedBox(width: 10),
               _buildActionPill(context, icon: Icons.mic_none, label: 'Voice'),
+              const SizedBox(width: 10),
+              _buildAddProductButton(context),
               const SizedBox(width: 14),
               Container(
                 padding: const EdgeInsets.symmetric(

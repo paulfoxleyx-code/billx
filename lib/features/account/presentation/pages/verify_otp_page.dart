@@ -156,39 +156,7 @@ class _VerifyOtpPageState extends State<VerifyOtpPage> {
       value: _verifyOtpBloc,
       child: BlocConsumer<VerifyOtpBloc, VerifyOtpState>(
         listener: (context, state) {
-          if (state.isFailure && state.errorMessage != null) {
-            ScaffoldMessenger.of(context).hideCurrentSnackBar();
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Row(
-                  children: [
-                    const Icon(
-                      Icons.error_outline,
-                      color: Colors.white,
-                      size: 20,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        state.errorMessage!,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 14,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                backgroundColor: const Color(0xFFDC2626),
-                behavior: SnackBarBehavior.floating,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                duration: const Duration(seconds: 3),
-              ),
-            );
-          } else if (state.isSuccess) {
+          if (state.isSuccess) {
             final code = state.otpCode.isNotEmpty
                 ? state.otpCode
                 : _codeController.text;

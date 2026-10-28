@@ -8,6 +8,7 @@ import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/responsive_scaler.dart';
 import '../../../quick_bill/presentation/pages/add_products_page.dart';
+import '../../../products/presentation/pages/add_product_page.dart';
 import '../../../dashboard/presentation/pages/main_navigation_shell.dart';
 import '../../../parties/presentation/pages/add_party_page.dart';
 import '../bloc/account_bloc.dart';
@@ -111,10 +112,17 @@ class SetupCompletePage extends StatelessWidget {
           title: '1. Add your products',
           subtitle: 'Save prices, units and stock',
           onTap: onAddProducts ??
-              () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const AddProductsPage()),
+              () async {
+                final product = await Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const AddProductPage()),
                 );
+                if (product != null && context.mounted) {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const AddProductsPage(showBackButton: true),
+                    ),
+                  );
+                }
               },
         ),
         const SizedBox(height: 16),

@@ -34,6 +34,7 @@ import '../../features/invoice_preview/presentation/bloc/invoice_preview_event.d
 import '../../features/products/data/datasources/products_mock_datasource.dart';
 import '../../features/products/data/repositories/products_repository_impl.dart';
 import '../../features/products/domain/repositories/products_repository.dart';
+import '../../features/products/domain/usecases/add_product_usecase.dart';
 import '../../features/products/domain/usecases/delete_product_usecase.dart';
 import '../../features/products/domain/usecases/get_products_summary_usecase.dart';
 import '../../features/products/domain/usecases/get_products_usecase.dart';
@@ -123,6 +124,7 @@ class InjectionContainer {
   static late GetProductsSummaryUseCase getProductsSummaryUseCase;
   static late DeleteProductUseCase deleteProductUseCase;
   static late UpdateProductUseCase updateProductUseCase;
+  static late AddProductUseCase addProductUseCase;
 
   // Parties & Customers
   static late PartiesDataSource partiesDataSource;
@@ -208,6 +210,7 @@ class InjectionContainer {
     getProductsSummaryUseCase = GetProductsSummaryUseCase(productsRepository);
     deleteProductUseCase = DeleteProductUseCase(productsRepository);
     updateProductUseCase = UpdateProductUseCase(productsRepository);
+    addProductUseCase = AddProductUseCase(productsRepository);
 
     // Parties Data Sources & Repositories
     partiesDataSource = PartiesMockDataSource();
@@ -275,6 +278,7 @@ class InjectionContainer {
       getProductsSummaryUseCase: getProductsSummaryUseCase,
       deleteProductUseCase: deleteProductUseCase,
       updateProductUseCase: updateProductUseCase,
+      addProductUseCase: addProductUseCase,
     )..add(const LoadProductsEvent());
   }
 

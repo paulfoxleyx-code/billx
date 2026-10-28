@@ -129,6 +129,10 @@ void main() {
         home: BusinessTaxLocationPage(
           ownerName: 'Ananya Varghese',
           businessName: 'Ananya Stores',
+          initialCountry: 'India',
+          initialState: 'Kerala',
+          initialCity: 'Kochi',
+          initialTaxId: '32ABCDE1234F1Z5',
         ),
       ),
     );

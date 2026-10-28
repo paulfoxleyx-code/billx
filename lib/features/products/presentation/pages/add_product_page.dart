@@ -4,15 +4,30 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
-import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/di/injection_container.dart';
+import '../../../../core/responsive/responsive_layout.dart';
+import '../../../account/domain/entities/onboarding_preferences.dart';
+import '../../../account/presentation/bloc/account_bloc.dart';
+import '../../../account/presentation/bloc/account_state.dart';
+import '../../../ai_assistant/presentation/pages/ai_vision_prompt_page.dart';
+import '../../data/datasources/catalog_json_loader.dart';
 import '../../domain/entities/product_item.dart';
 import '../bloc/products_bloc.dart';
 import '../bloc/products_event.dart';
-import '../../../ai_assistant/presentation/pages/ai_vision_prompt_page.dart';
 
+/// Dynamic Add Product / Service page that adapts its fields, labels,
+/// units, subcategories, and icons to the selected category pattern.
 class AddProductPage extends StatefulWidget {
-  const AddProductPage({super.key});
+  final String? category;
+  final BusinessType? businessType;
+  final String? initialName;
+
+  const AddProductPage({
+    super.key,
+    this.category,
+    this.businessType,
+    this.initialName,
+  });
 
   @override
   State<AddProductPage> createState() => _AddProductPageState();
@@ -22,21 +37,85 @@ class _AddProductPageState extends State<AddProductPage> {
   late final TextEditingController _nameController;
   late final TextEditingController _unitController;
   late final TextEditingController _priceController;
+  late final TextEditingController _mrpController;
   late final TextEditingController _stockController;
-  late final TextEditingController _categoryController;
-  String _selectedUnit = 'Piece';
-  String? _errorMessage;
+  late final TextEditingController _itemCodeController;
+  late final TextEditingController _specialistController;
+  late final TextEditingController _descriptionController;
 
-  static const _units = ['Piece', 'Packet', 'Box', 'Dozen', 'kg', 'Litre'];
+  CategoryPattern? _pattern;
+  bool _isLoadingPattern = true;
+
+  late String _selectedUnit;
+  String? _selectedSubCategory;
+  late String _selectedIcon;
+  int _selectedDuration = 30;
+  String? _errorMessage;
 
   @override
   void initState() {
     super.initState();
-    _nameController = TextEditingController();
-    _unitController = TextEditingController(text: _selectedUnit);
+    _nameController = TextEditingController(text: widget.initialName ?? '');
+    _unitController = TextEditingController();
     _priceController = TextEditingController();
+    _mrpController = TextEditingController();
     _stockController = TextEditingController();
-    _categoryController = TextEditingController();
+    _itemCodeController = TextEditingController();
+    _specialistController = TextEditingController();
+    _descriptionController = TextEditingController();
+
+    _selectedUnit = 'piece';
+    _selectedIcon = '🏬';
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_pattern == null) {
+      _loadCategoryPattern();
+    }
+  }
+
+  Future<void> _loadCategoryPattern() async {
+    String? category = widget.category;
+    BusinessType? businessType = widget.businessType;
+
+    // Resolve from AccountBloc if not supplied in constructor
+    if (category == null || category.isEmpty) {
+      try {
+        final accState = context.read<AccountBloc>().state;
+        if (accState is AccountLoadedState) {
+          category = accState.preferences.businessCategory;
+          businessType ??= accState.preferences.businessType;
+        }
+      } catch (_) {}
+    }
+
+    category = (category != null && category.isNotEmpty)
+        ? category
+        : 'Grocery & Supermarket';
+    businessType ??= BusinessType.vendor;
+
+    final pattern = await CatalogJsonLoader.getPatternFor(
+      businessType: businessType,
+      category: category,
+    );
+
+    if (mounted) {
+      setState(() {
+        _pattern = pattern;
+        _isLoadingPattern = false;
+        _selectedUnit = pattern.defaultUnit;
+        _unitController.text = _selectedUnit;
+        _selectedSubCategory = pattern.subcategories.isNotEmpty
+            ? pattern.subcategories.first
+            : null;
+        _selectedIcon = pattern.icon;
+        if (pattern.durationOptions.isNotEmpty) {
+          _selectedDuration = pattern.durationOptions.first;
+        }
+      });
+    }
   }
 
   @override
@@ -44,8 +123,11 @@ class _AddProductPageState extends State<AddProductPage> {
     _nameController.dispose();
     _unitController.dispose();
     _priceController.dispose();
+    _mrpController.dispose();
     _stockController.dispose();
-    _categoryController.dispose();
+    _itemCodeController.dispose();
+    _specialistController.dispose();
+    _descriptionController.dispose();
     super.dispose();
   }
 
@@ -66,19 +148,34 @@ class _AddProductPageState extends State<AddProductPage> {
   }
 
   void _save({required bool addAnother}) {
+    final pattern = _pattern ??
+        CategoryPattern.fallback(
+          categoryName: widget.category,
+          isService: widget.businessType == BusinessType.services,
+        );
+
     final name = _nameController.text.trim();
     final price = double.tryParse(_priceController.text.trim());
-    final stockText = _stockController.text.trim();
-    final stock = stockText.isEmpty ? 0 : int.tryParse(stockText);
+    final mrpText = _mrpController.text.trim();
+    final mrp = mrpText.isNotEmpty ? double.tryParse(mrpText) : null;
 
-    if (name.isEmpty ||
-        price == null ||
-        price < 0 ||
-        stock == null ||
-        stock < 0) {
-      setState(
-        () => _errorMessage = 'Enter a product name, price, and valid stock',
-      );
+    final stockText = _stockController.text.trim();
+    final stock = pattern.hasStock
+        ? (stockText.isEmpty ? 0 : int.tryParse(stockText))
+        : 999;
+
+    if (name.isEmpty) {
+      setState(() => _errorMessage = 'Please enter ${pattern.nameLabel.toLowerCase()}');
+      return;
+    }
+
+    if (price == null || price < 0) {
+      setState(() => _errorMessage = 'Please enter a valid price');
+      return;
+    }
+
+    if (pattern.hasStock && (stock == null || stock < 0)) {
+      setState(() => _errorMessage = 'Please enter a valid stock quantity');
       return;
     }
 
@@ -86,30 +183,43 @@ class _AddProductPageState extends State<AddProductPage> {
       id: 'prod_${DateTime.now().microsecondsSinceEpoch}',
       name: name,
       price: price,
-      unit: _selectedUnit.toLowerCase(),
-      stockQuantity: stock,
-      category: _categoryController.text.trim().isEmpty
-          ? 'Other'
-          : _categoryController.text.trim(),
+      mrp: mrp,
+      unit: _selectedUnit,
+      stockQuantity: stock ?? 0,
+      category: pattern.categoryName,
+      subCategory: _selectedSubCategory,
+      isService: pattern.isService,
+      durationMinutes: pattern.hasDuration ? _selectedDuration : null,
+      specialist: pattern.hasSpecialist ? _specialistController.text.trim() : null,
+      itemCode: pattern.hasItemCode ? _itemCodeController.text.trim() : null,
+      iconEmoji: _selectedIcon,
+      description: _descriptionController.text.trim().isNotEmpty
+          ? _descriptionController.text.trim()
+          : null,
     );
+
     context.read<ProductsBloc>().add(AddProductEvent(product));
 
     InjectionContainer.notificationManager.notifyProductAdded(
       productName: name,
       price: price,
     );
-    if (stock <= 5) {
+
+    if (pattern.hasStock && (stock ?? 0) <= 5) {
       InjectionContainer.notificationManager.notifyLowStock(
         productName: name,
-        remainingStock: stock,
+        remainingStock: stock ?? 0,
       );
     }
 
     if (addAnother) {
       _nameController.clear();
       _priceController.clear();
+      _mrpController.clear();
       _stockController.clear();
-      _categoryController.clear();
+      _itemCodeController.clear();
+      _specialistController.clear();
+      _descriptionController.clear();
       setState(() => _errorMessage = null);
     } else {
       Navigator.of(context).maybePop();
@@ -121,17 +231,23 @@ class _AddProductPageState extends State<AddProductPage> {
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
-        child: ResponsiveLayout(
-          mobile: (context) => _buildMobile(context),
-          tablet: (context) => _buildTabletDesktop(context, isDesktop: false),
-          desktop: (context) => _buildTabletDesktop(context, isDesktop: true),
-        ),
+        child: _isLoadingPattern
+            ? const Center(child: CircularProgressIndicator())
+            : ResponsiveLayout(
+                mobile: (context) => _buildMobile(context),
+                tablet: (context) => _buildTabletDesktop(context, isDesktop: false),
+                desktop: (context) => _buildTabletDesktop(context, isDesktop: true),
+              ),
       ),
       bottomNavigationBar: _buildBottomBar(),
     );
   }
 
   Widget _buildHeader(BuildContext context) {
+    final pattern = _pattern!;
+    final title = pattern.isService ? 'Add Service' : 'Add Product';
+    final subtitle = 'Adding to ${pattern.icon} ${pattern.categoryName}';
+
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -148,13 +264,19 @@ class _AddProductPageState extends State<AddProductPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Add Product',
-                style: AppTextStyles.storeTitle.copyWith(fontSize: 26),
+                title,
+                style: AppTextStyles.storeTitle.copyWith(
+                  fontSize: 26,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
               const SizedBox(height: 2),
               Text(
-                'Quick catalogue setup for Kerala vendors',
-                style: AppTextStyles.greetingSubtitle,
+                subtitle,
+                style: AppTextStyles.greetingSubtitle.copyWith(
+                  color: const Color(0xFF64748B),
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ],
           ),
@@ -162,12 +284,17 @@ class _AddProductPageState extends State<AddProductPage> {
         Container(
           width: 44,
           height: 44,
-          decoration: const BoxDecoration(
-            color: AppColors.avatarBg,
+          decoration: BoxDecoration(
+            color: pattern.isService
+                ? const Color(0xFFF3E8FF)
+                : const Color(0xFFE2E8F0),
             shape: BoxShape.circle,
           ),
           alignment: Alignment.center,
-          child: Text('AV', style: AppTextStyles.avatarText),
+          child: Text(
+            pattern.icon,
+            style: const TextStyle(fontSize: 22),
+          ),
         ),
       ],
     );
@@ -181,6 +308,8 @@ class _AddProductPageState extends State<AddProductPage> {
         children: [
           _buildHeader(context),
           const SizedBox(height: 20),
+          _buildCategoryBadge(),
+          const SizedBox(height: 16),
           _buildForm(),
         ],
       ),
@@ -201,6 +330,8 @@ class _AddProductPageState extends State<AddProductPage> {
             children: [
               _buildHeader(context),
               const SizedBox(height: 20),
+              _buildCategoryBadge(),
+              const SizedBox(height: 16),
               _buildForm(),
             ],
           ),
@@ -209,62 +340,306 @@ class _AddProductPageState extends State<AddProductPage> {
     );
   }
 
+  Widget _buildCategoryBadge() {
+    final pattern = _pattern!;
+    final isService = pattern.isService;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: isService ? const Color(0xFFFAF5FF) : const Color(0xFFF0F5FF),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: isService ? const Color(0xFFDDD6FE) : const Color(0xFFBFDBFE),
+        ),
+      ),
+      child: Row(
+        children: [
+          Text(pattern.icon, style: const TextStyle(fontSize: 20)),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  pattern.categoryName,
+                  style: TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w700,
+                    color: isService
+                        ? const Color(0xFF6B21A8)
+                        : const Color(0xFF0F3E99),
+                  ),
+                ),
+                Text(
+                  isService
+                      ? 'Service Pattern • Duration & Appointments'
+                      : 'Inventory Pattern • Stock & Unit Pricing',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFF64748B),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildForm() {
+    final pattern = _pattern!;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (_errorMessage != null) ...[
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFEE2E2),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: const Color(0xFFF87171)),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.error_outline, size: 18, color: Colors.red),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    _errorMessage!,
+                    style: const TextStyle(
+                      color: Colors.red,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13.5,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
+
+        // 1. Core Details Section
         _section(
           title: 'Required details',
-          subtitle: 'Fast setup for Kerala local vendors',
+          subtitle: pattern.isService
+              ? 'Tailored service configuration for ${pattern.categoryName}'
+              : 'Fast setup for local vendors',
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _aiVisionButton(),
-              _barcodeButton(),
+              if (!pattern.isService) ...[
+                _aiVisionButton(),
+                _barcodeButton(),
+                const SizedBox(height: 16),
+              ],
+
+              // Name Field (customized placeholder & label per category)
+              _field(
+                pattern.isService ? pattern.nameLabel : 'Product name',
+                pattern.namePlaceholder,
+                _nameController,
+              ),
               const SizedBox(height: 16),
-              _field('Product name', 'Enter product name', _nameController),
-              const SizedBox(height: 16),
-              _field('Unit', 'Piece', _unitController),
+
+              // Unit Text Field & Chips
+              _field('Unit', pattern.defaultUnit, _unitController),
               const SizedBox(height: 10),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
-                children: _units.map((unit) => _unitChip(unit)).toList(),
+                children: pattern.units.map((unit) => _unitChip(unit)).toList(),
               ),
               const SizedBox(height: 16),
+
+              // Pricing Field
               _field(
-                'Final selling price',
-                '₹0.00',
+                pattern.isService ? pattern.priceLabel : 'Final selling price',
+                pattern.pricePlaceholder,
                 _priceController,
                 numeric: true,
-                prefix: '₹',
+                prefix: '₹ ',
               ),
+
+              // Duration chips for Service categories
+              if (pattern.hasDuration) ...[
+                const SizedBox(height: 18),
+                Text(pattern.durationLabel, style: AppTextStyles.cardTitle),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: pattern.durationOptions.map((mins) {
+                    final isSel = _selectedDuration == mins;
+                    return ChoiceChip(
+                      label: Text('$mins mins'),
+                      selected: isSel,
+                      onSelected: (_) {
+                        setState(() => _selectedDuration = mins);
+                      },
+                      selectedColor: const Color(0xFFF3E8FF),
+                      backgroundColor: AppColors.searchBarBg,
+                      labelStyle: TextStyle(
+                        fontSize: 13,
+                        fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
+                        color: isSel
+                            ? const Color(0xFF6B21A8)
+                            : AppColors.textSecondary,
+                      ),
+                      side: BorderSide(
+                        color: isSel
+                            ? const Color(0xFF7C3AED)
+                            : Colors.transparent,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ],
+
+              // Specialist field for Service categories
+              if (pattern.hasSpecialist) ...[
+                const SizedBox(height: 16),
+                _field(
+                  pattern.specialistLabel,
+                  pattern.specialistPlaceholder,
+                  _specialistController,
+                ),
+              ],
             ],
           ),
         ),
         const SizedBox(height: 16),
+
+        // 2. Advanced Details Section
         _section(
           title: 'Advanced details',
           optional: true,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _field('Opening stock', '0', _stockController, numeric: true),
-              const SizedBox(height: 16),
+              // Stock field for inventory categories
+              if (pattern.hasStock) ...[
+                _field(
+                  'Opening stock',
+                  '0',
+                  _stockController,
+                  numeric: true,
+                ),
+                const SizedBox(height: 16),
+              ],
+
+              // MRP field (if category has MRP)
+              if (pattern.hasMrp) ...[
+                _field(
+                  pattern.mrpLabel,
+                  '0.00',
+                  _mrpController,
+                  numeric: true,
+                  prefix: '₹ ',
+                ),
+                const SizedBox(height: 16),
+              ],
+
+              // Subcategory selection
+              if (pattern.subcategories.isNotEmpty) ...[
+                Text('Subcategory', style: AppTextStyles.cardTitle),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: pattern.subcategories.map((sub) {
+                    final isSel = _selectedSubCategory == sub;
+                    return ChoiceChip(
+                      label: Text(sub),
+                      selected: isSel,
+                      onSelected: (_) {
+                        setState(() => _selectedSubCategory = sub);
+                      },
+                      selectedColor: const Color(0xFFEFF6FF),
+                      backgroundColor: AppColors.searchBarBg,
+                      labelStyle: TextStyle(
+                        fontSize: 13,
+                        fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
+                        color: isSel
+                            ? const Color(0xFF0F3E99)
+                            : AppColors.textSecondary,
+                      ),
+                      side: BorderSide(
+                        color: isSel
+                            ? const Color(0xFF0F3E99)
+                            : Colors.transparent,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 16),
+              ],
+
+              // Icon Emoji selection
+              if (pattern.suggestedIcons.isNotEmpty) ...[
+                Text('Choose icon', style: AppTextStyles.cardTitle),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: pattern.suggestedIcons.map((emoji) {
+                    final isSel = _selectedIcon == emoji;
+                    return InkWell(
+                      onTap: () => setState(() => _selectedIcon = emoji),
+                      borderRadius: BorderRadius.circular(8),
+                      child: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: isSel
+                              ? const Color(0xFFE2EBF8)
+                              : AppColors.searchBarBg,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: isSel
+                                ? const Color(0xFF0F3E99)
+                                : Colors.transparent,
+                            width: 1.5,
+                          ),
+                        ),
+                        child: Text(
+                          emoji,
+                          style: const TextStyle(fontSize: 22),
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 16),
+              ],
+
+              // Item Code (if applicable)
+              if (pattern.hasItemCode) ...[
+                _field(
+                  pattern.itemCodeLabel,
+                  'e.g. BAR-101, SKU',
+                  _itemCodeController,
+                ),
+                const SizedBox(height: 16),
+              ],
+
+              // Description
               _field(
-                'Category',
-                'e.g. Stationery',
-                _categoryController,
+                'Description / Details',
+                pattern.descriptionPlaceholder,
+                _descriptionController,
                 textInputAction: TextInputAction.done,
                 onSubmitted: (_) => _save(addAnother: false),
               ),
-              if (_errorMessage != null) ...[
-                const SizedBox(height: 12),
-                Text(
-                  _errorMessage!,
-                  style: const TextStyle(color: AppColors.statusOverdueText),
-                ),
-              ],
             ],
           ),
         ),
@@ -280,7 +655,7 @@ class _AddProductPageState extends State<AddProductPage> {
     required Widget child,
   }) {
     return Container(
-      padding: const EdgeInsets.all(15),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.background,
         borderRadius: AppDimensions.borderRadiusLarge,
@@ -291,13 +666,28 @@ class _AddProductPageState extends State<AddProductPage> {
         children: [
           Row(
             children: [
-              Expanded(child: Text(title, style: AppTextStyles.cardTitle)),
-              if (optional) Text('Optional', style: AppTextStyles.cardSubtitle),
+              Expanded(
+                child: Text(
+                  title,
+                  style: AppTextStyles.cardTitle.copyWith(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15.5,
+                  ),
+                ),
+              ),
+              if (optional)
+                Text(
+                  'Optional',
+                  style: AppTextStyles.cardSubtitle.copyWith(fontSize: 12),
+                ),
             ],
           ),
           if (subtitle != null) ...[
             const SizedBox(height: 4),
-            Text(subtitle, style: AppTextStyles.cardSubtitle),
+            Text(
+              subtitle,
+              style: AppTextStyles.cardSubtitle.copyWith(fontSize: 13),
+            ),
           ],
           const SizedBox(height: 14),
           child,
@@ -309,20 +699,20 @@ class _AddProductPageState extends State<AddProductPage> {
   Widget _aiVisionButton() {
     return Container(
       width: double.infinity,
-      height: 52,
+      height: 48,
       margin: const EdgeInsets.only(bottom: 12),
       child: TextButton.icon(
         onPressed: () => Navigator.of(
           context,
         ).push(MaterialPageRoute(builder: (_) => const AiVisionPromptPage())),
-        icon: const Icon(Icons.auto_awesome, color: Color(0xFFD97706)),
+        icon: const Icon(Icons.auto_awesome, color: Color(0xFFD97706), size: 20),
         label: Align(
           alignment: Alignment.centerLeft,
           child: Text(
             'Auto-fill with AI Vision (Photo / Prompt)',
             style: AppTextStyles.cardTitle.copyWith(
               fontWeight: FontWeight.w600,
-              fontSize: 14,
+              fontSize: 13.5,
             ),
           ),
         ),
@@ -340,15 +730,15 @@ class _AddProductPageState extends State<AddProductPage> {
   Widget _barcodeButton() {
     return SizedBox(
       width: double.infinity,
-      height: 52,
+      height: 48,
       child: TextButton.icon(
         onPressed: _showComingSoon,
-        icon: const Icon(Icons.crop_free, color: AppColors.primaryBlue),
+        icon: const Icon(Icons.crop_free, color: AppColors.primaryBlue, size: 20),
         label: Align(
           alignment: Alignment.centerLeft,
           child: Text(
             'Scan barcode to fill name and unit',
-            style: AppTextStyles.cardTitle,
+            style: AppTextStyles.cardTitle.copyWith(fontSize: 13.5),
           ),
         ),
         style: TextButton.styleFrom(
@@ -373,7 +763,13 @@ class _AddProductPageState extends State<AddProductPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: AppTextStyles.cardTitle),
+        Text(
+          label,
+          style: AppTextStyles.cardTitle.copyWith(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
         const SizedBox(height: 8),
         TextField(
           controller: controller,
@@ -384,7 +780,10 @@ class _AddProductPageState extends State<AddProductPage> {
           onSubmitted: onSubmitted ?? (_) => FocusScope.of(context).nextFocus(),
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: AppTextStyles.cardSubtitle,
+            hintStyle: AppTextStyles.cardSubtitle.copyWith(
+              color: const Color(0xFF94A3B8),
+              fontSize: 14,
+            ),
             prefixText: prefix,
             filled: true,
             fillColor: AppColors.searchBarBg,
@@ -394,7 +793,7 @@ class _AddProductPageState extends State<AddProductPage> {
             ),
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 14,
-              vertical: 15,
+              vertical: 14,
             ),
           ),
         ),
@@ -403,18 +802,27 @@ class _AddProductPageState extends State<AddProductPage> {
   }
 
   Widget _unitChip(String unit) {
-    final selected = unit == _selectedUnit;
+    final displayLabel = (unit.toLowerCase() == 'piece')
+        ? 'Piece'
+        : (unit.length > 1 ? '${unit[0].toUpperCase()}${unit.substring(1)}' : unit);
+    final selected = unit.toLowerCase() == _selectedUnit.toLowerCase();
     return ChoiceChip(
-      label: Text(unit),
+      label: Text(displayLabel),
       selected: selected,
-      onSelected: (_) => _selectUnit(unit),
-      selectedColor: AppColors.primaryBlueLight,
+      onSelected: (_) => _selectUnit(displayLabel),
+      selectedColor: const Color(0xFFE2EBF8),
       backgroundColor: AppColors.searchBarBg,
       labelStyle: AppTextStyles.cardTitle.copyWith(
-        color: selected ? AppColors.primaryBlue : AppColors.textSecondary,
+        color: selected ? const Color(0xFF0F3E99) : AppColors.textSecondary,
+        fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+        fontSize: 13,
       ),
-      side: BorderSide.none,
-      shape: const StadiumBorder(),
+      side: BorderSide(
+        color: selected ? const Color(0xFF0F3E99) : Colors.transparent,
+      ),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(8),
+      ),
     );
   }
 
@@ -431,13 +839,13 @@ class _AddProductPageState extends State<AddProductPage> {
           children: [
             Expanded(
               child: SizedBox(
-                height: 52,
+                height: 50,
                 child: OutlinedButton(
                   onPressed: () => _save(addAnother: true),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.primaryBlue,
+                    foregroundColor: const Color(0xFF0F3E99),
                     side: const BorderSide(
-                      color: AppColors.primaryBlue,
+                      color: Color(0xFF0F3E99),
                       width: 1.5,
                     ),
                     shape: RoundedRectangleBorder(
@@ -447,7 +855,9 @@ class _AddProductPageState extends State<AddProductPage> {
                   child: Text(
                     'Save & Add Another',
                     style: AppTextStyles.actionButtonText.copyWith(
-                      color: AppColors.primaryBlue,
+                      color: const Color(0xFF0F3E99),
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
                     ),
                   ),
                 ),
@@ -456,11 +866,11 @@ class _AddProductPageState extends State<AddProductPage> {
             const SizedBox(width: 12),
             Expanded(
               child: SizedBox(
-                height: 52,
+                height: 50,
                 child: ElevatedButton(
                   onPressed: () => _save(addAnother: false),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.actionAmber,
+                    backgroundColor: const Color(0xFF0F3E99),
                     foregroundColor: Colors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
@@ -469,7 +879,11 @@ class _AddProductPageState extends State<AddProductPage> {
                   ),
                   child: Text(
                     'Save & Start Sale',
-                    style: AppTextStyles.actionButtonText,
+                    style: AppTextStyles.actionButtonText.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
+                    ),
                   ),
                 ),
               ),

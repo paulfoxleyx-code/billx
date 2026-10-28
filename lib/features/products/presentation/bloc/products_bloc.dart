@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../domain/entities/product_item.dart';
 import '../../domain/entities/products_summary.dart';
+import '../../domain/usecases/add_product_usecase.dart';
 import '../../domain/usecases/delete_product_usecase.dart';
 import '../../domain/usecases/get_products_summary_usecase.dart';
 import '../../domain/usecases/get_products_usecase.dart';
@@ -13,12 +14,14 @@ class ProductsBloc extends Bloc<ProductsEvent, ProductsState> {
   final GetProductsSummaryUseCase getProductsSummaryUseCase;
   final DeleteProductUseCase deleteProductUseCase;
   final UpdateProductUseCase? updateProductUseCase;
+  final AddProductUseCase? addProductUseCase;
 
   ProductsBloc({
     required this.getProductsUseCase,
     required this.getProductsSummaryUseCase,
     required this.deleteProductUseCase,
     this.updateProductUseCase,
+    this.addProductUseCase,
   }) : super(const ProductsInitialState()) {
     on<LoadProductsEvent>(_onLoadProducts);
     on<SearchProductsEvent>(_onSearchProducts);
@@ -159,25 +162,51 @@ class ProductsBloc extends Bloc<ProductsEvent, ProductsState> {
     }
   }
 
-  void _onAddProduct(
+  Future<void> _onAddProduct(
     AddProductEvent event,
     Emitter<ProductsState> emit,
-  ) {
+  ) async {
     if (state is ProductsLoadedState) {
       final current = state as ProductsLoadedState;
-      final updatedAll = [event.product, ...current.allProducts];
-      final updatedFiltered = _applyFilters(
-        allProducts: updatedAll,
-        category: current.selectedCategory,
-        subCategory: current.selectedSubCategory,
-        query: current.searchQuery.toLowerCase().trim(),
-      );
+      try {
+        if (addProductUseCase != null) {
+          await addProductUseCase!(event.product);
+        }
+        final updatedAll = [event.product, ...current.allProducts];
+        final updatedFiltered = _applyFilters(
+          allProducts: updatedAll,
+          category: current.selectedCategory,
+          subCategory: current.selectedSubCategory,
+          query: current.searchQuery.toLowerCase().trim(),
+        );
 
-      emit(current.copyWith(
-        allProducts: updatedAll,
-        filteredProducts: updatedFiltered,
-        userMessage: 'Product "${event.product.name}" added',
-      ));
+        final newStockValue = updatedAll.fold<double>(
+          0.0,
+          (sum, p) => sum + (p.price * p.stockQuantity),
+        );
+
+        final updatedCounts = Map<String, int>.from(current.summary.categoryCounts);
+        updatedCounts['All'] = updatedAll.length;
+        final sub = event.product.subCategory ?? event.product.category;
+        if (sub.isNotEmpty) {
+          updatedCounts[sub] = (updatedCounts[sub] ?? 0) + 1;
+        }
+
+        final updatedSummary = ProductsSummary(
+          totalStockValue: newStockValue,
+          totalProductsCount: updatedAll.length,
+          categoryCounts: updatedCounts,
+        );
+
+        emit(current.copyWith(
+          allProducts: updatedAll,
+          filteredProducts: updatedFiltered,
+          summary: updatedSummary,
+          userMessage: 'Product "${event.product.name}" added',
+        ));
+      } catch (e) {
+        emit(current.copyWith(userMessage: 'Failed to add product: $e'));
+      }
     }
   }
 

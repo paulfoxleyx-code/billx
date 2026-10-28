@@ -202,47 +202,12 @@ class _BusinessSetupPageState extends State<BusinessSetupPage> {
     });
   }
 
-  void _showErrorSnackBar(String message) {
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            const Icon(
-              Icons.error_outline,
-              color: Colors.white,
-              size: 20,
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                message,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 14,
-                ),
-              ),
-            ),
-          ],
-        ),
-        backgroundColor: const Color(0xFFDC2626),
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
-        ),
-        duration: const Duration(seconds: 3),
-      ),
-    );
-  }
-
   void _onSave() {
     final businessName = _businessNameController.text.trim();
     final ownerName = _ownerNameController.text.trim();
 
     String? bError;
     String? oError;
-    String? toastMessage;
 
     if (businessName.isEmpty) {
       bError = 'Business name is required';
@@ -251,21 +216,11 @@ class _BusinessSetupPageState extends State<BusinessSetupPage> {
       oError = 'Owner name is required';
     }
 
-    if (bError != null && oError != null) {
-      toastMessage = 'Please enter business name and owner name';
-    } else if (bError != null) {
-      toastMessage = 'Please enter business name';
-    } else if (oError != null) {
-      toastMessage = 'Please enter owner name';
-    }
-
     if (bError != null || oError != null) {
       setState(() {
         _businessNameError = bError;
         _ownerNameError = oError;
       });
-
-      _showErrorSnackBar(toastMessage!);
 
       if (bError != null) {
         _businessNameFocusNode.requestFocus();
@@ -974,7 +929,6 @@ class _BusinessSetupPageState extends State<BusinessSetupPage> {
               setState(() {
                 _businessNameError = 'Business name is required';
               });
-              _showErrorSnackBar('Please enter business name');
               _businessNameFocusNode.requestFocus();
               return;
             }
@@ -991,7 +945,6 @@ class _BusinessSetupPageState extends State<BusinessSetupPage> {
               setState(() {
                 _businessNameError = 'Business name is required';
               });
-              _showErrorSnackBar('Please enter business name');
               _businessNameFocusNode.requestFocus();
               return;
             }
