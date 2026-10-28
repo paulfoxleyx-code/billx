@@ -325,7 +325,7 @@ void main() {
       expect(find.text('Continue to Business Details'), findsOneWidget);
     });
 
-    testWidgets('Pressing Enter key on keyboard navigates to next screen in SelectPrintingModePage', (tester) async {
+    testWidgets('Arrow keys navigate billing mode, layout and paper size, Enter confirms and continues in SelectPrintingModePage', (tester) async {
       bool continued = false;
       await tester.pumpWidget(
         MaterialApp(
@@ -339,9 +339,49 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      // Default is Both (Hybrid) (index 2)
+      // 1. Press ArrowUp -> moves to Thermal Printing (index 1)
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
       await tester.pumpAndSettle();
 
+      // 2. Press ArrowUp -> moves to Standard Invoice (index 0)
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+      await tester.pumpAndSettle();
+
+      // 3. Press ArrowDown -> moves back to Thermal Printing
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+
+      // 4. Press ArrowDown -> moves to Both (Hybrid)
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+
+      // 5. Press Enter -> jumps to Default Invoice Layout section
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(continued, isFalse);
+
+      // 6. Press ArrowDown -> moves to 'Compact' layout
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+
+      // 7. Press Enter -> selects 'Compact' layout
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(continued, isFalse);
+
+      // 8. Press Enter again -> jumps to Thermal Paper Size (since Both is selected)
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(continued, isFalse);
+
+      // 9. Press ArrowLeft -> selects 58mm paper size
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+      await tester.pumpAndSettle();
+
+      // 10. Press Enter -> continues to Business Details
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
       expect(continued, isTrue);
     });
   });

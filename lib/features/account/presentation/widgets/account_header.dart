@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../bloc/account_bloc.dart';
+import '../bloc/account_state.dart';
 
 /// Top header for Account screen with back button, title, subtitle, and avatar badge.
 class AccountHeader extends StatelessWidget {
@@ -15,6 +18,14 @@ class AccountHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    String initials = 'AV';
+    try {
+      final accountState = context.watch<AccountBloc>().state;
+      if (accountState is AccountLoadedState && accountState.profile.initials.isNotEmpty) {
+        initials = accountState.profile.initials;
+      }
+    } catch (_) {}
+
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -72,7 +83,7 @@ class AccountHeader extends StatelessWidget {
             ),
             alignment: Alignment.center,
             child: Text(
-              'AV',
+              initials,
               style: AppTextStyles.navLabel.copyWith(
                 fontWeight: FontWeight.w700,
                 color: AppColors.textPrimary,

@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../account/presentation/bloc/account_bloc.dart';
+import '../../../account/presentation/bloc/account_state.dart';
 
 /// App bar header for the Invoice Preview screen.
 class InvoicePreviewHeader extends StatelessWidget {
@@ -17,6 +20,14 @@ class InvoicePreviewHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    String initials = 'AV';
+    try {
+      final accountState = context.watch<AccountBloc>().state;
+      if (accountState is AccountLoadedState && accountState.profile.initials.isNotEmpty) {
+        initials = accountState.profile.initials;
+      }
+    } catch (_) {}
+
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
@@ -75,7 +86,7 @@ class InvoicePreviewHeader extends StatelessWidget {
             ),
             alignment: Alignment.center,
             child: Text(
-              'AV',
+              initials,
               style: AppTextStyles.avatarText,
             ),
           ),

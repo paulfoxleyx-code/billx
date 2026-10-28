@@ -26,6 +26,19 @@ class UserProfile extends Equatable {
     this.photoPath,
   });
 
+  /// Computes a 1- or 2-letter uppercase initials string from a person/owner name.
+  /// E.g. "Rahul Sharma" -> "RS", "Ananya" -> "AN", "" -> "U"
+  static String computeInitials(String name) {
+    final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    if (parts.isEmpty) return 'U';
+    if (parts.length == 1) {
+      return parts[0].length >= 2
+          ? parts[0].substring(0, 2).toUpperCase()
+          : parts[0].toUpperCase();
+    }
+    return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
+  }
+
   UserProfile copyWith({
     String? id,
     String? name,

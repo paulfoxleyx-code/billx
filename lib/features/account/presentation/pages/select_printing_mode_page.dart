@@ -42,7 +42,31 @@ class SelectPrintingModePage extends StatefulWidget {
   State<SelectPrintingModePage> createState() => _SelectPrintingModePageState();
 }
 
+enum _PrintingFocusSection {
+  billingMode,
+  invoiceLayout,
+  paperSize,
+  continueButton,
+}
+
 class _SelectPrintingModePageState extends State<SelectPrintingModePage> {
+  static const List<BillingType> _billingTypes = [
+    BillingType.invoice,
+    BillingType.thermal,
+    BillingType.both,
+  ];
+
+  static const List<String> _invoiceLayouts = [
+    'Classic',
+    'Compact',
+    'Modern Branded',
+  ];
+
+  static const List<String> _paperSizes = [
+    '58mm',
+    '80mm',
+  ];
+
   late BillingType _selectedBillingType;
   late String _selectedPaperSize;
   late String _printerInterface;
@@ -52,7 +76,13 @@ class _SelectPrintingModePageState extends State<SelectPrintingModePage> {
   late String _selectedInvoiceLayout;
   late final TextEditingController _footerMessageController;
   final FocusNode _keyboardFocusNode = FocusNode();
+  final ScrollController _scrollController = ScrollController();
   DateTime? _lastContinueTime;
+
+  _PrintingFocusSection _focusSection = _PrintingFocusSection.billingMode;
+  int _focusedBillingIndex = 2; // Default is Both (Hybrid)
+  int _focusedLayoutIndex = 0;   // Default is Classic
+  int _focusedPaperSizeIndex = 1; // Default is 80mm
 
   @override
   void initState() {
@@ -65,11 +95,23 @@ class _SelectPrintingModePageState extends State<SelectPrintingModePage> {
     _printQrCode = true;
     _printCopies = 1;
     _footerMessageController = TextEditingController();
+
+    _focusedBillingIndex = _billingTypes.indexOf(_selectedBillingType);
+    if (_focusedBillingIndex < 0) _focusedBillingIndex = 2;
+
+    _focusedLayoutIndex = _invoiceLayouts.indexOf(_selectedInvoiceLayout);
+    if (_focusedLayoutIndex < 0) _focusedLayoutIndex = 0;
+
+    _focusedPaperSizeIndex = _paperSizes.indexOf(_selectedPaperSize);
+    if (_focusedPaperSizeIndex < 0) _focusedPaperSizeIndex = 1;
+
     try {
       final accountState = context.read<AccountBloc>().state;
       if (accountState is AccountLoadedState) {
         if (widget.initialInvoiceLayout == null) {
           _selectedInvoiceLayout = accountState.preferences.invoiceLayout;
+          _focusedLayoutIndex = _invoiceLayouts.indexOf(_selectedInvoiceLayout);
+          if (_focusedLayoutIndex < 0) _focusedLayoutIndex = 0;
         }
       }
     } catch (_) {}
@@ -84,7 +126,248 @@ class _SelectPrintingModePageState extends State<SelectPrintingModePage> {
   void dispose() {
     _keyboardFocusNode.dispose();
     _footerMessageController.dispose();
+    _scrollController.dispose();
     super.dispose();
+  }
+
+  KeyEventResult _handleKeyEvent(KeyDownEvent event) {
+    final key = event.logicalKey;
+    final isControlOrMeta = HardwareKeyboard.instance.isControlPressed ||
+        HardwareKeyboard.instance.isMetaPressed;
+    final isShift = HardwareKeyboard.instance.isShiftPressed;
+
+    // Quick submit with Ctrl+Enter or Cmd+Enter anytime
+    if (isControlOrMeta &&
+        (key == LogicalKeyboardKey.enter || key == LogicalKeyboardKey.numpadEnter)) {
+      _onContinuePressed();
+      return KeyEventResult.handled;
+    }
+
+    // Tab navigation across sections
+    if (key == LogicalKeyboardKey.tab) {
+      setState(() {
+        if (isShift) {
+          switch (_focusSection) {
+            case _PrintingFocusSection.continueButton:
+              if (_selectedBillingType.isThermalEnabled) {
+                _focusSection = _PrintingFocusSection.paperSize;
+              } else if (_selectedBillingType.isInvoiceEnabled) {
+                _focusSection = _PrintingFocusSection.invoiceLayout;
+              } else {
+                _focusSection = _PrintingFocusSection.billingMode;
+              }
+              break;
+            case _PrintingFocusSection.paperSize:
+              if (_selectedBillingType.isInvoiceEnabled) {
+                _focusSection = _PrintingFocusSection.invoiceLayout;
+              } else {
+                _focusSection = _PrintingFocusSection.billingMode;
+              }
+              break;
+            case _PrintingFocusSection.invoiceLayout:
+              _focusSection = _PrintingFocusSection.billingMode;
+              break;
+            case _PrintingFocusSection.billingMode:
+              _focusSection = _PrintingFocusSection.continueButton;
+              break;
+          }
+        } else {
+          switch (_focusSection) {
+            case _PrintingFocusSection.billingMode:
+              if (_selectedBillingType.isInvoiceEnabled) {
+                _focusSection = _PrintingFocusSection.invoiceLayout;
+              } else if (_selectedBillingType.isThermalEnabled) {
+                _focusSection = _PrintingFocusSection.paperSize;
+              } else {
+                _focusSection = _PrintingFocusSection.continueButton;
+              }
+              break;
+            case _PrintingFocusSection.invoiceLayout:
+              if (_selectedBillingType.isThermalEnabled) {
+                _focusSection = _PrintingFocusSection.paperSize;
+              } else {
+                _focusSection = _PrintingFocusSection.continueButton;
+              }
+              break;
+            case _PrintingFocusSection.paperSize:
+              _focusSection = _PrintingFocusSection.continueButton;
+              break;
+            case _PrintingFocusSection.continueButton:
+              _focusSection = _PrintingFocusSection.billingMode;
+              break;
+          }
+        }
+      });
+      return KeyEventResult.handled;
+    }
+
+    switch (_focusSection) {
+      case _PrintingFocusSection.billingMode:
+        if (key == LogicalKeyboardKey.arrowDown) {
+          setState(() {
+            if (_focusedBillingIndex < _billingTypes.length - 1) {
+              _focusedBillingIndex++;
+              _selectedBillingType = _billingTypes[_focusedBillingIndex];
+            } else {
+              // Pressing down from last card advances to next section
+              if (_selectedBillingType.isInvoiceEnabled) {
+                _focusSection = _PrintingFocusSection.invoiceLayout;
+              } else if (_selectedBillingType.isThermalEnabled) {
+                _focusSection = _PrintingFocusSection.paperSize;
+              } else {
+                _focusSection = _PrintingFocusSection.continueButton;
+              }
+            }
+          });
+          return KeyEventResult.handled;
+        } else if (key == LogicalKeyboardKey.arrowUp) {
+          setState(() {
+            if (_focusedBillingIndex > 0) {
+              _focusedBillingIndex--;
+              _selectedBillingType = _billingTypes[_focusedBillingIndex];
+            }
+          });
+          return KeyEventResult.handled;
+        } else if (key == LogicalKeyboardKey.enter || key == LogicalKeyboardKey.numpadEnter) {
+          // Enter confirms billing mode and advances focus to next section
+          setState(() {
+            _selectedBillingType = _billingTypes[_focusedBillingIndex];
+            if (_selectedBillingType.isInvoiceEnabled) {
+              _focusSection = _PrintingFocusSection.invoiceLayout;
+            } else if (_selectedBillingType.isThermalEnabled) {
+              _focusSection = _PrintingFocusSection.paperSize;
+            } else {
+              _focusSection = _PrintingFocusSection.continueButton;
+            }
+          });
+          return KeyEventResult.handled;
+        } else if (key == LogicalKeyboardKey.space) {
+          setState(() {
+            _selectedBillingType = _billingTypes[_focusedBillingIndex];
+          });
+          return KeyEventResult.handled;
+        }
+        break;
+
+      case _PrintingFocusSection.invoiceLayout:
+        if (key == LogicalKeyboardKey.arrowDown) {
+          setState(() {
+            if (_focusedLayoutIndex < _invoiceLayouts.length - 1) {
+              _focusedLayoutIndex++;
+            } else {
+              if (_selectedBillingType.isThermalEnabled) {
+                _focusSection = _PrintingFocusSection.paperSize;
+              } else {
+                _focusSection = _PrintingFocusSection.continueButton;
+              }
+            }
+          });
+          return KeyEventResult.handled;
+        } else if (key == LogicalKeyboardKey.arrowUp) {
+          setState(() {
+            if (_focusedLayoutIndex > 0) {
+              _focusedLayoutIndex--;
+            } else {
+              _focusSection = _PrintingFocusSection.billingMode;
+            }
+          });
+          return KeyEventResult.handled;
+        } else if (key == LogicalKeyboardKey.space) {
+          setState(() {
+            _selectedInvoiceLayout = _invoiceLayouts[_focusedLayoutIndex];
+          });
+          return KeyEventResult.handled;
+        } else if (key == LogicalKeyboardKey.enter || key == LogicalKeyboardKey.numpadEnter) {
+          final targetLayout = _invoiceLayouts[_focusedLayoutIndex];
+          if (_selectedInvoiceLayout != targetLayout) {
+            // First enter selects the layout
+            setState(() {
+              _selectedInvoiceLayout = targetLayout;
+            });
+            return KeyEventResult.handled;
+          } else {
+            // Already selected: advance to thermal or continue button / submit
+            if (_selectedBillingType.isThermalEnabled) {
+              setState(() {
+                _focusSection = _PrintingFocusSection.paperSize;
+              });
+              return KeyEventResult.handled;
+            } else {
+              _onContinuePressed();
+              return KeyEventResult.handled;
+            }
+          }
+        }
+        break;
+
+      case _PrintingFocusSection.paperSize:
+        if (key == LogicalKeyboardKey.arrowLeft) {
+          setState(() {
+            _focusedPaperSizeIndex = 0;
+            _selectedPaperSize = '58mm';
+          });
+          return KeyEventResult.handled;
+        } else if (key == LogicalKeyboardKey.arrowRight) {
+          setState(() {
+            _focusedPaperSizeIndex = 1;
+            _selectedPaperSize = '80mm';
+          });
+          return KeyEventResult.handled;
+        } else if (key == LogicalKeyboardKey.arrowUp) {
+          setState(() {
+            if (_selectedBillingType.isInvoiceEnabled) {
+              _focusSection = _PrintingFocusSection.invoiceLayout;
+            } else {
+              _focusSection = _PrintingFocusSection.billingMode;
+            }
+          });
+          return KeyEventResult.handled;
+        } else if (key == LogicalKeyboardKey.arrowDown) {
+          setState(() {
+            _focusSection = _PrintingFocusSection.continueButton;
+          });
+          return KeyEventResult.handled;
+        } else if (key == LogicalKeyboardKey.enter || key == LogicalKeyboardKey.numpadEnter) {
+          final targetSize = _paperSizes[_focusedPaperSizeIndex];
+          if (_selectedPaperSize != targetSize) {
+            setState(() {
+              _selectedPaperSize = targetSize;
+            });
+            return KeyEventResult.handled;
+          } else {
+            _onContinuePressed();
+            return KeyEventResult.handled;
+          }
+        } else if (key == LogicalKeyboardKey.space) {
+          setState(() {
+            _selectedPaperSize = _paperSizes[_focusedPaperSizeIndex];
+          });
+          return KeyEventResult.handled;
+        }
+        break;
+
+      case _PrintingFocusSection.continueButton:
+        if (key == LogicalKeyboardKey.arrowUp) {
+          setState(() {
+            if (_selectedBillingType.isThermalEnabled) {
+              _focusSection = _PrintingFocusSection.paperSize;
+            } else if (_selectedBillingType.isInvoiceEnabled) {
+              _focusSection = _PrintingFocusSection.invoiceLayout;
+            } else {
+              _focusSection = _PrintingFocusSection.billingMode;
+            }
+          });
+          return KeyEventResult.handled;
+        } else if (key == LogicalKeyboardKey.enter ||
+            key == LogicalKeyboardKey.numpadEnter ||
+            key == LogicalKeyboardKey.space) {
+          _onContinuePressed();
+          return KeyEventResult.handled;
+        }
+        break;
+    }
+
+    return KeyEventResult.ignored;
   }
 
   void _onContinuePressed() {
@@ -146,14 +429,22 @@ class _SelectPrintingModePageState extends State<SelectPrintingModePage> {
 
   @override
   Widget build(BuildContext context) {
-    return CallbackShortcuts(
-      bindings: <ShortcutActivator, VoidCallback>{
-        const SingleActivator(LogicalKeyboardKey.enter): _onContinuePressed,
-        const SingleActivator(LogicalKeyboardKey.numpadEnter): _onContinuePressed,
+    return Focus(
+      focusNode: _keyboardFocusNode,
+      autofocus: true,
+      onKeyEvent: (node, event) {
+        if (event is KeyDownEvent) {
+          return _handleKeyEvent(event);
+        }
+        return KeyEventResult.ignored;
       },
-      child: Focus(
-        focusNode: _keyboardFocusNode,
-        autofocus: true,
+      child: GestureDetector(
+        onTap: () {
+          if (!_keyboardFocusNode.hasFocus) {
+            _keyboardFocusNode.requestFocus();
+          }
+        },
+        behavior: HitTestBehavior.translucent,
         child: Scaffold(
           backgroundColor: AppColors.background,
           body: SafeArea(
@@ -171,6 +462,7 @@ class _SelectPrintingModePageState extends State<SelectPrintingModePage> {
 
   Widget _buildMobileView(BuildContext context) {
     return SingleChildScrollView(
+      controller: _scrollController,
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
       child: _buildMainColumn(context),
@@ -182,6 +474,7 @@ class _SelectPrintingModePageState extends State<SelectPrintingModePage> {
       builder: (context, constraints) {
         if (constraints.maxWidth < 720) {
           return SingleChildScrollView(
+            controller: _scrollController,
             physics: const AlwaysScrollableScrollPhysics(),
             padding: AppDimensions.screenPaddingTablet,
             child: ResponsiveScaler.centeredContainer(
@@ -200,6 +493,7 @@ class _SelectPrintingModePageState extends State<SelectPrintingModePage> {
           );
         }
         return SingleChildScrollView(
+          controller: _scrollController,
           physics: const AlwaysScrollableScrollPhysics(),
           padding: AppDimensions.screenPaddingTablet,
           child: ResponsiveScaler.centeredContainer(
@@ -222,6 +516,7 @@ class _SelectPrintingModePageState extends State<SelectPrintingModePage> {
 
   Widget _buildDesktopView(BuildContext context) {
     return SingleChildScrollView(
+      controller: _scrollController,
       physics: const AlwaysScrollableScrollPhysics(),
       padding: AppDimensions.screenPaddingDesktop,
       child: ResponsiveScaler.centeredContainer(
@@ -421,11 +716,15 @@ class _SelectPrintingModePageState extends State<SelectPrintingModePage> {
     bool isRecommended = false,
   }) {
     final isSelected = _selectedBillingType == type;
+    final isFocused = _focusSection == _PrintingFocusSection.billingMode &&
+        _billingTypes[_focusedBillingIndex] == type;
 
     return InkWell(
       onTap: () {
         setState(() {
           _selectedBillingType = type;
+          _focusedBillingIndex = _billingTypes.indexOf(type);
+          _focusSection = _PrintingFocusSection.billingMode;
         });
       },
       borderRadius: BorderRadius.circular(16),
@@ -436,18 +735,28 @@ class _SelectPrintingModePageState extends State<SelectPrintingModePage> {
           color: isSelected ? const Color(0xFFF0F5FF) : Colors.white,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isSelected ? const Color(0xFF0F3E99) : const Color(0xFFE2E8F0),
-            width: isSelected ? 2.0 : 1.0,
+            color: isFocused
+                ? const Color(0xFF0F3E99)
+                : (isSelected ? const Color(0xFF0F3E99) : const Color(0xFFE2E8F0)),
+            width: isFocused ? 2.5 : (isSelected ? 2.0 : 1.0),
           ),
-          boxShadow: isSelected
+          boxShadow: isFocused
               ? [
                   BoxShadow(
-                    color: const Color(0xFF0F3E99).withValues(alpha: 0.08),
+                    color: const Color(0xFF0F3E99).withValues(alpha: 0.16),
                     blurRadius: 10,
                     offset: const Offset(0, 4),
                   ),
                 ]
-              : [],
+              : (isSelected
+                  ? [
+                      BoxShadow(
+                        color: const Color(0xFF0F3E99).withValues(alpha: 0.08),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ]
+                  : []),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -741,11 +1050,15 @@ class _SelectPrintingModePageState extends State<SelectPrintingModePage> {
     required String subtitle,
   }) {
     final isSelected = _selectedPaperSize == size;
+    final isFocused = _focusSection == _PrintingFocusSection.paperSize &&
+        _paperSizes[_focusedPaperSizeIndex] == size;
 
     return InkWell(
       onTap: () {
         setState(() {
           _selectedPaperSize = size;
+          _focusedPaperSizeIndex = _paperSizes.indexOf(size);
+          _focusSection = _PrintingFocusSection.paperSize;
         });
       },
       borderRadius: BorderRadius.circular(12),
@@ -756,9 +1069,20 @@ class _SelectPrintingModePageState extends State<SelectPrintingModePage> {
           color: isSelected ? const Color(0xFFE2EBF8) : Colors.white,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: isSelected ? const Color(0xFF0F3E99) : const Color(0xFFE2E8F0),
-            width: isSelected ? 2.0 : 1.0,
+            color: isFocused
+                ? const Color(0xFF0F3E99)
+                : (isSelected ? const Color(0xFF0F3E99) : const Color(0xFFE2E8F0)),
+            width: isFocused ? 2.5 : (isSelected ? 2.0 : 1.0),
           ),
+          boxShadow: isFocused
+              ? [
+                  BoxShadow(
+                    color: const Color(0xFF0F3E99).withValues(alpha: 0.14),
+                    blurRadius: 8,
+                    offset: const Offset(0, 3),
+                  ),
+                ]
+              : [],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1022,23 +1346,40 @@ class _SelectPrintingModePageState extends State<SelectPrintingModePage> {
     required bool selected,
     required Widget previewWidget,
   }) {
+    final isFocused = _focusSection == _PrintingFocusSection.invoiceLayout &&
+        _invoiceLayouts[_focusedLayoutIndex] == keyName;
+
     return InkWell(
       onTap: () {
         setState(() {
           _selectedInvoiceLayout = keyName;
+          _focusedLayoutIndex = _invoiceLayouts.indexOf(keyName);
+          _focusSection = _PrintingFocusSection.invoiceLayout;
         });
       },
       borderRadius: BorderRadius.circular(12),
-      child: Container(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
         width: double.infinity,
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: selected ? const Color(0xFFF0F5FF) : Colors.white,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: selected ? const Color(0xFF0F3E99) : const Color(0xFFCBD5E1),
-            width: selected ? 1.8 : 1.0,
+            color: isFocused
+                ? const Color(0xFF0F3E99)
+                : (selected ? const Color(0xFF0F3E99) : const Color(0xFFCBD5E1)),
+            width: isFocused ? 2.5 : (selected ? 1.8 : 1.0),
           ),
+          boxShadow: isFocused
+              ? [
+                  BoxShadow(
+                    color: const Color(0xFF0F3E99).withValues(alpha: 0.14),
+                    blurRadius: 8,
+                    offset: const Offset(0, 3),
+                  ),
+                ]
+              : [],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1645,6 +1986,8 @@ class _SelectPrintingModePageState extends State<SelectPrintingModePage> {
   }
 
   Widget _buildBottomBar(BuildContext context) {
+    final isButtonFocused = _focusSection == _PrintingFocusSection.continueButton;
+
     return Container(
       decoration: const BoxDecoration(
         color: AppColors.background,
@@ -1662,9 +2005,12 @@ class _SelectPrintingModePageState extends State<SelectPrintingModePage> {
             child: ElevatedButton(
               onPressed: _onContinuePressed,
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF0F3E99),
+                backgroundColor: isButtonFocused ? const Color(0xFF0A2B6D) : const Color(0xFF0F3E99),
                 foregroundColor: Colors.white,
-                elevation: 0,
+                elevation: isButtonFocused ? 4 : 0,
+                side: isButtonFocused
+                    ? const BorderSide(color: Color(0xFF93C5FD), width: 2.0)
+                    : BorderSide.none,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),

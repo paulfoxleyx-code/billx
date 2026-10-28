@@ -7,6 +7,7 @@ import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/responsive_scaler.dart';
 import '../../domain/entities/onboarding_preferences.dart';
+import '../../domain/entities/user_profile.dart';
 import '../bloc/account_bloc.dart';
 import '../bloc/account_event.dart';
 import '../bloc/account_state.dart';
@@ -276,9 +277,11 @@ class _BusinessSetupPageState extends State<BusinessSetupPage> {
 
       final state = accountBloc.state;
       if (state is AccountLoadedState) {
+        final ownerName = _ownerNameController.text.trim();
         final updatedProfile = state.profile.copyWith(
           storeName: _businessNameController.text.trim(),
-          name: _ownerNameController.text.trim(),
+          name: ownerName,
+          initials: UserProfile.computeInitials(ownerName),
         );
         accountBloc.add(UpdateProfileEvent(updatedProfile));
       }

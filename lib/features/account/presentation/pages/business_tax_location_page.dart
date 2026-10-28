@@ -7,6 +7,7 @@ import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/responsive_scaler.dart';
 import '../../domain/entities/onboarding_preferences.dart';
+import '../../domain/entities/user_profile.dart';
 import '../bloc/account_bloc.dart';
 import '../bloc/account_event.dart';
 import '../bloc/account_state.dart';
@@ -312,9 +313,11 @@ class _BusinessTaxLocationPageState extends State<BusinessTaxLocationPage> {
       accountBloc.add(SavePreferencesEvent(updatedPrefs));
 
       if (state is AccountLoadedState) {
+        final ownerName = widget.ownerName.trim();
         final updatedProfile = state.profile.copyWith(
           storeName: widget.businessName,
-          name: widget.ownerName,
+          name: ownerName,
+          initials: UserProfile.computeInitials(ownerName),
           address: '$currentCity, $currentState, $currentCountry',
           gstin: currentTaxId,
         );

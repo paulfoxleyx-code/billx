@@ -1,24 +1,47 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../account/presentation/bloc/account_bloc.dart';
+import '../../../account/presentation/bloc/account_state.dart';
 
 /// Top bar header displaying the store name, greeting, and profile avatar.
 class DashboardHeader extends StatelessWidget {
-  final String storeName;
-  final String greeting;
-  final String avatarInitials;
+  final String? storeName;
+  final String? greeting;
+  final String? avatarInitials;
   final VoidCallback? onAvatarTap;
 
   const DashboardHeader({
     super.key,
-    this.storeName = 'Ananya Stores',
-    this.greeting = 'Good morning, Ananya',
-    this.avatarInitials = 'AV',
+    this.storeName,
+    this.greeting,
+    this.avatarInitials,
     this.onAvatarTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    String resolvedStoreName = storeName ?? 'Ananya Stores';
+    String resolvedGreeting = greeting ?? 'Good morning, Ananya';
+    String resolvedInitials = avatarInitials ?? 'AV';
+
+    try {
+      final accountState = context.watch<AccountBloc>().state;
+      if (accountState is AccountLoadedState) {
+        if (storeName == null && accountState.profile.storeName.isNotEmpty) {
+          resolvedStoreName = accountState.profile.storeName;
+        }
+        if (greeting == null && accountState.profile.name.isNotEmpty) {
+          final firstName = accountState.profile.name.trim().split(' ').first;
+          resolvedGreeting = 'Good morning, $firstName';
+        }
+        if (avatarInitials == null && accountState.profile.initials.isNotEmpty) {
+          resolvedInitials = accountState.profile.initials;
+        }
+      }
+    } catch (_) {}
+
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -29,14 +52,14 @@ class DashboardHeader extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                storeName,
+                resolvedStoreName,
                 style: AppTextStyles.storeTitle,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
               const SizedBox(height: 3),
               Text(
-                greeting,
+                resolvedGreeting,
                 style: AppTextStyles.greetingSubtitle,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -61,7 +84,7 @@ class DashboardHeader extends StatelessWidget {
             ),
             alignment: Alignment.center,
             child: Text(
-              avatarInitials,
+              resolvedInitials,
               style: AppTextStyles.avatarText,
             ),
           ),

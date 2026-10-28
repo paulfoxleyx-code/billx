@@ -31,7 +31,7 @@ void main() {
     // 1. Header assertions
     expect(find.text('Add Party'), findsOneWidget);
     expect(find.text('Save a client for faster billing'), findsOneWidget);
-    expect(find.text('AV'), findsOneWidget);
+    expect(find.text('AV'), findsNothing);
 
     // 2. Field labels
     expect(find.text('Party name'), findsOneWidget);

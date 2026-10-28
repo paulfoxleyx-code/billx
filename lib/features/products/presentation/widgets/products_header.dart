@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../account/presentation/bloc/account_bloc.dart';
+import '../../../account/presentation/bloc/account_state.dart';
 
 /// Top header for the Products screen.
 class ProductsHeader extends StatelessWidget {
@@ -13,6 +17,14 @@ class ProductsHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    String initials = 'AV';
+    try {
+      final accountState = context.watch<AccountBloc>().state;
+      if (accountState is AccountLoadedState && accountState.profile.initials.isNotEmpty) {
+        initials = accountState.profile.initials;
+      }
+    } catch (_) {}
+
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -54,7 +66,7 @@ class ProductsHeader extends StatelessWidget {
             ),
             alignment: Alignment.center,
             child: Text(
-              'AV',
+              initials,
               style: AppTextStyles.avatarText,
             ),
           ),
