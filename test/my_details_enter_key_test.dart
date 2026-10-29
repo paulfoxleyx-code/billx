@@ -92,20 +92,6 @@ void main() {
     final phoneFinder = find.widgetWithText(TextField, '+91 98765 43210');
     expect(tester.widget<TextField>(phoneFinder).focusNode?.hasFocus, isTrue);
 
-    // Press Enter -> moves to City
-    await tester.testTextInput.receiveAction(TextInputAction.next);
-    await tester.pumpAndSettle();
-
-    final cityFinder = find.widgetWithText(TextField, 'Irinjalakuda');
-    expect(tester.widget<TextField>(cityFinder).focusNode?.hasFocus, isTrue);
-
-    // Press Enter -> moves to State
-    await tester.testTextInput.receiveAction(TextInputAction.next);
-    await tester.pumpAndSettle();
-
-    final stateFinder = find.widgetWithText(TextField, 'Kerala');
-    expect(tester.widget<TextField>(stateFinder).focusNode?.hasFocus, isTrue);
-
     // Press Enter -> moves to Tax ID / GSTIN
     await tester.testTextInput.receiveAction(TextInputAction.next);
     await tester.pumpAndSettle();

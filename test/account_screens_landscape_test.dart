@@ -84,7 +84,7 @@ void main() {
     expect(find.text('Owner name'), findsOneWidget);
     expect(find.text('Email'), findsOneWidget);
     expect(find.text('Mobile'), findsOneWidget);
-    expect(find.text('Save Changes'), findsOneWidget);
+    expect(find.text('Edit Details'), findsOneWidget);
   });
 
   testWidgets(

@@ -30,7 +30,7 @@ class _AdjustStockPageState extends State<AdjustStockPage> {
   @override
   void initState() {
     super.initState();
-    _typeController = TextEditingController(text: 'Add stock');
+    _typeController = TextEditingController();
     _quantityController = TextEditingController();
     _reasonController = TextEditingController();
     _referenceController = TextEditingController();
@@ -74,7 +74,7 @@ class _AdjustStockPageState extends State<AdjustStockPage> {
           Text('Packs currently in stock', style: AppTextStyles.cardSubtitle.copyWith(fontSize: 13)),
           const SizedBox(height: 22),
           _fieldLabel('Adjustment type'),
-          _field(_typeController, readOnly: true),
+          _field(_typeController, hintText: 'Add stock', readOnly: true),
           _fieldLabel('Quantity'),
           _field(_quantityController, hintText: 'Enter quantity'),
           _fieldLabel('Reason'),
@@ -202,7 +202,7 @@ class _AdjustStockPageState extends State<AdjustStockPage> {
           productName: updatedProduct.name,
           availableStock: _stockAfterAdjustment,
           previousStock: widget.product.stockQuantity,
-          stockAdded: int.tryParse(_quantityController.text) ?? 10,
+          stockAdded: int.tryParse(_quantityController.text) ?? 0,
           reason: _reasonController.text,
           date: '17 Sep 2026',
         ),

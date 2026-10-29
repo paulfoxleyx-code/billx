@@ -7,10 +7,12 @@ import '../../domain/entities/product_item.dart';
 
 class ItemDetailsPage extends StatefulWidget {
   final ProductItem product;
+  final String? initialQuantity;
 
   const ItemDetailsPage({
     super.key,
     required this.product,
+    this.initialQuantity,
   });
 
   @override
@@ -27,10 +29,10 @@ class _ItemDetailsPageState extends State<ItemDetailsPage> {
   @override
   void initState() {
     super.initState();
-    _quantityController = TextEditingController(text: '5');
+    _quantityController = TextEditingController(text: widget.initialQuantity ?? '');
     _unitController = TextEditingController(text: _titleCase(widget.product.unit));
     _rateController = TextEditingController(text: widget.product.price.toStringAsFixed(2));
-    _discountController = TextEditingController(text: '₹0.00');
+    _discountController = TextEditingController();
     _gstController = TextEditingController(text: '${_number(widget.product.gstRate)}%');
     for (final controller in [_quantityController, _rateController, _discountController, _gstController]) {
       controller.addListener(_refreshTotals);

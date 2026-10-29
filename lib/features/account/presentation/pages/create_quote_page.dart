@@ -249,6 +249,8 @@ class _CreateQuotePageState extends State<CreateQuotePage> {
                                       textAlign: TextAlign.center,
                                       onChanged: (_) => setSheetState(() {}),
                                       decoration: InputDecoration(
+                                        hintText: '1',
+                                        hintStyle: const TextStyle(color: Color(0xFF94A3B8)),
                                         filled: true,
                                         fillColor: AppColors.searchBarBg,
                                         border: OutlineInputBorder(

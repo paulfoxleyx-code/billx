@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:billx/main.dart';
@@ -10,6 +10,7 @@ import 'package:billx/features/products/presentation/pages/edit_product_page.dar
 import 'package:billx/features/products/presentation/pages/item_details_page.dart';
 import 'package:billx/features/products/presentation/pages/product_details_page.dart';
 import 'package:billx/features/products/presentation/pages/delete_product_page.dart';
+import 'package:billx/features/products/data/datasources/products_mock_datasource.dart';
 
 void main() {
   const sampleProduct = ProductItem(
@@ -23,7 +24,12 @@ void main() {
   );
 
   setUp(() {
+    ProductsMockDataSource.enableDemoProducts = true;
     InjectionContainer.init();
+  });
+
+  tearDown(() {
+    ProductsMockDataSource.enableDemoProducts = false;
   });
 
   testWidgets('EditProductPage renders properly on Mobile (390 x 844) matching Figma', (WidgetTester tester) async {
@@ -175,7 +181,7 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(() => tester.view.resetPhysicalSize());
 
-    await tester.pumpWidget(const MaterialApp(home: ItemDetailsPage(product: sampleProduct)));
+    await tester.pumpWidget(const MaterialApp(home: ItemDetailsPage(product: sampleProduct, initialQuantity: '5')));
     await tester.pumpAndSettle();
 
     expect(find.text('Item Details'), findsOneWidget);

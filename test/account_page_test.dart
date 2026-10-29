@@ -87,6 +87,11 @@ void main() {
 
     // Edit Profile page should be visible
     expect(find.text('Edit Profile'), findsOneWidget);
+    expect(find.text('Edit Details'), findsOneWidget);
+
+    // Tap 'Edit Details' to enter editing mode
+    await tester.tap(find.text('Edit Details'));
+    await tester.pumpAndSettle();
     expect(find.text('Save Changes'), findsOneWidget);
 
     // Return to Account

@@ -26,8 +26,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
   late final TextEditingController _roleController;
   late final TextEditingController _emailController;
   late final TextEditingController _phoneController;
+  late final FocusNode _nameFocusNode;
   String? _photoPath;
   bool _isSaving = false;
+  bool _isEditing = false;
 
   late String _initialName;
   late String _initialEmail;
@@ -47,6 +49,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
     _roleController = TextEditingController();
     _emailController = TextEditingController(text: _initialEmail);
     _phoneController = TextEditingController(text: _initialPhone);
+    _nameFocusNode = FocusNode();
 
     for (final c in [_nameController, _emailController, _phoneController]) {
       c.addListener(_onFieldChanged);
@@ -71,7 +74,22 @@ class _EditProfilePageState extends State<EditProfilePage> {
     _roleController.dispose();
     _emailController.dispose();
     _phoneController.dispose();
+    _nameFocusNode.dispose();
     super.dispose();
+  }
+
+  Future<void> _handleCancel() async {
+    if (_hasChanges) {
+      final discard = await UnsavedChangesDialog.show(context);
+      if (!discard) return;
+    }
+    setState(() {
+      _nameController.text = _initialName;
+      _emailController.text = _initialEmail;
+      _phoneController.text = _initialPhone;
+      _photoPath = _initialPhotoPath;
+      _isEditing = false;
+    });
   }
 
   void _save() {
@@ -100,7 +118,18 @@ class _EditProfilePageState extends State<EditProfilePage> {
         ),
       ),
     );
-    Navigator.of(context).pop();
+
+    setState(() {
+      _isEditing = false;
+      _isSaving = false;
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Profile saved successfully'),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
   }
 
   void _pickProfilePhoto() {
@@ -112,11 +141,13 @@ class _EditProfilePageState extends State<EditProfilePage> {
       onImageSelected: (file) {
         setState(() {
           _photoPath = file.path;
+          _isEditing = true;
         });
       },
       onRemovePhoto: () {
         setState(() {
           _photoPath = null;
+          _isEditing = true;
         });
       },
     );
@@ -125,7 +156,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
   @override
   Widget build(BuildContext context) {
     return PopScope(
-      canPop: !_hasChanges,
+      canPop: !_hasChanges || !_isEditing,
       onPopInvokedWithResult: (didPop, result) async {
         if (didPop || _isSaving) return;
         final discard = await UnsavedChangesDialog.show(context);
@@ -307,19 +338,32 @@ class _EditProfilePageState extends State<EditProfilePage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _field('Owner name', _nameController, hint: 'Enter full name'),
+        _field(
+          'Owner name',
+          _nameController,
+          hint: 'Enter full name',
+          focusNode: _nameFocusNode,
+          readOnly: !_isEditing,
+        ),
         const SizedBox(height: 18),
         _field('Role', _roleController, hint: 'e.g. Business owner', readOnly: true),
         const SizedBox(height: 18),
-        _field('Email', _emailController, hint: 'Enter email address', keyboardType: TextInputType.emailAddress),
+        _field(
+          'Email',
+          _emailController,
+          hint: 'Enter email address',
+          keyboardType: TextInputType.emailAddress,
+          readOnly: !_isEditing,
+        ),
         const SizedBox(height: 18),
         _field(
           'Mobile',
           _phoneController,
           hint: 'Enter mobile number',
           keyboardType: TextInputType.phone,
+          readOnly: !_isEditing,
           textInputAction: TextInputAction.done,
-          onSubmitted: (_) => _save(),
+          onSubmitted: _isEditing ? (_) => _save() : null,
         ),
       ],
     );
@@ -345,10 +389,12 @@ class _EditProfilePageState extends State<EditProfilePage> {
     TextEditingController controller, {
     String? hint,
     bool readOnly = false,
+    FocusNode? focusNode,
     TextInputType? keyboardType,
     TextInputAction? textInputAction,
     ValueChanged<String>? onSubmitted,
   }) {
+    final bool isFieldReadOnly = readOnly;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -356,17 +402,24 @@ class _EditProfilePageState extends State<EditProfilePage> {
         const SizedBox(height: 7),
         TextField(
           controller: controller,
-          readOnly: readOnly,
+          focusNode: focusNode,
+          readOnly: isFieldReadOnly,
           keyboardType: keyboardType,
-          textInputAction: textInputAction ?? (readOnly ? null : TextInputAction.next),
-          onSubmitted: onSubmitted ?? (readOnly ? null : (_) => FocusScope.of(context).nextFocus()),
+          textInputAction: textInputAction ?? (isFieldReadOnly ? null : TextInputAction.next),
+          onSubmitted: onSubmitted ?? (isFieldReadOnly ? null : (_) => FocusScope.of(context).nextFocus()),
+          style: AppTextStyles.cardSubtitle.copyWith(
+            fontSize: 15,
+            color: isFieldReadOnly ? AppColors.textSecondary : AppColors.textPrimary,
+          ),
           decoration: InputDecoration(
             hintText: hint,
             hintStyle: AppTextStyles.cardSubtitle.copyWith(
               color: const Color(0xFF94A3B8),
             ),
             filled: true,
-            fillColor: AppColors.searchBarBg,
+            fillColor: isFieldReadOnly
+                ? AppColors.cardBorder.withValues(alpha: 0.15)
+                : AppColors.searchBarBg,
             border: OutlineInputBorder(
               borderRadius: AppDimensions.borderRadiusLarge,
               borderSide: BorderSide.none,
@@ -390,18 +443,78 @@ class _EditProfilePageState extends State<EditProfilePage> {
         child: SizedBox(
           height: 56,
           width: double.infinity,
-          child: ElevatedButton(
-            onPressed: _hasChanges ? _save : null,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.actionAmber,
-              foregroundColor: Colors.white,
-              disabledBackgroundColor: AppColors.cardBorder.withValues(alpha: 0.5),
-              disabledForegroundColor: AppColors.textSecondary.withValues(alpha: 0.6),
-              elevation: 0,
-              shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
-            ),
-            child: Text('Save Changes', style: AppTextStyles.actionButtonText.copyWith(fontSize: 16)),
-          ),
+          child: !_isEditing
+              ? ElevatedButton.icon(
+                  onPressed: () {
+                    setState(() => _isEditing = true);
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      _nameFocusNode.requestFocus();
+                    });
+                  },
+                  icon: const Icon(Icons.edit, size: 18),
+                  label: Text(
+                    'Edit Details',
+                    style: AppTextStyles.actionButtonText.copyWith(
+                      fontSize: 16,
+                      color: AppColors.primaryBlueDark,
+                    ),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primaryBlueLight,
+                    foregroundColor: AppColors.primaryBlueDark,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: AppDimensions.borderRadiusLarge,
+                    ),
+                  ),
+                )
+              : Row(
+                  children: [
+                    Expanded(
+                      flex: 1,
+                      child: OutlinedButton(
+                        onPressed: _handleCancel,
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.textPrimary,
+                          side: const BorderSide(color: AppColors.cardBorder, width: 1.5),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: AppDimensions.borderRadiusLarge,
+                          ),
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                        ),
+                        child: Text(
+                          'Cancel',
+                          style: AppTextStyles.actionButtonText.copyWith(
+                            fontSize: 15,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      flex: 2,
+                      child: ElevatedButton(
+                        onPressed: _hasChanges ? _save : null,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.actionAmber,
+                          foregroundColor: Colors.white,
+                          disabledBackgroundColor: AppColors.cardBorder.withValues(alpha: 0.5),
+                          disabledForegroundColor: AppColors.textSecondary.withValues(alpha: 0.6),
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: AppDimensions.borderRadiusLarge,
+                          ),
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                        ),
+                        child: Text(
+                          'Save Changes',
+                          style: AppTextStyles.actionButtonText.copyWith(fontSize: 16),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
         ),
       ),
     );

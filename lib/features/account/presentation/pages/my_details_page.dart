@@ -8,12 +8,14 @@ import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/widgets/common_app_bar.dart';
 import '../../../../core/widgets/unsaved_changes_dialog.dart';
+import '../../domain/entities/country_regions_catalog.dart';
 import '../../domain/entities/country_tax_config.dart';
 import '../../domain/entities/onboarding_preferences.dart';
 import '../../domain/entities/user_profile.dart';
 import '../bloc/account_bloc.dart';
 import '../bloc/account_event.dart';
 import '../bloc/account_state.dart';
+import '../widgets/region_picker_bottom_sheet.dart';
 
 class MyDetailsPage extends StatefulWidget {
   final UserProfile profile;
@@ -52,6 +54,8 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
 
   bool _isEditing = false;
   bool _isSaving = false;
+  bool _isManualStateInput = false;
+  bool _isManualCityInput = false;
 
   late String _initialBusinessName;
   late String _initialLegalName;
@@ -196,6 +200,8 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
     _stateController.text = _initialState;
     _taxRegistration = _initialTaxRegistration;
     _taxIdController.text = _initialTaxId;
+    _isManualStateInput = false;
+    _isManualCityInput = false;
   }
 
   @override
@@ -225,18 +231,28 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
     if (!_isEditing) return;
     setState(() {
       _selectedCountryConfig = newCountry;
-      if (_cityController.text.isEmpty || _cityController.text == _initialCountryConfig.defaultCity) {
+
+      final states = CountryRegionsCatalog.getStatesForCountry(newCountry.name);
+      if (states.isNotEmpty) {
+        _stateController.text = newCountry.defaultState.isNotEmpty
+            ? newCountry.defaultState
+            : states.first.name;
+        final cities = CountryRegionsCatalog.getCitiesForState(newCountry.name, _stateController.text);
+        _cityController.text = newCountry.defaultCity.isNotEmpty
+            ? newCountry.defaultCity
+            : (cities.isNotEmpty ? cities.first : '');
+      } else {
+        _stateController.text = newCountry.defaultState;
         _cityController.text = newCountry.defaultCity;
       }
-      if (_stateController.text.isEmpty || _stateController.text == _initialCountryConfig.defaultState) {
-        _stateController.text = newCountry.defaultState;
-      }
+
       if (!newCountry.taxRegistrationOptions.contains(_taxRegistration)) {
         _taxRegistration = newCountry.defaultTaxRegistration;
       }
-      if (_taxIdController.text == _initialCountryConfig.defaultTaxId) {
-        _taxIdController.text = newCountry.defaultTaxId;
-      }
+      _taxIdController.text = newCountry.defaultTaxId;
+
+      _isManualStateInput = false;
+      _isManualCityInput = false;
     });
   }
 
@@ -492,6 +508,8 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
     setState(() {
       _isEditing = false;
       _isSaving = false;
+      _isManualStateInput = false;
+      _isManualCityInput = false;
     });
 
     ScaffoldMessenger.of(context).showSnackBar(
@@ -740,7 +758,11 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
           hint: 'e.g. +91 98765 43210',
           keyboardType: TextInputType.phone,
           textInputAction: TextInputAction.next,
-          onSubmitted: (_) => _cityFocusNode.requestFocus(),
+          onSubmitted: (_) => _isManualStateInput
+              ? _stateFocusNode.requestFocus()
+              : (_isManualCityInput
+                  ? _cityFocusNode.requestFocus()
+                  : _taxIdFocusNode.requestFocus()),
         ),
         const SizedBox(height: 16),
 
@@ -973,29 +995,346 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
         _buildTaxFrameworkBanner(),
         const SizedBox(height: 16),
         Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: _field(
-                'City',
-                _cityController,
-                focusNode: _cityFocusNode,
-                hint: 'Enter city',
-                textInputAction: TextInputAction.next,
-                onSubmitted: (_) => _stateFocusNode.requestFocus(),
-              ),
+              child: _buildStateSelector(context),
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: _field(
-                _selectedCountryConfig.stateLabel,
-                _stateController,
-                focusNode: _stateFocusNode,
-                hint: 'Enter ${_selectedCountryConfig.stateLabel.toLowerCase()}',
-                textInputAction: TextInputAction.next,
-                onSubmitted: (_) => _taxIdFocusNode.requestFocus(),
+              child: _buildCitySelector(context),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  void _showStatePicker(BuildContext context) {
+    if (!_isEditing) return;
+    final states = CountryRegionsCatalog.getStatesForCountry(_selectedCountryConfig.name);
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => RegionPickerBottomSheet(
+        title: 'Select ${_selectedCountryConfig.stateLabel}',
+        searchHint: 'Search ${_selectedCountryConfig.stateLabel.toLowerCase()}...',
+        items: states
+            .map((s) => PickerItem(
+                  label: s.name,
+                  badge: s.gstCode != null ? 'GST: ${s.gstCode}' : null,
+                ))
+            .toList(),
+        selectedItem: _stateController.text,
+        onSelected: (selectedLabel) {
+          setState(() {
+            _stateController.text = selectedLabel;
+            final cities = CountryRegionsCatalog.getCitiesForState(
+              _selectedCountryConfig.name,
+              selectedLabel,
+            );
+            if (cities.isNotEmpty && !cities.contains(_cityController.text)) {
+              _cityController.text = cities.first;
+            }
+          });
+        },
+        onEnterManual: () {
+          setState(() {
+            _isManualStateInput = true;
+          });
+        },
+      ),
+    );
+  }
+
+  void _showCityPicker(BuildContext context) {
+    if (!_isEditing) return;
+    final cities = CountryRegionsCatalog.getCitiesForState(
+      _selectedCountryConfig.name,
+      _stateController.text,
+    );
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => RegionPickerBottomSheet(
+        title: 'Select ${_selectedCountryConfig.cityLabel}',
+        searchHint: 'Search ${_selectedCountryConfig.cityLabel.toLowerCase()}...',
+        items: cities.map((c) => PickerItem(label: c)).toList(),
+        selectedItem: _cityController.text,
+        onSelected: (selectedCity) {
+          setState(() {
+            _cityController.text = selectedCity;
+          });
+        },
+        onEnterManual: () {
+          setState(() {
+            _isManualCityInput = true;
+          });
+        },
+      ),
+    );
+  }
+
+  Widget _buildStateSelector(BuildContext context) {
+    final label = _selectedCountryConfig.stateLabel;
+    final stateVal = _stateController.text.trim();
+    final gstCode = _selectedCountryConfig.hasGst
+        ? CountryRegionsCatalog.getGstCodeForState(stateVal)
+        : null;
+
+    if (_isManualStateInput) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  label,
+                  style: AppTextStyles.cardTitle,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              if (_isEditing)
+                InkWell(
+                  onTap: () => setState(() => _isManualStateInput = false),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.list, size: 14, color: Color(0xFF0F3E99)),
+                      SizedBox(width: 2),
+                      Text(
+                        'List',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF0F3E99),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 7),
+          _field(
+            '',
+            _stateController,
+            focusNode: _stateFocusNode,
+            hint: 'Enter $label',
+            textInputAction: TextInputAction.next,
+            onSubmitted: (_) => _taxIdFocusNode.requestFocus(),
+          ),
+        ],
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Flexible(
+              child: Text(
+                label,
+                style: AppTextStyles.cardTitle,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            if (gstCode != null) ...[
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE2EBF8),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Text(
+                  'GST: $gstCode',
+                  style: const TextStyle(
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF0F3E99),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+        const SizedBox(height: 7),
+        InkWell(
+          onTap: _isEditing ? () => _showStatePicker(context) : null,
+          borderRadius: AppDimensions.borderRadiusLarge,
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+            decoration: BoxDecoration(
+              color: _isEditing
+                  ? AppColors.searchBarBg
+                  : AppColors.cardBorder.withValues(alpha: 0.15),
+              borderRadius: AppDimensions.borderRadiusLarge,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    stateVal.isNotEmpty ? stateVal : 'Select $label',
+                    style: AppTextStyles.cardSubtitle.copyWith(
+                      fontSize: 15,
+                      fontWeight: stateVal.isNotEmpty ? FontWeight.w500 : FontWeight.w400,
+                      color: _isEditing
+                          ? (stateVal.isNotEmpty ? AppColors.textPrimary : const Color(0xFF94A3B8))
+                          : AppColors.textSecondary,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                if (_isEditing) ...[
+                  InkWell(
+                    onTap: () => setState(() => _isManualStateInput = true),
+                    child: const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 4),
+                      child: Icon(
+                        Icons.edit_note,
+                        color: Color(0xFF64748B),
+                        size: 20,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 2),
+                ],
+                Icon(
+                  Icons.keyboard_arrow_down,
+                  color: _isEditing ? const Color(0xFF0F3E99) : const Color(0xFF94A3B8),
+                  size: 20,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCitySelector(BuildContext context) {
+    final label = _selectedCountryConfig.cityLabel;
+    final cityVal = _cityController.text.trim();
+
+    if (_isManualCityInput) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  label,
+                  style: AppTextStyles.cardTitle,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              if (_isEditing)
+                InkWell(
+                  onTap: () => setState(() => _isManualCityInput = false),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.list, size: 14, color: Color(0xFF0F3E99)),
+                      SizedBox(width: 2),
+                      Text(
+                        'List',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF0F3E99),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 7),
+          _field(
+            '',
+            _cityController,
+            focusNode: _cityFocusNode,
+            hint: 'Enter $label',
+            textInputAction: TextInputAction.next,
+            onSubmitted: (_) => _stateFocusNode.requestFocus(),
+          ),
+        ],
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Flexible(
+              child: Text(
+                label,
+                style: AppTextStyles.cardTitle,
+                overflow: TextOverflow.ellipsis,
               ),
             ),
           ],
+        ),
+        const SizedBox(height: 7),
+        InkWell(
+          onTap: _isEditing ? () => _showCityPicker(context) : null,
+          borderRadius: AppDimensions.borderRadiusLarge,
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+            decoration: BoxDecoration(
+              color: _isEditing
+                  ? AppColors.searchBarBg
+                  : AppColors.cardBorder.withValues(alpha: 0.15),
+              borderRadius: AppDimensions.borderRadiusLarge,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    cityVal.isNotEmpty ? cityVal : 'Select $label',
+                    style: AppTextStyles.cardSubtitle.copyWith(
+                      fontSize: 15,
+                      fontWeight: cityVal.isNotEmpty ? FontWeight.w500 : FontWeight.w400,
+                      color: _isEditing
+                          ? (cityVal.isNotEmpty ? AppColors.textPrimary : const Color(0xFF94A3B8))
+                          : AppColors.textSecondary,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                if (_isEditing) ...[
+                  InkWell(
+                    onTap: () => setState(() => _isManualCityInput = true),
+                    child: const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 4),
+                      child: Icon(
+                        Icons.edit_note,
+                        color: Color(0xFF64748B),
+                        size: 20,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 2),
+                ],
+                Icon(
+                  Icons.keyboard_arrow_down,
+                  color: _isEditing ? const Color(0xFF0F3E99) : const Color(0xFF94A3B8),
+                  size: 20,
+                ),
+              ],
+            ),
+          ),
         ),
       ],
     );
@@ -1016,15 +1355,18 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
             children: [
               Text(_selectedCountryConfig.flag, style: const TextStyle(fontSize: 18)),
               const SizedBox(width: 10),
-              Text(
-                _selectedCountryConfig.name,
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFF1E293B),
+              Expanded(
+                child: Text(
+                  _selectedCountryConfig.name,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF1E293B),
+                  ),
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
-              const Spacer(),
+              const SizedBox(width: 8),
               _countryBadge(_selectedCountryConfig),
             ],
           ),
@@ -1046,15 +1388,18 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
                 children: [
                   Text(country.flag, style: const TextStyle(fontSize: 18)),
                   const SizedBox(width: 10),
-                  Text(
-                    country.name,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF1E293B),
+                  Expanded(
+                    child: Text(
+                      country.name,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF1E293B),
+                      ),
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  const Spacer(),
+                  const SizedBox(width: 8),
                   _countryBadge(country),
                 ],
               ),

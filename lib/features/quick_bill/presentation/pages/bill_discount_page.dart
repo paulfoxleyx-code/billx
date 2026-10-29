@@ -28,7 +28,7 @@ class _BillDiscountPageState extends State<BillDiscountPage> {
   @override
   void initState() {
     super.initState();
-    _typeController = TextEditingController(text: 'Percentage (%)');
+    _typeController = TextEditingController();
     _valueController = TextEditingController();
     _valueController.addListener(_refresh);
   }
@@ -68,7 +68,7 @@ class _BillDiscountPageState extends State<BillDiscountPage> {
           Text('Subtotal before tax', style: AppTextStyles.cardSubtitle.copyWith(fontSize: 13)),
           const SizedBox(height: 22),
           _fieldLabel('Discount type'),
-          _field(_typeController, readOnly: true),
+          _field(_typeController, hintText: 'Percentage (%)', readOnly: true),
           _fieldLabel('Discount value'),
           _field(
             _valueController,
