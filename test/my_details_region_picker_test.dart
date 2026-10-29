@@ -20,7 +20,7 @@ void main() {
     phoneNumber: '+91 98765 43210',
     email: 'contact@aidensupermarket.com',
     gstin: '32ABCDE1234F1Z5',
-    address: 'Irinjalakuda, Kerala, India',
+    address: 'Market Road, Irinjalakuda, Kerala, India',
     upiId: 'aiden@upi',
     domain: 'www.aidensupermarket.com',
   );

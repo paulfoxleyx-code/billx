@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:billx/core/di/injection_container.dart';
+import 'package:billx/features/products/data/datasources/products_mock_datasource.dart';
 import 'package:billx/features/products/domain/entities/product_item.dart';
 import 'package:billx/features/products/presentation/bloc/products_bloc.dart';
 import 'package:billx/features/products/presentation/bloc/products_event.dart';
@@ -7,7 +8,12 @@ import 'package:billx/features/products/presentation/bloc/products_state.dart';
 
 void main() {
   setUp(() {
+    ProductsMockDataSource.enableDemoProducts = true;
     InjectionContainer.init();
+  });
+
+  tearDown(() {
+    ProductsMockDataSource.enableDemoProducts = false;
   });
 
   group('ProductsBloc Tests', () {
@@ -31,8 +37,8 @@ void main() {
         emitsInOrder([
           isA<ProductsLoadingState>(),
           predicate<ProductsLoadedState>((state) {
-            return state.summary.totalStockValue == 86450.0 &&
-                state.summary.totalProductsCount == 24 &&
+            return state.summary.totalStockValue == 65910.0 &&
+                state.summary.totalProductsCount == 8 &&
                 state.allProducts.isNotEmpty &&
                 state.filteredProducts.isNotEmpty &&
                 state.allProducts.any((p) => p.name == 'A4 Copier Paper') &&

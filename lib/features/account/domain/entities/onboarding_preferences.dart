@@ -1,4 +1,4 @@
-import 'package:equatable/equatable.dart';
+﻿import 'package:equatable/equatable.dart';
 
 /// Supported billing output modes in BillX.
 enum BillingType {
@@ -87,6 +87,9 @@ class OnboardingPreferences extends Equatable {
   final bool logoShowOnInvoice;
   final bool logoShowOnThermal;
   final String? logoPath;
+  final bool printPhoneOnInvoice;
+  final bool printEmailOnInvoice;
+  final bool printAddressOnInvoice;
 
   const OnboardingPreferences({
     this.billingType = BillingType.both,
@@ -112,6 +115,9 @@ class OnboardingPreferences extends Equatable {
     this.logoShowOnInvoice = true,
     this.logoShowOnThermal = true,
     this.logoPath,
+    this.printPhoneOnInvoice = true,
+    this.printEmailOnInvoice = true,
+    this.printAddressOnInvoice = true,
   });
 
   OnboardingPreferences copyWith({
@@ -138,6 +144,9 @@ class OnboardingPreferences extends Equatable {
     bool? logoShowOnInvoice,
     bool? logoShowOnThermal,
     String? logoPath,
+    bool? printPhoneOnInvoice,
+    bool? printEmailOnInvoice,
+    bool? printAddressOnInvoice,
   }) {
     return OnboardingPreferences(
       billingType: billingType ?? this.billingType,
@@ -163,6 +172,9 @@ class OnboardingPreferences extends Equatable {
       logoShowOnInvoice: logoShowOnInvoice ?? this.logoShowOnInvoice,
       logoShowOnThermal: logoShowOnThermal ?? this.logoShowOnThermal,
       logoPath: logoPath ?? this.logoPath,
+      printPhoneOnInvoice: printPhoneOnInvoice ?? this.printPhoneOnInvoice,
+      printEmailOnInvoice: printEmailOnInvoice ?? this.printEmailOnInvoice,
+      printAddressOnInvoice: printAddressOnInvoice ?? this.printAddressOnInvoice,
     );
   }
 
@@ -191,5 +203,8 @@ class OnboardingPreferences extends Equatable {
         logoShowOnInvoice,
         logoShowOnThermal,
         logoPath,
+        printPhoneOnInvoice,
+        printEmailOnInvoice,
+        printAddressOnInvoice,
       ];
 }

@@ -228,6 +228,8 @@ void main() {
         expect(find.text('Add / Change'), findsOneWidget);
         expect(find.text("Men's Classic Haircut & Style"), findsOneWidget);
         expect(find.textContaining('30 mins'), findsOneWidget);
+        await tester.pump(const Duration(milliseconds: 200));
+        await tester.pumpAndSettle();
       },
     );
 

@@ -430,6 +430,9 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: BusinessTaxLocationPage(
+            initialCity: 'Irinjalakuda',
+            initialState: 'Kerala',
+            initialTaxId: '32ABCDE1234F1Z5',
             onSaveAndContinue: () {
               saved = true;
             },

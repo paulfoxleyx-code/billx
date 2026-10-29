@@ -55,7 +55,7 @@ void main() {
     // Verify both columns exist simultaneously
     expect(find.text('Ananya Stores'), findsOneWidget);
     expect(find.text('Settings & Preferences'), findsOneWidget);
-    expect(find.text('My Details'), findsOneWidget);
+    expect(find.text('Business Details'), findsOneWidget);
     expect(find.text('My Logo'), findsOneWidget);
     expect(find.text('Log out'), findsOneWidget);
   });

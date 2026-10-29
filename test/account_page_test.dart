@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:billx/main.dart';
@@ -37,8 +37,7 @@ void main() {
     expect(find.text('Edit profile'), findsOneWidget);
 
     // 3. Settings menu items
-    expect(find.text('My Details'), findsOneWidget);
-    expect(find.text('My Contact Details'), findsOneWidget);
+    expect(find.text('Business Details'), findsOneWidget);
     expect(find.text('Payment Details'), findsOneWidget);
     expect(find.text('Quote Generation'), findsOneWidget);
     expect(find.text('My Logo'), findsOneWidget);
@@ -121,11 +120,11 @@ void main() {
     // Verify Tablet layout elements
     expect(find.text('Account'), findsOneWidget);
     expect(find.text('Ananya Varghese'), findsOneWidget);
-    expect(find.text('My Details'), findsOneWidget);
+    expect(find.text('Business Details'), findsOneWidget);
     expect(find.text('SM BillX'), findsOneWidget);
   });
 
-  testWidgets('My Details opens business and tax information form', (tester) async {
+  testWidgets('Business Details opens business, tax, address and contact information form', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(() => tester.view.resetPhysicalSize());
@@ -139,11 +138,11 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('My Details'));
+    await tester.tap(find.text('Business Details'));
     await tester.pumpAndSettle();
 
-    expect(find.text('My Details'), findsOneWidget);
-    expect(find.text('Business & tax information'), findsOneWidget);
+    expect(find.text('Business Details'), findsOneWidget);
+    expect(find.text('Business, tax & store contact information'), findsOneWidget);
     expect(find.text('Business name'), findsOneWidget);
     expect(find.text('Legal business name'), findsOneWidget);
     expect(find.text('Domain'), findsOneWidget);
@@ -157,7 +156,10 @@ void main() {
     expect(find.text('Applied Tax Framework: GST (Goods & Services Tax)'), findsOneWidget);
     expect(find.text('City'), findsOneWidget);
     expect(find.text('State'), findsOneWidget);
+    expect(find.text('Street address'), findsOneWidget);
+    expect(find.text('PIN / Postal code'), findsOneWidget);
     expect(find.text('Tax details'), findsOneWidget);
+    expect(find.text('Invoice display preferences'), findsOneWidget);
     expect(find.text('GST registration'), findsOneWidget);
     expect(find.text('Registered'), findsOneWidget);
     expect(find.text('Composition'), findsOneWidget);
@@ -165,36 +167,6 @@ void main() {
     expect(find.text('GSTIN'), findsOneWidget);
     expect(find.text('Goods and Services Tax Identification Number'), findsOneWidget);
     expect(find.text('Edit Details'), findsOneWidget);
-
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    expect(find.text('Account'), findsOneWidget);
-  });
-
-  testWidgets('My Contact Details opens contact and store location form', (tester) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(() => tester.view.resetPhysicalSize());
-
-    await tester.pumpWidget(
-      BlocProvider<AccountBloc>(
-        create: (_) => InjectionContainer.createAccountBloc(),
-        child: const MaterialApp(home: AccountPage()),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('My Contact Details'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('My Contact Details'), findsOneWidget);
-    expect(find.text('Phone & Messaging'), findsOneWidget);
-    expect(find.text('Primary mobile number'), findsOneWidget);
-    expect(find.text('Digital & Online Contact'), findsOneWidget);
-    expect(find.text('Official business email'), findsOneWidget);
-    expect(find.text('Store Address & Location'), findsOneWidget);
-    expect(find.text('Invoice Printing Preferences'), findsOneWidget);
-    expect(find.text('Edit Contact Details'), findsOneWidget);
 
     await tester.pageBack();
     await tester.pumpAndSettle();

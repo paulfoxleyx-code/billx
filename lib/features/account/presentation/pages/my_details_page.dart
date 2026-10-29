@@ -17,6 +17,8 @@ import '../bloc/account_event.dart';
 import '../bloc/account_state.dart';
 import '../widgets/region_picker_bottom_sheet.dart';
 
+typedef BusinessDetailsPage = MyDetailsPage;
+
 class MyDetailsPage extends StatefulWidget {
   final UserProfile profile;
 
@@ -35,6 +37,8 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
   late final TextEditingController _cityController;
   late final TextEditingController _stateController;
   late final TextEditingController _taxIdController;
+  late final TextEditingController _streetController;
+  late final TextEditingController _pinCodeController;
 
   // FocusNodes for keyboard flow
   late final FocusNode _businessNameFocusNode;
@@ -45,6 +49,12 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
   late final FocusNode _cityFocusNode;
   late final FocusNode _stateFocusNode;
   late final FocusNode _taxIdFocusNode;
+  late final FocusNode _streetFocusNode;
+  late final FocusNode _pinCodeFocusNode;
+
+  bool _printAddressOnInvoices = true;
+  bool _printPhoneOnInvoices = true;
+  bool _printEmailOnInvoices = true;
 
   late CountryTaxConfig _selectedCountryConfig;
   late String _taxRegistration;
@@ -69,6 +79,11 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
   late String _initialState;
   late String _initialTaxRegistration;
   late String _initialTaxId;
+  late String _initialStreet;
+  late String _initialPinCode;
+  late bool _initialPrintAddressOnInvoices;
+  late bool _initialPrintPhoneOnInvoices;
+  late bool _initialPrintEmailOnInvoices;
 
   // Curated categories matching "What type of business do you run?" section
   static const List<String> _vendorCategories = [
@@ -144,6 +159,23 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
     _taxRegistration = _initialTaxRegistration;
     _taxIdController = TextEditingController(text: _initialTaxId);
 
+    final addrParts = widget.profile.address.split(',');
+    _initialStreet = addrParts.isNotEmpty && addrParts[0].trim().isNotEmpty ? addrParts[0].trim() : '';
+    final pinMatch = RegExp(r'\b\d{5,6}\b').firstMatch(widget.profile.address);
+    _initialPinCode = pinMatch != null ? pinMatch.group(0)! : '';
+    _initialPrintAddressOnInvoices = prefs.printAddressOnInvoice;
+    _initialPrintPhoneOnInvoices = prefs.printPhoneOnInvoice;
+    _initialPrintEmailOnInvoices = prefs.printEmailOnInvoice;
+
+    _streetController = TextEditingController(text: _initialStreet);
+    _pinCodeController = TextEditingController(text: _initialPinCode);
+    _printAddressOnInvoices = _initialPrintAddressOnInvoices;
+    _printPhoneOnInvoices = _initialPrintPhoneOnInvoices;
+    _printEmailOnInvoices = _initialPrintEmailOnInvoices;
+
+    _streetFocusNode = FocusNode();
+    _pinCodeFocusNode = FocusNode();
+
     _businessNameFocusNode = FocusNode();
     _legalNameFocusNode = FocusNode();
     _domainFocusNode = FocusNode();
@@ -162,6 +194,8 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
       _cityController,
       _stateController,
       _taxIdController,
+      _streetController,
+      _pinCodeController,
     ]) {
       c.addListener(_onFieldChanged);
     }
@@ -184,7 +218,12 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
         _cityController.text.trim() != _initialCity ||
         _stateController.text.trim() != _initialState ||
         _taxRegistration != _initialTaxRegistration ||
-        _taxIdController.text.trim() != _initialTaxId;
+        _taxIdController.text.trim() != _initialTaxId ||
+        _streetController.text.trim() != _initialStreet ||
+        _pinCodeController.text.trim() != _initialPinCode ||
+        _printAddressOnInvoices != _initialPrintAddressOnInvoices ||
+        _printPhoneOnInvoices != _initialPrintPhoneOnInvoices ||
+        _printEmailOnInvoices != _initialPrintEmailOnInvoices;
   }
 
   void _resetToInitial() {
@@ -214,6 +253,8 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
     _cityController.dispose();
     _stateController.dispose();
     _taxIdController.dispose();
+    _streetController.dispose();
+    _pinCodeController.dispose();
 
     _businessNameFocusNode.dispose();
     _legalNameFocusNode.dispose();
@@ -223,6 +264,8 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
     _cityFocusNode.dispose();
     _stateFocusNode.dispose();
     _taxIdFocusNode.dispose();
+    _streetFocusNode.dispose();
+    _pinCodeFocusNode.dispose();
 
     super.dispose();
   }
@@ -474,6 +517,11 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
     _initialState = _stateController.text.trim();
     _initialTaxRegistration = _taxRegistration;
     _initialTaxId = _taxIdController.text.trim();
+    _initialStreet = _streetController.text.trim();
+    _initialPinCode = _pinCodeController.text.trim();
+    _initialPrintAddressOnInvoices = _printAddressOnInvoices;
+    _initialPrintPhoneOnInvoices = _printPhoneOnInvoices;
+    _initialPrintEmailOnInvoices = _printEmailOnInvoices;
 
     try {
       final accountBloc = context.read<AccountBloc>();
@@ -491,6 +539,9 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
         city: _initialCity,
         taxRegistration: _initialTaxRegistration,
         taxId: _initialTaxId,
+        printAddressOnInvoice: _initialPrintAddressOnInvoices,
+        printPhoneOnInvoice: _initialPrintPhoneOnInvoices,
+        printEmailOnInvoice: _initialPrintEmailOnInvoices,
       );
       accountBloc.add(SavePreferencesEvent(updatedPrefs));
 
@@ -578,8 +629,8 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
           child: Scaffold(
             backgroundColor: AppColors.background,
             appBar: const CommonAppBar(
-              title: 'My Details',
-              subtitle: 'Business & tax information',
+              title: 'Business Details',
+              subtitle: 'Business, tax & store contact information',
               showBackButton: true,
               backgroundColor: AppColors.background,
             ),
@@ -610,6 +661,8 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
           _buildShopLocationSection(),
           const SizedBox(height: 24),
           _buildTaxDetailsSection(),
+          const SizedBox(height: 24),
+          _buildInvoicePreferencesSection(),
           const SizedBox(height: 32),
         ],
       ),
@@ -648,6 +701,8 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
                       children: [
                         _buildTaxDetailsSection(),
                         const SizedBox(height: 24),
+                        _buildInvoicePreferencesSection(),
+                        const SizedBox(height: 24),
                         Container(
                           width: double.infinity,
                           padding: const EdgeInsets.all(14),
@@ -684,8 +739,10 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
               _buildShopLocationSection(),
               const SizedBox(height: 24),
               _buildTaxDetailsSection(),
-              const SizedBox(height: 24),
-              Container(
+                        const SizedBox(height: 24),
+                        _buildInvoicePreferencesSection(),
+                        const SizedBox(height: 24),
+                        Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
@@ -762,7 +819,7 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
               ? _stateFocusNode.requestFocus()
               : (_isManualCityInput
                   ? _cityFocusNode.requestFocus()
-                  : _taxIdFocusNode.requestFocus()),
+                  : _streetFocusNode.requestFocus()),
         ),
         const SizedBox(height: 16),
 
@@ -1005,6 +1062,25 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
               child: _buildCitySelector(context),
             ),
           ],
+        ),
+        const SizedBox(height: 16),
+        _field(
+          'Street address',
+          _streetController,
+          focusNode: _streetFocusNode,
+          hint: 'e.g. Shop #4, Market Road',
+          textInputAction: TextInputAction.next,
+          onSubmitted: (_) => _pinCodeFocusNode.requestFocus(),
+        ),
+        const SizedBox(height: 16),
+        _field(
+          'PIN / Postal code',
+          _pinCodeController,
+          focusNode: _pinCodeFocusNode,
+          hint: 'e.g. 680121',
+          textInputAction: TextInputAction.next,
+          keyboardType: TextInputType.number,
+          onSubmitted: (_) => _taxIdFocusNode.requestFocus(),
         ),
       ],
     );
@@ -1675,6 +1751,85 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
                   ],
                 ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildInvoicePreferencesSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Invoice display preferences',
+          style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Choose which details to display on customer invoices and receipts',
+          style: AppTextStyles.cardSubtitle.copyWith(fontSize: 13),
+        ),
+        const SizedBox(height: 14),
+        _buildSwitchTile(
+          title: 'Print address on invoices',
+          subtitle: 'Include store physical address on printed bills',
+          value: _printAddressOnInvoices,
+          onChanged: _isEditing ? (val) => setState(() => _printAddressOnInvoices = val) : null,
+        ),
+        const SizedBox(height: 10),
+        _buildSwitchTile(
+          title: 'Print phone number on invoices',
+          subtitle: 'Include store mobile / phone on printed bills',
+          value: _printPhoneOnInvoices,
+          onChanged: _isEditing ? (val) => setState(() => _printPhoneOnInvoices = val) : null,
+        ),
+        const SizedBox(height: 10),
+        _buildSwitchTile(
+          title: 'Print email on invoices',
+          subtitle: 'Include company email on printed bills',
+          value: _printEmailOnInvoices,
+          onChanged: _isEditing ? (val) => setState(() => _printEmailOnInvoices = val) : null,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSwitchTile({
+    required String title,
+    required String subtitle,
+    required bool value,
+    required ValueChanged<bool>? onChanged,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: _isEditing ? AppColors.searchBarBg : AppColors.cardBorder.withValues(alpha: 0.15),
+        borderRadius: AppDimensions.borderRadiusLarge,
+        border: Border.all(color: AppColors.cardBorder.withValues(alpha: 0.4)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: AppTextStyles.cardTitle.copyWith(fontSize: 14, fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: AppTextStyles.cardSubtitle.copyWith(fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+          Switch.adaptive(
+            value: value,
+            activeTrackColor: AppColors.primaryBlue,
+            onChanged: onChanged,
+          ),
+        ],
       ),
     );
   }

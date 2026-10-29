@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -91,6 +91,20 @@ void main() {
 
     final phoneFinder = find.widgetWithText(TextField, '+91 98765 43210');
     expect(tester.widget<TextField>(phoneFinder).focusNode?.hasFocus, isTrue);
+
+    // Press Enter -> moves to Street address
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await tester.pumpAndSettle();
+
+    final streetFinder = find.widgetWithText(TextField, 'Irinjalakuda');
+    expect(tester.widget<TextField>(streetFinder).focusNode?.hasFocus, isTrue);
+
+    // Press Enter -> moves to PIN code
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await tester.pumpAndSettle();
+
+    final pinFinder = find.widgetWithText(TextField, '');
+    expect(tester.widget<TextField>(pinFinder.last).focusNode?.hasFocus, isTrue);
 
     // Press Enter -> moves to Tax ID / GSTIN
     await tester.testTextInput.receiveAction(TextInputAction.next);

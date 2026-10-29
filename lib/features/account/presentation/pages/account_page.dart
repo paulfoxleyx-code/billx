@@ -16,7 +16,6 @@ import '../widgets/profile_hero_card.dart';
 import 'edit_profile_page.dart';
 import 'app_settings_page.dart';
 import 'confirm_logout_page.dart';
-import 'my_contact_details_page.dart';
 import 'my_details_page.dart';
 import 'my_logo_page.dart';
 import 'payment_details_page.dart';
@@ -37,23 +36,12 @@ class AccountPage extends StatelessWidget {
     );
   }
 
-  void _openMyDetails(BuildContext context, UserProfile profile) {
+  void _openBusinessDetails(BuildContext context, UserProfile profile) {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => BlocProvider.value(
           value: context.read<AccountBloc>(),
           child: MyDetailsPage(profile: profile),
-        ),
-      ),
-    );
-  }
-
-  void _openMyContactDetails(BuildContext context, UserProfile profile) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => BlocProvider.value(
-          value: context.read<AccountBloc>(),
-          child: MyContactDetailsPage(profile: profile),
         ),
       ),
     );
@@ -202,14 +190,9 @@ class AccountPage extends StatelessWidget {
 
           // Settings Menu Items
           AccountMenuItemTile(
-            icon: Icons.person_outline,
-            title: 'My Details',
-            onTap: () => _openMyDetails(context, profile),
-          ),
-          AccountMenuItemTile(
-            icon: Icons.phone_outlined,
-            title: 'My Contact Details',
-            onTap: () => _openMyContactDetails(context, profile),
+            icon: Icons.storefront_outlined,
+            title: 'Business Details',
+            onTap: () => _openBusinessDetails(context, profile),
           ),
           AccountMenuItemTile(
             icon: Icons.account_balance_wallet_outlined,
@@ -315,15 +298,10 @@ class AccountPage extends StatelessWidget {
                       ),
                       const SizedBox(height: 16),
                       AccountMenuItemTile(
-                        icon: Icons.person_outline,
-                        title: 'My Details',
-                        onTap: () => _openMyDetails(context, profile),
-                      ),
-                      AccountMenuItemTile(
-                        icon: Icons.phone_outlined,
-                        title: 'My Contact Details',
-                        onTap: () => _openMyContactDetails(context, profile),
-                      ),
+            icon: Icons.storefront_outlined,
+            title: 'Business Details',
+            onTap: () => _openBusinessDetails(context, profile),
+          ),
                       AccountMenuItemTile(
                         icon: Icons.account_balance_wallet_outlined,
                         title: 'Payment Details',

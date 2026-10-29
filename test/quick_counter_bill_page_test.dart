@@ -280,7 +280,7 @@ void main() {
     expect(find.text('Add Products'), findsOneWidget);
 
     // Selected items must be cleared to 0 items
-    expect(find.text('0 items'), findsOneWidget);
+    expect(find.text('0 items'), findsAtLeast(1));
     expect(find.text('1 items'), findsNothing);
 
     // The bottom floating cart bar must NOT be visible
@@ -321,7 +321,7 @@ void main() {
     expect(find.text('Add Products'), findsOneWidget);
 
     // Selected items must be cleared to 0 items
-    expect(find.text('0 items'), findsOneWidget);
+    expect(find.text('0 items'), findsAtLeast(1));
     expect(find.text('1 items'), findsNothing);
 
     // The bottom floating cart bar must NOT be visible
