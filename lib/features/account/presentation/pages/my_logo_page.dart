@@ -16,7 +16,6 @@ import '../bloc/account_event.dart';
 import '../bloc/account_state.dart';
 import 'choose_image_page.dart';
 import 'logo_preview_page.dart';
-import 'remove_logo_page.dart';
 
 class MyLogoPage extends StatefulWidget {
   const MyLogoPage({super.key});
@@ -33,6 +32,7 @@ class _MyLogoPageState extends State<MyLogoPage> {
   File? _logoFile;
   File? _initialLogoFile;
   bool _hasLogo = true;
+  bool _initialHasLogo = true;
 
   late BillingType _billingType;
   late String _activePreviewFormat; // 'invoice' or 'thermal'
@@ -84,7 +84,8 @@ class _MyLogoPageState extends State<MyLogoPage> {
   bool get _hasChanges {
     return _showOnInvoices != _initialShowOnInvoices ||
         _showOnThermal != _initialShowOnThermal ||
-        _logoFile?.path != _initialLogoFile?.path;
+        _logoFile?.path != _initialLogoFile?.path ||
+        _hasLogo != _initialHasLogo;
   }
 
   UserProfile _getProfile() {
@@ -502,12 +503,28 @@ class _MyLogoPageState extends State<MyLogoPage> {
                   ),
                 ),
               )
-            else
+            else if (_hasLogo)
               Text(
-                _hasLogo ? 'AS' : 'AS',
+                'AS',
                 style: AppTextStyles.storeTitle.copyWith(
                   fontSize: isWide ? 44 : 38,
                   letterSpacing: 0,
+                ),
+              )
+            else
+              Container(
+                width: isWide ? 100 : 80,
+                height: isWide ? 100 : 80,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: const Color(0xFFCBD5E1)),
+                ),
+                alignment: Alignment.center,
+                child: const Icon(
+                  Icons.business_outlined,
+                  size: 36,
+                  color: Color(0xFF94A3B8),
                 ),
               ),
           ] else ...[
@@ -534,7 +551,9 @@ class _MyLogoPageState extends State<MyLogoPage> {
           ),
           const SizedBox(height: 6),
           Text(
-            fileExists ? 'Custom uploaded logo' : 'Current logo',
+            fileExists
+                ? 'Custom uploaded logo'
+                : (_hasLogo ? 'Current logo' : 'No logo (Business name only)'),
             style: AppTextStyles.cardSubtitle,
           ),
         ],
@@ -638,7 +657,7 @@ class _MyLogoPageState extends State<MyLogoPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                if (_showOnThermal) ...[
+                if (_showOnThermal && _hasLogo) ...[
                   Container(
                     width: 54,
                     height: 54,
@@ -814,9 +833,7 @@ class _MyLogoPageState extends State<MyLogoPage> {
         ),
         const SizedBox(height: 14),
         InkWell(
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const RemoveLogoPage()),
-          ),
+          onTap: _showRemoveLogoDialog,
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: 14),
             decoration: const BoxDecoration(
@@ -836,7 +853,9 @@ class _MyLogoPageState extends State<MyLogoPage> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Use business name only',
+                        _hasLogo
+                            ? 'Use business name only'
+                            : 'Logo removed · Business name active',
                         style: AppTextStyles.cardSubtitle,
                       ),
                     ],
@@ -849,6 +868,167 @@ class _MyLogoPageState extends State<MyLogoPage> {
         ),
       ],
     );
+  }
+
+  // ── Remove Logo Confirmation Dialog ────────────────────────────────────────
+  Future<void> _showRemoveLogoDialog() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      barrierDismissible: true,
+      builder: (dialogCtx) => AlertDialog(
+        backgroundColor: AppColors.background,
+        shape: RoundedRectangleBorder(
+          borderRadius: AppDimensions.borderRadiusLarge,
+        ),
+        titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 12),
+        contentPadding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
+        actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: AppColors.statusOverdueBg,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(
+                Icons.delete_outline,
+                color: AppColors.statusOverdueText,
+                size: 22,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Remove your current logo?',
+                style: AppTextStyles.cardTitle.copyWith(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'New invoices and quotations will show your business name without a logo. Documents already shared will stay the same.',
+              style: AppTextStyles.cardSubtitle.copyWith(
+                fontSize: 14,
+                height: 1.45,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 14),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: AppColors.searchBarBg,
+                borderRadius: AppDimensions.borderRadiusMedium,
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.info_outline,
+                    size: 18,
+                    color: AppColors.textSecondary,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'You can upload another logo at any time.',
+                      style: AppTextStyles.cardSubtitle.copyWith(
+                        fontSize: 12.5,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () => Navigator.of(dialogCtx).pop(false),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.primaryBlue,
+                    side: const BorderSide(
+                      color: AppColors.primaryBlue,
+                      width: 1.5,
+                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: AppDimensions.borderRadiusLarge,
+                    ),
+                  ),
+                  child: Text(
+                    'Keep Logo',
+                    style: AppTextStyles.actionButtonText.copyWith(
+                      color: AppColors.primaryBlue,
+                      fontSize: 14,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: ElevatedButton(
+                  onPressed: () => Navigator.of(dialogCtx).pop(true),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.statusOverdueText,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: AppDimensions.borderRadiusLarge,
+                    ),
+                  ),
+                  child: Text(
+                    'Remove Logo',
+                    style: AppTextStyles.actionButtonText.copyWith(
+                      color: Colors.white,
+                      fontSize: 14,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && mounted) {
+      setState(() {
+        _logoFile = null;
+        _hasLogo = false;
+        _initialLogoFile = null;
+        _initialHasLogo = false;
+      });
+
+      try {
+        final currentPrefs = _getPreferences();
+        final updatedPrefs = currentPrefs.copyWith(
+          logoPath: '',
+        );
+        context.read<AccountBloc>().add(SavePreferencesEvent(updatedPrefs));
+      } catch (_) {}
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Logo removed. Business name will be used on bills.'),
+          backgroundColor: Color(0xFF15803D),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 
   // ── Guidelines & Format Target Toggles ─────────────────────────────────────

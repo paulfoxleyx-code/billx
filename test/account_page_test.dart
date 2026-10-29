@@ -295,7 +295,7 @@ void main() {
     expect(find.text('Quote to'), findsOneWidget);
     expect(find.text('Select or enter client name'), findsOneWidget);
     expect(find.text('Valid until'), findsOneWidget);
-    expect(find.text('e.g. 24 Sep 2026'), findsOneWidget);
+    expect(find.text('24 Sep 2026'), findsOneWidget);
     expect(find.text('Quoted items'), findsOneWidget);
     expect(find.text('A4 Copier Paper'), findsOneWidget);
     expect(find.text('Ballpoint Pens'), findsOneWidget);

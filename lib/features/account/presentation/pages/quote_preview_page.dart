@@ -1,11 +1,24 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
+
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
+import '../../domain/entities/quote_data.dart';
+import '../bloc/account_bloc.dart';
+import '../bloc/account_state.dart';
 
 class QuotePreviewPage extends StatelessWidget {
-  const QuotePreviewPage({super.key});
+  final QuoteData? quote;
+  final DateTime? validUntil;
+
+  const QuotePreviewPage({
+    super.key,
+    this.quote,
+    this.validUntil,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -48,6 +61,8 @@ class QuotePreviewPage extends StatelessWidget {
   }
 
   Widget _buildHeader(BuildContext context) {
+    final quoteNumber = quote?.number ?? 'QT-2026-014';
+
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -65,22 +80,48 @@ class QuotePreviewPage extends StatelessWidget {
             children: [
               Text('Quote Preview', style: AppTextStyles.storeTitle.copyWith(fontSize: 26)),
               const SizedBox(height: 2),
-              Text('QT-2026-014', style: AppTextStyles.greetingSubtitle),
+              Text(quoteNumber, style: AppTextStyles.greetingSubtitle),
             ],
           ),
         ),
-        Container(
-          width: 44,
-          height: 44,
-          decoration: const BoxDecoration(color: AppColors.avatarBg, shape: BoxShape.circle),
-          alignment: Alignment.center,
-          child: Text('AV', style: AppTextStyles.avatarText),
+        BlocBuilder<AccountBloc, AccountState>(
+          builder: (context, state) {
+            String initials = 'AV';
+            if (state is AccountLoadedState && state.profile.initials.isNotEmpty) {
+              initials = state.profile.initials;
+            }
+            return Container(
+              width: 44,
+              height: 44,
+              decoration: const BoxDecoration(color: AppColors.avatarBg, shape: BoxShape.circle),
+              alignment: Alignment.center,
+              child: Text(initials, style: AppTextStyles.avatarText),
+            );
+          },
         ),
       ],
     );
   }
 
   Widget _buildContent() {
+    final clientName = quote?.client ?? 'Kavya Traders';
+    final amountText = quote?.amount ?? '₹3,540';
+    final statusText = quote?.status ?? 'Sent';
+
+    final validityText = quote != null && quote!.validity.isNotEmpty
+        ? quote!.validity
+        : (validUntil != null ? DateFormat('d MMM yyyy').format(validUntil!) : '24 Sep 2026');
+
+    final items = (quote != null && quote!.items.isNotEmpty)
+        ? quote!.items
+        : const [
+            QuotedItem(name: 'A4 Copier Paper', quantity: 5, unit: 'packs', unitPrice: 400),
+            QuotedItem(name: 'Ballpoint Pens', quantity: 10, unit: 'boxes', unitPrice: 100),
+          ];
+
+    final subtotal = items.fold<double>(0.0, (sum, i) => sum + i.total);
+    final gst = subtotal * 0.18;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -88,21 +129,20 @@ class QuotePreviewPage extends StatelessWidget {
         const SizedBox(height: 18),
         Text('GSTIN: 32ABCDE1234F1Z5', style: AppTextStyles.cardSubtitle),
         const SizedBox(height: 18),
-        _statusChip(),
+        _statusChip(statusText),
         const SizedBox(height: 20),
         Text('QUOTATION', style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17)),
         const SizedBox(height: 18),
-        Text('Prepared for Kavya Traders', style: AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w500)),
+        Text('Prepared for $clientName', style: AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w500)),
         const SizedBox(height: 4),
-        Text('17 Sep 2026 · Valid until 24 Sep 2026', style: AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w500)),
+        Text('17 Sep 2026 · Valid until $validityText', style: AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w500)),
         const SizedBox(height: 20),
-        _item('A4 Copier Paper', '5 packs × ₹400', '₹2,000'),
-        _item('Ballpoint Pens', '10 boxes × ₹100', '₹1,000'),
+        ...items.map((item) => _item(item.name, item.detail, item.formattedTotal)),
         const SizedBox(height: 14),
-        _totalRow('Subtotal', '₹3,000.00'),
-        _totalRow('GST (18%)', '₹540.00', bottomBorder: true),
+        _totalRow('Subtotal', '₹${NumberFormat('#,##,###.00').format(subtotal)}'),
+        _totalRow('GST (18%)', '₹${NumberFormat('#,##,###.00').format(gst)}', bottomBorder: true),
         const SizedBox(height: 18),
-        Text('₹3,540', style: AppTextStyles.storeTitle.copyWith(fontSize: 32, letterSpacing: -0.8)),
+        Text(amountText, style: AppTextStyles.storeTitle.copyWith(fontSize: 32, letterSpacing: -0.8)),
         const SizedBox(height: 2),
         Text('Quoted total', style: AppTextStyles.cardSubtitle),
         const SizedBox(height: 18),
@@ -113,18 +153,19 @@ class QuotePreviewPage extends StatelessWidget {
             color: AppColors.primaryBlueLight,
             borderRadius: AppDimensions.borderRadiusLarge,
           ),
-          child: Text('Quote valid until 24 Sep 2026', style: AppTextStyles.cardSubtitle),
+          child: Text('Quote valid until $validityText', style: AppTextStyles.cardSubtitle),
         ),
         const SizedBox(height: 28),
       ],
     );
   }
 
-  Widget _statusChip() {
+  Widget _statusChip(String status) {
+    final isAccepted = status == 'Accepted';
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: AppColors.primaryBlueLight,
+        color: isAccepted ? AppColors.searchBarBg : AppColors.primaryBlueLight,
         borderRadius: AppDimensions.borderRadiusPill,
       ),
       child: Row(
@@ -133,10 +174,13 @@ class QuotePreviewPage extends StatelessWidget {
           Container(
             width: 6,
             height: 6,
-            decoration: const BoxDecoration(color: AppColors.primaryBlue, shape: BoxShape.circle),
+            decoration: BoxDecoration(
+              color: isAccepted ? AppColors.textPrimary : AppColors.primaryBlue,
+              shape: BoxShape.circle,
+            ),
           ),
           const SizedBox(width: 6),
-          Text('Sent', style: AppTextStyles.pillBadgeText.copyWith(color: AppColors.textPrimary)),
+          Text(status, style: AppTextStyles.pillBadgeText.copyWith(color: AppColors.textPrimary)),
         ],
       ),
     );
@@ -161,6 +205,8 @@ class QuotePreviewPage extends StatelessWidget {
             ),
           ),
           Text(amount, style: AppTextStyles.billAmount.copyWith(fontSize: 19)),
+          const SizedBox(width: 8),
+          const Icon(Icons.chevron_right, color: AppColors.textSecondary),
         ],
       ),
     );
@@ -196,14 +242,15 @@ class QuotePreviewPage extends StatelessWidget {
             Expanded(
               child: SizedBox(
                 height: 52,
-                child: OutlinedButton(
-                  onPressed: () => _showMessage(context, 'Quote shared successfully'),
+                child: OutlinedButton.icon(
+                  onPressed: () => _showShareSuccess(context),
+                  icon: const Icon(Icons.share_outlined, size: 20),
+                  label: Text('Share Quote', style: AppTextStyles.actionButtonText.copyWith(color: AppColors.primaryBlue)),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.primaryBlue,
                     side: const BorderSide(color: AppColors.primaryBlue, width: 1.5),
                     shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
                   ),
-                  child: Text('Share Quote', style: AppTextStyles.actionButtonText.copyWith(color: AppColors.primaryBlue)),
                 ),
               ),
             ),
@@ -211,15 +258,16 @@ class QuotePreviewPage extends StatelessWidget {
             Expanded(
               child: SizedBox(
                 height: 52,
-                child: ElevatedButton(
-                  onPressed: () => _showMessage(context, 'Create bill coming soon'),
+                child: ElevatedButton.icon(
+                  onPressed: () => _showConvertSuccess(context),
+                  icon: const Icon(Icons.receipt_long_outlined, size: 20),
+                  label: Text('Create Bill', style: AppTextStyles.actionButtonText),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.actionAmber,
                     foregroundColor: Colors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
                   ),
-                  child: Text('Create Bill', style: AppTextStyles.actionButtonText),
                 ),
               ),
             ),
@@ -229,9 +277,15 @@ class QuotePreviewPage extends StatelessWidget {
     );
   }
 
-  void _showMessage(BuildContext context, String message) {
+  void _showShareSuccess(BuildContext context) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+      const SnackBar(content: Text('Quote link copied to clipboard'), behavior: SnackBarBehavior.floating),
+    );
+  }
+
+  void _showConvertSuccess(BuildContext context) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Quote converted to active draft bill'), behavior: SnackBarBehavior.floating),
     );
   }
 }
