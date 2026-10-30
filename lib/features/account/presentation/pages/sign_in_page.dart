@@ -200,13 +200,13 @@ class _SignInPageState extends State<SignInPage> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildHeader(context),
-        const SizedBox(height: 28),
+        const SizedBox(height: 22),
         _buildHeadingSection(),
-        const SizedBox(height: 24),
-        _buildInputField(context, state),
-        const SizedBox(height: 16),
-        _buildFootnote(),
         const SizedBox(height: 20),
+        _buildInputField(context, state),
+        const SizedBox(height: 12),
+        _buildFootnote(),
+        const SizedBox(height: 16),
       ],
     );
   }
@@ -258,7 +258,7 @@ class _SignInPageState extends State<SignInPage> {
             color: AppColors.textPrimary,
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 6),
         Text(
           'We will send a one-time code to verify your number.',
           style: AppTextStyles.cardSubtitle.copyWith(

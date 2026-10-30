@@ -735,15 +735,15 @@ class _SelectPrintingModePageState extends State<SelectPrintingModePage> {
           color: isSelected ? const Color(0xFFF0F5FF) : Colors.white,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isFocused
+            color: isSelected
                 ? const Color(0xFF0F3E99)
-                : (isSelected ? const Color(0xFF0F3E99) : const Color(0xFFE2E8F0)),
-            width: isFocused ? 2.5 : (isSelected ? 2.0 : 1.0),
+                : (isFocused ? const Color(0xFF93C5FD) : const Color(0xFFE2E8F0)),
+            width: isSelected ? (isFocused ? 2.5 : 2.0) : (isFocused ? 1.5 : 1.0),
           ),
           boxShadow: isFocused
               ? [
                   BoxShadow(
-                    color: const Color(0xFF0F3E99).withValues(alpha: 0.16),
+                    color: (isSelected ? const Color(0xFF0F3E99) : const Color(0xFF94A3B8)).withValues(alpha: 0.16),
                     blurRadius: 10,
                     offset: const Offset(0, 4),
                   ),
@@ -1069,20 +1069,28 @@ class _SelectPrintingModePageState extends State<SelectPrintingModePage> {
           color: isSelected ? const Color(0xFFE2EBF8) : Colors.white,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: isFocused
+            color: isSelected
                 ? const Color(0xFF0F3E99)
-                : (isSelected ? const Color(0xFF0F3E99) : const Color(0xFFE2E8F0)),
-            width: isFocused ? 2.5 : (isSelected ? 2.0 : 1.0),
+                : (isFocused ? const Color(0xFF93C5FD) : const Color(0xFFE2E8F0)),
+            width: isSelected ? (isFocused ? 2.5 : 2.0) : (isFocused ? 1.5 : 1.0),
           ),
           boxShadow: isFocused
               ? [
                   BoxShadow(
-                    color: const Color(0xFF0F3E99).withValues(alpha: 0.14),
+                    color: (isSelected ? const Color(0xFF0F3E99) : const Color(0xFF94A3B8)).withValues(alpha: 0.14),
                     blurRadius: 8,
                     offset: const Offset(0, 3),
                   ),
                 ]
-              : [],
+              : (isSelected
+                  ? [
+                      BoxShadow(
+                        color: const Color(0xFF0F3E99).withValues(alpha: 0.08),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ]
+                  : []),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1366,20 +1374,28 @@ class _SelectPrintingModePageState extends State<SelectPrintingModePage> {
           color: selected ? const Color(0xFFF0F5FF) : Colors.white,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: isFocused
+            color: selected
                 ? const Color(0xFF0F3E99)
-                : (selected ? const Color(0xFF0F3E99) : const Color(0xFFCBD5E1)),
-            width: isFocused ? 2.5 : (selected ? 1.8 : 1.0),
+                : (isFocused ? const Color(0xFF93C5FD) : const Color(0xFFCBD5E1)),
+            width: selected ? (isFocused ? 2.5 : 1.8) : (isFocused ? 1.5 : 1.0),
           ),
           boxShadow: isFocused
               ? [
                   BoxShadow(
-                    color: const Color(0xFF0F3E99).withValues(alpha: 0.14),
+                    color: (selected ? const Color(0xFF0F3E99) : const Color(0xFF94A3B8)).withValues(alpha: 0.14),
                     blurRadius: 8,
                     offset: const Offset(0, 3),
                   ),
                 ]
-              : [],
+              : (selected
+                  ? [
+                      BoxShadow(
+                        color: const Color(0xFF0F3E99).withValues(alpha: 0.08),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ]
+                  : []),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1479,6 +1495,10 @@ class _SelectPrintingModePageState extends State<SelectPrintingModePage> {
                 const SizedBox(width: 8),
                 InkWell(
                   onTap: () {
+                    setState(() {
+                      _focusedLayoutIndex = _invoiceLayouts.indexOf(keyName);
+                      _focusSection = _PrintingFocusSection.invoiceLayout;
+                    });
                     InvoiceLayoutPreviewModal.show(
                       context,
                       layoutKey: keyName,
@@ -1487,6 +1507,8 @@ class _SelectPrintingModePageState extends State<SelectPrintingModePage> {
                       onSelect: () {
                         setState(() {
                           _selectedInvoiceLayout = keyName;
+                          _focusedLayoutIndex = _invoiceLayouts.indexOf(keyName);
+                          _focusSection = _PrintingFocusSection.invoiceLayout;
                         });
                       },
                     );

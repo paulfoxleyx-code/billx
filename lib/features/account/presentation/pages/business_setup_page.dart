@@ -826,6 +826,46 @@ class _BusinessSetupPageState extends State<BusinessSetupPage> {
             );
           }).toList(),
         ),
+        if (_isCustomCategory) ...[
+          const SizedBox(height: 12),
+          Container(
+            decoration: BoxDecoration(
+              color: const Color(0xFFF8FAFC),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: const Color(0xFF0F3E99), width: 1.2),
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+            child: Row(
+              children: [
+                const Icon(Icons.edit_note, color: Color(0xFF0F3E99), size: 20),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextField(
+                    controller: _customCategoryController,
+                    textCapitalization: TextCapitalization.words,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF0F3E99),
+                    ),
+                    decoration: InputDecoration(
+                      border: InputBorder.none,
+                      hintText: _selectedBusinessType == BusinessType.services
+                          ? 'Enter custom service category'
+                          : 'Enter custom business category',
+                      hintStyle: const TextStyle(
+                        fontSize: 12,
+                        color: Color(0xFF94A3B8),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                      isDense: true,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ],
     );
   }

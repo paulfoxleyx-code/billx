@@ -85,7 +85,7 @@ void main() {
       expect(find.widgetWithText(FilterChip, 'Repair & Maintenance (Auto/Home)'), findsOneWidget);
       expect(find.widgetWithText(FilterChip, 'Salon, Spa & Personal Care'), findsOneWidget);
 
-      // Tap Other - directly selected without typing textfield
+      // Tap Other - reveals custom category input field
       await tester.scrollUntilVisible(
         find.widgetWithText(FilterChip, 'Other'),
         100,
@@ -94,11 +94,67 @@ void main() {
       await tester.tap(find.widgetWithText(FilterChip, 'Other'));
       await tester.pumpAndSettle();
 
-      // Ensure no typing textfield appears
-      expect(find.text('Enter your custom business or service category'), findsNothing);
-      expect(find.widgetWithText(FilterChip, 'Other'), findsOneWidget);
+      // Ensure custom category textfield appears and can receive input
+      expect(find.byKey(const Key('custom_category_input')), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const Key('custom_category_input')),
+        'Photography & Studio',
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Photography & Studio'), findsOneWidget);
 
       // Tap Continue in bottom navigation bar
+      await tester.tap(find.text('Continue to Printing Setup'));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(continued, isTrue);
+    });
+
+    testWidgets('Tapping continue with Other selected and empty custom category shows error message and does not navigate', (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      bool continued = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: BlocProvider<AccountBloc>.value(
+            value: InjectionContainer.createAccountBloc(),
+            child: SelectBusinessTypePage(
+              onContinue: () => continued = true,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Tap Other
+      await tester.scrollUntilVisible(
+        find.widgetWithText(FilterChip, 'Other'),
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.widgetWithText(FilterChip, 'Other'));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('custom_category_input')), findsOneWidget);
+
+      // Tap Continue without typing anything
+      await tester.tap(find.text('Continue to Printing Setup'));
+      await tester.pumpAndSettle();
+
+      // Does NOT navigate and shows error
+      expect(continued, isFalse);
+      expect(find.text('Please enter your category name'), findsOneWidget);
+
+      // Typing in input clears the error
+      await tester.enterText(find.byKey(const Key('custom_category_input')), 'Pet Supplies');
+      await tester.pumpAndSettle();
+      expect(find.text('Please enter your category name'), findsNothing);
+
+      // Now continue succeeds
+      await tester.pump(const Duration(milliseconds: 600));
       await tester.tap(find.text('Continue to Printing Setup'));
       await tester.pumpAndSettle();
       await tester.pump(const Duration(milliseconds: 200));
@@ -278,6 +334,49 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
 
       expect(continued, isTrue);
+    });
+
+    testWidgets('Opening Full Preview and setting a layout as default updates selection and keeps only one active border', (tester) async {
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: BlocProvider<AccountBloc>.value(
+            value: InjectionContainer.createAccountBloc(),
+            child: const SelectPrintingModePage(
+              initialInvoiceLayout: 'Modern Branded',
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Modern Branded is initially selected
+      expect(find.text('Selected as Default'), findsOneWidget);
+
+      // Scroll to Compact and tap Full Preview
+      final fullPreviewButtons = find.text('Full Preview');
+      await tester.scrollUntilVisible(
+        fullPreviewButtons.at(1),
+        100,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.tap(fullPreviewButtons.at(1));
+      await tester.pumpAndSettle();
+
+      // Modal bottom sheet is open
+      expect(find.text('Sample Invoice Preview (A4 View)'), findsOneWidget);
+      expect(find.text('Apply This Layout'), findsOneWidget);
+
+      // Tap Apply This Layout
+      await tester.tap(find.text('Apply This Layout'));
+      await tester.pumpAndSettle();
+
+      // Verify Compact is now the single selected default with single ACTIVE badge
+      expect(find.text('Selected as Default'), findsOneWidget);
+      expect(find.text('ACTIVE'), findsOneWidget);
     });
 
     testWidgets('SelectPrintingModePage renders adaptive layout on Tablet (820 x 1180)', (tester) async {

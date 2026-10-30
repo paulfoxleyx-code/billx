@@ -248,9 +248,9 @@ class _VerifyOtpPageState extends State<VerifyOtpPage> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildHeader(context),
-        const SizedBox(height: 28),
+        const SizedBox(height: 22),
         _buildHeadingSection(),
-        const SizedBox(height: 24),
+        const SizedBox(height: 20),
         _buildInputField(context, state),
         const SizedBox(height: 16),
         _buildResendTimer(),
@@ -310,7 +310,7 @@ class _VerifyOtpPageState extends State<VerifyOtpPage> {
             color: AppColors.textPrimary,
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 6),
         Text(
           widget.phoneNumber.isNotEmpty
               ? 'Sent to ${widget.phoneNumber}'

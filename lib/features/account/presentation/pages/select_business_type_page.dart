@@ -16,6 +16,7 @@ import 'select_printing_mode_page.dart';
 enum _FocusSection {
   businessModel,
   category,
+  customCategory,
   continueButton,
 }
 
@@ -41,12 +42,15 @@ class SelectBusinessTypePage extends StatefulWidget {
 class _SelectBusinessTypePageState extends State<SelectBusinessTypePage> {
   late BusinessType _selectedBusinessType;
   late String _selectedCategory;
+  late final TextEditingController _customCategoryController;
+  late final FocusNode _customCategoryFocusNode;
   final FocusNode _keyboardFocusNode = FocusNode();
   final ScrollController _scrollController = ScrollController();
   final GlobalKey _categorySectionKey = GlobalKey();
   _FocusSection _focusSection = _FocusSection.businessModel;
   int _focusedCategoryIndex = 0;
   DateTime? _lastContinueTime;
+  String? _customCategoryError;
 
   // Curated categories for Vendor / Retail / Wholesale
   static const List<String> _vendorCategories = [
@@ -80,7 +84,19 @@ class _SelectBusinessTypePageState extends State<SelectBusinessTypePage> {
     _selectedBusinessType = (widget.initialBusinessType == BusinessType.services)
         ? BusinessType.services
         : BusinessType.vendor;
-    _selectedCategory = widget.initialCategory ?? 'Grocery & Supermarket';
+    _customCategoryController = TextEditingController();
+    _customCategoryFocusNode = FocusNode();
+
+    final initCat = widget.initialCategory;
+    final isKnownVendor = _vendorCategories.contains(initCat);
+    final isKnownService = _serviceCategories.contains(initCat);
+
+    if (initCat != null && initCat.isNotEmpty && !isKnownVendor && !isKnownService) {
+      _selectedCategory = 'Other';
+      _customCategoryController.text = initCat;
+    } else {
+      _selectedCategory = initCat ?? 'Grocery & Supermarket';
+    }
     _syncCategoryOnTypeChange();
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -93,6 +109,8 @@ class _SelectBusinessTypePageState extends State<SelectBusinessTypePage> {
   @override
   void dispose() {
     _keyboardFocusNode.dispose();
+    _customCategoryFocusNode.dispose();
+    _customCategoryController.dispose();
     _scrollController.dispose();
     super.dispose();
   }
@@ -104,7 +122,12 @@ class _SelectBusinessTypePageState extends State<SelectBusinessTypePage> {
   }
 
   void _syncCategoryOnTypeChange() {
+    _customCategoryError = null;
     final list = _currentCategoryList;
+    if (_selectedCategory == 'Other') {
+      _focusedCategoryIndex = list.indexOf('Other');
+      return;
+    }
     if (!list.contains(_selectedCategory)) {
       _selectedCategory = list.first;
     }
@@ -129,12 +152,22 @@ class _SelectBusinessTypePageState extends State<SelectBusinessTypePage> {
   void _onCategorySelected(String category) {
     setState(() {
       _selectedCategory = category;
+      _customCategoryError = null;
       _focusedCategoryIndex = _currentCategoryList.indexOf(category);
       if (_focusedCategoryIndex < 0) {
         _focusedCategoryIndex = 0;
       }
       _focusSection = _FocusSection.category;
     });
+
+    if (category == 'Other') {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _customCategoryFocusNode.requestFocus();
+          _scrollToCategorySection();
+        }
+      });
+    }
   }
 
   KeyEventResult _handleKeyEvent(KeyDownEvent event) {
@@ -150,13 +183,44 @@ class _SelectBusinessTypePageState extends State<SelectBusinessTypePage> {
       return KeyEventResult.handled;
     }
 
+    // Let the custom category TextField handle text input natively
+    if (_customCategoryFocusNode.hasFocus) {
+      if (key == LogicalKeyboardKey.tab) {
+        setState(() {
+          if (isShift) {
+            _focusSection = _FocusSection.category;
+            _focusedCategoryIndex = _currentCategoryList.indexOf('Other');
+            _keyboardFocusNode.requestFocus();
+          } else {
+            _focusSection = _FocusSection.continueButton;
+            _keyboardFocusNode.requestFocus();
+          }
+        });
+        return KeyEventResult.handled;
+      }
+      if (key == LogicalKeyboardKey.enter || key == LogicalKeyboardKey.numpadEnter) {
+        _onContinuePressed();
+        return KeyEventResult.handled;
+      }
+      return KeyEventResult.ignored;
+    }
+
     // Tab navigation between sections
     if (key == LogicalKeyboardKey.tab) {
       setState(() {
         if (isShift) {
           switch (_focusSection) {
             case _FocusSection.continueButton:
+              if (_selectedCategory == 'Other') {
+                _focusSection = _FocusSection.customCategory;
+                _customCategoryFocusNode.requestFocus();
+              } else {
+                _focusSection = _FocusSection.category;
+              }
+              break;
+            case _FocusSection.customCategory:
               _focusSection = _FocusSection.category;
+              _keyboardFocusNode.requestFocus();
               break;
             case _FocusSection.category:
               _focusSection = _FocusSection.businessModel;
@@ -172,7 +236,16 @@ class _SelectBusinessTypePageState extends State<SelectBusinessTypePage> {
               _scrollToCategorySection();
               break;
             case _FocusSection.category:
+              if (_selectedCategory == 'Other') {
+                _focusSection = _FocusSection.customCategory;
+                _customCategoryFocusNode.requestFocus();
+              } else {
+                _focusSection = _FocusSection.continueButton;
+              }
+              break;
+            case _FocusSection.customCategory:
               _focusSection = _FocusSection.continueButton;
+              _keyboardFocusNode.requestFocus();
               break;
             case _FocusSection.continueButton:
               _focusSection = _FocusSection.businessModel;
@@ -249,6 +322,9 @@ class _SelectBusinessTypePageState extends State<SelectBusinessTypePage> {
               _focusedCategoryIndex += 2;
             } else if (_focusedCategoryIndex < categories.length - 1) {
               _focusedCategoryIndex = categories.length - 1;
+            } else if (_selectedCategory == 'Other') {
+              _focusSection = _FocusSection.customCategory;
+              _customCategoryFocusNode.requestFocus();
             } else {
               _focusSection = _FocusSection.continueButton;
             }
@@ -266,31 +342,56 @@ class _SelectBusinessTypePageState extends State<SelectBusinessTypePage> {
           return KeyEventResult.handled;
         } else if (key == LogicalKeyboardKey.space) {
           // Space selects the highlighted category
-          setState(() {
-            _selectedCategory = categories[_focusedCategoryIndex];
-          });
+          _onCategorySelected(categories[_focusedCategoryIndex]);
           return KeyEventResult.handled;
         } else if (key == LogicalKeyboardKey.enter || key == LogicalKeyboardKey.numpadEnter) {
           final targetCategory = categories[_focusedCategoryIndex];
           if (_selectedCategory != targetCategory) {
             // First Enter: select that category!
-            setState(() {
-              _selectedCategory = targetCategory;
-            });
+            _onCategorySelected(targetCategory);
             return KeyEventResult.handled;
           } else {
-            // Already selected: next Enter continues to printing setup!
+            // Already selected: if Other, focus custom text field; otherwise continue
+            if (targetCategory == 'Other') {
+              setState(() {
+                _focusSection = _FocusSection.customCategory;
+              });
+              _customCategoryFocusNode.requestFocus();
+              return KeyEventResult.handled;
+            }
             _onContinuePressed();
             return KeyEventResult.handled;
           }
         }
         break;
 
-      case _FocusSection.continueButton:
+      case _FocusSection.customCategory:
         if (key == LogicalKeyboardKey.arrowUp) {
           setState(() {
             _focusSection = _FocusSection.category;
-            _focusedCategoryIndex = _currentCategoryList.length - 1;
+            _focusedCategoryIndex = _currentCategoryList.indexOf('Other');
+            _keyboardFocusNode.requestFocus();
+          });
+          return KeyEventResult.handled;
+        } else if (key == LogicalKeyboardKey.arrowDown) {
+          setState(() {
+            _focusSection = _FocusSection.continueButton;
+            _keyboardFocusNode.requestFocus();
+          });
+          return KeyEventResult.handled;
+        }
+        break;
+
+      case _FocusSection.continueButton:
+        if (key == LogicalKeyboardKey.arrowUp) {
+          setState(() {
+            if (_selectedCategory == 'Other') {
+              _focusSection = _FocusSection.customCategory;
+              _customCategoryFocusNode.requestFocus();
+            } else {
+              _focusSection = _FocusSection.category;
+              _focusedCategoryIndex = _currentCategoryList.length - 1;
+            }
           });
           return KeyEventResult.handled;
         } else if (key == LogicalKeyboardKey.enter ||
@@ -306,12 +407,27 @@ class _SelectBusinessTypePageState extends State<SelectBusinessTypePage> {
   }
 
   void _onContinuePressed() {
+    final isOther = _selectedCategory == 'Other';
+    final customText = _customCategoryController.text.trim();
+
+    if (isOther && customText.isEmpty) {
+      setState(() {
+        _customCategoryError = 'Please enter your category name';
+        _focusSection = _FocusSection.customCategory;
+      });
+      _customCategoryFocusNode.requestFocus();
+      _scrollToCategorySection();
+      return;
+    }
+
     final now = DateTime.now();
     if (_lastContinueTime != null &&
         now.difference(_lastContinueTime!) < const Duration(milliseconds: 500)) {
       return;
     }
     _lastContinueTime = now;
+
+    final finalCategory = isOther ? customText : _selectedCategory;
 
     // Save to BLoC state
     try {
@@ -324,8 +440,8 @@ class _SelectBusinessTypePageState extends State<SelectBusinessTypePage> {
 
       final updatedPrefs = currentPrefs.copyWith(
         businessType: _selectedBusinessType,
-        businessCategory: _selectedCategory,
-        isCustomCategory: _selectedCategory == 'Other',
+        businessCategory: finalCategory,
+        isCustomCategory: isOther,
       );
 
       accountBloc.add(SavePreferencesEvent(updatedPrefs));
@@ -340,8 +456,8 @@ class _SelectBusinessTypePageState extends State<SelectBusinessTypePage> {
         MaterialPageRoute(
           builder: (_) => SelectPrintingModePage(
             businessType: _selectedBusinessType,
-            businessCategory: _selectedCategory,
-            isCustomCategory: _selectedCategory == 'Other',
+            businessCategory: finalCategory,
+            isCustomCategory: isOther,
           ),
         ),
       );
@@ -727,8 +843,134 @@ class _SelectBusinessTypePageState extends State<SelectBusinessTypePage> {
               );
             }),
           ),
+          if (_selectedCategory == 'Other') ...[
+            const SizedBox(height: 16),
+            _buildCustomCategoryInput(),
+          ],
         ],
       ),
+    );
+  }
+
+  Widget _buildCustomCategoryInput() {
+    final hasError = _customCategoryError != null;
+    final isServices = _selectedBusinessType == BusinessType.services;
+    final hint = isServices
+        ? 'Enter your custom service category (e.g. Photography, Interior Design)'
+        : 'Enter your custom business category (e.g. Pet Supplies, Florist)';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: hasError ? const Color(0xFFDC2626) : const Color(0xFF0F3E99),
+              width: 1.5,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: (hasError ? const Color(0xFFDC2626) : const Color(0xFF0F3E99)).withValues(alpha: 0.08),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+          child: Row(
+            children: [
+              Icon(
+                Icons.edit_note_rounded,
+                color: hasError ? const Color(0xFFDC2626) : const Color(0xFF0F3E99),
+                size: 22,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: TextField(
+                  key: const Key('custom_category_input'),
+                  controller: _customCategoryController,
+                  focusNode: _customCategoryFocusNode,
+                  textCapitalization: TextCapitalization.words,
+                  textInputAction: TextInputAction.done,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: hasError ? const Color(0xFFDC2626) : const Color(0xFF0F3E99),
+                  ),
+                  decoration: InputDecoration(
+                    border: InputBorder.none,
+                    hintText: hint,
+                    hintStyle: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w400,
+                      color: Color(0xFF94A3B8),
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                    isDense: true,
+                  ),
+                  onChanged: (_) {
+                    if (_customCategoryError != null) {
+                      setState(() {
+                        _customCategoryError = null;
+                      });
+                    }
+                  },
+                  onSubmitted: (_) => _onContinuePressed(),
+                ),
+              ),
+              ValueListenableBuilder<TextEditingValue>(
+                valueListenable: _customCategoryController,
+                builder: (context, value, child) {
+                  if (value.text.isEmpty) {
+                    return const SizedBox.shrink();
+                  }
+                  return IconButton(
+                    key: const Key('clear_custom_category_btn'),
+                    icon: const Icon(Icons.close, size: 18, color: Color(0xFF94A3B8)),
+                    splashRadius: 18,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                    onPressed: () {
+                      _customCategoryController.clear();
+                      if (_customCategoryError != null) {
+                        setState(() {
+                          _customCategoryError = null;
+                        });
+                      }
+                    },
+                    tooltip: 'Clear',
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+        if (hasError) ...[
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              const Icon(
+                Icons.error_outline,
+                size: 15,
+                color: Color(0xFFDC2626),
+              ),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  _customCategoryError!,
+                  style: const TextStyle(
+                    color: Color(0xFFDC2626),
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ],
     );
   }
 
