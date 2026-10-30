@@ -14,6 +14,7 @@ class UserProfileModel extends UserProfile {
     super.photoPath,
     super.domain,
     super.role,
+    super.additionalPhoneNumbers,
   });
 
   factory UserProfileModel.fromJson(Map<String, dynamic> json) {
@@ -30,6 +31,10 @@ class UserProfileModel extends UserProfile {
       photoPath: json['photoPath'] as String?,
       domain: (json['domain'] as String?) ?? '',
       role: (json['role'] as String?) ?? 'Business Owner',
+      additionalPhoneNumbers: (json['additionalPhoneNumbers'] as List<dynamic>?)
+              ?.map((e) => e.toString())
+              .toList() ??
+          const [],
     );
   }
 
@@ -47,6 +52,7 @@ class UserProfileModel extends UserProfile {
       'photoPath': photoPath,
       'domain': domain,
       'role': role,
+      'additionalPhoneNumbers': additionalPhoneNumbers,
     };
   }
 
@@ -64,6 +70,7 @@ class UserProfileModel extends UserProfile {
       photoPath: entity.photoPath,
       domain: entity.domain,
       role: entity.role,
+      additionalPhoneNumbers: entity.additionalPhoneNumbers,
     );
   }
 }

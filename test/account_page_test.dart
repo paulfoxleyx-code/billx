@@ -146,10 +146,11 @@ void main() {
     expect(find.text('Business Details'), findsOneWidget);
     expect(find.text('Business, tax & store contact information'), findsOneWidget);
     expect(find.text('Business name'), findsOneWidget);
-    expect(find.text('Legal business name'), findsOneWidget);
+    expect(find.text('Legal business name'), findsNothing);
     expect(find.text('Domain'), findsOneWidget);
     expect(find.text('Company mail'), findsOneWidget);
     expect(find.text('Mobile number'), findsOneWidget);
+    expect(find.text('Add additional phone number'), findsOneWidget);
     expect(find.text('Business type'), findsOneWidget);
     expect(find.text('Business category'), findsOneWidget);
     expect(find.text('Shop location'), findsOneWidget);

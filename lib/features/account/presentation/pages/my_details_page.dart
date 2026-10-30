@@ -30,10 +30,10 @@ class MyDetailsPage extends StatefulWidget {
 
 class _MyDetailsPageState extends State<MyDetailsPage> {
   late final TextEditingController _businessNameController;
-  late final TextEditingController _legalNameController;
   late final TextEditingController _domainController;
   late final TextEditingController _emailController;
   late final TextEditingController _phoneController;
+  late final List<TextEditingController> _additionalPhoneControllers;
   late final TextEditingController _cityController;
   late final TextEditingController _stateController;
   late final TextEditingController _taxIdController;
@@ -42,15 +42,17 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
 
   // FocusNodes for keyboard flow
   late final FocusNode _businessNameFocusNode;
-  late final FocusNode _legalNameFocusNode;
   late final FocusNode _domainFocusNode;
   late final FocusNode _emailFocusNode;
   late final FocusNode _phoneFocusNode;
+  late final List<FocusNode> _additionalPhoneFocusNodes;
   late final FocusNode _cityFocusNode;
   late final FocusNode _stateFocusNode;
   late final FocusNode _taxIdFocusNode;
   late final FocusNode _streetFocusNode;
   late final FocusNode _pinCodeFocusNode;
+
+  late List<String> _initialAdditionalPhones;
 
   bool _printAddressOnInvoices = true;
   bool _printPhoneOnInvoices = true;
@@ -68,7 +70,6 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
   bool _isManualCityInput = false;
 
   late String _initialBusinessName;
-  late String _initialLegalName;
   late String _initialDomain;
   late String _initialEmail;
   late String _initialPhone;
@@ -135,10 +136,10 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
             : _vendorCategories.first);
 
     _initialBusinessName = widget.profile.storeName;
-    _initialLegalName = widget.profile.storeName;
     _initialDomain = widget.profile.domain;
     _initialEmail = widget.profile.email;
     _initialPhone = widget.profile.phoneNumber;
+    _initialAdditionalPhones = List<String>.from(widget.profile.additionalPhoneNumbers);
     _initialBusinessType = _selectedBusinessType;
     _initialCategory = _selectedCategory;
     _initialCountryConfig = _selectedCountryConfig;
@@ -150,10 +151,15 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
     _initialTaxId = widget.profile.gstin.isNotEmpty ? widget.profile.gstin : prefs.taxId;
 
     _businessNameController = TextEditingController(text: _initialBusinessName);
-    _legalNameController = TextEditingController(text: _initialLegalName);
     _domainController = TextEditingController(text: _initialDomain);
     _emailController = TextEditingController(text: _initialEmail);
     _phoneController = TextEditingController(text: _initialPhone);
+    _additionalPhoneControllers = _initialAdditionalPhones
+        .map((p) => TextEditingController(text: p))
+        .toList();
+    _additionalPhoneFocusNodes = _initialAdditionalPhones
+        .map((_) => FocusNode())
+        .toList();
     _cityController = TextEditingController(text: _initialCity);
     _stateController = TextEditingController(text: _initialState);
     _taxRegistration = _initialTaxRegistration;
@@ -177,7 +183,6 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
     _pinCodeFocusNode = FocusNode();
 
     _businessNameFocusNode = FocusNode();
-    _legalNameFocusNode = FocusNode();
     _domainFocusNode = FocusNode();
     _emailFocusNode = FocusNode();
     _phoneFocusNode = FocusNode();
@@ -187,10 +192,10 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
 
     for (final c in [
       _businessNameController,
-      _legalNameController,
       _domainController,
       _emailController,
       _phoneController,
+      ..._additionalPhoneControllers,
       _cityController,
       _stateController,
       _taxIdController,
@@ -207,11 +212,15 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
 
   bool get _hasChanges {
     if (_isSaving) return false;
+    final currentAdditionalPhones = _additionalPhoneControllers.map((c) => c.text.trim()).toList();
+    final additionalChanged = currentAdditionalPhones.length != _initialAdditionalPhones.length ||
+        !_listEquals(currentAdditionalPhones, _initialAdditionalPhones);
+
     return _businessNameController.text.trim() != _initialBusinessName ||
-        _legalNameController.text.trim() != _initialLegalName ||
         _domainController.text.trim() != _initialDomain ||
         _emailController.text.trim() != _initialEmail ||
         _phoneController.text.trim() != _initialPhone ||
+        additionalChanged ||
         _selectedBusinessType != _initialBusinessType ||
         _selectedCategory != _initialCategory ||
         _selectedCountryConfig.id != _initialCountryConfig.id ||
@@ -226,12 +235,34 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
         _printEmailOnInvoices != _initialPrintEmailOnInvoices;
   }
 
+  bool _listEquals(List<String> a, List<String> b) {
+    if (a.length != b.length) return false;
+    for (int i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
   void _resetToInitial() {
     _businessNameController.text = _initialBusinessName;
-    _legalNameController.text = _initialLegalName;
     _domainController.text = _initialDomain;
     _emailController.text = _initialEmail;
     _phoneController.text = _initialPhone;
+    for (final c in _additionalPhoneControllers) {
+      c.dispose();
+    }
+    for (final f in _additionalPhoneFocusNodes) {
+      f.dispose();
+    }
+    _additionalPhoneControllers = _initialAdditionalPhones
+        .map((p) => TextEditingController(text: p))
+        .toList();
+    _additionalPhoneFocusNodes = _initialAdditionalPhones
+        .map((_) => FocusNode())
+        .toList();
+    for (final c in _additionalPhoneControllers) {
+      c.addListener(_onFieldChanged);
+    }
     _selectedBusinessType = _initialBusinessType;
     _selectedCategory = _initialCategory;
     _selectedCountryConfig = _initialCountryConfig;
@@ -246,10 +277,15 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
   @override
   void dispose() {
     _businessNameController.dispose();
-    _legalNameController.dispose();
     _domainController.dispose();
     _emailController.dispose();
     _phoneController.dispose();
+    for (final c in _additionalPhoneControllers) {
+      c.dispose();
+    }
+    for (final f in _additionalPhoneFocusNodes) {
+      f.dispose();
+    }
     _cityController.dispose();
     _stateController.dispose();
     _taxIdController.dispose();
@@ -257,7 +293,6 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
     _pinCodeController.dispose();
 
     _businessNameFocusNode.dispose();
-    _legalNameFocusNode.dispose();
     _domainFocusNode.dispose();
     _emailFocusNode.dispose();
     _phoneFocusNode.dispose();
@@ -501,15 +536,18 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
 
   void _save() {
     final businessName = _businessNameController.text.trim();
-    final legalName = _legalNameController.text.trim();
-    if (businessName.isEmpty || legalName.isEmpty) return;
+    if (businessName.isEmpty) return;
 
     _isSaving = true;
     _initialBusinessName = businessName;
-    _initialLegalName = legalName;
     _initialDomain = _domainController.text.trim();
     _initialEmail = _emailController.text.trim();
     _initialPhone = _phoneController.text.trim();
+    final savedAdditionalPhones = _additionalPhoneControllers
+        .map((c) => c.text.trim())
+        .where((s) => s.isNotEmpty)
+        .toList();
+    _initialAdditionalPhones = List<String>.from(savedAdditionalPhones);
     _initialBusinessType = _selectedBusinessType;
     _initialCategory = _selectedCategory;
     _initialCountryConfig = _selectedCountryConfig;
@@ -552,6 +590,7 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
         domain: _initialDomain,
         email: _initialEmail,
         phoneNumber: _initialPhone,
+        additionalPhoneNumbers: savedAdditionalPhones,
       );
       accountBloc.add(UpdateProfileEvent(updatedProfile));
     } catch (_) {}
@@ -776,15 +815,6 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
           focusNode: _businessNameFocusNode,
           hint: 'Enter business name',
           textInputAction: TextInputAction.next,
-          onSubmitted: (_) => _legalNameFocusNode.requestFocus(),
-        ),
-        const SizedBox(height: 16),
-        _field(
-          'Legal business name',
-          _legalNameController,
-          focusNode: _legalNameFocusNode,
-          hint: 'Enter legal business name',
-          textInputAction: TextInputAction.next,
           onSubmitted: (_) => _domainFocusNode.requestFocus(),
         ),
         const SizedBox(height: 16),
@@ -815,11 +845,98 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
           hint: 'e.g. +91 98765 43210',
           keyboardType: TextInputType.phone,
           textInputAction: TextInputAction.next,
-          onSubmitted: (_) => _isManualStateInput
-              ? _stateFocusNode.requestFocus()
-              : (_isManualCityInput
-                  ? _cityFocusNode.requestFocus()
-                  : _streetFocusNode.requestFocus()),
+          onSubmitted: (_) {
+            if (_additionalPhoneFocusNodes.isNotEmpty) {
+              _additionalPhoneFocusNodes.first.requestFocus();
+            } else if (_isManualStateInput) {
+              _stateFocusNode.requestFocus();
+            } else if (_isManualCityInput) {
+              _cityFocusNode.requestFocus();
+            } else {
+              _streetFocusNode.requestFocus();
+            }
+          },
+        ),
+        for (int i = 0; i < _additionalPhoneControllers.length; i++) ...[
+          const SizedBox(height: 12),
+          _field(
+            'Additional phone ${i + 1}',
+            _additionalPhoneControllers[i],
+            focusNode: _additionalPhoneFocusNodes[i],
+            hint: 'e.g. +91 98765 43211',
+            keyboardType: TextInputType.phone,
+            textInputAction: TextInputAction.next,
+            onSubmitted: (_) {
+              if (i < _additionalPhoneFocusNodes.length - 1) {
+                _additionalPhoneFocusNodes[i + 1].requestFocus();
+              } else if (_isManualStateInput) {
+                _stateFocusNode.requestFocus();
+              } else if (_isManualCityInput) {
+                _cityFocusNode.requestFocus();
+              } else {
+                _streetFocusNode.requestFocus();
+              }
+            },
+            suffixIcon: _isEditing
+                ? IconButton(
+                    icon: const Icon(
+                      Icons.remove_circle_outline,
+                      color: AppColors.statusOverdueText,
+                      size: 20,
+                    ),
+                    tooltip: 'Remove phone number',
+                    onPressed: () {
+                      setState(() {
+                        final ctrl = _additionalPhoneControllers.removeAt(i);
+                        final node = _additionalPhoneFocusNodes.removeAt(i);
+                        ctrl.dispose();
+                        node.dispose();
+                      });
+                    },
+                  )
+                : null,
+          ),
+        ],
+        const SizedBox(height: 8),
+        InkWell(
+          onTap: () {
+            final ctrl = TextEditingController();
+            ctrl.addListener(_onFieldChanged);
+            final node = FocusNode();
+            setState(() {
+              _isEditing = true;
+              _additionalPhoneControllers.add(ctrl);
+              _additionalPhoneFocusNodes.add(node);
+            });
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              node.requestFocus();
+            });
+          },
+          borderRadius: BorderRadius.circular(8),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.add_circle_outline,
+                  size: 18,
+                  color: AppColors.primaryBlue,
+                ),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    'Add additional phone number',
+                    style: AppTextStyles.cardSubtitle.copyWith(
+                      color: AppColors.primaryBlue,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13.5,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
         const SizedBox(height: 16),
 
@@ -1626,6 +1743,7 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
     TextInputType? keyboardType,
     TextInputAction? textInputAction,
     ValueChanged<String>? onSubmitted,
+    Widget? suffixIcon,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1652,6 +1770,7 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
               borderRadius: AppDimensions.borderRadiusLarge,
               borderSide: const BorderSide(color: AppColors.primaryBlue, width: 1.5),
             ),
+            suffixIcon: suffixIcon,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 14,
               vertical: 15,

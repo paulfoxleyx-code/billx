@@ -153,10 +153,11 @@ void main() {
 
     // Left Column: Business details
     expect(find.text('Business name'), findsOneWidget);
-    expect(find.text('Legal business name'), findsOneWidget);
+    expect(find.text('Legal business name'), findsNothing);
     expect(find.text('Domain'), findsOneWidget);
     expect(find.text('Company mail'), findsOneWidget);
     expect(find.text('Mobile number'), findsOneWidget);
+    expect(find.text('Add additional phone number'), findsOneWidget);
 
     // Right Column: Tax details
     expect(find.text('Tax details'), findsOneWidget);

@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -44,10 +44,11 @@ void main() {
 
     // Verify business information fields exist
     expect(find.text('Business name'), findsOneWidget);
-    expect(find.text('Legal business name'), findsOneWidget);
+    expect(find.text('Legal business name'), findsNothing);
     expect(find.text('Domain'), findsOneWidget);
     expect(find.text('Company mail'), findsOneWidget);
     expect(find.text('Mobile number'), findsOneWidget);
+    expect(find.text('Add additional phone number'), findsOneWidget);
     expect(find.text('Business type'), findsOneWidget);
     expect(find.text('Business category'), findsOneWidget);
   });
@@ -64,14 +65,7 @@ void main() {
     final businessNameFinder = find.widgetWithText(TextField, 'Aiden Supermarket').first;
     expect(tester.widget<TextField>(businessNameFinder).focusNode?.hasFocus, isTrue);
 
-    // Press Enter -> moves to Legal business name
-    await tester.testTextInput.receiveAction(TextInputAction.next);
-    await tester.pumpAndSettle();
-
-    final legalNameFinder = find.widgetWithText(TextField, 'Aiden Supermarket').at(1);
-    expect(tester.widget<TextField>(legalNameFinder).focusNode?.hasFocus, isTrue);
-
-    // Press Enter -> moves to Domain
+    // Press Enter -> moves directly to Domain
     await tester.testTextInput.receiveAction(TextInputAction.next);
     await tester.pumpAndSettle();
 
@@ -145,5 +139,33 @@ void main() {
     // Verify saved
     expect(find.text('Details saved successfully'), findsOneWidget);
     expect(find.text('Edit Details'), findsOneWidget);
+  });
+
+  testWidgets('MyDetailsPage adding and removing additional phone number', (tester) async {
+    await tester.pumpWidget(createWidgetUnderTest());
+    await tester.pumpAndSettle();
+
+    // Tap "Add additional phone number"
+    final addPhoneBtn = find.text('Add additional phone number');
+    expect(addPhoneBtn, findsOneWidget);
+    await tester.tap(addPhoneBtn);
+    await tester.pumpAndSettle();
+
+    // Verify it entered edit mode and additional phone field is present
+    expect(find.text('Additional phone 1'), findsOneWidget);
+
+    // Enter phone number
+    final additionalPhoneField = find.widgetWithText(TextField, '');
+    await tester.enterText(additionalPhoneField.first, '+91 98765 00001');
+    await tester.pumpAndSettle();
+    expect(find.text('+91 98765 00001'), findsOneWidget);
+
+    // Remove the additional phone
+    final removeBtn = find.byIcon(Icons.remove_circle_outline);
+    expect(removeBtn, findsOneWidget);
+    await tester.tap(removeBtn);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Additional phone 1'), findsNothing);
   });
 }
