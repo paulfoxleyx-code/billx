@@ -327,7 +327,10 @@ void main() {
     expect(find.text('Preview on invoice'), findsOneWidget);
     expect(find.text('Remove logo'), findsOneWidget);
     expect(find.text('Logo guidelines'), findsOneWidget);
-    expect(find.text('Show on invoices'), findsOneWidget);
+    expect(find.text('Where should your logo appear?'), findsOneWidget);
+    expect(find.text('Both Formats'), findsOneWidget);
+    expect(find.text('Show on invoices'), findsNothing);
+    expect(find.text('Show on thermal receipts'), findsNothing);
     expect(find.text('Save Logo'), findsOneWidget);
 
     await tester.tap(find.text('Preview on invoice'));

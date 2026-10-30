@@ -107,7 +107,10 @@ void main() {
     // Right Column: Guidelines and invoice toggle
     expect(find.text('Logo guidelines'), findsOneWidget);
     expect(find.textContaining('PNG or JPG · Up to 5 MB'), findsOneWidget);
-    expect(find.text('Show on invoices'), findsOneWidget);
+    expect(find.text('Where should your logo appear?'), findsOneWidget);
+    expect(find.text('Both Formats'), findsOneWidget);
+    expect(find.text('Show on invoices'), findsNothing);
+    expect(find.text('Show on thermal receipts'), findsNothing);
     expect(find.text('Save Logo'), findsOneWidget);
   });
 

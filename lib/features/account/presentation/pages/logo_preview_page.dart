@@ -419,41 +419,36 @@ class _LogoPreviewPageState extends State<LogoPreviewPage> {
               children: [
                 // ── THERMAL LOGO: Centered at Top of Receipt ──
                 if (widget.showOnThermal) ...[
-                  Container(
+                  SizedBox(
                     width: 58,
                     height: 58,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      border: Border.all(color: const Color(0xFF0F172A), width: 1.5),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    alignment: Alignment.center,
-                    child: fileExists
-                        ? Image.file(
-                            widget.logoFile!,
-                            width: 58,
-                            height: 58,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) => Text(
+                    child: Center(
+                      child: fileExists
+                          ? Image.file(
+                              widget.logoFile!,
+                              width: 58,
+                              height: 58,
+                              fit: BoxFit.contain,
+                              errorBuilder: (_, _, _) => const Text(
+                                'AS',
+                                style: TextStyle(
+                                  fontFamily: 'monospace',
+                                  fontSize: 24,
+                                  fontWeight: FontWeight.w900,
+                                  color: Color(0xFF0F172A),
+                                ),
+                              ),
+                            )
+                          : const Text(
                               'AS',
                               style: TextStyle(
                                 fontFamily: 'monospace',
                                 fontSize: 24,
                                 fontWeight: FontWeight.w900,
-                                color: const Color(0xFF0F172A),
+                                color: Color(0xFF0F172A),
                               ),
                             ),
-                          )
-                        : Text(
-                            'AS',
-                            style: TextStyle(
-                              fontFamily: 'monospace',
-                              fontSize: 24,
-                              fontWeight: FontWeight.w900,
-                              color: const Color(0xFF0F172A),
-                            ),
-                          ),
+                    ),
                   ),
                   const SizedBox(height: 10),
                 ] else ...[

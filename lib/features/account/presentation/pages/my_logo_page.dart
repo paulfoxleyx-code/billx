@@ -658,24 +658,26 @@ class _MyLogoPageState extends State<MyLogoPage> {
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 if (_showOnThermal && _hasLogo) ...[
-                  Container(
+                  SizedBox(
                     width: 54,
                     height: 54,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      border: Border.all(
-                          color: const Color(0xFF0F172A), width: 1.5),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    alignment: Alignment.center,
-                    child: fileExists
-                        ? Image.file(
-                            _logoFile!,
-                            width: 54,
-                            height: 54,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) => const Text(
+                    child: Center(
+                      child: fileExists
+                          ? Image.file(
+                              _logoFile!,
+                              width: 54,
+                              height: 54,
+                              fit: BoxFit.contain,
+                              errorBuilder: (_, _, _) => const Text(
+                                'AS',
+                                style: TextStyle(
+                                  fontFamily: 'monospace',
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                            )
+                          : const Text(
                               'AS',
                               style: TextStyle(
                                 fontFamily: 'monospace',
@@ -683,15 +685,7 @@ class _MyLogoPageState extends State<MyLogoPage> {
                                 fontWeight: FontWeight.w900,
                               ),
                             ),
-                          )
-                        : const Text(
-                            'AS',
-                            style: TextStyle(
-                              fontFamily: 'monospace',
-                              fontSize: 20,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
+                    ),
                   ),
                   const SizedBox(height: 4),
                   const Text(
@@ -832,37 +826,88 @@ class _MyLogoPageState extends State<MyLogoPage> {
           ),
         ),
         const SizedBox(height: 14),
-        InkWell(
-          onTap: _showRemoveLogoDialog,
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            decoration: const BoxDecoration(
-              border: Border(bottom: BorderSide(color: AppColors.cardBorder)),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Remove logo',
-                        style: AppTextStyles.cardTitle.copyWith(
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        _hasLogo
-                            ? 'Use business name only'
-                            : 'Logo removed · Business name active',
-                        style: AppTextStyles.cardSubtitle,
-                      ),
-                    ],
-                  ),
+        Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: _showRemoveLogoDialog,
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: _hasLogo
+                    ? AppColors.statusOverdueBg
+                    : AppColors.searchBarBg,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: _hasLogo
+                      ? AppColors.statusOverdueBorder
+                      : AppColors.cardBorder,
+                  width: 1,
                 ),
-                const Icon(Icons.chevron_right, color: AppColors.textSecondary),
-              ],
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: _hasLogo ? Colors.white : const Color(0xFFE2E8F0),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: _hasLogo
+                            ? AppColors.statusOverdueBorder
+                            : Colors.transparent,
+                        width: 1,
+                      ),
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(
+                      Icons.delete_outline_rounded,
+                      color: _hasLogo
+                          ? AppColors.statusOverdueText
+                          : AppColors.textTertiary,
+                      size: 22,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Remove logo',
+                          style: AppTextStyles.cardTitle.copyWith(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w600,
+                            color: _hasLogo
+                                ? AppColors.statusOverdueText
+                                : AppColors.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          _hasLogo
+                              ? 'Use business name only'
+                              : 'Logo removed · Business name active',
+                          style: AppTextStyles.cardSubtitle.copyWith(
+                            fontSize: 12,
+                            color: _hasLogo
+                                ? AppColors.statusOverdueText.withValues(alpha: 0.8)
+                                : AppColors.textTertiary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    color: _hasLogo
+                        ? AppColors.statusOverdueText
+                        : AppColors.textTertiary,
+                    size: 20,
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -1067,17 +1112,8 @@ class _MyLogoPageState extends State<MyLogoPage> {
         ),
         const SizedBox(height: 14),
 
-        // Quick destination selector if Hybrid mode
-        if (_billingType == BillingType.both) ...[
-          _buildQuickDestinationSelector(),
-          const SizedBox(height: 14),
-        ],
-
-        // Toggle: Standard Invoice
-        _buildInvoiceToggle(),
-
-        // Toggle: Thermal POS Receipts
-        _buildThermalToggle(),
+        // Quick destination selector
+        _buildQuickDestinationSelector(),
 
         const SizedBox(height: 18),
         Container(
@@ -1180,83 +1216,7 @@ class _MyLogoPageState extends State<MyLogoPage> {
     );
   }
 
-  Widget _buildInvoiceToggle() {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppColors.cardBorder)),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Show on invoices',
-                  style: AppTextStyles.cardTitle.copyWith(
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Include your logo on shared bills',
-                  style: AppTextStyles.cardSubtitle,
-                ),
-              ],
-            ),
-          ),
-          Switch(
-            value: _showOnInvoices,
-            onChanged: (value) => setState(() => _showOnInvoices = value),
-            activeThumbColor: AppColors.textWhite,
-            activeTrackColor: AppColors.primaryBlue,
-            inactiveThumbColor: AppColors.background,
-            inactiveTrackColor: AppColors.cardBorder,
-          ),
-        ],
-      ),
-    );
-  }
 
-  Widget _buildThermalToggle() {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppColors.cardBorder)),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Show on thermal receipts',
-                  style: AppTextStyles.cardTitle.copyWith(
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Print logo at the top center of POS receipts',
-                  style: AppTextStyles.cardSubtitle,
-                ),
-              ],
-            ),
-          ),
-          Switch(
-            value: _showOnThermal,
-            onChanged: (value) => setState(() => _showOnThermal = value),
-            activeThumbColor: AppColors.textWhite,
-            activeTrackColor: AppColors.primaryBlue,
-            inactiveThumbColor: AppColors.background,
-            inactiveTrackColor: AppColors.cardBorder,
-          ),
-        ],
-      ),
-    );
-  }
 
   Widget _fullWidthButton({
     required String label,
