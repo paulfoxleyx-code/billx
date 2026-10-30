@@ -192,17 +192,6 @@ class _BusinessTaxLocationPageState extends State<BusinessTaxLocationPage> {
             if (cities.isNotEmpty && !cities.contains(_cityController.text)) {
               _cityController.clear();
             }
-            final gstCode = CountryRegionsCatalog.getGstCodeForState(selectedLabel);
-            if (gstCode != null && _selectedCountryConfig.hasGst) {
-              if (_taxIdController.text.isEmpty ||
-                  (RegExp(r'^\d{2}').hasMatch(_taxIdController.text) &&
-                      _taxIdController.text.length <= 2)) {
-                _taxIdController.text = gstCode;
-                _taxIdController.selection = TextSelection.fromPosition(
-                  TextPosition(offset: gstCode.length),
-                );
-              }
-            }
           });
         },
         onEnterManual: () {
@@ -543,7 +532,7 @@ class _BusinessTaxLocationPageState extends State<BusinessTaxLocationPage> {
         ),
         const SizedBox(height: 6),
         _buildCountrySelector(),
-        const SizedBox(height: 16),
+        const SizedBox(height: 10),
 
         // System Tax Badge
         Container(
@@ -576,6 +565,8 @@ class _BusinessTaxLocationPageState extends State<BusinessTaxLocationPage> {
             ],
           ),
         ),
+        const SizedBox(height: 14),
+
         // Regional Jurisdiction: State (First) & City (Second)
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -729,11 +720,6 @@ class _BusinessTaxLocationPageState extends State<BusinessTaxLocationPage> {
               if (_isTaxExemptOrUnregistered) {
                 _taxIdController.clear();
                 _taxIdError = null;
-              } else {
-                final gstCode = CountryRegionsCatalog.getGstCodeForState(_stateController.text);
-                if (gstCode != null && _selectedCountryConfig.hasGst && _taxIdController.text.isEmpty) {
-                  _taxIdController.text = gstCode;
-                }
               }
             });
           },

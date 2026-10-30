@@ -504,6 +504,9 @@ void main() {
     // State should now be updated to Tamil Nadu with GST: 33
     expect(find.text('Tamil Nadu'), findsOneWidget);
     expect(find.text('GST: 33'), findsOneWidget);
+
+    // GSTIN textfield is NOT auto-set with state GST code
+    expect(find.widgetWithText(TextField, '33'), findsNothing);
   });
 
   testWidgets('BusinessTaxLocationPage allows switching to manual state and city entry', (WidgetTester tester) async {
