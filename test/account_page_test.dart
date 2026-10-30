@@ -1,10 +1,12 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:billx/main.dart';
 import 'package:billx/core/di/injection_container.dart';
 import 'package:billx/features/account/presentation/bloc/account_bloc.dart';
 import 'package:billx/features/account/presentation/pages/account_page.dart';
+import 'package:billx/features/account/domain/entities/user_profile.dart';
+import 'package:billx/features/account/presentation/pages/edit_profile_page.dart';
 
 void main() {
   setUp(() {
@@ -577,5 +579,59 @@ void main() {
 
     final editActionFinder = find.byKey(const Key('appbar_edit_profile_action'));
     expect(editActionFinder, findsNothing);
+  });
+
+  testWidgets('EditProfilePage allows editing Role option when Edit Details is pressed', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+
+    final accountBloc = InjectionContainer.createAccountBloc();
+    const testProfile = UserProfile(
+      id: 'test_user',
+      name: 'Ananya Varghese',
+      storeName: 'Ananya Stores',
+      initials: 'AV',
+      phoneNumber: '+91 98765 43210',
+      email: 'ananya@stores.com',
+      gstin: '32ABCDE1234F1Z5',
+      address: 'Kochi, Kerala',
+      upiId: 'ananya@upi',
+      role: 'Store Manager',
+    );
+
+    await tester.pumpWidget(
+      BlocProvider<AccountBloc>.value(
+        value: accountBloc,
+        child: const MaterialApp(
+          home: EditProfilePage(profile: testProfile),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Verify initial role is displayed
+    expect(find.widgetWithText(TextField, 'Store Manager'), findsOneWidget);
+
+    // CommonAppBar on EditProfilePage should NOT show the avatar button
+    expect(find.byTooltip('Account'), findsNothing);
+
+    // Tap Edit Details
+    await tester.tap(find.text('Edit Details'));
+    await tester.pumpAndSettle();
+
+    // Role text field should now be editable
+    final roleField = find.widgetWithText(TextField, 'Store Manager');
+    expect(roleField, findsOneWidget);
+    await tester.enterText(roleField, 'Founder & Managing Director');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Founder & Managing Director'), findsOneWidget);
+
+    // Save changes
+    await tester.tap(find.text('Save Changes'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Profile saved successfully'), findsOneWidget);
   });
 }

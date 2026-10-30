@@ -7,7 +7,6 @@ import '../../../../core/responsive/responsive_layout.dart';
 import '../../domain/entities/quick_bill_draft.dart';
 import '../bloc/quick_bill_bloc.dart';
 import '../bloc/quick_bill_event.dart';
-import '../../../account/presentation/pages/account_page.dart';
 
 class BillDiscountPage extends StatefulWidget {
   final QuickBillDraft draft;
@@ -116,21 +115,6 @@ class _BillDiscountPageState extends State<BillDiscountPage> {
               const SizedBox(height: 2),
               Text('Apply a discount to this bill', style: AppTextStyles.greetingSubtitle),
             ],
-          ),
-        ),
-        InkWell(
-          onTap: () {
-            Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const AccountPage()),
-            );
-          },
-          borderRadius: BorderRadius.circular(999),
-          child: Container(
-            width: 44,
-            height: 44,
-            decoration: const BoxDecoration(color: AppColors.avatarBg, shape: BoxShape.circle),
-            alignment: Alignment.center,
-            child: Text('AV', style: AppTextStyles.avatarText),
           ),
         ),
       ],

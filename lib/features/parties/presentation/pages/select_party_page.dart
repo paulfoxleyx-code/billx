@@ -151,23 +151,6 @@ class _SelectPartyPageState extends State<SelectPartyPage> {
             ],
           ),
         ),
-        Container(
-          width: 44,
-          height: 44,
-          decoration: const BoxDecoration(
-            color: Color(0xFFE2E8F0),
-            shape: BoxShape.circle,
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            'AV',
-            style: AppTextStyles.navLabel.copyWith(
-              fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
-              fontSize: 14,
-            ),
-          ),
-        ),
       ],
     );
   }

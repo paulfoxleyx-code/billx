@@ -37,7 +37,7 @@ void main() {
     expect(find.byIcon(Icons.chevron_left), findsOneWidget);
     expect(find.text('Offline'), findsOneWidget);
     expect(find.text('Connection unavailable'), findsOneWidget);
-    expect(find.text('AV'), findsOneWidget);
+    expect(find.text('AV'), findsNothing);
 
     // 2. Main content
     expect(find.text('You are offline'), findsOneWidget);
@@ -120,19 +120,9 @@ void main() {
     expect(backTapped, isTrue);
   });
 
-  testWidgets('Tapping avatar triggers onAvatarTap callback', (WidgetTester tester) async {
-    bool avatarTapped = false;
-
-    await tester.pumpWidget(
-      buildTestWidget(
-        onAvatarTap: () => avatarTapped = true,
-      ),
-    );
+  testWidgets('Avatar is not present on secondary screen', (WidgetTester tester) async {
+    await tester.pumpWidget(buildTestWidget());
     await tester.pumpAndSettle();
-
-    await tester.tap(find.text('AV'));
-    await tester.pumpAndSettle();
-
-    expect(avatarTapped, isTrue);
+    expect(find.text('AV'), findsNothing);
   });
 }

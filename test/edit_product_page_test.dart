@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:billx/main.dart';
@@ -51,7 +51,7 @@ void main() {
     // 1. Header assertions
     expect(find.text('Edit Product'), findsOneWidget);
     expect(find.text('Update your catalogue'), findsOneWidget);
-    expect(find.text('AV'), findsOneWidget);
+    expect(find.text('AV'), findsNothing);
 
     // 2. Hero Price
     expect(find.text('₹400'), findsOneWidget);

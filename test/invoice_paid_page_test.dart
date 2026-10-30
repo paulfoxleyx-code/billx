@@ -35,7 +35,7 @@ void main() {
     // 1. Header
     expect(find.text('Invoice Paid'), findsOneWidget);
     expect(find.text('INV-2026-047 · Settled'), findsOneWidget);
-    expect(find.text('AV'), findsOneWidget);
+    expect(find.text('AV'), findsNothing);
     expect(find.byIcon(Icons.chevron_left), findsOneWidget);
 
     // 2. Hero Section & Status Badge

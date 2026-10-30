@@ -44,7 +44,7 @@ void main() {
     expect(find.byIcon(Icons.chevron_left), findsOneWidget);
     expect(find.text('Logo Removed'), findsOneWidget);
     expect(find.text('Business name only'), findsOneWidget);
-    expect(find.text('AV'), findsOneWidget);
+    expect(find.text('AV'), findsNothing);
 
     // 2. Main content & Business Preview Card
     expect(find.text('Logo removed'), findsOneWidget);
@@ -125,20 +125,10 @@ void main() {
     expect(backTapped, isTrue);
   });
 
-  testWidgets('Tapping avatar triggers onAvatarTap callback', (WidgetTester tester) async {
-    bool avatarTapped = false;
-
-    await tester.pumpWidget(
-      buildTestWidget(
-        onAvatarTap: () => avatarTapped = true,
-      ),
-    );
+  testWidgets('Avatar is not present on secondary screen', (WidgetTester tester) async {
+    await tester.pumpWidget(buildTestWidget());
     await tester.pumpAndSettle();
-
-    await tester.tap(find.text('AV'));
-    await tester.pumpAndSettle();
-
-    expect(avatarTapped, isTrue);
+    expect(find.text('AV'), findsNothing);
   });
 
   testWidgets('RemoveLogoPage tapping Remove Logo navigates to LogoRemovedPage', (WidgetTester tester) async {

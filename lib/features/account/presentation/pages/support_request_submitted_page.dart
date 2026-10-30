@@ -5,7 +5,6 @@ import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/responsive_scaler.dart';
-import 'account_page.dart';
 
 /// Screen displaying the Support Request Submitted confirmation (Screen 30)
 /// with full responsive support for Mobile, Tablet, and Desktop.
@@ -137,25 +136,6 @@ class SupportRequestSubmittedPage extends StatelessWidget {
                 style: AppTextStyles.greetingSubtitle.copyWith(fontSize: 14),
               ),
             ],
-          ),
-        ),
-        InkWell(
-          onTap: onAvatarTap ??
-              () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const AccountPage()),
-                );
-              },
-          borderRadius: BorderRadius.circular(999),
-          child: Container(
-            width: 44,
-            height: 44,
-            decoration: const BoxDecoration(
-              color: AppColors.avatarBg,
-              shape: BoxShape.circle,
-            ),
-            alignment: Alignment.center,
-            child: Text('AV', style: AppTextStyles.avatarText),
           ),
         ),
       ],

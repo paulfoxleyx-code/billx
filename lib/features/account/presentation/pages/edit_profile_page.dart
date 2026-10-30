@@ -32,6 +32,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
   bool _isEditing = false;
 
   late String _initialName;
+  late String _initialRole;
   late String _initialEmail;
   late String _initialPhone;
   late String? _initialPhotoPath;
@@ -41,17 +42,18 @@ class _EditProfilePageState extends State<EditProfilePage> {
     super.initState();
     _initialPhotoPath = widget.profile.photoPath;
     _initialName = widget.profile.name;
+    _initialRole = widget.profile.role.isNotEmpty ? widget.profile.role : 'Business Owner';
     _initialEmail = widget.profile.email;
     _initialPhone = widget.profile.phoneNumber;
 
     _photoPath = _initialPhotoPath;
     _nameController = TextEditingController(text: _initialName);
-    _roleController = TextEditingController();
+    _roleController = TextEditingController(text: _initialRole);
     _emailController = TextEditingController(text: _initialEmail);
     _phoneController = TextEditingController(text: _initialPhone);
     _nameFocusNode = FocusNode();
 
-    for (final c in [_nameController, _emailController, _phoneController]) {
+    for (final c in [_nameController, _roleController, _emailController, _phoneController]) {
       c.addListener(_onFieldChanged);
     }
   }
@@ -63,6 +65,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
   bool get _hasChanges {
     if (_isSaving) return false;
     return _nameController.text.trim() != _initialName ||
+        _roleController.text.trim() != _initialRole ||
         _emailController.text.trim() != _initialEmail ||
         _phoneController.text.trim() != _initialPhone ||
         _photoPath != _initialPhotoPath;
@@ -85,6 +88,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
     }
     setState(() {
       _nameController.text = _initialName;
+      _roleController.text = _initialRole;
       _emailController.text = _initialEmail;
       _phoneController.text = _initialPhone;
       _photoPath = _initialPhotoPath;
@@ -96,8 +100,11 @@ class _EditProfilePageState extends State<EditProfilePage> {
     final name = _nameController.text.trim();
     if (name.isEmpty) return;
 
+    final role = _roleController.text.trim();
+
     _isSaving = true;
     _initialName = name;
+    _initialRole = role;
     _initialEmail = _emailController.text.trim();
     _initialPhone = _phoneController.text.trim();
     _initialPhotoPath = _photoPath;
@@ -112,6 +119,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
         widget.profile.copyWith(
           name: name,
           initials: initials,
+          role: role.isNotEmpty ? role : 'Business Owner',
           email: _emailController.text.trim(),
           phoneNumber: _phoneController.text.trim(),
           photoPath: _photoPath,
@@ -346,7 +354,12 @@ class _EditProfilePageState extends State<EditProfilePage> {
           readOnly: !_isEditing,
         ),
         const SizedBox(height: 18),
-        _field('Role', _roleController, hint: 'e.g. Business owner', readOnly: true),
+        _field(
+          'Role',
+          _roleController,
+          hint: 'e.g. Business Owner',
+          readOnly: !_isEditing,
+        ),
         const SizedBox(height: 18),
         _field(
           'Email',

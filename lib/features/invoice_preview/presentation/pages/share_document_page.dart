@@ -873,16 +873,6 @@ class _ShareDocumentPageState extends State<ShareDocumentPage> {
             ],
           ),
         ),
-        Container(
-          width: 42,
-          height: 42,
-          decoration: const BoxDecoration(
-            color: AppColors.avatarBg,
-            shape: BoxShape.circle,
-          ),
-          alignment: Alignment.center,
-          child: Text('AV', style: AppTextStyles.avatarText),
-        ),
       ],
     );
   }

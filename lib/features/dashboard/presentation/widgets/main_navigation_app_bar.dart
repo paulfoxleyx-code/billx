@@ -20,7 +20,7 @@ class CommonAppBar extends StatelessWidget implements PreferredSizeWidget {
   final bool isEditProfileAction;
   final Widget? action;
   final List<Widget>? actions;
-  final bool showAvatar;
+  final bool? showAvatar;
   final bool isDesktopTablet;
   final double height;
   final Color? backgroundColor;
@@ -37,7 +37,7 @@ class CommonAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.isEditProfileAction = false,
     this.action,
     this.actions,
-    this.showAvatar = true,
+    this.showAvatar,
     this.isDesktopTablet = false,
     this.height = 68.0,
     this.backgroundColor,
@@ -234,7 +234,8 @@ class CommonAppBar extends StatelessWidget implements PreferredSizeWidget {
         ),
       ];
     }
-    if (showAvatar) {
+    final bool shouldShowAvatar = showAvatar ?? (currentIndex != null);
+    if (shouldShowAvatar) {
       return [
         Padding(
           padding: EdgeInsets.only(right: isDesktopTabletLayout ? 24.0 : 16.0),
@@ -285,7 +286,7 @@ class MainNavigationAppBar extends CommonAppBar {
     required int super.currentIndex,
     super.onAvatarTap,
     super.isDesktopTablet = false,
-  });
+  }) : super(showAvatar: true);
 }
 
 /// Type alias for CommonAppBar

@@ -32,7 +32,7 @@ void main() {
     // 1. Header assertions
     expect(find.text('Select Party'), findsOneWidget);
     expect(find.text('Choose who you are billing'), findsOneWidget);
-    expect(find.text('AV'), findsOneWidget);
+    expect(find.text('AV'), findsNothing);
 
     // 2. Search bar
     expect(find.text('Search name or phone'), findsOneWidget);

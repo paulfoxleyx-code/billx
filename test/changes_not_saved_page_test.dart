@@ -39,7 +39,7 @@ void main() {
     expect(find.byIcon(Icons.chevron_left), findsOneWidget);
     expect(find.text('Changes Not Saved'), findsOneWidget);
     expect(find.text('Your changes are still here'), findsOneWidget);
-    expect(find.text('AV'), findsOneWidget);
+    expect(find.text('AV'), findsNothing);
 
     // 2. Main content
     expect(find.text('We could not save your changes'), findsOneWidget);
@@ -138,19 +138,9 @@ void main() {
     expect(backTapped, isTrue);
   });
 
-  testWidgets('Tapping avatar triggers onAvatarTap callback', (WidgetTester tester) async {
-    bool avatarTapped = false;
-
-    await tester.pumpWidget(
-      buildTestWidget(
-        onAvatarTap: () => avatarTapped = true,
-      ),
-    );
+  testWidgets('Avatar is not present on secondary screen', (WidgetTester tester) async {
+    await tester.pumpWidget(buildTestWidget());
     await tester.pumpAndSettle();
-
-    await tester.tap(find.text('AV'));
-    await tester.pumpAndSettle();
-
-    expect(avatarTapped, isTrue);
+    expect(find.text('AV'), findsNothing);
   });
 }

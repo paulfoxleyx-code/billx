@@ -33,7 +33,7 @@ void main() {
     // 1. Header
     expect(find.text('Overdue Reminder'), findsOneWidget);
     expect(find.text('Review before sharing'), findsOneWidget);
-    expect(find.text('AV'), findsOneWidget);
+    expect(find.text('AV'), findsNothing);
     expect(find.byIcon(Icons.chevron_left), findsOneWidget);
 
     // 2. Hero Section

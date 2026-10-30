@@ -173,13 +173,6 @@ class InvoiceDetailsPage extends StatelessWidget {
             ],
           ),
         ),
-        Container(
-          width: 44,
-          height: 44,
-          decoration: const BoxDecoration(color: AppColors.avatarBg, shape: BoxShape.circle),
-          alignment: Alignment.center,
-          child: Text('AV', style: AppTextStyles.avatarText),
-        ),
       ],
     );
   }

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -8,8 +7,6 @@ import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../domain/entities/quote_data.dart';
-import '../bloc/account_bloc.dart';
-import '../bloc/account_state.dart';
 import 'quote_preview_page.dart';
 
 class CreateQuotePage extends StatefulWidget {
@@ -556,21 +553,6 @@ class _CreateQuotePageState extends State<CreateQuotePage> {
               Text('${widget.nextQuoteNumber} · Draft', style: AppTextStyles.greetingSubtitle),
             ],
           ),
-        ),
-        BlocBuilder<AccountBloc, AccountState>(
-          builder: (context, state) {
-            String initials = 'AV';
-            if (state is AccountLoadedState && state.profile.initials.isNotEmpty) {
-              initials = state.profile.initials;
-            }
-            return Container(
-              width: 44,
-              height: 44,
-              decoration: const BoxDecoration(color: AppColors.avatarBg, shape: BoxShape.circle),
-              alignment: Alignment.center,
-              child: Text(initials, style: AppTextStyles.avatarText),
-            );
-          },
         ),
       ],
     );

@@ -34,7 +34,7 @@ void main() {
     // 1. Header
     expect(find.text('Invoice Preview'), findsOneWidget);
     expect(find.text('INV-2026-049 · Kavya Traders'), findsOneWidget);
-    expect(find.text('AV'), findsOneWidget);
+    expect(find.text('AV'), findsNothing);
     expect(find.byIcon(Icons.chevron_left), findsOneWidget);
 
     // 2. Store details

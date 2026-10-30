@@ -35,7 +35,7 @@ void main() {
     // 1. Header
     expect(find.text('Confirm Logout'), findsOneWidget);
     expect(find.text('Your account session'), findsOneWidget);
-    expect(find.text('AV'), findsOneWidget);
+    expect(find.text('AV'), findsNothing);
     expect(find.byIcon(Icons.chevron_left), findsOneWidget);
 
     // 2. Question section

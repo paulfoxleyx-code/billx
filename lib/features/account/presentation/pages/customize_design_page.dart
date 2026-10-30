@@ -323,16 +323,6 @@ class _CustomizeDesignPageState extends State<CustomizeDesignPage> {
           ],
         ),
       ),
-      Container(
-        width: 44,
-        height: 44,
-        decoration: const BoxDecoration(
-          color: AppColors.avatarBg,
-          shape: BoxShape.circle,
-        ),
-        alignment: Alignment.center,
-        child: Text('AV', style: AppTextStyles.avatarText),
-      ),
     ],
   );
 

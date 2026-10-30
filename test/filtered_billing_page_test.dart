@@ -34,7 +34,7 @@ void main() {
     // 1. Header elements
     expect(find.text('Filtered Billing'), findsOneWidget);
     expect(find.text('Pending & overdue · September'), findsOneWidget);
-    expect(find.text('AV'), findsOneWidget);
+    expect(find.text('AV'), findsNothing);
     expect(find.byIcon(Icons.chevron_left), findsOneWidget);
 
     // 2. Hero metrics

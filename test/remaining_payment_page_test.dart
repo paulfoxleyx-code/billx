@@ -33,7 +33,7 @@ void main() {
     // 1. Header
     expect(find.text('Record Payment'), findsOneWidget);
     expect(find.text('INV-2026-047 · Rahul Menon'), findsOneWidget);
-    expect(find.text('AV'), findsOneWidget);
+    expect(find.text('AV'), findsNothing);
     expect(find.byIcon(Icons.chevron_left), findsOneWidget);
 
     // 2. Hero Section

@@ -34,7 +34,7 @@ void main() {
     // 1. Header
     expect(find.text('Stock Updated'), findsOneWidget);
     expect(find.text('A4 Copier Paper'), findsOneWidget);
-    expect(find.text('AV'), findsOneWidget);
+    expect(find.text('AV'), findsNothing);
     expect(find.byIcon(Icons.chevron_left), findsOneWidget);
 
     // 2. Hero Section

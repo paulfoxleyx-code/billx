@@ -7,7 +7,6 @@ import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/widgets/unsaved_changes_dialog.dart';
 import '../bloc/account_bloc.dart';
-import '../bloc/account_state.dart';
 import 'invoice_layout_page.dart';
 
 class InvoiceSettingsPage extends StatefulWidget {
@@ -283,21 +282,6 @@ class _InvoiceSettingsPageState extends State<InvoiceSettingsPage> {
               Text('Defaults for new invoices', style: AppTextStyles.greetingSubtitle),
             ],
           ),
-        ),
-        BlocBuilder<AccountBloc, AccountState>(
-          builder: (context, state) {
-            String initials = 'AV';
-            if (state is AccountLoadedState && state.profile.initials.isNotEmpty) {
-              initials = state.profile.initials;
-            }
-            return Container(
-              width: 44,
-              height: 44,
-              decoration: const BoxDecoration(color: AppColors.avatarBg, shape: BoxShape.circle),
-              alignment: Alignment.center,
-              child: Text(initials, style: AppTextStyles.avatarText),
-            );
-          },
         ),
       ],
     );

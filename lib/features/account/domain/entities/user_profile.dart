@@ -13,6 +13,7 @@ class UserProfile extends Equatable {
   final String upiId;
   final String? photoPath;
   final String domain;
+  final String role;
 
   const UserProfile({
     required this.id,
@@ -26,6 +27,7 @@ class UserProfile extends Equatable {
     required this.upiId,
     this.photoPath,
     this.domain = '',
+    this.role = 'Business Owner',
   });
 
   /// Computes a 1- or 2-letter uppercase initials string from a person/owner name.
@@ -53,6 +55,7 @@ class UserProfile extends Equatable {
     String? upiId,
     String? photoPath,
     String? domain,
+    String? role,
   }) {
     return UserProfile(
       id: id ?? this.id,
@@ -66,6 +69,7 @@ class UserProfile extends Equatable {
       upiId: upiId ?? this.upiId,
       photoPath: photoPath ?? this.photoPath,
       domain: domain ?? this.domain,
+      role: role ?? this.role,
     );
   }
 
@@ -82,5 +86,6 @@ class UserProfile extends Equatable {
         upiId,
         photoPath,
         domain,
+        role,
       ];
 }

@@ -13,6 +13,7 @@ class UserProfileModel extends UserProfile {
     required super.upiId,
     super.photoPath,
     super.domain = '',
+    super.role = 'Business Owner',
   });
 
   factory UserProfileModel.fromJson(Map<String, dynamic> json) {
@@ -28,6 +29,7 @@ class UserProfileModel extends UserProfile {
       upiId: json['upiId'] as String,
       photoPath: json['photoPath'] as String?,
       domain: (json['domain'] as String?) ?? '',
+      role: (json['role'] as String?) ?? 'Business Owner',
     );
   }
 
@@ -44,6 +46,7 @@ class UserProfileModel extends UserProfile {
       'upiId': upiId,
       'photoPath': photoPath,
       'domain': domain,
+      'role': role,
     };
   }
 
@@ -60,6 +63,7 @@ class UserProfileModel extends UserProfile {
       upiId: entity.upiId,
       photoPath: entity.photoPath,
       domain: entity.domain,
+      role: entity.role,
     );
   }
 }

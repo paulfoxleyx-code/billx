@@ -5,7 +5,6 @@ import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/responsive_scaler.dart';
-import '../../../account/presentation/pages/account_page.dart';
 import '../../../account/presentation/pages/support_request_page.dart';
 
 /// Screen displaying the Changes Not Saved view (Screen 27)
@@ -134,25 +133,6 @@ class ChangesNotSavedPage extends StatelessWidget {
                 style: AppTextStyles.greetingSubtitle.copyWith(fontSize: 14),
               ),
             ],
-          ),
-        ),
-        InkWell(
-          onTap: onAvatarTap ??
-              () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const AccountPage()),
-                );
-              },
-          borderRadius: BorderRadius.circular(999),
-          child: Container(
-            width: 44,
-            height: 44,
-            decoration: const BoxDecoration(
-              color: AppColors.avatarBg,
-              shape: BoxShape.circle,
-            ),
-            alignment: Alignment.center,
-            child: Text('AV', style: AppTextStyles.avatarText),
           ),
         ),
       ],

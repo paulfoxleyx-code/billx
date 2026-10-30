@@ -12,7 +12,6 @@ import '../../domain/entities/customer_selection.dart';
 import '../../domain/entities/quick_bill_draft.dart';
 import '../bloc/quick_bill_bloc.dart';
 import '../bloc/quick_bill_state.dart';
-import '../../../account/presentation/pages/account_page.dart';
 import 'add_products_page.dart';
 import 'bill_discount_page.dart';
 
@@ -197,24 +196,6 @@ class DiscountedBillPage extends StatelessWidget {
                 style: AppTextStyles.greetingSubtitle.copyWith(fontSize: 14),
               ),
             ],
-          ),
-        ),
-        InkWell(
-          onTap: () {
-            Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const AccountPage()),
-            );
-          },
-          borderRadius: BorderRadius.circular(999),
-          child: Container(
-            width: 44,
-            height: 44,
-            decoration: const BoxDecoration(
-              color: AppColors.avatarBg,
-              shape: BoxShape.circle,
-            ),
-            alignment: Alignment.center,
-            child: Text('AV', style: AppTextStyles.avatarText),
           ),
         ),
       ],
