@@ -12,8 +12,8 @@ class UserProfileModel extends UserProfile {
     required super.address,
     required super.upiId,
     super.photoPath,
-    super.domain = '',
-    super.role = 'Business Owner',
+    super.domain,
+    super.role,
   });
 
   factory UserProfileModel.fromJson(Map<String, dynamic> json) {

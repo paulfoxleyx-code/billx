@@ -927,12 +927,12 @@ class InvoicePdfService {
     }
   }
 
-  /// Sends the invoice as a PDF file directly to the provided email address (e.g. paul91810@gmail.com).
+  /// Sends the invoice as a PDF file directly to the provided email address.
   /// Attaches the genuine PDF document, sets the email subject, and formats the body text with invoice details.
   static Future<bool> sendInvoiceEmail({
     required InvoiceDetail invoice,
     required String layout,
-    String emailAddress = 'paul91810@gmail.com',
+    String emailAddress = '',
   }) async {
     final pdfBytes = await generateInvoicePdf(invoice: invoice, layout: layout);
     final filename = '${invoice.invoiceNumber}_${layout.replaceAll(' ', '_')}.pdf';
@@ -946,7 +946,7 @@ class InvoicePdfService {
       final email = Email(
         body: emailBody,
         subject: emailSubject,
-        recipients: [emailAddress],
+        recipients: emailAddress.isNotEmpty ? [emailAddress] : [],
         attachmentPaths: [file.path],
         isHTML: false,
       );

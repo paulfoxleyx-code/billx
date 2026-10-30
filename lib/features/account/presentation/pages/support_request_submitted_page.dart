@@ -19,7 +19,7 @@ class SupportRequestSubmittedPage extends StatelessWidget {
 
   const SupportRequestSubmittedPage({
     super.key,
-    this.email = 'ananya@example.com',
+    this.email = '',
     this.requestId = 'Request #SM-1048',
     this.topic = 'Billing & payments',
     this.date = '17 Sep 2026',
@@ -156,7 +156,9 @@ class SupportRequestSubmittedPage extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         Text(
-          'A reply will be sent to $email.',
+          email.isNotEmpty
+              ? 'A reply will be sent to $email.'
+              : 'A reply will be sent to your registered email address.',
           style: AppTextStyles.cardSubtitle.copyWith(
             fontSize: 14,
             height: 1.45,

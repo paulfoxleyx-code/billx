@@ -1647,22 +1647,42 @@ class _ThermalPrinterSettingsPageState
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    const Text(
-                      'ANANYA STORES',
-                      style: TextStyle(
-                        fontFamily: 'monospace',
-                        fontSize: 15,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                    const Text(
-                      'Market Road, Irinjalakuda, Kerala',
-                      style: TextStyle(fontFamily: 'monospace', fontSize: 10),
-                    ),
-                    const Text(
-                      'GSTIN: 32ABCDE1234F1Z5 · Ph: 9876543210',
-                      style: TextStyle(fontFamily: 'monospace', fontSize: 9.5),
+                    Builder(
+                      builder: (ctx) {
+                        String store = 'ANANYA STORES';
+                        String phone = '';
+                        try {
+                          final acc = ctx.watch<AccountBloc>().state;
+                          if (acc is AccountLoadedState) {
+                            if (acc.profile.storeName.isNotEmpty) {
+                              store = acc.profile.storeName.toUpperCase();
+                            }
+                            phone = acc.profile.phoneNumber;
+                          }
+                        } catch (_) {}
+                        final phStr = phone.isNotEmpty ? ' · Ph: $phone' : '';
+                        return Column(
+                          children: [
+                            Text(
+                              store,
+                              style: const TextStyle(
+                                fontFamily: 'monospace',
+                                fontSize: 15,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 0.5,
+                              ),
+                            ),
+                            const Text(
+                              'Market Road, Irinjalakuda, Kerala',
+                              style: TextStyle(fontFamily: 'monospace', fontSize: 10),
+                            ),
+                            Text(
+                              'GSTIN: 32ABCDE1234F1Z5$phStr',
+                              style: const TextStyle(fontFamily: 'monospace', fontSize: 9.5),
+                            ),
+                          ],
+                        );
+                      },
                     ),
                     const SizedBox(height: 4),
                     Text(

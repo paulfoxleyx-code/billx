@@ -1036,13 +1036,27 @@ class _InvoicePreviewPageState extends State<InvoicePreviewPage> {
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
-                            const SizedBox(height: 2),
-                            const Text(
-                              '+91 98765 43210',
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: AppColors.textSecondary,
-                              ),
+                            Builder(
+                              builder: (ctx) {
+                                String phone = '';
+                                try {
+                                  final acc = ctx.watch<AccountBloc>().state;
+                                  if (acc is AccountLoadedState) {
+                                    phone = acc.profile.phoneNumber;
+                                  }
+                                } catch (_) {}
+                                if (phone.isEmpty) return const SizedBox.shrink();
+                                return Padding(
+                                  padding: const EdgeInsets.only(top: 2),
+                                  child: Text(
+                                    phone,
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      color: AppColors.textSecondary,
+                                    ),
+                                  ),
+                                );
+                              },
                             ),
                           ],
                         ),
@@ -1294,7 +1308,7 @@ class _InvoicePreviewPageState extends State<InvoicePreviewPage> {
             ),
           ),
           const SizedBox(width: 12),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -1315,11 +1329,25 @@ class _InvoicePreviewPageState extends State<InvoicePreviewPage> {
                   ],
                 ),
                 SizedBox(height: 2),
-                Text(
-                  'ananya@oksbi · GPay, PhonePe, Paytm, BHIM',
-                  style: TextStyle(fontSize: 11, color: Color(0xFF166534)),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                Builder(
+                  builder: (ctx) {
+                    String upi = '';
+                    try {
+                      final acc = ctx.watch<AccountBloc>().state;
+                      if (acc is AccountLoadedState) {
+                        upi = acc.profile.upiId;
+                      }
+                    } catch (_) {}
+                    final subtitle = upi.isNotEmpty
+                        ? '$upi · GPay, PhonePe, Paytm, BHIM'
+                        : 'Instant payment · GPay, PhonePe, Paytm, BHIM';
+                    return Text(
+                      subtitle,
+                      style: const TextStyle(fontSize: 11, color: Color(0xFF166534)),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    );
+                  },
                 ),
               ],
             ),

@@ -12,6 +12,9 @@ import '../../../../core/responsive/responsive_scaler.dart';
 import '../bloc/verify_otp/verify_otp_bloc.dart';
 import '../bloc/verify_otp/verify_otp_event.dart';
 import '../bloc/verify_otp/verify_otp_state.dart';
+import '../bloc/account_bloc.dart';
+import '../bloc/account_event.dart';
+import '../bloc/account_state.dart';
 import 'select_business_type_page.dart';
 
 /// Screen displaying the Verify OTP view (Screen 19)
@@ -160,6 +163,20 @@ class _VerifyOtpPageState extends State<VerifyOtpPage> {
             final code = state.otpCode.isNotEmpty
                 ? state.otpCode
                 : _codeController.text;
+
+            try {
+              if (widget.phoneNumber.isNotEmpty) {
+                final accountBloc = context.read<AccountBloc>();
+                final accState = accountBloc.state;
+                if (accState is AccountLoadedState) {
+                  accountBloc.add(
+                    UpdateProfileEvent(
+                      accState.profile.copyWith(phoneNumber: widget.phoneNumber),
+                    ),
+                  );
+                }
+              }
+            } catch (_) {}
 
             if (widget.onVerify != null) {
               widget.onVerify!(code);

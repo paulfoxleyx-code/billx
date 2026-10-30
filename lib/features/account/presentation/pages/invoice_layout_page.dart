@@ -696,7 +696,7 @@ class _InvoiceLayoutPageState extends State<InvoiceLayoutPage> {
                       ),
                     ),
                     Text(
-                      'ananya@ybl',
+                      'store@upi',
                       style: TextStyle(
                         fontSize: 5,
                         color: AppColors.textSecondary,
@@ -1125,7 +1125,7 @@ class _InvoiceLayoutPageState extends State<InvoiceLayoutPage> {
                     ),
                   ),
                   Text(
-                    'IFSC: FDRL0001234 · UPI: ananya@ybl',
+                    'IFSC: FDRL0001234 · UPI: store@upi',
                     style: TextStyle(
                       fontSize: 11,
                       color: AppColors.textPrimary,
@@ -1274,7 +1274,7 @@ class _InvoiceLayoutPageState extends State<InvoiceLayoutPage> {
             children: [
               Expanded(
                 child: Text(
-                  'UPI: ananya@ybl · Federal Bank',
+                  'UPI: store@upi · Federal Bank',
                   style: TextStyle(
                     fontSize: 10,
                     color: AppColors.textSecondary,
@@ -1522,7 +1522,7 @@ class _InvoiceLayoutPageState extends State<InvoiceLayoutPage> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'UPI ID: ananya@ybl · Instant Settlement',
+                      'UPI ID: store@upi · Instant Settlement',
                       style: TextStyle(
                         fontSize: 11,
                         color: AppColors.textPrimary,

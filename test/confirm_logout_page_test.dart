@@ -15,9 +15,13 @@ void main() {
   Widget buildTestWidget({
     VoidCallback? onStaySignedIn,
     VoidCallback? onLogout,
+    String businessName = 'Ananya Stores',
+    String email = 'ananya@example.com',
   }) {
     return MaterialApp(
       home: ConfirmLogoutPage(
+        businessName: businessName,
+        email: email,
         onStaySignedIn: onStaySignedIn,
         onLogout: onLogout,
       ),

@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
+import '../bloc/account_bloc.dart';
+import '../bloc/account_state.dart';
 import 'support_request_submitted_page.dart';
 
 class SupportRequestPage extends StatefulWidget {
@@ -171,12 +174,20 @@ class _SupportRequestPageState extends State<SupportRequestPage> {
   }
 
   void _submitRequest() {
-    final email = _emailController.text.trim();
+    String email = _emailController.text.trim();
+    if (email.isEmpty) {
+      try {
+        final accountState = context.read<AccountBloc>().state;
+        if (accountState is AccountLoadedState) {
+          email = accountState.profile.email;
+        }
+      } catch (_) {}
+    }
     final topic = _topicController.text.trim();
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => SupportRequestSubmittedPage(
-          email: email.isNotEmpty ? email : 'ananya@example.com',
+          email: email,
           topic: topic.isNotEmpty ? topic : 'Billing & payments',
         ),
       ),

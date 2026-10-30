@@ -82,8 +82,8 @@ class AccountPage extends StatelessWidget {
         builder: (_) => BlocProvider.value(
           value: context.read<AccountBloc>(),
           child: ConfirmLogoutPage(
-            businessName: profile?.storeName ?? 'Ananya Stores',
-            email: profile?.email ?? 'ananya@example.com',
+            businessName: profile?.storeName ?? '',
+            email: profile?.email ?? '',
           ),
         ),
       ),

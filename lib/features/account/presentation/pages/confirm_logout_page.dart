@@ -21,8 +21,8 @@ class ConfirmLogoutPage extends StatelessWidget {
 
   const ConfirmLogoutPage({
     super.key,
-    this.businessName = 'Ananya Stores',
-    this.email = 'ananya@example.com',
+    this.businessName = '',
+    this.email = '',
     this.isSynced = true,
     this.onStaySignedIn,
     this.onLogout,
@@ -199,6 +199,12 @@ class ConfirmLogoutPage extends StatelessWidget {
   }
 
   Widget _buildAccountCard() {
+    final hasBusiness = businessName.isNotEmpty;
+    final hasEmail = email.isNotEmpty;
+    final displayText = hasBusiness && hasEmail
+        ? '$businessName · $email'
+        : (hasBusiness ? businessName : (hasEmail ? email : 'Business Account'));
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -207,7 +213,7 @@ class ConfirmLogoutPage extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
       ),
       child: Text(
-        '$businessName · $email',
+        displayText,
         style: AppTextStyles.cardSubtitle.copyWith(
           fontSize: 14,
           color: const Color(0xFF475569),

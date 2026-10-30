@@ -1,16 +1,29 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
+import '../../../account/presentation/bloc/account_bloc.dart';
+import '../../../account/presentation/bloc/account_state.dart';
 import 'share_document_page.dart';
 
 class SendReminderPage extends StatefulWidget {
   final String invoiceNumber;
+  final String clientName;
+  final String clientPhone;
+  final String amount;
+  final String dueDate;
+  final String? storeName;
 
   const SendReminderPage({
     super.key,
     required this.invoiceNumber,
+    this.clientName = 'Client',
+    this.clientPhone = '',
+    this.amount = '₹2,150',
+    this.dueDate = '24 Sep 2026',
+    this.storeName,
   });
 
   @override
@@ -43,13 +56,13 @@ class _SendReminderPageState extends State<SendReminderPage> {
         children: [
           _buildHeader(context),
           const SizedBox(height: 28),
-          Text('₹2,150', style: AppTextStyles.salesHeroAmount.copyWith(color: Colors.black, fontSize: 38, letterSpacing: -1.0)),
+          Text(widget.amount, style: AppTextStyles.salesHeroAmount.copyWith(color: Colors.black, fontSize: 38, letterSpacing: -1.0)),
           const SizedBox(height: 2),
-          Text('Payment due · 24 Sep 2026', style: AppTextStyles.cardSubtitle.copyWith(fontSize: 13)),
+          Text(widget.dueDate.isNotEmpty ? 'Payment due · ${widget.dueDate}' : 'Payment due', style: AppTextStyles.cardSubtitle.copyWith(fontSize: 13)),
           const SizedBox(height: 22),
           Text('To', style: AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w500)),
           const SizedBox(height: 8),
-          _field('Rahul Menon · +91 98470 12345'),
+          _field(widget.clientPhone.isNotEmpty ? '${widget.clientName} · ${widget.clientPhone}' : widget.clientName),
           const SizedBox(height: 20),
           Text('Message preview', style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17)),
           const SizedBox(height: 18),
@@ -108,12 +121,23 @@ class _SendReminderPageState extends State<SendReminderPage> {
   }
 
   Widget _messagePreview() {
+    String resolvedStoreName = widget.storeName ?? '';
+    if (resolvedStoreName.isEmpty) {
+      try {
+        final state = context.read<AccountBloc>().state;
+        if (state is AccountLoadedState && state.profile.storeName.isNotEmpty) {
+          resolvedStoreName = state.profile.storeName;
+        }
+      } catch (_) {}
+    }
+    final fromStore = resolvedStoreName.isNotEmpty ? ' from $resolvedStoreName' : '';
+    final dueStr = widget.dueDate.isNotEmpty ? ' is due on ${widget.dueDate}' : ' is due';
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 13),
       decoration: BoxDecoration(color: AppColors.statusPendingBg, borderRadius: AppDimensions.borderRadiusLarge),
       child: Text(
-        'Hello Rahul, a payment of ₹2,150 for invoice ${widget.invoiceNumber} from Ananya Stores is due on 24 Sep 2026. Please contact us if you have already paid. Thank you.',
+        'Hello ${widget.clientName}, a payment of ${widget.amount} for invoice ${widget.invoiceNumber}$fromStore$dueStr. Please contact us if you have already paid. Thank you.',
         style: AppTextStyles.cardSubtitle.copyWith(fontSize: 13, height: 1.45),
       ),
     );

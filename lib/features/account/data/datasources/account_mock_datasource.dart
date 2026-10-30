@@ -17,20 +17,20 @@ class AccountMockDataSource implements AccountDataSource {
   String? get lastSentOtpPhoneNumber => _lastSentOtpPhoneNumber;
 
   AccountMockDataSource({bool isAuthenticated = true})
-      // ignore: prefer_initializing_formals
-      : _isAuthenticated = isAuthenticated;
+    // ignore: prefer_initializing_formals
+    : _isAuthenticated = isAuthenticated;
 
   UserProfileModel _profile = const UserProfileModel(
     id: 'user_ananya_01',
     name: 'Ananya Varghese',
     storeName: 'Ananya Stores',
     initials: 'AV',
-    phoneNumber: '+91 98765 43210',
-    email: 'ananya@ananyastores.in',
+    phoneNumber: '',
+    email: '',
     gstin: '32ABCDE1234F1Z5',
     address: 'Market Road, Irinjalakuda, Kerala 680121',
-    upiId: 'ananya@oksbi',
-    domain: 'www.ananyastores.in',
+    upiId: '',
+    domain: '',
   );
 
   @override
@@ -70,7 +70,10 @@ class AccountMockDataSource implements AccountDataSource {
   }
 
   @override
-  Future<bool> verifyOtp({required String phoneNumber, required String otp}) async {
+  Future<bool> verifyOtp({
+    required String phoneNumber,
+    required String otp,
+  }) async {
     await Future.delayed(const Duration(milliseconds: 100));
     return otp.length == 6;
   }

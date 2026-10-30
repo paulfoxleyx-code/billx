@@ -117,6 +117,13 @@ class _SignInPageState extends State<SignInPage> {
                   curPrefs.copyWith(country: matchedCountry.name),
                 ),
               );
+              if (accState is AccountLoadedState) {
+                accountBloc.add(
+                  UpdateProfileEvent(
+                    accState.profile.copyWith(phoneNumber: targetPhone),
+                  ),
+                );
+              }
             } catch (_) {}
 
             if (widget.onSendOtp != null) {

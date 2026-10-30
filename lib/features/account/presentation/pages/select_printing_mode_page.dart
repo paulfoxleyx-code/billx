@@ -1866,14 +1866,25 @@ class _SelectPrintingModePageState extends State<SelectPrintingModePage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                const Text(
-                  '*** ANANYA STORES ***',
-                  style: TextStyle(
-                    fontFamily: 'monospace',
-                    fontWeight: FontWeight.bold,
-                    fontSize: 13,
-                    color: Color(0xFF1E293B),
-                  ),
+                Builder(
+                  builder: (ctx) {
+                    String store = 'ANANYA STORES';
+                    try {
+                      final acc = ctx.watch<AccountBloc>().state;
+                      if (acc is AccountLoadedState && acc.profile.storeName.isNotEmpty) {
+                        store = acc.profile.storeName.toUpperCase();
+                      }
+                    } catch (_) {}
+                    return Text(
+                      '*** $store ***',
+                      style: const TextStyle(
+                        fontFamily: 'monospace',
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                        color: Color(0xFF1E293B),
+                      ),
+                    );
+                  },
                 ),
                 const SizedBox(height: 2),
                 const Text(

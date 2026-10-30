@@ -28,8 +28,8 @@ class SetupCompletePage extends StatelessWidget {
 
   const SetupCompletePage({
     super.key,
-    this.ownerName = 'Ananya',
-    this.businessName = 'Ananya Stores',
+    this.ownerName = '',
+    this.businessName = '',
     this.onAddProducts,
     this.onAddClient,
     this.onCreateFirstBill,
@@ -200,7 +200,7 @@ class SetupCompletePage extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Welcome, $ownerName',
+          ownerName.isNotEmpty ? 'Welcome, $ownerName' : 'Welcome',
           style: AppTextStyles.sectionHeaderTitle.copyWith(
             fontSize: 20,
             fontWeight: FontWeight.w800,
@@ -209,7 +209,9 @@ class SetupCompletePage extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         Text(
-          '$businessName is ready for its first invoice.',
+          businessName.isNotEmpty
+              ? '$businessName is ready for its first invoice.'
+              : 'Your business is ready for its first invoice.',
           style: AppTextStyles.cardSubtitle.copyWith(
             fontSize: 14,
             color: const Color(0xFF334155),

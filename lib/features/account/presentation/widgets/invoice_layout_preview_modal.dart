@@ -387,7 +387,7 @@ class InvoiceLayoutPreviewModal extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    'IFSC: FDRL0001234 · UPI: ananya@ybl',
+                    'IFSC: FDRL0001234 · UPI: store@upi',
                     style: TextStyle(
                       fontSize: 11,
                       color: AppColors.textPrimary,
@@ -536,7 +536,7 @@ class InvoiceLayoutPreviewModal extends StatelessWidget {
             children: const [
               Expanded(
                 child: Text(
-                  'UPI: ananya@ybl · Federal Bank',
+                  'UPI: store@upi · Federal Bank',
                   style: TextStyle(
                     fontSize: 10,
                     color: AppColors.textSecondary,
@@ -784,7 +784,7 @@ class InvoiceLayoutPreviewModal extends StatelessWidget {
                     ),
                     SizedBox(height: 2),
                     Text(
-                      'UPI ID: ananya@ybl · Instant Settlement',
+                      'UPI ID: store@upi · Instant Settlement',
                       style: TextStyle(
                         fontSize: 11,
                         color: AppColors.textPrimary,

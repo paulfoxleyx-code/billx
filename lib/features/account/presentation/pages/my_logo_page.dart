@@ -97,14 +97,14 @@ class _MyLogoPageState extends State<MyLogoPage> {
     } catch (_) {}
     return const UserProfile(
       id: '1',
-      name: 'Ananya Sharma',
-      storeName: 'Ananya Stores',
-      initials: 'AS',
-      phoneNumber: '9876543210',
-      email: 'ananya@example.com',
-      gstin: '32ABCDE1234F1Z5',
-      address: 'Market Road, Irinjalakuda',
-      upiId: 'ananya@upi',
+      name: '',
+      storeName: '',
+      initials: '',
+      phoneNumber: '',
+      email: '',
+      gstin: '',
+      address: '',
+      upiId: '',
     );
   }
 

@@ -128,7 +128,7 @@ void main() {
     expect(find.byType(SupportRequestSubmittedPage), findsOneWidget);
     expect(find.text('We have received your request'), findsOneWidget);
     expect(find.text('Support request submitted'), findsOneWidget);
-    expect(find.text('A reply will be sent to ananya@example.com.'), findsOneWidget);
+    expect(find.text('A reply will be sent to your registered email address.'), findsOneWidget);
     expect(find.text('Done'), findsOneWidget);
   });
 }
