@@ -19,6 +19,13 @@ class ProfileHeroCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final hasPhoto = profile.photoPath != null && profile.photoPath!.isNotEmpty;
     final fileExists = hasPhoto && File(profile.photoPath!).existsSync();
+    final displayInitials = profile.initials.isNotEmpty
+        ? profile.initials
+        : (profile.storeName.isNotEmpty
+            ? profile.storeName.substring(0, 1).toUpperCase()
+            : (profile.name.isNotEmpty
+                ? profile.name.substring(0, 1).toUpperCase()
+                : 'YS'));
 
     return Center(
       child: Column(
@@ -42,7 +49,7 @@ class ProfileHeroCard extends StatelessWidget {
                       height: 76,
                       fit: BoxFit.cover,
                       errorBuilder: (_, _, _) => Text(
-                        profile.initials,
+                        displayInitials,
                         style: AppTextStyles.cardTitle.copyWith(
                           fontSize: 22,
                           fontWeight: FontWeight.w700,
@@ -52,7 +59,7 @@ class ProfileHeroCard extends StatelessWidget {
                     ),
                   )
                 : Text(
-                    profile.initials,
+                    displayInitials,
                     style: AppTextStyles.cardTitle.copyWith(
                       fontSize: 22,
                       fontWeight: FontWeight.w700,
@@ -64,7 +71,7 @@ class ProfileHeroCard extends StatelessWidget {
 
           // User Full Name
           Text(
-            profile.name,
+            profile.name.isNotEmpty ? profile.name : 'Owner',
             style: AppTextStyles.storeTitle.copyWith(
               fontSize: 24,
               fontWeight: FontWeight.w800,
@@ -77,7 +84,7 @@ class ProfileHeroCard extends StatelessWidget {
 
           // Store Name Subtitle
           Text(
-            profile.storeName,
+            profile.storeName.isNotEmpty ? profile.storeName : 'Your Store',
             style: AppTextStyles.greetingSubtitle.copyWith(
               fontSize: 15,
               color: AppColors.textSecondary,

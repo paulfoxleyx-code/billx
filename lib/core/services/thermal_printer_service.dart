@@ -333,7 +333,7 @@ class ThermalPrinterService with WidgetsBindingObserver {
 
       final bytes = await generateInvoiceReceiptBytes(
         storeName: storeName ?? 'BillX Store',
-        gstin: gstin ?? '32ABCDE1234F1Z5',
+        gstin: gstin ?? '',
         invoiceNo: 'TEST-001',
         date: dateStr,
         customerName: 'Self Test',

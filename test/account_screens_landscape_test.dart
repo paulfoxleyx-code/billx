@@ -53,7 +53,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Verify both columns exist simultaneously
-    expect(find.text('Ananya Stores'), findsOneWidget);
+    expect(find.text('Your Store'), findsOneWidget);
     expect(find.text('Settings & Preferences'), findsOneWidget);
     expect(find.text('Business Details'), findsOneWidget);
     expect(find.text('My Logo'), findsOneWidget);

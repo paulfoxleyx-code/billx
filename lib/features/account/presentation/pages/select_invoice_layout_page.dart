@@ -451,9 +451,9 @@ class _SelectInvoiceLayoutPageState extends State<SelectInvoiceLayoutPage> {
           ),
         ),
         const SizedBox(height: 5),
-        _miniRow('A4 Copier Paper', '5', '₹400', '₹2,000'),
+        _miniRow('Item 1', '5', '₹400', '₹2,000'),
         const SizedBox(height: 3),
-        _miniRow('Ballpoint Pens (Box)', '10', '₹100', '₹1,000'),
+        _miniRow('Item 2', '10', '₹100', '₹1,000'),
         const SizedBox(height: 6),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,

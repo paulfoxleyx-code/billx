@@ -42,8 +42,8 @@ class InvoicePdfService {
   /// Converts a [QuickBillDraft] to an [InvoiceDetail] domain entity.
   static InvoiceDetail draftToInvoiceDetail(
     QuickBillDraft draft, {
-    String storeName = 'Ananya Stores',
-    String storeGstin = '32ABCDE1234F1Z5',
+    String storeName = 'Your Store',
+    String storeGstin = '',
   }) {
     return InvoiceDetail(
       invoiceNumber: draft.invoiceNumber,

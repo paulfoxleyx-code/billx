@@ -7,10 +7,14 @@ import 'payment_received_page.dart';
 
 class RecordPaymentPage extends StatefulWidget {
   final String invoiceNumber;
+  final String clientName;
+  final double outstandingBalance;
 
   const RecordPaymentPage({
     super.key,
     required this.invoiceNumber,
+    this.clientName = '',
+    this.outstandingBalance = 2150.0,
   });
 
   @override
@@ -102,7 +106,12 @@ class _RecordPaymentPageState extends State<RecordPaymentPage> {
             children: [
               Text('Record Payment', style: AppTextStyles.storeTitle.copyWith(fontSize: 26)),
               const SizedBox(height: 2),
-              Text('${widget.invoiceNumber} · Rahul Menon', style: AppTextStyles.greetingSubtitle),
+              Text(
+                widget.clientName.isNotEmpty
+                    ? '${widget.invoiceNumber} · ${widget.clientName}'
+                    : widget.invoiceNumber,
+                style: AppTextStyles.greetingSubtitle,
+              ),
             ],
           ),
         ),
@@ -199,7 +208,10 @@ class _RecordPaymentPageState extends State<RecordPaymentPage> {
   void _savePayment() {
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(
-        builder: (_) => PaymentReceivedPage(invoiceNumber: widget.invoiceNumber),
+        builder: (_) => PaymentReceivedPage(
+          invoiceNumber: widget.invoiceNumber,
+          clientName: widget.clientName,
+        ),
       ),
     );
   }

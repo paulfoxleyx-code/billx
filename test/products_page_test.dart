@@ -34,7 +34,7 @@ void main() {
     // 1. Header assertions
     expect(find.text('Products'), findsAtLeast(1));
     expect(find.text('Your catalogue, always handy'), findsOneWidget);
-    expect(find.text('AV'), findsOneWidget);
+    expect(find.text('YS'), findsOneWidget);
 
     // 2. Hero stock valuation
     expect(find.text('₹65,910'), findsOneWidget);

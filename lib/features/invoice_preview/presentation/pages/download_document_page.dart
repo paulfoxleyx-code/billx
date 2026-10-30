@@ -47,9 +47,9 @@ class _DownloadDocumentPageState extends State<DownloadDocumentPage> {
     return InvoiceDetail(
       invoiceNumber: widget.invoiceNumber,
       issuer: const BusinessEntity(
-        name: 'Ananya Stores',
-        initials: 'AS',
-        gstin: '32ABCDE1234F1Z5',
+        name: 'Your Store',
+        initials: 'YS',
+        gstin: '',
       ),
       client: ClientAddress(
         clientName: 'Walk-in Customer',

@@ -27,7 +27,7 @@ class InvoicePreviewPage extends StatefulWidget {
 
   const InvoicePreviewPage({
     super.key,
-    this.invoiceNumber = 'INV-2026-048',
+    this.invoiceNumber = '',
     this.layout,
   });
 
@@ -525,23 +525,25 @@ class _InvoicePreviewPageState extends State<InvoicePreviewPage> {
                       ),
                     ),
                     const SizedBox(height: 2),
-                    Text(
-                      'GSTIN: ${invoice.issuer.gstin}',
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textSecondary,
+                    if (invoice.issuer.gstin.isNotEmpty)
+                      Text(
+                        'GSTIN: ${invoice.issuer.gstin}',
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textSecondary,
+                        ),
                       ),
-                    ),
-                    const Text(
-                      'Market Road, Irinjalakuda, Kerala',
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        color: AppColors.textSecondary,
+                    if (invoice.issuer.address.isNotEmpty)
+                      Text(
+                        invoice.issuer.address,
+                        style: const TextStyle(
+                          fontSize: 10.5,
+                          color: AppColors.textSecondary,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
                   ],
                 ),
               ),
@@ -917,23 +919,25 @@ class _InvoicePreviewPageState extends State<InvoicePreviewPage> {
                             ),
                           ),
                           const SizedBox(height: 3),
-                          Text(
-                            'GSTIN: ${invoice.issuer.gstin}',
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.85),
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
+                          if (invoice.issuer.gstin.isNotEmpty)
+                            Text(
+                              'GSTIN: ${invoice.issuer.gstin}',
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.85),
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                              ),
                             ),
-                          ),
-                          const Text(
-                            'Market Road, Irinjalakuda, Kerala',
-                            style: TextStyle(
-                              color: Colors.white70,
-                              fontSize: 11,
+                          if (invoice.issuer.address.isNotEmpty)
+                            Text(
+                              invoice.issuer.address,
+                              style: const TextStyle(
+                                color: Colors.white70,
+                                fontSize: 11,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
                         ],
                       ),
                     ),

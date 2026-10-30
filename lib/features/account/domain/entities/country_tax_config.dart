@@ -51,7 +51,7 @@ class CountryTaxConfig {
       defaultTaxRegistration: 'Registered',
       taxIdLabel: 'GSTIN',
       defaultTaxId: '',
-      taxIdHint: '15-digit GSTIN (e.g. 32ABCDE1234F1Z5)',
+      taxIdHint: '15-digit GSTIN',
       taxIdDescription: 'Goods and Services Tax Identification Number',
       hasGst: true,
     ),

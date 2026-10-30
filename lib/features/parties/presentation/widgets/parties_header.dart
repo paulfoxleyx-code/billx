@@ -14,11 +14,15 @@ class PartiesHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    String initials = 'AV';
+    String initials = 'YS';
     try {
       final accountState = context.watch<AccountBloc>().state;
-      if (accountState is AccountLoadedState && accountState.profile.initials.isNotEmpty) {
-        initials = accountState.profile.initials;
+      if (accountState is AccountLoadedState) {
+        if (accountState.profile.initials.isNotEmpty) {
+          initials = accountState.profile.initials;
+        } else if (accountState.profile.storeName.isNotEmpty) {
+          initials = accountState.profile.storeName.substring(0, 1).toUpperCase();
+        }
       }
     } catch (_) {}
 

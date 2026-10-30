@@ -7,7 +7,7 @@ import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/responsive_scaler.dart';
 import 'settled_payment_received_page.dart';
 
-/// Screen displaying Overdue Payment (INV-2026-043 · City Mart · ₹8,400)
+/// Screen displaying Overdue Payment.
 /// matching the Figma reference design with full responsive support.
 class OverduePaymentPage extends StatefulWidget {
   final String invoiceNumber;
@@ -20,10 +20,10 @@ class OverduePaymentPage extends StatefulWidget {
 
   const OverduePaymentPage({
     super.key,
-    this.invoiceNumber = 'INV-2026-043',
-    this.clientName = 'City Mart',
-    this.amount = 8400.0,
-    this.paymentDate = '17 Sep 2026',
+    this.invoiceNumber = '',
+    this.clientName = '',
+    this.amount = 0.0,
+    this.paymentDate = '',
     this.paymentMethod = 'Bank transfer',
     this.onSavePayment,
     this.onBack,

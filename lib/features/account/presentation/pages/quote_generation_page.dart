@@ -11,7 +11,9 @@ import 'create_quote_page.dart';
 import 'quote_preview_page.dart';
 
 class QuoteGenerationPage extends StatefulWidget {
-  const QuoteGenerationPage({super.key});
+  final List<QuoteData>? initialQuotes;
+
+  const QuoteGenerationPage({super.key, this.initialQuotes});
 
   @override
   State<QuoteGenerationPage> createState() => _QuoteGenerationPageState();
@@ -21,42 +23,9 @@ class _QuoteGenerationPageState extends State<QuoteGenerationPage> {
   final TextEditingController _searchController = TextEditingController();
   String _query = '';
 
-  final List<QuoteData> _quotes = [
-    const QuoteData(
-      client: 'Kavya Traders',
-      number: 'QT-2026-014',
-      validity: '24 Sep',
-      amount: '₹3,540',
-      status: 'Sent',
-      totalValue: 3540.0,
-      items: [
-        QuotedItem(name: 'A4 Copier Paper', quantity: 5, unit: 'packs', unitPrice: 400),
-        QuotedItem(name: 'Ballpoint Pens', quantity: 10, unit: 'boxes', unitPrice: 100),
-      ],
-    ),
-    const QuoteData(
-      client: 'City Mart',
-      number: 'QT-2026-013',
-      validity: '22 Sep',
-      amount: '₹18,000',
-      status: 'Draft',
-      totalValue: 18000.0,
-      items: [
-        QuotedItem(name: 'Executive Office Chairs', quantity: 3, unit: 'units', unitPrice: 6000),
-      ],
-    ),
-    const QuoteData(
-      client: 'Meera Stores',
-      number: 'QT-2026-012',
-      validity: '20 Sep',
-      amount: '₹7,110',
-      status: 'Accepted',
-      totalValue: 7110.0,
-      items: [
-        QuotedItem(name: 'Thermal Receipt Rolls', quantity: 50, unit: 'rolls', unitPrice: 120),
-      ],
-    ),
-  ];
+  late final List<QuoteData> _quotes = widget.initialQuotes != null
+      ? List.from(widget.initialQuotes!)
+      : [];
 
   @override
   void dispose() {

@@ -4,7 +4,35 @@ import 'package:billx/features/dashboard/presentation/pages/pending_dues_page.da
 
 void main() {
   testWidgets('PendingDuesPage renders pending and overdue invoices', (WidgetTester tester) async {
-    await tester.pumpWidget(const MaterialApp(home: PendingDuesPage()));
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: PendingDuesPage(
+          totalPendingAmount: 41450.0,
+          totalCount: 8,
+          pendingCount: 6,
+          overdueCount: 2,
+          overdueInvoices: [
+            PendingDueInvoiceItem(
+              clientName: 'City Mart',
+              subtitle: 'INV-043 · Due 15 Sep',
+              amount: '₹8,400',
+            ),
+          ],
+          dueSoonInvoices: [
+            PendingDueInvoiceItem(
+              clientName: 'Rahul Menon',
+              subtitle: 'INV-047 · Due 24 Sep',
+              amount: '₹2,150',
+            ),
+            PendingDueInvoiceItem(
+              clientName: 'Arun Kumar',
+              subtitle: 'INV-044 · Due 22 Sep',
+              amount: '₹6,900',
+            ),
+          ],
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Pending Dues'), findsOneWidget);

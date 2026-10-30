@@ -22,9 +22,9 @@ class DashboardHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    String resolvedStoreName = storeName ?? 'Ananya Stores';
+    String resolvedStoreName = storeName ?? 'Your Store';
     String resolvedGreeting = greeting ?? 'Good morning';
-    String resolvedInitials = avatarInitials ?? 'AV';
+    String resolvedInitials = avatarInitials ?? 'YS';
 
     try {
       final accountState = context.watch<AccountBloc>().state;
@@ -40,8 +40,12 @@ class DashboardHeader extends StatelessWidget {
             resolvedGreeting = 'Good morning';
           }
         }
-        if (avatarInitials == null && accountState.profile.initials.isNotEmpty) {
-          resolvedInitials = accountState.profile.initials;
+        if (avatarInitials == null) {
+          if (accountState.profile.initials.isNotEmpty) {
+            resolvedInitials = accountState.profile.initials;
+          } else if (resolvedStoreName != 'Your Store' && resolvedStoreName.isNotEmpty) {
+            resolvedInitials = resolvedStoreName.substring(0, 1).toUpperCase();
+          }
         }
       }
     } catch (_) {}

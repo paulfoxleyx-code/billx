@@ -17,6 +17,13 @@ void main() {
   }) {
     return MaterialApp(
       home: SettledPaymentReceivedPage(
+        invoiceNumber: 'INV-2026-043',
+        clientName: 'City Mart',
+        amount: 8400.0,
+        paymentMethod: 'Bank transfer',
+        paymentDate: '17 Sep 2026',
+        invoiceTotal: 8400.0,
+        balanceDue: 0.0,
         onDone: onDone,
         onShareReceipt: onShareReceipt,
         onBack: onBack,

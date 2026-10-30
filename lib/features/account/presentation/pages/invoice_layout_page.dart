@@ -448,9 +448,9 @@ class _InvoiceLayoutPageState extends State<InvoiceLayoutPage> {
         ),
         const SizedBox(height: 5),
         // Item rows
-        _miniRow('A4 Copier Paper', '5', '₹400', '₹2,000'),
+        _miniRow('Item 1', '5', '₹400', '₹2,000'),
         const SizedBox(height: 3),
-        _miniRow('Ballpoint Pens (Box)', '10', '₹100', '₹1,000'),
+        _miniRow('Item 2', '10', '₹100', '₹1,000'),
         const SizedBox(height: 6),
         // Totals & signature
         Row(
@@ -971,7 +971,7 @@ class _InvoiceLayoutPageState extends State<InvoiceLayoutPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Ananya Stores',
+                    'Your Store',
                     style: AppTextStyles.storeTitle.copyWith(
                       fontSize: 22,
                       color: AppColors.textPrimary,
@@ -979,18 +979,18 @@ class _InvoiceLayoutPageState extends State<InvoiceLayoutPage> {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    'GSTIN: 32ABCDE1234F1Z5',
+                    'GSTIN: Active on bills',
                     style: AppTextStyles.cardSubtitle.copyWith(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                   Text(
-                    'Market Road, Ernakulam, Kerala - 682011',
+                    'Business Address · City, State',
                     style: AppTextStyles.cardSubtitle.copyWith(fontSize: 11),
                   ),
                   Text(
-                    'Phone: +91 98470 12345',
+                    'Phone: +91 XXXXX XXXXX',
                     style: AppTextStyles.cardSubtitle.copyWith(fontSize: 11),
                   ),
                 ],
@@ -1020,7 +1020,7 @@ class _InvoiceLayoutPageState extends State<InvoiceLayoutPage> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Invoice #: INV-2026-089',
+                  'Invoice #: INV-001',
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
                 ),
                 Text(
@@ -1068,7 +1068,7 @@ class _InvoiceLayoutPageState extends State<InvoiceLayoutPage> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Kavya Traders',
+                      'Client / Customer Name',
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.bold,
@@ -1076,7 +1076,7 @@ class _InvoiceLayoutPageState extends State<InvoiceLayoutPage> {
                       ),
                     ),
                     Text(
-                      'GSTIN: 32XYZPA9876Q1Z2 · Ernakulam, Kerala',
+                      'GSTIN: Client Tax ID · Location',
                       style: TextStyle(
                         fontSize: 11,
                         color: AppColors.textSecondary,
@@ -1189,14 +1189,14 @@ class _InvoiceLayoutPageState extends State<InvoiceLayoutPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Ananya Stores',
+                          'Your Store',
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 16,
                           ),
                         ),
                         Text(
-                          'GSTIN: 32ABCDE1234F1Z5',
+                          'GSTIN: Active on bills',
                           style: TextStyle(
                             fontSize: 10,
                             color: AppColors.textSecondary,
@@ -1213,7 +1213,7 @@ class _InvoiceLayoutPageState extends State<InvoiceLayoutPage> {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  'INV-2026-089',
+                  'INV-001',
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 13,
@@ -1241,7 +1241,7 @@ class _InvoiceLayoutPageState extends State<InvoiceLayoutPage> {
           children: [
             Expanded(
               child: Text(
-                'To: Kavya Traders (GST: 32XYZPA9876Q1Z2)',
+                'To: Client / Customer Name',
                 style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
               ),
             ),
@@ -1319,7 +1319,7 @@ class _InvoiceLayoutPageState extends State<InvoiceLayoutPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Ananya Stores',
+                      'Your Store',
                       style: TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.bold,
@@ -1328,14 +1328,14 @@ class _InvoiceLayoutPageState extends State<InvoiceLayoutPage> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'GSTIN: 32ABCDE1234F1Z5',
+                      'GSTIN: Active on bills',
                       style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.85),
                         fontSize: 11,
                       ),
                     ),
                     Text(
-                      'Market Road, Ernakulam, Kerala',
+                      'Business Address · City, State',
                       style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.75),
                         fontSize: 10,
@@ -1368,7 +1368,7 @@ class _InvoiceLayoutPageState extends State<InvoiceLayoutPage> {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'INV-2026-089',
+                    'INV-001',
                     style: TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.bold,
@@ -1413,14 +1413,14 @@ class _InvoiceLayoutPageState extends State<InvoiceLayoutPage> {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      'Kavya Traders',
+                      'Client / Customer Name',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     Text(
-                      'GSTIN: 32XYZPA9876Q1Z2',
+                      'GSTIN: Client Tax ID',
                       style: TextStyle(
                         fontSize: 10,
                         color: AppColors.textSecondary,
@@ -1645,22 +1645,22 @@ class _InvoiceLayoutPageState extends State<InvoiceLayoutPage> {
             ),
           ),
           _tableRow(
-            'A4 Copier Paper (75 GSM)',
-            '5 pkts',
+            'Sample Product / Service 1',
+            '5 units',
             '₹400.00',
             '₹2,000.00',
             isCompact: isCompact,
           ),
           _tableRow(
-            'Cello Ballpoint Pens (Box)',
-            '10 bxs',
+            'Sample Product / Service 2',
+            '10 units',
             '₹100.00',
             '₹1,000.00',
             isCompact: isCompact,
           ),
           _tableRow(
-            'Classmate Spiral Notebooks',
-            '15 pcs',
+            'Sample Product / Service 3',
+            '15 units',
             '₹60.00',
             '₹900.00',
             isCompact: isCompact,

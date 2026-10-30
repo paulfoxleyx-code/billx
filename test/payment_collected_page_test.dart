@@ -171,7 +171,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Thermal Receipt Preview'), findsOneWidget);
-    expect(find.text('BILLX STORE'), findsOneWidget);
+    expect(find.text('YOUR STORE'), findsOneWidget);
     expect(find.text('TAX INVOICE'), findsOneWidget);
     expect(find.text('Simulate Print (Test)'), findsOneWidget);
   });

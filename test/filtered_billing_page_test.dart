@@ -11,6 +11,68 @@ void main() {
     InjectionContainer.init();
   });
 
+  const sampleInvoices = [
+    FilteredInvoiceModel(
+      id: 'inv_047',
+      clientName: 'Rahul Menon',
+      invoiceNumber: 'INV-047',
+      subtitle: 'INV-047 · Due 24 Sep',
+      amount: 2150.0,
+    ),
+    FilteredInvoiceModel(
+      id: 'inv_043',
+      clientName: 'City Mart',
+      invoiceNumber: 'INV-043',
+      subtitle: 'INV-043 · Overdue',
+      amount: 8400.0,
+      isOverdue: true,
+    ),
+    FilteredInvoiceModel(
+      id: 'inv_044',
+      clientName: 'Arun Kumar',
+      invoiceNumber: 'INV-044',
+      subtitle: 'INV-044 · Due 22 Sep',
+      amount: 6900.0,
+    ),
+    FilteredInvoiceModel(
+      id: 'inv_042',
+      clientName: 'Apex Logistics',
+      invoiceNumber: 'INV-042',
+      subtitle: 'INV-042 · Overdue',
+      amount: 12500.0,
+      isOverdue: true,
+    ),
+    FilteredInvoiceModel(
+      id: 'inv_041',
+      clientName: 'Greenline Traders',
+      invoiceNumber: 'INV-041',
+      subtitle: 'INV-041 · Due 28 Sep',
+      amount: 5500.0,
+    ),
+    FilteredInvoiceModel(
+      id: 'inv_039',
+      clientName: 'Sunrise Bakers',
+      invoiceNumber: 'INV-039',
+      subtitle: 'INV-039 · Due 29 Sep',
+      amount: 2800.0,
+    ),
+    FilteredInvoiceModel(
+      id: 'inv_038',
+      clientName: 'National Stationery',
+      invoiceNumber: 'INV-038',
+      subtitle: 'INV-038 · Overdue',
+      amount: 1800.0,
+      isOverdue: true,
+    ),
+    FilteredInvoiceModel(
+      id: 'inv_037',
+      clientName: 'Metro General Store',
+      invoiceNumber: 'INV-037',
+      subtitle: 'INV-037 · Due 30 Sep',
+      amount: 1400.0,
+    ),
+  ];
+
   Widget buildTestWidget() {
     return MultiBlocProvider(
       providers: [
@@ -18,7 +80,7 @@ void main() {
         BlocProvider(create: (_) => InjectionContainer.createBillingBloc()),
       ],
       child: const MaterialApp(
-        home: FilteredBillingPage(),
+        home: FilteredBillingPage(invoices: sampleInvoices),
       ),
     );
   }

@@ -1613,9 +1613,9 @@ class _SelectPrintingModePageState extends State<SelectPrintingModePage> {
           ),
         ),
         const SizedBox(height: 5),
-        _miniRow('A4 Copier Paper', '5', '₹400', '₹2,000'),
+        _miniRow('Item 1', '5', '₹400', '₹2,000'),
         const SizedBox(height: 3),
-        _miniRow('Ballpoint Pens (Box)', '10', '₹100', '₹1,000'),
+        _miniRow('Item 2', '10', '₹100', '₹1,000'),
         const SizedBox(height: 6),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1647,11 +1647,11 @@ class _SelectPrintingModePageState extends State<SelectPrintingModePage> {
         const SizedBox(height: 6),
         Container(height: 1, color: AppColors.cardBorder),
         const SizedBox(height: 4),
-        _miniRow('1. Parle-G Biscuit 250g', '2', '₹25', '₹50'),
+        _miniRow('1. Sample Item 1', '2', '₹25', '₹50'),
         const SizedBox(height: 2),
-        _miniRow('2. Tata Salt 1kg', '1', '₹28', '₹28'),
+        _miniRow('2. Sample Item 2', '1', '₹28', '₹28'),
         const SizedBox(height: 2),
-        _miniRow('3. Fortune Sunflower Oil 1L', '1', '₹145', '₹145'),
+        _miniRow('3. Sample Item 3', '1', '₹145', '₹145'),
         const SizedBox(height: 6),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
@@ -1888,7 +1888,7 @@ class _SelectPrintingModePageState extends State<SelectPrintingModePage> {
                 ),
                 const SizedBox(height: 2),
                 const Text(
-                  'Irinjalakuda, Kerala • GSTIN: 32ABCDE1234F1Z5',
+                  'Business Address • GSTIN: Active',
                   style: TextStyle(fontFamily: 'monospace', fontSize: 10, color: Color(0xFF64748B)),
                   textAlign: TextAlign.center,
                 ),
@@ -1919,7 +1919,7 @@ class _SelectPrintingModePageState extends State<SelectPrintingModePage> {
                   children: [
                     Expanded(
                       child: Text(
-                        'A4 Paper Rim (75 GSM)',
+                        'Product / Item 1',
                         style: TextStyle(fontFamily: 'monospace', fontSize: 10),
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -1933,7 +1933,7 @@ class _SelectPrintingModePageState extends State<SelectPrintingModePage> {
                   children: [
                     Expanded(
                       child: Text(
-                        'Gel Pen Box (Blue)',
+                        'Product / Item 2',
                         style: TextStyle(fontFamily: 'monospace', fontSize: 10),
                         overflow: TextOverflow.ellipsis,
                       ),

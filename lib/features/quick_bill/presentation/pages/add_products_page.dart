@@ -1479,25 +1479,40 @@ class _AddProductsPageState extends State<AddProductsPage> {
             ],
           ),
         ),
-        InkWell(
-          onTap:
-              widget.onAvatarTap ??
-              () {
-                Navigator.of(
-                  context,
-                ).push(MaterialPageRoute(builder: (_) => const AccountPage()));
-              },
-          borderRadius: BorderRadius.circular(999),
-          child: Container(
-            width: 44,
-            height: 44,
-            decoration: const BoxDecoration(
-              color: AppColors.avatarBg,
-              shape: BoxShape.circle,
-            ),
-            alignment: Alignment.center,
-            child: Text('AV', style: AppTextStyles.avatarText),
-          ),
+        Builder(
+          builder: (ctx) {
+            String initials = 'YS';
+            try {
+              final accountState = ctx.watch<AccountBloc>().state;
+              if (accountState is AccountLoadedState) {
+                if (accountState.profile.initials.isNotEmpty) {
+                  initials = accountState.profile.initials;
+                } else if (accountState.profile.storeName.isNotEmpty) {
+                  initials = accountState.profile.storeName.substring(0, 1).toUpperCase();
+                }
+              }
+            } catch (_) {}
+            return InkWell(
+              onTap:
+                  widget.onAvatarTap ??
+                  () {
+                    Navigator.of(
+                      context,
+                    ).push(MaterialPageRoute(builder: (_) => const AccountPage()));
+                  },
+              borderRadius: BorderRadius.circular(999),
+              child: Container(
+                width: 44,
+                height: 44,
+                decoration: const BoxDecoration(
+                  color: AppColors.avatarBg,
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: Text(initials, style: AppTextStyles.avatarText),
+              ),
+            );
+          },
         ),
       ],
     );

@@ -159,6 +159,13 @@ class InjectionContainer {
     bool isAuthenticated = true,
     AppDatabase? db,
     PreferencesLocalDataSource? preferencesDataSource,
+    AccountDataSource? accountDataSourceParam,
+    DashboardDataSource? dashboardDataSourceParam,
+    BillingDataSource? billingDataSourceParam,
+    QuickBillDataSource? quickBillDataSourceParam,
+    InvoicePreviewDataSource? invoicePreviewDataSourceParam,
+    ProductsDataSource? productsDataSourceParam,
+    PartiesDataSource? partiesDataSourceParam,
   }) {
     if (db != null) {
       _database = db;
@@ -176,19 +183,19 @@ class InjectionContainer {
     );
 
     // Dashboard Data Sources & Repositories
-    dashboardDataSource = DashboardMockDataSource();
+    dashboardDataSource = dashboardDataSourceParam ?? DashboardMockDataSource();
     dashboardRepository = DashboardRepositoryImpl(dataSource: dashboardDataSource);
     getDashboardDataUseCase = GetDashboardDataUseCase(dashboardRepository);
     triggerSyncUseCase = TriggerSyncUseCase(dashboardRepository);
 
     // Billing Data Sources & Repositories
-    billingDataSource = BillingMockDataSource();
+    billingDataSource = billingDataSourceParam ?? BillingMockDataSource();
     billingRepository = BillingRepositoryImpl(dataSource: billingDataSource);
     getBillingSummaryUseCase = GetBillingSummaryUseCase(billingRepository);
     getInvoicesUseCase = GetInvoicesUseCase(billingRepository);
 
     // Quick Bill Data Sources & Repositories
-    quickBillDataSource = QuickBillMockDataSource();
+    quickBillDataSource = quickBillDataSourceParam ?? QuickBillMockDataSource();
     quickBillRepository = QuickBillRepositoryImpl(dataSource: quickBillDataSource);
     getQuickBillDraftUseCase = GetQuickBillDraftUseCase(quickBillRepository);
     updatePaymentMethodUseCase = UpdatePaymentMethodUseCase(quickBillRepository);
@@ -197,14 +204,14 @@ class InjectionContainer {
     repeatLastSaleUseCase = RepeatLastSaleUseCase(quickBillRepository);
 
     // Invoice Preview Data Sources & Repositories
-    invoicePreviewDataSource = InvoicePreviewMockDataSource();
+    invoicePreviewDataSource = invoicePreviewDataSourceParam ?? InvoicePreviewMockDataSource();
     invoicePreviewRepository = InvoicePreviewRepositoryImpl(dataSource: invoicePreviewDataSource);
     getInvoicePreviewUseCase = GetInvoicePreviewUseCase(invoicePreviewRepository);
     downloadInvoicePdfUseCase = DownloadInvoicePdfUseCase(invoicePreviewRepository);
     shareInvoiceUseCase = ShareInvoiceUseCase(invoicePreviewRepository);
 
     // Products Data Sources & Repositories
-    productsDataSource = ProductsMockDataSource();
+    productsDataSource = productsDataSourceParam ?? ProductsMockDataSource();
     productsRepository = ProductsRepositoryImpl(dataSource: productsDataSource);
     getProductsUseCase = GetProductsUseCase(productsRepository);
     getProductsSummaryUseCase = GetProductsSummaryUseCase(productsRepository);
@@ -213,7 +220,7 @@ class InjectionContainer {
     addProductUseCase = AddProductUseCase(productsRepository);
 
     // Parties Data Sources & Repositories
-    partiesDataSource = PartiesMockDataSource();
+    partiesDataSource = partiesDataSourceParam ?? PartiesMockDataSource();
     partiesRepository = PartiesRepositoryImpl(dataSource: partiesDataSource);
     getPartiesUseCase = GetPartiesUseCase(partiesRepository);
     getPartiesSummaryUseCase = GetPartiesSummaryUseCase(partiesRepository);
@@ -222,7 +229,7 @@ class InjectionContainer {
 
     // Account Data Sources & Repositories
     preferencesLocalDataSource = preferencesDataSource ?? PreferencesMockDataSource();
-    accountDataSource = AccountMockDataSource(isAuthenticated: isAuthenticated);
+    accountDataSource = accountDataSourceParam ?? AccountMockDataSource(isAuthenticated: isAuthenticated);
     accountRepository = AccountRepositoryImpl(
       dataSource: accountDataSource,
       preferencesDataSource: preferencesLocalDataSource,
@@ -264,7 +271,7 @@ class InjectionContainer {
     )..add(const LoadQuickBillEvent());
   }
 
-  static InvoicePreviewBloc createInvoicePreviewBloc([String invoiceNumber = 'INV-2026-048']) {
+  static InvoicePreviewBloc createInvoicePreviewBloc([String invoiceNumber = '']) {
     return InvoicePreviewBloc(
       getInvoicePreviewUseCase: getInvoicePreviewUseCase,
       downloadInvoicePdfUseCase: downloadInvoicePdfUseCase,

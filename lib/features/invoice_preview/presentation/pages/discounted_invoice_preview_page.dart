@@ -20,7 +20,7 @@ class DiscountedInvoiceLineItem {
   });
 }
 
-/// Screen displaying the Discounted Invoice Preview (INV-2026-049 · Kavya Traders)
+/// Screen displaying the Discounted Invoice Preview.
 /// with multi-item list, discount and GST tax breakdown, hero total payable,
 /// pending status badge, payment callout card, and dual action bottom bar.
 class DiscountedInvoicePreviewPage extends StatelessWidget {
@@ -39,32 +39,21 @@ class DiscountedInvoicePreviewPage extends StatelessWidget {
 
   const DiscountedInvoicePreviewPage({
     super.key,
-    this.invoiceNumber = 'INV-2026-049',
-    this.customerName = 'Kavya Traders',
-    this.storeName = 'Ananya Stores',
-    this.gstin = '32ABCDE1234F1Z5',
-    this.items = defaultItems,
-    this.subtotal = 3000.0,
-    this.discountPercentage = 10.0,
-    this.gstPercentage = 18.0,
-    this.dueDate = '24 Sep 2026',
-    this.upiId = 'ananyastores@upi',
+    this.invoiceNumber = '',
+    this.customerName = '',
+    this.storeName = '',
+    this.gstin = '',
+    this.items = const [],
+    this.subtotal = 0.0,
+    this.discountPercentage = 0.0,
+    this.gstPercentage = 0.0,
+    this.dueDate = '',
+    this.upiId = '',
     this.onDownloadPdf,
     this.onShare,
   });
 
-  static const List<DiscountedInvoiceLineItem> defaultItems = [
-    DiscountedInvoiceLineItem(
-      title: 'A4 Copier Paper',
-      subtitle: '5 packs × ₹400',
-      amount: 2000.0,
-    ),
-    DiscountedInvoiceLineItem(
-      title: 'Ballpoint Pens',
-      subtitle: '10 boxes × ₹100',
-      amount: 1000.0,
-    ),
-  ];
+  static const List<DiscountedInvoiceLineItem> defaultItems = [];
 
   double get discountAmount => subtotal * (discountPercentage / 100);
   double get taxableSubtotal => subtotal - discountAmount;

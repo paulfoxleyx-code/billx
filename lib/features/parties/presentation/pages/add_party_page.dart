@@ -303,7 +303,7 @@ class _AddPartyPageState extends State<AddPartyPage> {
         // 1. Client Name (Required)
         AddPartyTextField(
           label: 'Client name *',
-          placeholder: 'e.g. Ramesh Kumar',
+          placeholder: 'e.g. Client Name',
           controller: _clientNameController,
           focusNode: _clientNameFocusNode,
           autofocus: true,
@@ -321,7 +321,7 @@ class _AddPartyPageState extends State<AddPartyPage> {
         // 2. Business Name (Optional)
         AddPartyTextField(
           label: 'Business name (optional)',
-          placeholder: 'e.g. Kavya Traders',
+          placeholder: 'e.g. Business Name',
           controller: _businessNameController,
           focusNode: _businessNameFocusNode,
           textInputAction: TextInputAction.next,

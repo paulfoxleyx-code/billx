@@ -6,7 +6,7 @@ import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/responsive_scaler.dart';
 
-/// Screen displaying the pending Invoice Preview for Rahul Menon (INV-2026-047)
+/// Screen displaying the pending Invoice Preview.
 /// matching the Figma reference design with full responsive support.
 class PendingInvoicePreviewPage extends StatelessWidget {
   final String invoiceNumber;
@@ -18,18 +18,20 @@ class PendingInvoicePreviewPage extends StatelessWidget {
   final String itemDetails;
   final double amount;
   final String dueDate;
+  final String upiId;
 
   const PendingInvoicePreviewPage({
     super.key,
-    this.invoiceNumber = 'INV-2026-047',
-    this.storeName = 'Ananya Stores',
-    this.gstin = '32ABCDE1234F1Z5',
-    this.clientName = 'Rahul Menon',
-    this.clientAddress = 'Irinjalakuda, Kerala · +91 98470 12345',
-    this.itemName = 'Hardbound Notebook',
-    this.itemDetails = '25 pieces × ₹86 · Tax included',
-    this.amount = 2150.0,
-    this.dueDate = '24 Sep 2026',
+    this.invoiceNumber = '',
+    this.storeName = '',
+    this.gstin = '',
+    this.clientName = '',
+    this.clientAddress = '',
+    this.itemName = '',
+    this.itemDetails = '',
+    this.amount = 0.0,
+    this.dueDate = '',
+    this.upiId = '',
   });
 
   static String _formatAmount(double value) {
@@ -369,7 +371,7 @@ class PendingInvoicePreviewPage extends StatelessWidget {
           ),
           const SizedBox(height: 2),
           Text(
-            'UPI: ananyastores@upi',
+            upiId.isNotEmpty ? 'UPI: $upiId' : 'UPI: Active on bill',
             style: AppTextStyles.cardSubtitle.copyWith(
               fontSize: 13,
               color: AppColors.textSecondary,

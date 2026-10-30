@@ -317,7 +317,7 @@ class _CustomizeDesignPageState extends State<CustomizeDesignPage> {
             ),
             const SizedBox(height: 2),
             Text(
-              'Set preferences for INV-2026',
+              'Set invoice template design',
               style: AppTextStyles.greetingSubtitle,
             ),
           ],
@@ -383,7 +383,7 @@ class _CustomizeDesignPageState extends State<CustomizeDesignPage> {
                       : CrossAxisAlignment.end,
                   children: [
                     Text(
-                      'Ananya Stores',
+                      'Your Store',
                       style: TextStyle(
                         color: _brandColor,
                         fontWeight: FontWeight.w700,
@@ -392,7 +392,7 @@ class _CustomizeDesignPageState extends State<CustomizeDesignPage> {
                     ),
                     if (_showGstin)
                       Text(
-                        'GSTIN: 32ABCDE1234F1Z5',
+                        'GSTIN: Active on bills',
                         style: TextStyle(
                           color: Colors.grey[600],
                           fontSize: _previewFontSize() - 3,
@@ -400,7 +400,7 @@ class _CustomizeDesignPageState extends State<CustomizeDesignPage> {
                       ),
                     if (_showAddress)
                       Text(
-                        'Kerala 680121',
+                        'Business Address',
                         style: TextStyle(
                           color: Colors.grey[600],
                           fontSize: _previewFontSize() - 3,
@@ -419,7 +419,7 @@ class _CustomizeDesignPageState extends State<CustomizeDesignPage> {
             children: [
               Expanded(
                 child: Text(
-                  'INVOICE · INV-2026-049',
+                  'TAX INVOICE · Sample',
                   style: TextStyle(
                     fontWeight: FontWeight.w600,
                     fontSize: _previewFontSize() - 1,
@@ -640,12 +640,12 @@ class _CustomizeDesignPageState extends State<CustomizeDesignPage> {
       _sectionTitle('Business Details to Include'),
       const SizedBox(height: 10),
       _checkRow(
-        'Show GSTIN (32ABCDE1234F1Z5)',
+        'Show GSTIN on bills',
         _showGstin,
         (v) => setState(() => _showGstin = v),
       ),
       _checkRow(
-        'Show Local Address (Kerala 680121)',
+        'Show Business Address',
         _showAddress,
         (v) => setState(() => _showAddress = v),
       ),

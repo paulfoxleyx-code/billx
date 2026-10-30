@@ -1649,13 +1649,21 @@ class _ThermalPrinterSettingsPageState
                   children: [
                     Builder(
                       builder: (ctx) {
-                        String store = 'ANANYA STORES';
+                        String store = 'YOUR STORE';
+                        String address = 'Business Address';
+                        String gstin = 'Active';
                         String phone = '';
                         try {
                           final acc = ctx.watch<AccountBloc>().state;
                           if (acc is AccountLoadedState) {
                             if (acc.profile.storeName.isNotEmpty) {
                               store = acc.profile.storeName.toUpperCase();
+                            }
+                            if (acc.profile.address.isNotEmpty) {
+                              address = acc.profile.address;
+                            }
+                            if (acc.profile.gstin.isNotEmpty) {
+                              gstin = acc.profile.gstin;
                             }
                             phone = acc.profile.phoneNumber;
                           }
@@ -1672,12 +1680,12 @@ class _ThermalPrinterSettingsPageState
                                 letterSpacing: 0.5,
                               ),
                             ),
-                            const Text(
-                              'Market Road, Irinjalakuda, Kerala',
-                              style: TextStyle(fontFamily: 'monospace', fontSize: 10),
+                            Text(
+                              address,
+                              style: const TextStyle(fontFamily: 'monospace', fontSize: 10),
                             ),
                             Text(
-                              'GSTIN: 32ABCDE1234F1Z5$phStr',
+                              'GSTIN: $gstin$phStr',
                               style: const TextStyle(fontFamily: 'monospace', fontSize: 9.5),
                             ),
                           ],
@@ -1702,7 +1710,7 @@ class _ThermalPrinterSettingsPageState
                     const Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Expanded(child: Text('Inv: INV-2026-049', style: TextStyle(fontFamily: 'monospace', fontSize: 10))),
+                        Expanded(child: Text('Inv: INV-PREVIEW', style: TextStyle(fontFamily: 'monospace', fontSize: 10))),
                         Text('17/09/26 12:00', style: TextStyle(fontFamily: 'monospace', fontSize: 10)),
                       ],
                     ),
@@ -1727,13 +1735,13 @@ class _ThermalPrinterSettingsPageState
                       const SizedBox(height: 3),
                       const Row(
                         children: [
-                          Expanded(flex: 6, child: Text('Basmati Rice 5kg x 1', style: TextStyle(fontFamily: 'monospace', fontSize: 9.5))),
+                          Expanded(flex: 6, child: Text('Item 1 x 1', style: TextStyle(fontFamily: 'monospace', fontSize: 9.5))),
                           Expanded(flex: 4, child: Text('₹375.00', textAlign: TextAlign.right, style: TextStyle(fontFamily: 'monospace', fontSize: 9.5))),
                         ],
                       ),
                       const Row(
                         children: [
-                          Expanded(flex: 6, child: Text('Tata Salt 1kg x 2', style: TextStyle(fontFamily: 'monospace', fontSize: 9.5))),
+                          Expanded(flex: 6, child: Text('Item 2 x 2', style: TextStyle(fontFamily: 'monospace', fontSize: 9.5))),
                           Expanded(flex: 4, child: Text('₹50.00', textAlign: TextAlign.right, style: TextStyle(fontFamily: 'monospace', fontSize: 9.5))),
                         ],
                       ),
@@ -1750,7 +1758,7 @@ class _ThermalPrinterSettingsPageState
                       const SizedBox(height: 3),
                       const Row(
                         children: [
-                          Expanded(flex: 4, child: Text('Basmati [1006]', style: TextStyle(fontFamily: 'monospace', fontSize: 9))),
+                          Expanded(flex: 4, child: Text('Item 1 [1001]', style: TextStyle(fontFamily: 'monospace', fontSize: 9))),
                           Expanded(flex: 2, child: Text('1', textAlign: TextAlign.center, style: TextStyle(fontFamily: 'monospace', fontSize: 9))),
                           Expanded(flex: 2, child: Text('375', textAlign: TextAlign.right, style: TextStyle(fontFamily: 'monospace', fontSize: 9))),
                           Expanded(flex: 2, child: Text('₹375', textAlign: TextAlign.right, style: TextStyle(fontFamily: 'monospace', fontSize: 9, fontWeight: FontWeight.bold))),
@@ -1758,7 +1766,7 @@ class _ThermalPrinterSettingsPageState
                       ),
                       const Row(
                         children: [
-                          Expanded(flex: 4, child: Text('TataSalt [2501]', style: TextStyle(fontFamily: 'monospace', fontSize: 9))),
+                          Expanded(flex: 4, child: Text('Item 2 [2002]', style: TextStyle(fontFamily: 'monospace', fontSize: 9))),
                           Expanded(flex: 2, child: Text('2', textAlign: TextAlign.center, style: TextStyle(fontFamily: 'monospace', fontSize: 9))),
                           Expanded(flex: 2, child: Text('25', textAlign: TextAlign.right, style: TextStyle(fontFamily: 'monospace', fontSize: 9))),
                           Expanded(flex: 2, child: Text('₹50', textAlign: TextAlign.right, style: TextStyle(fontFamily: 'monospace', fontSize: 9, fontWeight: FontWeight.bold))),
@@ -1776,14 +1784,14 @@ class _ThermalPrinterSettingsPageState
                       const SizedBox(height: 3),
                       const Row(
                         children: [
-                          Expanded(flex: 5, child: Text('Basmati Rice 5kg', style: TextStyle(fontFamily: 'monospace', fontSize: 9.5))),
+                          Expanded(flex: 5, child: Text('Item 1', style: TextStyle(fontFamily: 'monospace', fontSize: 9.5))),
                           Expanded(flex: 2, child: Text('1', textAlign: TextAlign.center, style: TextStyle(fontFamily: 'monospace', fontSize: 9.5))),
                           Expanded(flex: 3, child: Text('₹375.00', textAlign: TextAlign.right, style: TextStyle(fontFamily: 'monospace', fontSize: 9.5))),
                         ],
                       ),
                       const Row(
                         children: [
-                          Expanded(flex: 5, child: Text('Tata Salt 1kg', style: TextStyle(fontFamily: 'monospace', fontSize: 9.5))),
+                          Expanded(flex: 5, child: Text('Item 2', style: TextStyle(fontFamily: 'monospace', fontSize: 9.5))),
                           Expanded(flex: 2, child: Text('2', textAlign: TextAlign.center, style: TextStyle(fontFamily: 'monospace', fontSize: 9.5))),
                           Expanded(flex: 3, child: Text('₹50.00', textAlign: TextAlign.right, style: TextStyle(fontFamily: 'monospace', fontSize: 9.5))),
                         ],

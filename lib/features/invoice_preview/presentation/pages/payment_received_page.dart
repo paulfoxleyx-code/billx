@@ -7,10 +7,12 @@ import 'partially_paid_invoice_details_page.dart';
 
 class PaymentReceivedPage extends StatelessWidget {
   final String invoiceNumber;
+  final String clientName;
 
   const PaymentReceivedPage({
     super.key,
     required this.invoiceNumber,
+    this.clientName = '',
   });
 
   @override
@@ -124,7 +126,10 @@ class PaymentReceivedPage extends StatelessWidget {
           const SizedBox(height: 12),
           Text('Payment saved', style: AppTextStyles.cardTitle.copyWith(color: Colors.black, fontWeight: FontWeight.w700)),
           const SizedBox(height: 16),
-          Text('$invoiceNumber · Rahul Menon', style: AppTextStyles.cardTitle.copyWith(color: Colors.black, fontWeight: FontWeight.w400)),
+          Text(
+            clientName.isNotEmpty ? '$invoiceNumber · $clientName' : invoiceNumber,
+            style: AppTextStyles.cardTitle.copyWith(color: Colors.black, fontWeight: FontWeight.w400),
+          ),
         ],
       ),
     );
@@ -172,7 +177,10 @@ class PaymentReceivedPage extends StatelessWidget {
               child: OutlinedButton(
                 onPressed: () => Navigator.of(context).pushReplacement(
                   MaterialPageRoute(
-                    builder: (_) => PartiallyPaidInvoiceDetailsPage(invoiceNumber: invoiceNumber),
+                    builder: (_) => PartiallyPaidInvoiceDetailsPage(
+                      invoiceNumber: invoiceNumber,
+                      clientName: clientName,
+                    ),
                   ),
                 ),
                 style: OutlinedButton.styleFrom(

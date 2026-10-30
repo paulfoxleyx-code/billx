@@ -16,6 +16,13 @@ void main() {
   }) {
     return MaterialApp(
       home: RemainingPaymentPage(
+        invoiceNumber: 'INV-2026-047',
+        clientName: 'Rahul Menon',
+        amount: 1150.0,
+        paymentMethod: 'Cash',
+        paymentDate: '17 Sep 2026',
+        notes: 'Final payment',
+        previouslyReceived: 1000.0,
         onSavePayment: onSavePayment,
         onBack: onBack,
       ),

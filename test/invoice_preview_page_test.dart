@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:billx/core/di/injection_container.dart';
 import 'package:billx/features/invoice_preview/presentation/bloc/invoice_preview_bloc.dart';
 import 'package:billx/features/invoice_preview/presentation/pages/invoice_details_page.dart';
+import 'fixtures/invoice_fixtures.dart';
 
 void main() {
   setUp(() {
@@ -18,8 +19,11 @@ void main() {
     await tester.pumpWidget(
       BlocProvider<InvoicePreviewBloc>(
         create: (_) => InjectionContainer.createInvoicePreviewBloc('INV-2026-047'),
-        child: const MaterialApp(
-          home: InvoiceDetailsPage(invoiceNumber: 'INV-2026-047'),
+        child: MaterialApp(
+          home: InvoiceDetailsPage(
+            invoiceNumber: 'INV-2026-047',
+            initialInvoice: testInvoiceDetail047,
+          ),
         ),
       ),
     );
@@ -27,7 +31,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Invoice Details'), findsOneWidget);
-    expect(find.text('INV-2026-047 · Rahul Menon'), findsOneWidget);
+    expect(find.text('INV-2026-047 · Alex Morgan'), findsOneWidget);
     expect(find.text('₹2,150'), findsNWidgets(3));
     expect(find.text('Balance due'), findsOneWidget);
     expect(find.text('Pending'), findsOneWidget);
@@ -39,8 +43,8 @@ void main() {
     expect(find.text('17 Sep 2026'), findsOneWidget);
     expect(find.text('Due date'), findsOneWidget);
     expect(find.text('24 Sep 2026'), findsOneWidget);
-    expect(find.text('Rahul Menon'), findsOneWidget);
-    expect(find.text('+91 98470 12345'), findsOneWidget);
+    expect(find.text('Alex Morgan'), findsOneWidget);
+    expect(find.text('+1 555-019-2834'), findsOneWidget);
     expect(find.text('Invoice items'), findsOneWidget);
     expect(find.text('Hardbound Notebook'), findsOneWidget);
     expect(find.text('25 pieces × ₹86 · Tax included'), findsOneWidget);
@@ -59,8 +63,11 @@ void main() {
     await tester.pumpWidget(
       BlocProvider<InvoicePreviewBloc>(
         create: (_) => InjectionContainer.createInvoicePreviewBloc('INV-2026-047'),
-        child: const MaterialApp(
-          home: InvoiceDetailsPage(invoiceNumber: 'INV-2026-047'),
+        child: MaterialApp(
+          home: InvoiceDetailsPage(
+            invoiceNumber: 'INV-2026-047',
+            initialInvoice: testInvoiceDetail047,
+          ),
         ),
       ),
     );

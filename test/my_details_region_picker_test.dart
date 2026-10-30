@@ -1,5 +1,7 @@
 import 'package:billx/core/di/injection_container.dart';
+import 'package:billx/features/account/data/datasources/preferences_local_datasource.dart';
 import 'package:billx/features/account/domain/entities/country_tax_config.dart';
+import 'package:billx/features/account/domain/entities/onboarding_preferences.dart';
 import 'package:billx/features/account/domain/entities/user_profile.dart';
 import 'package:billx/features/account/presentation/bloc/account_bloc.dart';
 import 'package:billx/features/account/presentation/pages/my_details_page.dart';
@@ -9,7 +11,11 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   setUp(() {
-    InjectionContainer.init();
+    InjectionContainer.init(
+      preferencesDataSource: PreferencesMockDataSource(
+        const OnboardingPreferences(state: 'Kerala', city: 'Irinjalakuda', country: 'India'),
+      ),
+    );
   });
 
   const sampleProfile = UserProfile(
@@ -29,7 +35,10 @@ void main() {
     return BlocProvider<AccountBloc>.value(
       value: InjectionContainer.createAccountBloc(),
       child: const MaterialApp(
-        home: MyDetailsPage(profile: sampleProfile),
+        home: MyDetailsPage(
+          profile: sampleProfile,
+          preferences: OnboardingPreferences(state: 'Kerala', city: 'Irinjalakuda', country: 'India'),
+        ),
       ),
     );
   }

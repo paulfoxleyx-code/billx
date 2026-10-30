@@ -30,7 +30,7 @@ void main() {
     // 1. Header assertions
     expect(find.text('Parties'), findsAtLeast(1));
     expect(find.text('Clients & their balances'), findsOneWidget);
-    expect(find.text('AV'), findsOneWidget);
+    expect(find.text('YS'), findsOneWidget);
 
     // 2. Hero balance figures
     expect(find.text('₹41,450'), findsOneWidget);
@@ -68,15 +68,14 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Party Details'), findsOneWidget);
-    expect(find.text('₹2,150'), findsNWidgets(2));
+    expect(find.text('₹2,150'), findsOneWidget);
     expect(find.text('Outstanding balance'), findsOneWidget);
     expect(find.text('Owes you'), findsOneWidget);
     expect(find.text('+91 98470 12345'), findsOneWidget);
     expect(find.text('Client summary'), findsOneWidget);
     expect(find.text('Total billed'), findsOneWidget);
     expect(find.text('Transactions'), findsOneWidget);
-    expect(find.text('INV-2026-047'), findsOneWidget);
-    expect(find.text('INV-2026-031'), findsOneWidget);
+    expect(find.text('No transactions yet'), findsOneWidget);
     expect(find.text('Edit Party'), findsOneWidget);
     expect(find.text('Record Payment'), findsOneWidget);
 

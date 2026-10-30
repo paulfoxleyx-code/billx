@@ -16,6 +16,13 @@ void main() {
   }) {
     return MaterialApp(
       home: StockUpdatedPage(
+        productName: 'A4 Copier Paper',
+        availableStock: 52,
+        stockUnit: 'packs',
+        previousStock: 42,
+        stockAdded: 10,
+        reason: 'New stock received',
+        date: '17 Sep 2026',
         onMakeAnotherAdjustment: onMakeAnotherAdjustment,
         onDone: onDone,
         onBack: onBack,

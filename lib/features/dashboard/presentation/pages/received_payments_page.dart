@@ -1,11 +1,35 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 
+class ReceivedPaymentItem {
+  final String clientName;
+  final String subtitle;
+  final String amount;
+
+  const ReceivedPaymentItem({
+    required this.clientName,
+    required this.subtitle,
+    required this.amount,
+  });
+}
+
 class ReceivedPaymentsPage extends StatelessWidget {
-  const ReceivedPaymentsPage({super.key});
+  final double totalAmount;
+  final int totalInvoices;
+  final List<ReceivedPaymentItem>? payments;
+  final Map<String, String>? byMethod;
+
+  const ReceivedPaymentsPage({
+    super.key,
+    this.totalAmount = 0.0,
+    this.totalInvoices = 0,
+    this.payments,
+    this.byMethod,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -29,23 +53,29 @@ class ReceivedPaymentsPage extends StatelessWidget {
         children: [
           _buildHeader(context),
           const SizedBox(height: 28),
-          Text('₹1,42,800', style: AppTextStyles.salesHeroAmount.copyWith(color: Colors.black, fontSize: 38, letterSpacing: -1.0)),
+          Text(
+            totalAmount > 0 ? '₹${_formatAmount(totalAmount)}' : '₹0',
+            style: AppTextStyles.salesHeroAmount.copyWith(color: Colors.black, fontSize: 38, letterSpacing: -1.0),
+          ),
           const SizedBox(height: 2),
-          Text('Received across 34 invoices', style: AppTextStyles.cardSubtitle.copyWith(fontSize: 13)),
+          Text(
+            totalInvoices > 0 ? 'Received across $totalInvoices invoices' : 'No payments received',
+            style: AppTextStyles.cardSubtitle.copyWith(fontSize: 13),
+          ),
           const SizedBox(height: 22),
           Text('Payment method', style: AppTextStyles.cardTitle.copyWith(fontSize: 15, fontWeight: FontWeight.w500)),
           const SizedBox(height: 8),
           _field(),
           const SizedBox(height: 18),
-          _paymentRow('Kavya Traders', 'INV-048 · UPI · 17 Sep', '₹3,540'),
-          _paymentRow('Meera Stores', 'INV-046 · Cash · 16 Sep', '₹6,800'),
-          _paymentRow('Rahul Menon', 'INV-031 · UPI · 10 Sep', '₹4,800'),
-          const SizedBox(height: 8),
-          Text('By payment method', style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17)),
-          const SizedBox(height: 14),
-          _summaryRow('UPI', '₹98,500'),
-          _summaryRow('Cash', '₹31,300'),
-          _summaryRow('Bank transfer', '₹13,000'),
+          if ((payments ?? []).isNotEmpty) ...[
+            ...payments!.map((p) => _paymentRow(p.clientName, p.subtitle, p.amount)),
+            const SizedBox(height: 8),
+          ],
+          if ((byMethod ?? {}).isNotEmpty) ...[
+            Text('By payment method', style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17)),
+            const SizedBox(height: 14),
+            ...byMethod!.entries.map((e) => _summaryRow(e.key, e.value)),
+          ],
         ],
       ),
     );
@@ -125,5 +155,10 @@ class ReceivedPaymentsPage extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  String _formatAmount(double amount) {
+    if (amount == 0) return '0';
+    return NumberFormat.currency(locale: 'en_IN', symbol: '', decimalDigits: 0).format(amount).trim();
   }
 }

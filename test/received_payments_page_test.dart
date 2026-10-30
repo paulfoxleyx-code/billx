@@ -4,7 +4,36 @@ import 'package:billx/features/dashboard/presentation/pages/received_payments_pa
 
 void main() {
   testWidgets('ReceivedPaymentsPage renders payment history and method totals', (WidgetTester tester) async {
-    await tester.pumpWidget(const MaterialApp(home: ReceivedPaymentsPage()));
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: ReceivedPaymentsPage(
+          totalAmount: 142800.0,
+          totalInvoices: 34,
+          payments: [
+            ReceivedPaymentItem(
+              clientName: 'Kavya Traders',
+              subtitle: 'INV-048 · UPI · 17 Sep',
+              amount: '₹3,540',
+            ),
+            ReceivedPaymentItem(
+              clientName: 'Meera Stores',
+              subtitle: 'INV-046 · Cash · 16 Sep',
+              amount: '₹6,800',
+            ),
+            ReceivedPaymentItem(
+              clientName: 'Rahul Menon',
+              subtitle: 'INV-031 · UPI · 10 Sep',
+              amount: '₹4,800',
+            ),
+          ],
+          byMethod: {
+            'UPI': '₹98,500',
+            'Cash': '₹31,300',
+            'Bank transfer': '₹13,000',
+          },
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Received Payments'), findsOneWidget);

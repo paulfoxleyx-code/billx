@@ -7,7 +7,7 @@ import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/responsive_scaler.dart';
 import 'share_document_page.dart';
 
-/// Screen displaying Settled Payment Received (INV-2026-043 · Fully paid · City Mart · ₹8,400)
+/// Screen displaying Settled Payment Received.
 /// matching the Figma reference design with full responsive support.
 class SettledPaymentReceivedPage extends StatelessWidget {
   final String invoiceNumber;
@@ -23,12 +23,12 @@ class SettledPaymentReceivedPage extends StatelessWidget {
 
   const SettledPaymentReceivedPage({
     super.key,
-    this.invoiceNumber = 'INV-2026-043',
-    this.clientName = 'City Mart',
-    this.amount = 8400.0,
-    this.paymentMethod = 'Bank transfer',
-    this.paymentDate = '17 Sep 2026',
-    this.invoiceTotal = 8400.0,
+    this.invoiceNumber = '',
+    this.clientName = '',
+    this.amount = 0.0,
+    this.paymentMethod = 'Cash',
+    this.paymentDate = '',
+    this.invoiceTotal = 0.0,
     this.balanceDue = 0.0,
     this.onDone,
     this.onShareReceipt,

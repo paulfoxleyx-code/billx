@@ -159,7 +159,7 @@ void main() {
     expect(find.text('Add Products'), findsOneWidget);
 
     // Tap profile avatar
-    await tester.tap(find.text('AV'));
+    await tester.tap(find.text('YS'));
     await tester.pumpAndSettle();
 
     expect(find.byType(AccountPage), findsOneWidget);

@@ -20,7 +20,25 @@ void main() {
         BlocProvider(create: (_) => InjectionContainer.createProductsBloc()),
       ],
       child: const MaterialApp(
-        home: DiscountedBillPage(),
+        home: DiscountedBillPage(
+          invoiceNumber: 'INV-2026-049',
+          customerName: 'Kavya Traders',
+          subtotal: 3000.0,
+          discountPercentage: 10.0,
+          gstPercentage: 18.0,
+          items: [
+            DiscountedBillItem(
+              name: 'A4 Copier Paper',
+              subtitle: '5 packs × ₹400',
+              amount: 2000.0,
+            ),
+            DiscountedBillItem(
+              name: 'Ballpoint Pens',
+              subtitle: '10 boxes × ₹100',
+              amount: 1000.0,
+            ),
+          ],
+        ),
       ),
     );
   }

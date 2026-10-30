@@ -11,7 +11,18 @@ void main() {
 
   Widget buildTestWidget() {
     return const MaterialApp(
-      home: PendingInvoicePreviewPage(),
+      home: PendingInvoicePreviewPage(
+        invoiceNumber: 'INV-2026-047',
+        storeName: 'Ananya Stores',
+        gstin: '32ABCDE1234F1Z5',
+        clientName: 'Rahul Menon',
+        clientAddress: 'Irinjalakuda, Kerala · +91 98470 12345',
+        itemName: 'Hardbound Notebook',
+        itemDetails: '25 pieces × ₹86 · Tax included',
+        amount: 2150.0,
+        dueDate: '24 Sep 2026',
+        upiId: 'ananyastores@upi',
+      ),
     );
   }
 

@@ -208,7 +208,7 @@ class _DashboardPageState extends State<DashboardPage>
         children: [
           if (widget.showHeader) ...[
             const SizedBox(height: 6),
-            // Top Header: Ananya Stores, greeting & avatar
+            // Top Header: Store name, greeting & avatar
             DashboardHeader(
               onAvatarTap: () {
                 Navigator.of(context)

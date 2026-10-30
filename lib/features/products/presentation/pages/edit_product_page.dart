@@ -309,7 +309,7 @@ class _EditProductPageState extends State<EditProductPage> {
         // 1. Product Name
         EditProductTextField(
           label: 'Product name',
-          placeholder: 'A4 Copier Paper',
+          placeholder: 'Product Name',
           controller: _nameController,
           onChanged: (_) {
             if (_errorMessage != null) setState(() => _errorMessage = null);

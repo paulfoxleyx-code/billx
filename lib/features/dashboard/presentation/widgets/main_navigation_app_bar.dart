@@ -51,9 +51,9 @@ class CommonAppBar extends StatelessWidget implements PreferredSizeWidget {
     final mediaQuery = MediaQuery.of(context);
     final isDesktopTabletLayout = isDesktopTablet || mediaQuery.size.width >= 600;
 
-    String resolvedTitle = title ?? 'Ananya Stores';
+    String resolvedTitle = title ?? 'Your Store';
     String resolvedSubtitle = subtitle ?? 'Good morning';
-    String avatarInitials = 'AV';
+    String avatarInitials = 'YS';
 
     try {
       final accountState = context.watch<AccountBloc>().state;
@@ -70,6 +70,8 @@ class CommonAppBar extends StatelessWidget implements PreferredSizeWidget {
         }
         if (accountState.profile.initials.isNotEmpty) {
           avatarInitials = accountState.profile.initials;
+        } else if (resolvedTitle != 'Your Store' && resolvedTitle.isNotEmpty) {
+          avatarInitials = resolvedTitle.substring(0, 1).toUpperCase();
         }
       }
     } catch (_) {

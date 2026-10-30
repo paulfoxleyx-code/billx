@@ -16,6 +16,11 @@ void main() {
   }) {
     return MaterialApp(
       home: OverduePaymentPage(
+        invoiceNumber: 'INV-2026-043',
+        clientName: 'City Mart',
+        amount: 8400.0,
+        paymentDate: '17 Sep 2026',
+        paymentMethod: 'Bank transfer',
         onSavePayment: onSavePayment,
         onBack: onBack,
       ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:billx/core/di/injection_container.dart';
+import 'package:billx/features/account/domain/entities/quote_data.dart';
 import 'package:billx/features/account/presentation/bloc/account_bloc.dart';
 import 'package:billx/features/account/presentation/pages/create_quote_page.dart';
 import 'package:billx/features/account/presentation/pages/quote_generation_page.dart';
@@ -18,12 +19,17 @@ void main() {
     );
   }
 
+  const testItems = [
+    QuotedItem(name: 'A4 Copier Paper', quantity: 5, unit: 'packs', unitPrice: 400),
+    QuotedItem(name: 'Ballpoint Pens', quantity: 10, unit: 'boxes', unitPrice: 100),
+  ];
+
   testWidgets('Add item bottom sheet opens, accepts input, and updates quote totals', (tester) async {
     tester.view.physicalSize = const Size(800, 1000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(() => tester.view.resetPhysicalSize());
 
-    await tester.pumpWidget(createWidgetUnderTest(const CreateQuotePage()));
+    await tester.pumpWidget(createWidgetUnderTest(const CreateQuotePage(initialItems: testItems)));
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
 
@@ -78,7 +84,7 @@ void main() {
   });
 
   testWidgets('Removing an item updates the item count and recalculates totals', (tester) async {
-    await tester.pumpWidget(createWidgetUnderTest(const CreateQuotePage()));
+    await tester.pumpWidget(createWidgetUnderTest(const CreateQuotePage(initialItems: testItems)));
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
 
@@ -101,7 +107,33 @@ void main() {
   });
 
   testWidgets('Creating a quote in CreateQuotePage adds it to QuoteGenerationPage listing', (tester) async {
-    await tester.pumpWidget(createWidgetUnderTest(const QuoteGenerationPage()));
+    const sampleQuotes = [
+      QuoteData(
+        client: 'Test Client 1',
+        number: 'QT-2026-014',
+        validity: '24 Sep',
+        amount: '₹3,540',
+        status: 'Sent',
+        totalValue: 3540.0,
+      ),
+      QuoteData(
+        client: 'Test Client 2',
+        number: 'QT-2026-013',
+        validity: '22 Sep',
+        amount: '₹18,000',
+        status: 'Draft',
+        totalValue: 18000.0,
+      ),
+      QuoteData(
+        client: 'Test Client 3',
+        number: 'QT-2026-012',
+        validity: '20 Sep',
+        amount: '₹7,110',
+        status: 'Accepted',
+        totalValue: 7110.0,
+      ),
+    ];
+    await tester.pumpWidget(createWidgetUnderTest(const QuoteGenerationPage(initialQuotes: sampleQuotes)));
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
 
@@ -120,6 +152,18 @@ void main() {
     // Enter client name
     final clientField = find.widgetWithText(TextField, 'Select or enter client name');
     await tester.enterText(clientField, 'Apex Retailers');
+    await tester.pumpAndSettle();
+
+    // Add an item to quote so it can be saved
+    final addItemFinder = find.widgetWithText(OutlinedButton, 'Add item');
+    await tester.ensureVisible(addItemFinder);
+    await tester.tap(addItemFinder);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Markers (₹150)'));
+    await tester.pumpAndSettle();
+    final addToQuoteFinder = find.text('Add to Quote');
+    await tester.ensureVisible(addToQuoteFinder);
+    await tester.tap(addToQuoteFinder);
     await tester.pumpAndSettle();
 
     // Tap Save Quote

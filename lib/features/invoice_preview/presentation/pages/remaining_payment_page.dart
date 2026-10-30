@@ -7,7 +7,7 @@ import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/responsive_scaler.dart';
 import 'invoice_paid_page.dart';
 
-/// Screen displaying Record Payment for remaining balance (INV-2026-047 · Rahul Menon · ₹1,150)
+/// Screen displaying Record Payment for remaining balance.
 /// matching the Figma reference design with full responsive support.
 class RemainingPaymentPage extends StatefulWidget {
   final String invoiceNumber;
@@ -22,13 +22,13 @@ class RemainingPaymentPage extends StatefulWidget {
 
   const RemainingPaymentPage({
     super.key,
-    this.invoiceNumber = 'INV-2026-047',
-    this.clientName = 'Rahul Menon',
-    this.amount = 1150.0,
+    this.invoiceNumber = '',
+    this.clientName = '',
+    this.amount = 0.0,
     this.paymentMethod = 'Cash',
-    this.paymentDate = '17 Sep 2026',
-    this.notes = 'Final payment',
-    this.previouslyReceived = 1000.0,
+    this.paymentDate = '',
+    this.notes = '',
+    this.previouslyReceived = 0.0,
     this.onSavePayment,
     this.onBack,
   });

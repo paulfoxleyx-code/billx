@@ -179,8 +179,8 @@ void main() {
       await tester.pumpAndSettle();
 
       // Verify Receipt Preview dialog opens with monospace text
-      expect(find.text('ANANYA STORES'), findsOneWidget);
-      expect(find.text('Basmati Rice 5kg x 1'), findsOneWidget);
+      expect(find.text('YOUR STORE'), findsOneWidget);
+      expect(find.text('Item 1 x 1'), findsOneWidget);
 
       // Close preview
       final closeBtn = find.byIcon(Icons.close);

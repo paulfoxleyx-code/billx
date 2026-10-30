@@ -19,7 +19,7 @@ class InvoicePaymentHistoryItem {
   });
 }
 
-/// Screen displaying Invoice Paid settled confirmation (INV-2026-047 · Settled · Rahul Menon · ₹2,150)
+/// Screen displaying Invoice Paid settled confirmation.
 /// matching the Figma reference design with full responsive support.
 class InvoicePaidPage extends StatelessWidget {
   final String invoiceNumber;
@@ -34,29 +34,18 @@ class InvoicePaidPage extends StatelessWidget {
 
   const InvoicePaidPage({
     super.key,
-    this.invoiceNumber = 'INV-2026-047',
-    this.clientName = 'Rahul Menon',
-    this.totalReceived = 2150.0,
-    this.invoiceTotal = 2150.0,
+    this.invoiceNumber = '',
+    this.clientName = '',
+    this.totalReceived = 0.0,
+    this.invoiceTotal = 0.0,
     this.balanceDue = 0.0,
-    this.paymentHistory = defaultPaymentHistory,
+    this.paymentHistory = const [],
     this.onDone,
     this.onShareReceipt,
     this.onBack,
   });
 
-  static const List<InvoicePaymentHistoryItem> defaultPaymentHistory = [
-    InvoicePaymentHistoryItem(
-      title: 'UPI payment',
-      subtitle: '17 Sep · First instalment',
-      amount: 1000.0,
-    ),
-    InvoicePaymentHistoryItem(
-      title: 'Cash payment',
-      subtitle: '17 Sep · Final instalment',
-      amount: 1150.0,
-    ),
-  ];
+  static const List<InvoicePaymentHistoryItem> defaultPaymentHistory = [];
 
   static String _formatWholeAmount(double value) {
     final intAmount = value.toInt();

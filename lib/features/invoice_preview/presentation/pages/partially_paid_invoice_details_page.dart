@@ -8,10 +8,12 @@ import 'send_reminder_page.dart';
 
 class PartiallyPaidInvoiceDetailsPage extends StatelessWidget {
   final String invoiceNumber;
+  final String clientName;
 
   const PartiallyPaidInvoiceDetailsPage({
     super.key,
     required this.invoiceNumber,
+    this.clientName = '',
   });
 
   @override
@@ -42,8 +44,10 @@ class PartiallyPaidInvoiceDetailsPage extends StatelessWidget {
           Text('Remaining balance', style: AppTextStyles.cardSubtitle.copyWith(fontSize: 13)),
           const SizedBox(height: 18),
           _buildStatusChip(),
-          const SizedBox(height: 20),
-          Text('Rahul Menon', style: AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w700)),
+          if (clientName.isNotEmpty) ...[
+            const SizedBox(height: 20),
+            Text(clientName, style: AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w700)),
+          ],
           const SizedBox(height: 20),
           Text('Due on 24 Sep 2026', style: AppTextStyles.cardSubtitle.copyWith(fontSize: 13)),
           const SizedBox(height: 14),
@@ -202,7 +206,14 @@ class PartiallyPaidInvoiceDetailsPage extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: ElevatedButton(
-                onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => RemainingPaymentPage(invoiceNumber: invoiceNumber))),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => RemainingPaymentPage(
+                      invoiceNumber: invoiceNumber,
+                      clientName: clientName,
+                    ),
+                  ),
+                ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.actionAmber,
                   foregroundColor: Colors.white,

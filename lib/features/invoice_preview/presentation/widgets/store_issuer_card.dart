@@ -3,7 +3,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../domain/entities/business_entity.dart';
 
-/// Card displaying the issuing store details (Ananya Stores & GSTIN).
+/// Card displaying the issuing store details (Name & GSTIN).
 class StoreIssuerCard extends StatelessWidget {
   final BusinessEntity issuer;
 

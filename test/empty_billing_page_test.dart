@@ -35,7 +35,7 @@ void main() {
     // 1. Header
     expect(find.text('Billing'), findsOneWidget);
     expect(find.text('Your invoices will appear here'), findsOneWidget);
-    expect(find.text('AV'), findsOneWidget);
+    expect(find.text('YS'), findsOneWidget);
 
     // 2. Hero figure
     expect(find.text('₹0'), findsOneWidget);

@@ -16,6 +16,12 @@ void main() {
   }) {
     return MaterialApp(
       home: OverdueReminderPage(
+        invoiceNumber: 'INV-2026-043',
+        clientName: 'City Mart',
+        clientPhone: '+91 98950 67890',
+        storeName: 'Ananya Stores',
+        amount: 8400.0,
+        dueDate: '15 Sep 2026',
         onShareReminder: onShareReminder,
         onBack: onBack,
       ),

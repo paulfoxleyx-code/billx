@@ -421,7 +421,7 @@ class _MyContactDetailsPageState extends State<MyContactDetailsPage> {
           label: 'Primary mobile number',
           controller: _phoneController,
           prefixIcon: Icons.phone_android_outlined,
-          hint: '+91 98765 43210',
+          hint: '+91 9XXXXXXXXX',
           keyboardType: TextInputType.phone,
           helperText: 'Used for customer billing enquiries and OTP verification',
         ),

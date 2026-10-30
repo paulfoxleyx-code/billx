@@ -233,7 +233,7 @@ class InvoiceLayoutPreviewModal extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Ananya Stores',
+                    'Your Store',
                     style: AppTextStyles.storeTitle.copyWith(
                       fontSize: 22,
                       color: AppColors.textPrimary,
@@ -241,18 +241,18 @@ class InvoiceLayoutPreviewModal extends StatelessWidget {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    'GSTIN: 32ABCDE1234F1Z5',
+                    'GSTIN: Active on bills',
                     style: AppTextStyles.cardSubtitle.copyWith(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                   Text(
-                    'Market Road, Ernakulam, Kerala - 682011',
+                    'Business Address · City, State',
                     style: AppTextStyles.cardSubtitle.copyWith(fontSize: 11),
                   ),
                   Text(
-                    'Phone: +91 98470 12345',
+                    'Phone: +91 XXXXX XXXXX',
                     style: AppTextStyles.cardSubtitle.copyWith(fontSize: 11),
                   ),
                 ],
@@ -282,7 +282,7 @@ class InvoiceLayoutPreviewModal extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 const Text(
-                  'Invoice #: INV-2026-089',
+                  'Invoice #: INV-001',
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
                 ),
                 const Text(
@@ -330,7 +330,7 @@ class InvoiceLayoutPreviewModal extends StatelessWidget {
                     ),
                     SizedBox(height: 2),
                     Text(
-                      'Kavya Traders',
+                      'Client / Customer Name',
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.bold,
@@ -338,7 +338,7 @@ class InvoiceLayoutPreviewModal extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      'GSTIN: 32XYZPA9876Q1Z2 · Ernakulam, Kerala',
+                      'GSTIN: Client Tax ID · Location',
                       style: TextStyle(
                         fontSize: 11,
                         color: AppColors.textSecondary,
@@ -437,7 +437,7 @@ class InvoiceLayoutPreviewModal extends StatelessWidget {
                     ),
                     alignment: Alignment.center,
                     child: const Text(
-                      'AS',
+                      'YS',
                       style: TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.bold,
@@ -451,14 +451,14 @@ class InvoiceLayoutPreviewModal extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: const [
                         Text(
-                          'Ananya Stores',
+                          'Your Store',
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 16,
                           ),
                         ),
                         Text(
-                          'GSTIN: 32ABCDE1234F1Z5',
+                          'GSTIN: Active on bills',
                           style: TextStyle(
                             fontSize: 10,
                             color: AppColors.textSecondary,
@@ -503,7 +503,7 @@ class InvoiceLayoutPreviewModal extends StatelessWidget {
           children: const [
             Expanded(
               child: Text(
-                'To: Kavya Traders (GST: 32XYZPA9876Q1Z2)',
+                'To: Client / Customer Name',
                 style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
               ),
             ),
@@ -581,7 +581,7 @@ class InvoiceLayoutPreviewModal extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
-                      'Ananya Stores',
+                      'Your Store',
                       style: TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.bold,
@@ -590,14 +590,14 @@ class InvoiceLayoutPreviewModal extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'GSTIN: 32ABCDE1234F1Z5',
+                      'GSTIN: Active on bills',
                       style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.85),
                         fontSize: 11,
                       ),
                     ),
                     Text(
-                      'Market Road, Ernakulam, Kerala',
+                      'Business Address · City, State',
                       style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.75),
                         fontSize: 10,
@@ -630,7 +630,7 @@ class InvoiceLayoutPreviewModal extends StatelessWidget {
                   ),
                   const SizedBox(height: 6),
                   const Text(
-                    'INV-2026-089',
+                    'INV-001',
                     style: TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.bold,
@@ -675,14 +675,14 @@ class InvoiceLayoutPreviewModal extends StatelessWidget {
                     ),
                     SizedBox(height: 3),
                     Text(
-                      'Kavya Traders',
+                      'Client / Customer Name',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     Text(
-                      'GSTIN: 32XYZPA9876Q1Z2',
+                      'GSTIN: Client Tax ID',
                       style: TextStyle(
                         fontSize: 10,
                         color: AppColors.textSecondary,
@@ -907,29 +907,29 @@ class InvoiceLayoutPreviewModal extends StatelessWidget {
             ),
           ),
           _tableRow(
-            'A4 Copier Paper (75 GSM)',
-            '5 pkts',
+            'Sample Product / Service 1',
+            '5 units',
             '₹400.00',
             '₹2,000.00',
             isCompact: isCompact,
           ),
           _tableRow(
-            'Cello Ballpoint Pens (Box)',
-            '10 bxs',
+            'Sample Product / Service 2',
+            '10 units',
             '₹100.00',
             '₹1,000.00',
             isCompact: isCompact,
           ),
           _tableRow(
-            'Classmate Spiral Notebooks',
-            '15 pcs',
+            'Sample Product / Service 3',
+            '15 units',
             '₹60.00',
             '₹900.00',
             isCompact: isCompact,
           ),
           _tableRow(
-            'Highlighter Markers (Pack 5)',
-            '4 sets',
+            'Sample Product / Service 4',
+            '4 units',
             '₹146.00',
             '₹584.00',
             isCompact: isCompact,

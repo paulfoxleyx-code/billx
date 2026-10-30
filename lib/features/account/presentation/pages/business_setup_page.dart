@@ -282,9 +282,9 @@ class _BusinessSetupPageState extends State<BusinessSetupPage> {
           storeName: _businessNameController.text.trim(),
           name: ownerName,
           initials: UserProfile.computeInitials(ownerName),
-          email: state.profile.email.contains('ananya') ? '' : state.profile.email,
-          upiId: state.profile.upiId.contains('ananya') ? '' : state.profile.upiId,
-          domain: state.profile.domain.contains('ananya') ? '' : state.profile.domain,
+          email: state.profile.email,
+          upiId: state.profile.upiId,
+          domain: state.profile.domain,
         );
         accountBloc.add(UpdateProfileEvent(updatedProfile));
       }

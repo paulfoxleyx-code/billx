@@ -37,7 +37,7 @@ void main() {
     // 1. Header
     expect(find.text('Parties'), findsOneWidget);
     expect(find.text('Keep your client details handy'), findsOneWidget);
-    expect(find.text('AV'), findsOneWidget);
+    expect(find.text('YS'), findsOneWidget);
 
     // 2. Zero State Section
     expect(find.text('No clients yet'), findsOneWidget);
@@ -96,7 +96,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('AV'));
+    await tester.tap(find.text('YS'));
     await tester.pumpAndSettle();
 
     expect(avatarTapped, isTrue);

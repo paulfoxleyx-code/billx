@@ -142,7 +142,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(MainNavigationShell), findsOneWidget);
-      expect(find.text('Ananya Stores'), findsOneWidget);
+      expect(find.text('Your Store'), findsOneWidget);
     });
 
     testWidgets('Logging out from ConfirmLogoutPage sets unauthenticated and returns to WelcomePage', (WidgetTester tester) async {

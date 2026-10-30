@@ -16,32 +16,32 @@ class AccountMockDataSource implements AccountDataSource {
 
   String? get lastSentOtpPhoneNumber => _lastSentOtpPhoneNumber;
 
-  AccountMockDataSource({bool isAuthenticated = true})
-    // ignore: prefer_initializing_formals
-    : _isAuthenticated = isAuthenticated;
+  AccountMockDataSource({
+    this._isAuthenticated = true,
+    UserProfileModel? initialProfile,
+  })  : _profile = initialProfile ??
+            const UserProfileModel(
+              id: '',
+              name: '',
+              storeName: '',
+              initials: '',
+              phoneNumber: '',
+              email: '',
+              gstin: '',
+              address: '',
+              upiId: '',
+              domain: '',
+            );
 
-  UserProfileModel _profile = const UserProfileModel(
-    id: 'user_ananya_01',
-    name: 'Ananya Varghese',
-    storeName: 'Ananya Stores',
-    initials: 'AV',
-    phoneNumber: '',
-    email: '',
-    gstin: '32ABCDE1234F1Z5',
-    address: 'Market Road, Irinjalakuda, Kerala 680121',
-    upiId: '',
-    domain: '',
-  );
+  UserProfileModel _profile;
 
   @override
   Future<UserProfileModel> getUserProfile() async {
-    await Future.delayed(const Duration(milliseconds: 100));
     return _profile;
   }
 
   @override
   Future<void> updateUserProfile(UserProfileModel profile) async {
-    await Future.delayed(const Duration(milliseconds: 100));
     _profile = profile;
   }
 

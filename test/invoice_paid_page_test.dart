@@ -17,6 +17,23 @@ void main() {
   }) {
     return MaterialApp(
       home: InvoicePaidPage(
+        invoiceNumber: 'INV-2026-047',
+        clientName: 'Rahul Menon',
+        totalReceived: 2150.0,
+        invoiceTotal: 2150.0,
+        balanceDue: 0.0,
+        paymentHistory: const [
+          InvoicePaymentHistoryItem(
+            title: 'UPI payment',
+            subtitle: '17 Sep · First instalment',
+            amount: 1000.0,
+          ),
+          InvoicePaymentHistoryItem(
+            title: 'Cash payment',
+            subtitle: '17 Sep · Final instalment',
+            amount: 1150.0,
+          ),
+        ],
         onDone: onDone,
         onShareReceipt: onShareReceipt,
         onBack: onBack,

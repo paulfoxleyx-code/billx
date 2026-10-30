@@ -9,7 +9,7 @@ import 'overdue_payment_page.dart';
 import 'overdue_reminder_page.dart';
 import 'share_document_page.dart';
 
-/// Screen displaying the Overdue Invoice Details for City Mart (INV-2026-043)
+/// Screen displaying the Overdue Invoice Details.
 /// with full responsive support for Mobile, Tablet, and Desktop.
 class OverdueInvoiceDetailsPage extends StatelessWidget {
   final String invoiceNumber;
@@ -24,15 +24,15 @@ class OverdueInvoiceDetailsPage extends StatelessWidget {
 
   const OverdueInvoiceDetailsPage({
     super.key,
-    this.invoiceNumber = 'INV-2026-043',
-    this.clientName = 'City Mart',
-    this.clientPhone = '+91 98950 67890',
-    this.amount = 8400.0,
-    this.invoiceDate = '14 Sep 2026',
-    this.dueDate = '15 Sep 2026',
-    this.daysOverdue = '2 days',
-    this.itemName = 'Office supply bundle',
-    this.itemSubtitle = '1 set · Invoice total',
+    this.invoiceNumber = '',
+    this.clientName = '',
+    this.clientPhone = '',
+    this.amount = 0.0,
+    this.invoiceDate = '',
+    this.dueDate = '',
+    this.daysOverdue = '',
+    this.itemName = '',
+    this.itemSubtitle = '',
   });
 
   static String _formatAmount(double value) {

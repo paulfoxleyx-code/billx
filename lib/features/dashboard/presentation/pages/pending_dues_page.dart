@@ -1,12 +1,40 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../billing/presentation/pages/filtered_billing_page.dart';
 
+class PendingDueInvoiceItem {
+  final String clientName;
+  final String subtitle;
+  final String amount;
+
+  const PendingDueInvoiceItem({
+    required this.clientName,
+    required this.subtitle,
+    required this.amount,
+  });
+}
+
 class PendingDuesPage extends StatelessWidget {
-  const PendingDuesPage({super.key});
+  final double totalPendingAmount;
+  final int totalCount;
+  final int pendingCount;
+  final int overdueCount;
+  final List<PendingDueInvoiceItem>? overdueInvoices;
+  final List<PendingDueInvoiceItem>? dueSoonInvoices;
+
+  const PendingDuesPage({
+    super.key,
+    this.totalPendingAmount = 0.0,
+    this.totalCount = 0,
+    this.pendingCount = 0,
+    this.overdueCount = 0,
+    this.overdueInvoices,
+    this.dueSoonInvoices,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -30,24 +58,33 @@ class PendingDuesPage extends StatelessWidget {
         children: [
           _buildHeader(context),
           const SizedBox(height: 28),
-          Text('₹41,450', style: AppTextStyles.salesHeroAmount.copyWith(color: Colors.black, fontSize: 38, letterSpacing: -1.0)),
+          Text(
+            totalPendingAmount > 0 ? '₹${_formatAmount(totalPendingAmount)}' : '₹0',
+            style: AppTextStyles.salesHeroAmount.copyWith(color: Colors.black, fontSize: 38, letterSpacing: -1.0),
+          ),
           const SizedBox(height: 2),
-          Text('8 invoices awaiting payment', style: AppTextStyles.cardSubtitle.copyWith(fontSize: 13)),
+          Text(
+            totalCount > 0 ? '$totalCount invoices awaiting payment' : 'No invoices awaiting payment',
+            style: AppTextStyles.cardSubtitle.copyWith(fontSize: 13),
+          ),
           const SizedBox(height: 16),
-          _summaryRow('Pending', '6 invoices'),
-          _summaryRow('Overdue', '2 invoices'),
+          _summaryRow('Pending', '$pendingCount invoices'),
+          _summaryRow('Overdue', '$overdueCount invoices'),
           const SizedBox(height: 8),
-          Text('Overdue', style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17)),
-          const SizedBox(height: 16),
-          _invoiceRow('City Mart', 'INV-043 · Due 15 Sep', '₹8,400'),
-          const SizedBox(height: 18),
-          _statusChip('Overdue'),
-          const SizedBox(height: 20),
-          Text('Due soon', style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17)),
-          const SizedBox(height: 16),
-          _invoiceRow('Rahul Menon', 'INV-047 · Due 24 Sep', '₹2,150'),
-          _invoiceRow('Arun Kumar', 'INV-044 · Due 22 Sep', '₹6,900'),
-          const SizedBox(height: 18),
+          if ((overdueInvoices ?? []).isNotEmpty) ...[
+            Text('Overdue', style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17)),
+            const SizedBox(height: 16),
+            ...overdueInvoices!.map((i) => _invoiceRow(i.clientName, i.subtitle, i.amount)),
+            const SizedBox(height: 18),
+            _statusChip('Overdue'),
+            const SizedBox(height: 20),
+          ],
+          if ((dueSoonInvoices ?? []).isNotEmpty) ...[
+            Text('Due soon', style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17)),
+            const SizedBox(height: 16),
+            ...dueSoonInvoices!.map((i) => _invoiceRow(i.clientName, i.subtitle, i.amount)),
+            const SizedBox(height: 18),
+          ],
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(
@@ -153,5 +190,10 @@ class PendingDuesPage extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  String _formatAmount(double amount) {
+    if (amount == 0) return '0';
+    return NumberFormat.currency(locale: 'en_IN', symbol: '', decimalDigits: 0).format(amount).trim();
   }
 }

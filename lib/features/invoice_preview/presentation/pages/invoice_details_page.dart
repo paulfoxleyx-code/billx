@@ -4,6 +4,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
+import '../../domain/entities/invoice_detail.dart';
 import 'pending_invoice_preview_page.dart';
 import 'record_payment_page.dart';
 import '../bloc/invoice_preview_bloc.dart';
@@ -12,10 +13,12 @@ import '../bloc/invoice_preview_state.dart';
 
 class InvoiceDetailsPage extends StatelessWidget {
   final String invoiceNumber;
+  final InvoiceDetail? initialInvoice;
 
   const InvoiceDetailsPage({
     super.key,
-    this.invoiceNumber = 'INV-2026-047',
+    this.invoiceNumber = '',
+    this.initialInvoice,
   });
 
   @override
@@ -65,18 +68,17 @@ class InvoiceDetailsPage extends StatelessWidget {
           );
         }
 
-        if (state is InvoicePreviewLoadedState) {
-          final invoice = state.invoice;
-          final referenceInvoice = invoiceNumber == 'INV-2026-047';
-          final isPending = referenceInvoice || !invoice.isPaid;
+        if (state is InvoicePreviewLoadedState || initialInvoice != null) {
+          final invoice = initialInvoice ?? (state as InvoicePreviewLoadedState).invoice;
+          final isPending = !invoice.isPaid;
 
           return Scaffold(
             backgroundColor: AppColors.background,
             body: SafeArea(
               child: ResponsiveLayout(
-                mobile: (ctx) => _buildMobile(ctx, referenceInvoice ? _referenceInvoice() : invoice, isPending),
-                tablet: (ctx) => _buildConstrained(ctx, referenceInvoice ? _referenceInvoice() : invoice, isPending, isDesktop: false),
-                desktop: (ctx) => _buildConstrained(ctx, referenceInvoice ? _referenceInvoice() : invoice, isPending, isDesktop: true),
+                mobile: (ctx) => _buildMobile(ctx, invoice, isPending),
+                tablet: (ctx) => _buildConstrained(ctx, invoice, isPending, isDesktop: false),
+                desktop: (ctx) => _buildConstrained(ctx, invoice, isPending, isDesktop: true),
               ),
             ),
           );
@@ -87,27 +89,15 @@ class InvoiceDetailsPage extends StatelessWidget {
     );
   }
 
-  dynamic _referenceInvoice() {
-    return {
-      'invoiceNumber': invoiceNumber,
-      'total': 2150.0,
-      'items': [
-        {'name': 'Hardbound Notebook', 'quantity': 25, 'rate': 86.0, 'amount': 2150.0},
-      ],
-      'isPaid': false,
-      'paymentDate': DateTime(2026, 9, 17),
-      'note': 'Thank you for your business.',
-    };
-  }
-
   Widget _buildMobile(BuildContext context, dynamic invoice, bool isPending) {
     final invoiceId = _invoiceId(invoice);
+    final clientName = invoice is Map ? (invoice['clientName'] as String? ?? '') : invoice.client.clientName;
     return SingleChildScrollView(
       padding: AppDimensions.screenPaddingMobile,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildHeader(context, invoiceId),
+          _buildHeader(context, invoiceId, clientName),
           const SizedBox(height: 18),
           _buildBalanceSection(invoice, isPending),
           const SizedBox(height: 18),
@@ -117,7 +107,7 @@ class InvoiceDetailsPage extends StatelessWidget {
           const SizedBox(height: 24),
           _buildActivity(invoice),
           const SizedBox(height: 20),
-          _buildActionButtons(context),
+          _buildActionButtons(context, invoice),
         ],
       ),
     );
@@ -125,6 +115,7 @@ class InvoiceDetailsPage extends StatelessWidget {
 
   Widget _buildConstrained(BuildContext context, dynamic invoice, bool isPending, {required bool isDesktop}) {
     final invoiceId = _invoiceId(invoice);
+    final clientName = invoice is Map ? (invoice['clientName'] as String? ?? '') : invoice.client.clientName;
     return Center(
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: isDesktop ? 680 : 560),
@@ -133,7 +124,7 @@ class InvoiceDetailsPage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildHeader(context, invoiceId),
+              _buildHeader(context, invoiceId, clientName),
               const SizedBox(height: 18),
               _buildBalanceSection(invoice, isPending),
               const SizedBox(height: 18),
@@ -143,7 +134,7 @@ class InvoiceDetailsPage extends StatelessWidget {
               const SizedBox(height: 24),
               _buildActivity(invoice),
               const SizedBox(height: 20),
-              _buildActionButtons(context),
+              _buildActionButtons(context, invoice),
             ],
           ),
         ),
@@ -151,7 +142,7 @@ class InvoiceDetailsPage extends StatelessWidget {
     );
   }
 
-  Widget _buildHeader(BuildContext context, String invoiceNumber) {
+  Widget _buildHeader(BuildContext context, String invoiceNumber, String clientName) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -169,7 +160,10 @@ class InvoiceDetailsPage extends StatelessWidget {
             children: [
               Text('Invoice Details', style: AppTextStyles.storeTitle.copyWith(fontSize: 26)),
               const SizedBox(height: 2),
-              Text('$invoiceNumber · Rahul Menon', style: AppTextStyles.greetingSubtitle.copyWith(fontSize: 14)),
+              Text(
+                clientName.isNotEmpty ? '$invoiceNumber · $clientName' : invoiceNumber,
+                style: AppTextStyles.greetingSubtitle.copyWith(fontSize: 14),
+              ),
             ],
           ),
         ),
@@ -220,13 +214,15 @@ class InvoiceDetailsPage extends StatelessWidget {
 
   Widget _buildMetaRows(dynamic invoice) {
     final total = _asCurrencyValue(invoice is Map ? invoice['total'] : invoice.total);
+    final clientName = invoice is Map ? (invoice['clientName'] as String? ?? '') : invoice.client.clientName;
+    final phone = invoice is Map ? (invoice['phone'] as String? ?? '') : (invoice.client.phone ?? '');
     return Column(
       children: [
         _metaRow('Invoice total', '₹${_formatCurrency(total)}'),
         _metaRow('Received', '₹0.00'),
         _metaRow('Invoice date', '17 Sep 2026'),
         _metaRow('Due date', '24 Sep 2026'),
-        _partyRow('Rahul Menon', '+91 98470 12345'),
+        if (clientName.isNotEmpty) _partyRow(clientName, phone),
       ],
     );
   }
@@ -339,14 +335,17 @@ class InvoiceDetailsPage extends StatelessWidget {
     );
   }
 
-  Widget _buildActionButtons(BuildContext context) {
+  Widget _buildActionButtons(BuildContext context, dynamic invoice) {
+    final invoiceId = _invoiceId(invoice);
+    final clientName = invoice is Map ? (invoice['clientName'] as String? ?? '') : invoice.client.clientName;
+    final total = _asCurrencyValue(invoice is Map ? invoice['total'] : invoice.total);
     return Row(
       children: [
         Expanded(
           child: OutlinedButton(
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(
-                builder: (_) => PendingInvoicePreviewPage(invoiceNumber: invoiceNumber),
+                builder: (_) => PendingInvoicePreviewPage(invoiceNumber: invoiceId),
               ),
             ),
             style: OutlinedButton.styleFrom(
@@ -369,7 +368,11 @@ class InvoiceDetailsPage extends StatelessWidget {
           child: ElevatedButton(
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(
-                builder: (_) => RecordPaymentPage(invoiceNumber: invoiceNumber),
+                builder: (_) => RecordPaymentPage(
+                  invoiceNumber: invoiceId,
+                  clientName: clientName,
+                  outstandingBalance: total.toDouble(),
+                ),
               ),
             ),
             style: ElevatedButton.styleFrom(

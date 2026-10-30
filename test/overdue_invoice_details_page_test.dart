@@ -14,7 +14,17 @@ void main() {
 
   Widget buildTestWidget() {
     return const MaterialApp(
-      home: OverdueInvoiceDetailsPage(),
+      home: OverdueInvoiceDetailsPage(
+        invoiceNumber: 'INV-2026-043',
+        clientName: 'City Mart',
+        clientPhone: '+91 98950 67890',
+        amount: 8400.0,
+        invoiceDate: '14 Sep 2026',
+        dueDate: '15 Sep 2026',
+        daysOverdue: '2 days',
+        itemName: 'Office supply bundle',
+        itemSubtitle: '1 set · Invoice total',
+      ),
     );
   }
 

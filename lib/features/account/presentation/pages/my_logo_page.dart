@@ -546,7 +546,7 @@ class _MyLogoPageState extends State<MyLogoPage> {
           ],
           const SizedBox(height: 12),
           Text(
-            profile.storeName.isNotEmpty ? profile.storeName : 'Ananya Stores',
+            profile.storeName.isNotEmpty ? profile.storeName : 'Your Store',
             style: AppTextStyles.cardTitle.copyWith(fontSize: 16),
           ),
           const SizedBox(height: 6),
@@ -719,7 +719,7 @@ class _MyLogoPageState extends State<MyLogoPage> {
                 Text(
                   profile.storeName.isNotEmpty
                       ? profile.storeName.toUpperCase()
-                      : 'ANANYA STORES',
+                      : 'YOUR STORE',
                   style: const TextStyle(
                     fontFamily: 'monospace',
                     fontSize: 13,
@@ -728,18 +728,18 @@ class _MyLogoPageState extends State<MyLogoPage> {
                   ),
                   textAlign: TextAlign.center,
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  profile.address.isNotEmpty
-                      ? profile.address
-                      : 'Market Road, Irinjalakuda',
-                  style: const TextStyle(
-                    fontFamily: 'monospace',
-                    fontSize: 10,
-                    color: Color(0xFF64748B),
+                if (profile.address.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    profile.address,
+                    style: const TextStyle(
+                      fontFamily: 'monospace',
+                      fontSize: 10,
+                      color: Color(0xFF64748B),
+                    ),
+                    textAlign: TextAlign.center,
                   ),
-                  textAlign: TextAlign.center,
-                ),
+                ],
                 const SizedBox(height: 6),
                 const Text(
                   '--------------------------------',
@@ -817,10 +817,8 @@ class _MyLogoPageState extends State<MyLogoPage> {
                 showOnThermal: _showOnThermal,
                 storeName: profile.storeName.isNotEmpty
                     ? profile.storeName
-                    : 'Ananya Stores',
-                address: profile.address.isNotEmpty
-                    ? profile.address
-                    : 'Market Road, Irinjalakuda',
+                    : 'Your Store',
+                address: profile.address,
               ),
             ),
           ),

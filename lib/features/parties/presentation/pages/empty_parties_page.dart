@@ -6,6 +6,8 @@ import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/responsive_scaler.dart';
+import '../../../account/presentation/bloc/account_bloc.dart';
+import '../../../account/presentation/bloc/account_state.dart';
 import '../bloc/parties_bloc.dart';
 import 'add_party_page.dart';
 
@@ -126,19 +128,34 @@ class EmptyPartiesPage extends StatelessWidget {
             ],
           ),
         ),
-        InkWell(
-          onTap: onAvatarTap,
-          borderRadius: BorderRadius.circular(999),
-          child: Container(
-            width: 44,
-            height: 44,
-            decoration: const BoxDecoration(
-              color: AppColors.avatarBg,
-              shape: BoxShape.circle,
-            ),
-            alignment: Alignment.center,
-            child: Text('AV', style: AppTextStyles.avatarText),
-          ),
+        Builder(
+          builder: (ctx) {
+            String initials = 'YS';
+            try {
+              final accountState = ctx.watch<AccountBloc>().state;
+              if (accountState is AccountLoadedState) {
+                if (accountState.profile.initials.isNotEmpty) {
+                  initials = accountState.profile.initials;
+                } else if (accountState.profile.storeName.isNotEmpty) {
+                  initials = accountState.profile.storeName.substring(0, 1).toUpperCase();
+                }
+              }
+            } catch (_) {}
+            return InkWell(
+              onTap: onAvatarTap,
+              borderRadius: BorderRadius.circular(999),
+              child: Container(
+                width: 44,
+                height: 44,
+                decoration: const BoxDecoration(
+                  color: AppColors.avatarBg,
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: Text(initials, style: AppTextStyles.avatarText),
+              ),
+            );
+          },
         ),
       ],
     );

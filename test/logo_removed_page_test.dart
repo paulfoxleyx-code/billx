@@ -145,7 +145,7 @@ void main() {
 
     expect(find.byType(LogoRemovedPage), findsOneWidget);
     expect(find.text('Business name only'), findsOneWidget);
-    expect(find.text('Ananya Stores'), findsOneWidget);
+    expect(find.text('Your Store'), findsOneWidget);
     expect(find.text('Done'), findsOneWidget);
   });
 }

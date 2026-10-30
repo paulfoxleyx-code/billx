@@ -58,7 +58,7 @@ class QuotePreviewPage extends StatelessWidget {
   }
 
   Widget _buildHeader(BuildContext context) {
-    final quoteNumber = quote?.number ?? 'QT-2026-014';
+    final quoteNumber = quote?.number ?? 'QT-PREVIEW';
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -86,20 +86,17 @@ class QuotePreviewPage extends StatelessWidget {
   }
 
   Widget _buildContent() {
-    final clientName = quote?.client ?? 'Kavya Traders';
-    final amountText = quote?.amount ?? '₹3,540';
-    final statusText = quote?.status ?? 'Sent';
+    final clientName = quote?.client ?? 'Client Name';
+    final amountText = quote?.amount ?? '₹0.00';
+    final statusText = quote?.status ?? 'Draft';
 
     final validityText = quote != null && quote!.validity.isNotEmpty
         ? quote!.validity
-        : (validUntil != null ? DateFormat('d MMM yyyy').format(validUntil!) : '24 Sep 2026');
+        : (validUntil != null ? DateFormat('d MMM yyyy').format(validUntil!) : 'Valid on approval');
 
     final items = (quote != null && quote!.items.isNotEmpty)
         ? quote!.items
-        : const [
-            QuotedItem(name: 'A4 Copier Paper', quantity: 5, unit: 'packs', unitPrice: 400),
-            QuotedItem(name: 'Ballpoint Pens', quantity: 10, unit: 'boxes', unitPrice: 100),
-          ];
+        : const <QuotedItem>[];
 
     final subtotal = items.fold<double>(0.0, (sum, i) => sum + i.total);
     final gst = subtotal * 0.18;
@@ -107,9 +104,9 @@ class QuotePreviewPage extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Ananya Stores', style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17)),
+        Text('Your Store', style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17)),
         const SizedBox(height: 18),
-        Text('GSTIN: 32ABCDE1234F1Z5', style: AppTextStyles.cardSubtitle),
+        Text('GSTIN: Active on bills', style: AppTextStyles.cardSubtitle),
         const SizedBox(height: 18),
         _statusChip(statusText),
         const SizedBox(height: 20),

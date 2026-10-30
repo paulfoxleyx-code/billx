@@ -23,9 +23,9 @@ class LogoPreviewPage extends StatefulWidget {
     this.billingType = BillingType.both,
     this.showOnInvoice = true,
     this.showOnThermal = true,
-    this.storeName = 'Ananya Stores',
-    this.address = 'Market Road, Irinjalakuda',
-    this.gstin = '32ABCDE1234F1Z5',
+    this.storeName = 'Your Store',
+    this.address = 'Business Address',
+    this.gstin = '',
   });
 
   @override
@@ -327,15 +327,15 @@ class _LogoPreviewPageState extends State<LogoPreviewPage> {
         Text('TAX INVOICE',
             style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17)),
         const SizedBox(height: 20),
-        Text('INV-2026-048 · 17 Sep 2026',
+        Text('INV-PREVIEW · Sample Bill',
             style: AppTextStyles.cardSubtitle
                 .copyWith(color: AppColors.textPrimary)),
         const SizedBox(height: 20),
-        Text('Bill to · Kavya Traders',
+        Text('Bill to · Customer Name',
             style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17)),
         const SizedBox(height: 20),
-        _item('A4 Copier Paper', '5 packs × ₹400', '₹2,000'),
-        _item('Ballpoint Pens', '10 boxes × ₹100', '₹1,000'),
+        _item('Product / Service Item 1', '5 units × ₹400', '₹2,000'),
+        _item('Product / Service Item 2', '10 units × ₹100', '₹1,000'),
         _totalRow('GST · 18%', '₹540', bottomBorder: true),
         const SizedBox(height: 18),
         Text('₹3,540',
@@ -471,7 +471,9 @@ class _LogoPreviewPageState extends State<LogoPreviewPage> {
                 ],
                 // Store Name & Contact Centered
                 Text(
-                  widget.storeName.toUpperCase(),
+                  widget.storeName.isNotEmpty
+                      ? widget.storeName.toUpperCase()
+                      : 'YOUR STORE',
                   style: const TextStyle(
                     fontFamily: 'monospace',
                     fontSize: 15,
@@ -480,26 +482,30 @@ class _LogoPreviewPageState extends State<LogoPreviewPage> {
                   ),
                   textAlign: TextAlign.center,
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  widget.address,
-                  style: const TextStyle(
-                    fontFamily: 'monospace',
-                    fontSize: 11.5,
-                    color: Color(0xFF475569),
+                if (widget.address.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    widget.address,
+                    style: const TextStyle(
+                      fontFamily: 'monospace',
+                      fontSize: 11.5,
+                      color: Color(0xFF475569),
+                    ),
+                    textAlign: TextAlign.center,
                   ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'GSTIN: ${widget.gstin}',
-                  style: const TextStyle(
-                    fontFamily: 'monospace',
-                    fontSize: 11,
-                    color: Color(0xFF64748B),
+                ],
+                if (widget.gstin.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    'GSTIN: ${widget.gstin}',
+                    style: const TextStyle(
+                      fontFamily: 'monospace',
+                      fontSize: 11,
+                      color: Color(0xFF64748B),
+                    ),
+                    textAlign: TextAlign.center,
                   ),
-                  textAlign: TextAlign.center,
-                ),
+                ],
                 const SizedBox(height: 10),
                 const Text(
                   '--------------------------------',
@@ -510,8 +516,8 @@ class _LogoPreviewPageState extends State<LogoPreviewPage> {
                 ),
                 const SizedBox(height: 6),
                 // Items
-                _thermalItem('A4 Copier Paper', '5x', '₹2,000'),
-                _thermalItem('Ballpoint Pens', '10x', '₹1,000'),
+                _thermalItem('Item 1', '5x', '₹2,000'),
+                _thermalItem('Item 2', '10x', '₹1,000'),
                 const SizedBox(height: 6),
                 const Text(
                   '--------------------------------',

@@ -42,8 +42,8 @@ void main() {
     expect(find.text('Opening balance (optional)'), findsOneWidget);
 
     // 3. Placeholders / hints
-    expect(find.text('e.g. Ramesh Kumar'), findsOneWidget);
-    expect(find.text('e.g. Kavya Traders'), findsOneWidget);
+    expect(find.text('e.g. Client Name'), findsOneWidget);
+    expect(find.text('e.g. Business Name'), findsOneWidget);
     expect(find.text('Enter 10-digit number'), findsOneWidget);
     expect(find.text('Street, city and PIN code'), findsOneWidget);
     expect(find.text('Enter GSTIN'), findsOneWidget);

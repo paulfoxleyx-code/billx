@@ -7,7 +7,7 @@ import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/responsive_scaler.dart';
 import 'share_document_page.dart';
 
-/// Screen displaying the Overdue Reminder (INV-2026-043 · City Mart · ₹8,400)
+/// Screen displaying the Overdue Reminder.
 /// matching the Figma reference design with full responsive support.
 class OverdueReminderPage extends StatefulWidget {
   final String invoiceNumber;
@@ -21,12 +21,12 @@ class OverdueReminderPage extends StatefulWidget {
 
   const OverdueReminderPage({
     super.key,
-    this.invoiceNumber = 'INV-2026-043',
-    this.clientName = 'City Mart',
-    this.clientPhone = '+91 98950 67890',
-    this.storeName = 'Ananya Stores',
-    this.amount = 8400.0,
-    this.dueDate = '15 Sep 2026',
+    this.invoiceNumber = '',
+    this.clientName = '',
+    this.clientPhone = '',
+    this.storeName = '',
+    this.amount = 0.0,
+    this.dueDate = '',
     this.onShareReminder,
     this.onBack,
   });

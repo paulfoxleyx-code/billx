@@ -6,12 +6,30 @@ import '../../../../core/responsive/responsive_layout.dart';
 import '../../domain/entities/party_item.dart';
 import 'edit_party_page.dart';
 
+class PartyTransactionItem {
+  final String invoiceNumber;
+  final String dateAndStatus;
+  final String amount;
+
+  const PartyTransactionItem({
+    required this.invoiceNumber,
+    required this.dateAndStatus,
+    required this.amount,
+  });
+}
+
 class PartyDetailsPage extends StatelessWidget {
   final PartyItem party;
+  final double? totalBilled;
+  final double? totalReceived;
+  final List<PartyTransactionItem>? transactions;
 
   const PartyDetailsPage({
     super.key,
     required this.party,
+    this.totalBilled,
+    this.totalReceived,
+    this.transactions,
   });
 
   @override
@@ -45,20 +63,24 @@ class PartyDetailsPage extends StatelessWidget {
           const SizedBox(height: 20),
           Text(party.name, style: AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 20),
-          Text(party.phoneNumber, style: AppTextStyles.cardSubtitle.copyWith(fontSize: 14)),
-          const SizedBox(height: 4),
-          Text(party.businessAddress ?? 'Irinjalakuda, Kerala', style: AppTextStyles.cardSubtitle.copyWith(fontSize: 14)),
+          if (party.phoneNumber.isNotEmpty)
+            Text(party.phoneNumber, style: AppTextStyles.cardSubtitle.copyWith(fontSize: 14)),
+          if ((party.businessAddress ?? '').isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(party.businessAddress!, style: AppTextStyles.cardSubtitle.copyWith(fontSize: 14)),
+          ],
           const SizedBox(height: 20),
           Text('Client summary', style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17)),
           const SizedBox(height: 12),
-          _detailRow('Total billed', '₹12,550'),
-          _detailRow('Total received', '₹10,400'),
+          _detailRow('Total billed', totalBilled != null ? _formatCurrency(totalBilled!) : '₹0'),
+          _detailRow('Total received', totalReceived != null ? _formatCurrency(totalReceived!) : '₹0'),
           const SizedBox(height: 8),
           Text('Transactions', style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17)),
           const SizedBox(height: 16),
-          _transactionRow('INV-2026-047', '17 Sep · Pending', '₹2,150'),
-          _transactionRow('INV-2026-031', '10 Sep · Paid', '₹4,800'),
-          _transactionRow('INV-2026-019', '02 Sep · Paid', '₹5,600'),
+          if ((transactions ?? []).isNotEmpty)
+            ...transactions!.map((t) => _transactionRow(t.invoiceNumber, t.dateAndStatus, t.amount))
+          else
+            Text('No transactions yet', style: AppTextStyles.cardSubtitle.copyWith(fontSize: 14)),
         ],
       ),
     );

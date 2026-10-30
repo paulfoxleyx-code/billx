@@ -2,9 +2,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:billx/main.dart';
 import 'package:billx/core/di/injection_container.dart';
 
+import 'package:billx/features/account/data/datasources/account_mock_datasource.dart';
+import 'fixtures/user_fixtures.dart';
+
 void main() {
   setUp(() {
-    InjectionContainer.init();
+    InjectionContainer.init(
+      accountDataSourceParam: AccountMockDataSource(initialProfile: testAnanyaProfile),
+    );
   });
 
   testWidgets('BillXApp loads and renders dashboard smoke test', (WidgetTester tester) async {

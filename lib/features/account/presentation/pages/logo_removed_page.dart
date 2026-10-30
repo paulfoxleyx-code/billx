@@ -20,9 +20,9 @@ class LogoRemovedPage extends StatelessWidget {
 
   const LogoRemovedPage({
     super.key,
-    this.storeName = 'Ananya Stores',
-    this.address = 'Market Road, Irinjalakuda',
-    this.gstin = '32ABCDE1234F1Z5',
+    this.storeName = 'Your Store',
+    this.address = 'Store Address',
+    this.gstin = '',
     this.onUploadNewLogo,
     this.onDone,
     this.onBack,

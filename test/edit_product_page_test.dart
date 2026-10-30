@@ -123,7 +123,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Clear name -> trigger validation error
-    final nameFinder = find.widgetWithText(TextField, 'A4 Copier Paper');
+    final nameFinder = find.byType(TextField).first;
     await tester.enterText(nameFinder, '');
     await tester.pumpAndSettle();
 

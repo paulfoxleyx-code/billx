@@ -29,69 +29,13 @@ class FilteredInvoiceModel {
 
 /// Screen displaying the filtered results of unpaid and overdue invoices for September.
 class FilteredBillingPage extends StatelessWidget {
-  const FilteredBillingPage({super.key});
+  final List<FilteredInvoiceModel>? invoices;
 
-  static const List<FilteredInvoiceModel> defaultInvoices = [
-    FilteredInvoiceModel(
-      id: 'inv_047',
-      clientName: 'Rahul Menon',
-      invoiceNumber: 'INV-047',
-      subtitle: 'INV-047 · Due 24 Sep',
-      amount: 2150.0,
-    ),
-    FilteredInvoiceModel(
-      id: 'inv_043',
-      clientName: 'City Mart',
-      invoiceNumber: 'INV-043',
-      subtitle: 'INV-043 · Overdue',
-      amount: 8400.0,
-      isOverdue: true,
-    ),
-    FilteredInvoiceModel(
-      id: 'inv_044',
-      clientName: 'Arun Kumar',
-      invoiceNumber: 'INV-044',
-      subtitle: 'INV-044 · Due 22 Sep',
-      amount: 6900.0,
-    ),
-    FilteredInvoiceModel(
-      id: 'inv_042',
-      clientName: 'Apex Logistics',
-      invoiceNumber: 'INV-042',
-      subtitle: 'INV-042 · Overdue',
-      amount: 12500.0,
-      isOverdue: true,
-    ),
-    FilteredInvoiceModel(
-      id: 'inv_041',
-      clientName: 'Greenline Traders',
-      invoiceNumber: 'INV-041',
-      subtitle: 'INV-041 · Due 28 Sep',
-      amount: 5500.0,
-    ),
-    FilteredInvoiceModel(
-      id: 'inv_039',
-      clientName: 'Sunrise Bakers',
-      invoiceNumber: 'INV-039',
-      subtitle: 'INV-039 · Due 29 Sep',
-      amount: 2800.0,
-    ),
-    FilteredInvoiceModel(
-      id: 'inv_038',
-      clientName: 'National Stationery',
-      invoiceNumber: 'INV-038',
-      subtitle: 'INV-038 · Overdue',
-      amount: 1800.0,
-      isOverdue: true,
-    ),
-    FilteredInvoiceModel(
-      id: 'inv_037',
-      clientName: 'Metro General Store',
-      invoiceNumber: 'INV-037',
-      subtitle: 'INV-037 · Due 30 Sep',
-      amount: 1400.0,
-    ),
-  ];
+  const FilteredBillingPage({super.key, this.invoices});
+
+  List<FilteredInvoiceModel> get _invoices => invoices ?? const [];
+
+  static const List<FilteredInvoiceModel> defaultInvoices = [];
 
   static String _formatAmount(double amount) {
     final intAmount = amount.toInt();
@@ -224,11 +168,14 @@ class FilteredBillingPage extends StatelessWidget {
   }
 
   Widget _buildHeroSection() {
+    final total = _invoices.fold<double>(0.0, (sum, i) => sum + i.amount);
+    final count = _invoices.length;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '₹41,450',
+          '₹${_formatAmount(total)}',
           style: AppTextStyles.salesHeroAmount.copyWith(
             color: AppColors.textPrimary,
             fontSize: 38,
@@ -238,7 +185,7 @@ class FilteredBillingPage extends StatelessWidget {
         ),
         const SizedBox(height: 2),
         Text(
-          '8 matching unpaid invoices',
+          '$count matching unpaid invoice${count == 1 ? '' : 's'}',
           style: AppTextStyles.cardSubtitle.copyWith(
             fontSize: 14,
             color: AppColors.textSecondary,
@@ -281,8 +228,16 @@ class FilteredBillingPage extends StatelessWidget {
   }
 
   Widget _buildInvoiceList(BuildContext context) {
+    if (_invoices.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 32),
+        child: Center(
+          child: Text('No matching invoices found', style: AppTextStyles.cardSubtitle),
+        ),
+      );
+    }
     return Column(
-      children: defaultInvoices.map((item) {
+      children: _invoices.map((item) {
         return Column(
           children: [
             _buildInvoiceRow(context, item),
@@ -300,13 +255,16 @@ class FilteredBillingPage extends StatelessWidget {
   Widget _buildInvoiceRow(BuildContext context, FilteredInvoiceModel item) {
     return InkWell(
       onTap: () {
-        if (item.clientName == 'City Mart') {
+        final formatted = item.invoiceNumber.startsWith('INV-')
+            ? item.invoiceNumber
+            : (item.invoiceNumber.startsWith('#')
+                ? 'INV-2026-${item.invoiceNumber.replaceAll('#', '')}'
+                : 'INV-2026-${item.invoiceNumber}');
+        if (item.isOverdue) {
           Navigator.of(context).push(
             MaterialPageRoute(
               builder: (_) => OverdueInvoiceDetailsPage(
-                invoiceNumber: item.invoiceNumber.startsWith('INV-')
-                    ? item.invoiceNumber
-                    : 'INV-2026-043',
+                invoiceNumber: formatted,
                 clientName: item.clientName,
                 amount: item.amount,
               ),
@@ -314,9 +272,6 @@ class FilteredBillingPage extends StatelessWidget {
           );
           return;
         }
-        final formatted = item.invoiceNumber.startsWith('INV-')
-            ? item.invoiceNumber
-            : 'INV-2026-${item.invoiceNumber.replaceAll('#', '')}';
         Navigator.of(context).push(
           MaterialPageRoute(
             builder: (_) => InvoiceDetailsPage(invoiceNumber: formatted),

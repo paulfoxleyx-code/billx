@@ -15,6 +15,19 @@ void main() {
             selectedMonth: 'Sep',
             sparklineTrend: [1, 2, 3],
           ),
+          invoicesCreated: 42,
+          averageInvoice: 4386.90,
+          receivedCount: 34,
+          receivedAmount: 142800.0,
+          pendingDueCount: 8,
+          pendingDueAmount: 41450.0,
+          topProducts: [
+            TopProductReportItem(
+              name: 'A4 Copier Paper',
+              subtitle: '90 packs sold',
+              amount: '₹36,000',
+            ),
+          ],
         ),
       ),
     );

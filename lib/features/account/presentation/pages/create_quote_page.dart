@@ -14,25 +14,33 @@ class CreateQuotePage extends StatefulWidget {
 
   const CreateQuotePage({
     super.key,
-    this.nextQuoteNumber = 'QT-2026-014',
+    this.nextQuoteNumber = 'QT-001',
+    this.initialItems,
+    this.initialClient,
+    this.initialValidUntilDate,
   });
+
+  final List<QuotedItem>? initialItems;
+  final String? initialClient;
+  final DateTime? initialValidUntilDate;
 
   @override
   State<CreateQuotePage> createState() => _CreateQuotePageState();
 }
 
 class _CreateQuotePageState extends State<CreateQuotePage> {
-  final TextEditingController _clientController = TextEditingController();
+  late final TextEditingController _clientController = TextEditingController(
+    text: widget.initialClient ?? '',
+  );
   final FocusNode _clientFocusNode = FocusNode();
   final FocusNode _dateFocusNode = FocusNode();
 
-  DateTime? _validUntilDate = DateTime(2026, 9, 24);
+  late DateTime? _validUntilDate = widget.initialValidUntilDate ?? DateTime(2026, 9, 24);
 
   // Dynamic list of quoted items
-  final List<QuotedItem> _items = [
-    const QuotedItem(name: 'A4 Copier Paper', quantity: 5, unit: 'packs', unitPrice: 400),
-    const QuotedItem(name: 'Ballpoint Pens', quantity: 10, unit: 'boxes', unitPrice: 100),
-  ];
+  late final List<QuotedItem> _items = widget.initialItems != null
+      ? List.from(widget.initialItems!)
+      : [];
 
   @override
   void dispose() {
@@ -447,7 +455,7 @@ class _CreateQuotePageState extends State<CreateQuotePage> {
   void _saveQuote() {
     final client = _clientController.text.trim().isNotEmpty
         ? _clientController.text.trim()
-        : 'Kavya Traders';
+        : 'Customer';
 
     if (_items.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -798,7 +806,7 @@ class _CreateQuotePageState extends State<CreateQuotePage> {
   }
 
   Widget _buildBottomBar(BuildContext context) {
-    final client = _clientController.text.trim().isNotEmpty ? _clientController.text.trim() : 'Kavya Traders';
+    final client = _clientController.text.trim().isNotEmpty ? _clientController.text.trim() : 'Customer';
     final quoteData = QuoteData(
       client: client,
       number: widget.nextQuoteNumber,

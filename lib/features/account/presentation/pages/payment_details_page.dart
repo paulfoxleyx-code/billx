@@ -77,7 +77,7 @@ class _PaymentDetailsPageState extends State<PaymentDetailsPage> {
         const SizedBox(height: 20),
         _paymentMethod(
           title: 'Bank account',
-          subtitle: 'HDFC Bank · ending 4821',
+          subtitle: 'Bank account preferences',
           status: 'Default',
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => const BankAccountPage()),
@@ -85,7 +85,7 @@ class _PaymentDetailsPageState extends State<PaymentDetailsPage> {
         ),
         _paymentMethod(
           title: 'UPI details',
-          subtitle: 'ananyastores@upi',
+          subtitle: 'UPI ID and QR preferences',
           status: 'Enabled',
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => const UpiDetailsPage()),

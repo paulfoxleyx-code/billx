@@ -192,7 +192,7 @@ void main() {
 
     expect(find.text('Quick Counter Bill'), findsOneWidget);
 
-    await tester.tap(find.text('AV'));
+    await tester.tap(find.text('YS'));
     await tester.pumpAndSettle();
 
     expect(find.byType(AccountPage), findsOneWidget);

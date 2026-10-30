@@ -74,11 +74,11 @@ class _ShareDocumentPageState extends State<ShareDocumentPage> {
     }
     final now = DateTime.now();
     return InvoiceDetail(
-      invoiceNumber: widget.invoiceNumber.isNotEmpty ? widget.invoiceNumber : 'INV-2026-049',
+      invoiceNumber: widget.invoiceNumber.isNotEmpty ? widget.invoiceNumber : 'INV-001',
       issuer: const BusinessEntity(
-        name: 'Ananya Stores',
-        initials: 'AS',
-        gstin: '32ABCDE1234F1Z5',
+        name: 'Your Store',
+        initials: 'YS',
+        gstin: '',
       ),
       client: ClientAddress(
         clientName: 'Walk-in Customer',
@@ -87,17 +87,17 @@ class _ShareDocumentPageState extends State<ShareDocumentPage> {
       ),
       items: const [
         InvoiceLineItem(
-          name: 'Cowpea Beans (Vallipayar Neelan)',
+          name: 'Item 1',
           quantity: 1,
-          rate: 24.0,
-          amount: 24.0,
+          rate: 0.0,
+          amount: 0.0,
         ),
       ],
-      subtotal: 24.00,
+      subtotal: 0.00,
       discount: 0.00,
       gstPercentage: 0.0,
       gstAmount: 0.00,
-      total: 24.00,
+      total: 0.00,
       isPaid: true,
       paymentMethod: 'UPI',
       paymentDate: DateTime.now(),
@@ -384,7 +384,7 @@ class _ShareDocumentPageState extends State<ShareDocumentPage> {
                 },
                 decoration: InputDecoration(
                   prefixIcon: const Icon(Icons.phone_android_rounded, color: Color(0xFF16A34A)),
-                  hintText: 'Enter WhatsApp number (e.g. +91 98765 43210)',
+                  hintText: 'Enter WhatsApp number (e.g. +91 9XXXXXXXXX)',
                   filled: true,
                   fillColor: const Color(0xFFF8FAFC),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),

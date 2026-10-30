@@ -119,7 +119,7 @@ class _EditPartyPageState extends State<EditPartyPage> {
   String get _taxFieldPlaceholder {
     switch (_selectedTaxConfig.id) {
       case 'IN':
-        return 'Enter GSTIN (e.g. 32ABCDE1234F1Z5)';
+        return 'Enter 15-digit GSTIN';
       case 'AE':
         return 'Enter TRN (15-digit TRN)';
       case 'SA':

@@ -21,8 +21,13 @@ typedef BusinessDetailsPage = MyDetailsPage;
 
 class MyDetailsPage extends StatefulWidget {
   final UserProfile profile;
+  final OnboardingPreferences? preferences;
 
-  const MyDetailsPage({super.key, required this.profile});
+  const MyDetailsPage({
+    super.key,
+    required this.profile,
+    this.preferences,
+  });
 
   @override
   State<MyDetailsPage> createState() => _MyDetailsPageState();
@@ -115,13 +120,15 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
   void initState() {
     super.initState();
 
-    OnboardingPreferences prefs = const OnboardingPreferences();
-    try {
-      final bloc = context.read<AccountBloc>();
-      if (bloc.state is AccountLoadedState) {
-        prefs = (bloc.state as AccountLoadedState).preferences;
-      }
-    } catch (_) {}
+    OnboardingPreferences prefs = widget.preferences ?? const OnboardingPreferences();
+    if (widget.preferences == null) {
+      try {
+        final bloc = context.read<AccountBloc>();
+        if (bloc.state is AccountLoadedState) {
+          prefs = (bloc.state as AccountLoadedState).preferences;
+        }
+      } catch (_) {}
+    }
 
     _selectedCountryConfig = CountryTaxConfig.supportedCountries.firstWhere(
       (c) => c.name.toLowerCase() == prefs.country.toLowerCase(),
@@ -822,7 +829,7 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
           'Domain',
           _domainController,
           focusNode: _domainFocusNode,
-          hint: 'e.g. www.aidensupermarket.com',
+          hint: 'e.g. www.yourstore.com',
           keyboardType: TextInputType.url,
           textInputAction: TextInputAction.next,
           onSubmitted: (_) => _emailFocusNode.requestFocus(),
@@ -832,7 +839,7 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
           'Company mail',
           _emailController,
           focusNode: _emailFocusNode,
-          hint: 'e.g. contact@aidensupermarket.com',
+          hint: 'e.g. contact@yourstore.com',
           keyboardType: TextInputType.emailAddress,
           textInputAction: TextInputAction.next,
           onSubmitted: (_) => _phoneFocusNode.requestFocus(),
@@ -842,7 +849,7 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
           'Mobile number',
           _phoneController,
           focusNode: _phoneFocusNode,
-          hint: 'e.g. +91 98765 43210',
+          hint: 'e.g. +91 9XXXXXXXXX',
           keyboardType: TextInputType.phone,
           textInputAction: TextInputAction.next,
           onSubmitted: (_) {
@@ -863,7 +870,7 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
             'Additional phone ${i + 1}',
             _additionalPhoneControllers[i],
             focusNode: _additionalPhoneFocusNodes[i],
-            hint: 'e.g. +91 98765 43211',
+            hint: 'e.g. +91 9XXXXXXXXX',
             keyboardType: TextInputType.phone,
             textInputAction: TextInputAction.next,
             onSubmitted: (_) {

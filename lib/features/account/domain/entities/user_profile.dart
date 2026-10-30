@@ -33,7 +33,7 @@ class UserProfile extends Equatable {
   });
 
   /// Computes a 1- or 2-letter uppercase initials string from a person/owner name.
-  /// E.g. "Rahul Sharma" -> "RS", "Ananya" -> "AN", "" -> "U"
+  /// E.g. "John Doe" -> "JD", "Store" -> "ST", "" -> "U"
   static String computeInitials(String name) {
     final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
     if (parts.isEmpty) return 'U';

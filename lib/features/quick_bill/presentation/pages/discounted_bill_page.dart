@@ -27,36 +27,27 @@ class DiscountedBillItem {
   });
 }
 
-/// Screen displaying a discounted bill (INV-2026-049 · Kavya Traders)
+/// Screen displaying a discounted bill.
 /// with full responsive support for Mobile, Tablet, and Desktop.
 class DiscountedBillPage extends StatelessWidget {
   final String invoiceNumber;
   final String customerName;
+  final List<DiscountedBillItem> items;
   final double subtotal;
   final double discountPercentage;
   final double gstPercentage;
 
   const DiscountedBillPage({
     super.key,
-    this.invoiceNumber = 'INV-2026-049',
-    this.customerName = 'Kavya Traders',
-    this.subtotal = 3000.0,
-    this.discountPercentage = 10.0,
-    this.gstPercentage = 18.0,
+    this.invoiceNumber = '',
+    this.customerName = '',
+    this.items = const [],
+    this.subtotal = 0.0,
+    this.discountPercentage = 0.0,
+    this.gstPercentage = 0.0,
   });
 
-  static const List<DiscountedBillItem> defaultItems = [
-    DiscountedBillItem(
-      name: 'A4 Copier Paper',
-      subtitle: '5 packs × ₹400',
-      amount: 2000.0,
-    ),
-    DiscountedBillItem(
-      name: 'Ballpoint Pens',
-      subtitle: '10 boxes × ₹100',
-      amount: 1000.0,
-    ),
-  ];
+  static const List<DiscountedBillItem> defaultItems = [];
 
   double get discountAmount => subtotal * (discountPercentage / 100);
   double get taxableSubtotal => subtotal - discountAmount;
@@ -214,7 +205,7 @@ class DiscountedBillPage extends StatelessWidget {
 
   Widget _buildItemsList(BuildContext context) {
     return Column(
-      children: defaultItems.map((item) {
+      children: items.map((item) {
         return Column(
           children: [
             Padding(

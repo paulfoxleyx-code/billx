@@ -7,12 +7,38 @@ import '../../domain/entities/sales_metrics.dart';
 import 'received_payments_page.dart';
 import 'pending_dues_page.dart';
 
+class TopProductReportItem {
+  final String name;
+  final String subtitle;
+  final String amount;
+
+  const TopProductReportItem({
+    required this.name,
+    required this.subtitle,
+    required this.amount,
+  });
+}
+
 class SalesReportPage extends StatelessWidget {
   final SalesMetrics metrics;
+  final int invoicesCreated;
+  final double? averageInvoice;
+  final int receivedCount;
+  final double receivedAmount;
+  final int pendingDueCount;
+  final double pendingDueAmount;
+  final List<TopProductReportItem>? topProducts;
 
   const SalesReportPage({
     super.key,
     required this.metrics,
+    this.invoicesCreated = 0,
+    this.averageInvoice,
+    this.receivedCount = 0,
+    this.receivedAmount = 0.0,
+    this.pendingDueCount = 0,
+    this.pendingDueAmount = 0.0,
+    this.topProducts,
   });
 
   @override
@@ -45,17 +71,36 @@ class SalesReportPage extends StatelessWidget {
           _buildGrowthChip(),
           const SizedBox(height: 14),
           _summaryRow('Previous month', _formatCurrency(metrics.previousMonthTotal)),
-          _summaryRow('Invoices created', '42'),
-          _summaryRow('Average invoice', '₹4,386.90'),
+          _summaryRow('Invoices created', invoicesCreated > 0 ? '$invoicesCreated' : '0'),
+          _summaryRow('Average invoice', averageInvoice != null ? _formatCurrency(averageInvoice!) : '₹0'),
           const SizedBox(height: 8),
           Text('Payment split', style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17)),
           const SizedBox(height: 16),
-          _reportRow(context, 'Received', '34 invoices', '₹1,42,800', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ReceivedPaymentsPage()))),
-          _reportRow(context, 'Pending due', '8 invoices', '₹41,450', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PendingDuesPage()))),
+          _reportRow(
+            context,
+            'Received',
+            receivedCount > 0 ? '$receivedCount invoices' : '0 invoices',
+            _formatCurrency(receivedAmount),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const ReceivedPaymentsPage()),
+            ),
+          ),
+          _reportRow(
+            context,
+            'Pending due',
+            pendingDueCount > 0 ? '$pendingDueCount invoices' : '0 invoices',
+            _formatCurrency(pendingDueAmount),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const PendingDuesPage()),
+            ),
+          ),
           const SizedBox(height: 8),
           Text('Top products', style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17)),
           const SizedBox(height: 16),
-          _reportRow(context, 'A4 Copier Paper', '90 packs sold', '₹36,000'),
+          if ((topProducts ?? []).isNotEmpty)
+            ...topProducts!.map((p) => _reportRow(context, p.name, p.subtitle, p.amount))
+          else
+            Text('No product sales recorded yet', style: AppTextStyles.cardSubtitle.copyWith(fontSize: 14)),
         ],
       ),
     );

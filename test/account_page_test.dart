@@ -8,9 +8,14 @@ import 'package:billx/features/account/presentation/pages/account_page.dart';
 import 'package:billx/features/account/domain/entities/user_profile.dart';
 import 'package:billx/features/account/presentation/pages/edit_profile_page.dart';
 
+import 'package:billx/features/account/data/datasources/account_mock_datasource.dart';
+import 'fixtures/user_fixtures.dart';
+
 void main() {
   setUp(() {
-    InjectionContainer.init();
+    InjectionContainer.init(
+      accountDataSourceParam: AccountMockDataSource(initialProfile: testAnanyaProfile),
+    );
   });
 
   testWidgets('AccountPage renders properly on Mobile (390 x 844) and navigates back', (WidgetTester tester) async {
@@ -196,8 +201,8 @@ void main() {
     expect(find.text('Payment Details'), findsOneWidget);
     expect(find.text('Let clients pay you easily'), findsOneWidget);
     expect(find.text('Payment methods'), findsOneWidget);
-    expect(find.text('HDFC Bank · ending 4821'), findsOneWidget);
-    expect(find.text('ananyastores@upi'), findsOneWidget);
+    expect(find.text('Bank account preferences'), findsOneWidget);
+    expect(find.text('UPI ID and QR preferences'), findsOneWidget);
     expect(find.text('Accepted payments'), findsOneWidget);
     expect(find.text('UPI'), findsOneWidget);
     expect(find.text('Bank transfer'), findsOneWidget);
@@ -252,33 +257,17 @@ void main() {
 
     expect(find.text('Quote Generation'), findsOneWidget);
     expect(find.text('Create, share & convert quotations'), findsOneWidget);
-    expect(find.text('₹28,650'), findsOneWidget);
-    expect(find.text('Open quote value · 3 quotations'), findsOneWidget);
-    expect(find.text('Kavya Traders'), findsOneWidget);
-    expect(find.text('City Mart'), findsOneWidget);
-    expect(find.text('Meera Stores'), findsOneWidget);
-    expect(find.text('Sent'), findsOneWidget);
-    expect(find.text('Draft'), findsOneWidget);
-    expect(find.text('Accepted'), findsOneWidget);
+    expect(find.text('No quotations found'), findsOneWidget);
     expect(find.text('New Quote'), findsOneWidget);
-
-    await tester.enterText(find.byType(TextField), 'City');
-    await tester.pumpAndSettle();
-    expect(find.text('City Mart'), findsOneWidget);
-    expect(find.text('Kavya Traders'), findsNothing);
 
     await tester.tap(find.text('New Quote'));
     await tester.pumpAndSettle();
 
     expect(find.text('Create Quote'), findsOneWidget);
-    expect(find.text('QT-2026-014 · Draft'), findsOneWidget);
     expect(find.text('Quote to'), findsOneWidget);
     expect(find.text('Select or enter client name'), findsOneWidget);
     expect(find.text('Valid until'), findsOneWidget);
-    expect(find.text('24 Sep 2026'), findsOneWidget);
     expect(find.text('Quoted items'), findsOneWidget);
-    expect(find.text('A4 Copier Paper'), findsOneWidget);
-    expect(find.text('Ballpoint Pens'), findsOneWidget);
     expect(find.text('Add item'), findsOneWidget);
     expect(find.text('Subtotal'), findsOneWidget);
     expect(find.text('GST · 18%'), findsOneWidget);
@@ -289,14 +278,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Quote Preview'), findsOneWidget);
-    expect(find.text('QT-2026-014'), findsOneWidget);
-    expect(find.text('Ananya Stores'), findsOneWidget);
-    expect(find.text('GSTIN: 32ABCDE1234F1Z5'), findsOneWidget);
+    expect(find.text('QT-001'), findsOneWidget);
+    expect(find.text('Your Store'), findsOneWidget);
+    expect(find.text('GSTIN: Active on bills'), findsOneWidget);
     expect(find.text('Sent'), findsOneWidget);
     expect(find.text('QUOTATION'), findsOneWidget);
-    expect(find.text('Prepared for Kavya Traders'), findsOneWidget);
-    expect(find.text('17 Sep 2026 · Valid until 24 Sep 2026'), findsOneWidget);
-    expect(find.text('₹3,540'), findsOneWidget);
+    expect(find.text('Prepared for Customer'), findsOneWidget);
     expect(find.text('Share Quote'), findsOneWidget);
     expect(find.text('Create Bill'), findsOneWidget);
   });
@@ -339,8 +326,8 @@ void main() {
     expect(find.text('Logo Preview'), findsOneWidget);
     expect(find.text('Invoice branding preview'), findsOneWidget);
     expect(find.text('TAX INVOICE'), findsOneWidget);
-    expect(find.text('INV-2026-048 · 17 Sep 2026'), findsOneWidget);
-    expect(find.text('Bill to · Kavya Traders'), findsOneWidget);
+    expect(find.text('INV-PREVIEW · Sample Bill'), findsOneWidget);
+    expect(find.text('Bill to · Customer Name'), findsOneWidget);
     expect(find.text('Invoice total'), findsOneWidget);
     expect(find.text('This preview shows how your logo and business name\nappear on a shared document.'), findsOneWidget);
     expect(find.text('Back to Logo'), findsOneWidget);
@@ -551,7 +538,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Customize Design'), findsOneWidget);
-    expect(find.text('Set preferences for INV-2026'), findsOneWidget);
+    expect(find.text('Set invoice template design'), findsOneWidget);
     expect(find.text('Template Name'), findsOneWidget);
     expect(find.text('Show Business Logo'), findsOneWidget);
     expect(find.text('Show Signature Line'), findsOneWidget);
@@ -559,7 +546,7 @@ void main() {
     expect(find.text('Left Aligned'), findsOneWidget);
     expect(find.text('Right Aligned'), findsOneWidget);
     expect(find.text('Business Details to Include'), findsOneWidget);
-    expect(find.text('Show GSTIN (32ABCDE1234F1Z5)'), findsOneWidget);
+    expect(find.text('Show GSTIN on bills'), findsOneWidget);
     expect(find.text('Save Layout'), findsOneWidget);
   });
 

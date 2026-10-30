@@ -96,7 +96,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Tap profile avatar
-    await tester.tap(find.text('AV'));
+    await tester.tap(find.text('YS'));
     await tester.pumpAndSettle();
 
     expect(find.byType(AccountPage), findsOneWidget);

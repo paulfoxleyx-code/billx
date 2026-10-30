@@ -1326,9 +1326,9 @@ class _PaymentCollectedPageState extends State<PaymentCollectedPage> {
     int copies = 1;
     String? footer;
     bool printGstBreakdown = true;
-    String storeName = 'BillX Store';
-    String gstin = '29ABCDE1234F1Z5';
-    String upiId = 'billxstore@okhdfcbank';
+    String storeName = 'Your Store';
+    String gstin = '';
+    String upiId = '';
 
     try {
       final accountState = context.read<AccountBloc>().state;
@@ -1506,7 +1506,7 @@ class _PaymentCollectedPageState extends State<PaymentCollectedPage> {
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   const Text(
-                    'BILLX STORE',
+                    'YOUR STORE',
                     style: TextStyle(
                       fontFamily: 'monospace',
                       fontWeight: FontWeight.bold,
@@ -1514,7 +1514,7 @@ class _PaymentCollectedPageState extends State<PaymentCollectedPage> {
                     ),
                   ),
                   const Text(
-                    'GSTIN: 29ABCDE1234F1Z5',
+                    'GSTIN: Active',
                     style: TextStyle(fontFamily: 'monospace', fontSize: 11),
                   ),
                   const Text(

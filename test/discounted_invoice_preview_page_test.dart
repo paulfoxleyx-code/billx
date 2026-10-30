@@ -17,6 +17,27 @@ void main() {
   }) {
     return MaterialApp(
       home: DiscountedInvoicePreviewPage(
+        invoiceNumber: 'INV-2026-049',
+        customerName: 'Kavya Traders',
+        storeName: 'Ananya Stores',
+        gstin: '32ABCDE1234F1Z5',
+        items: const [
+          DiscountedInvoiceLineItem(
+            title: 'A4 Copier Paper',
+            subtitle: '5 packs × ₹400',
+            amount: 2000.0,
+          ),
+          DiscountedInvoiceLineItem(
+            title: 'Ballpoint Pens',
+            subtitle: '10 boxes × ₹100',
+            amount: 1000.0,
+          ),
+        ],
+        subtotal: 3000.0,
+        discountPercentage: 10.0,
+        gstPercentage: 18.0,
+        dueDate: '24 Sep 2026',
+        upiId: 'ananyastores@upi',
         onDownloadPdf: onDownloadPdf,
         onShare: onShare,
       ),
