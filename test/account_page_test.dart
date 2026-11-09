@@ -386,7 +386,7 @@ void main() {
     expect(find.text('Web session'), findsOneWidget);
     expect(find.text('Chrome · Last active 16 Sep'), findsOneWidget);
     expect(find.text('Sign out'), findsOneWidget);
-    expect(find.text('Save Settings'), findsOneWidget);
+    expect(find.text('Save Settings'), findsNothing);
 
     await tester.pageBack();
     await tester.pumpAndSettle();
@@ -454,7 +454,7 @@ void main() {
     expect(find.text('Business & in-app alerts'), findsOneWidget);
     expect(find.text('Low stock alerts'), findsOneWidget);
     expect(find.text('Daily sales summary'), findsOneWidget);
-    expect(find.text('Save Preferences'), findsOneWidget);
+    expect(find.text('Save Preferences'), findsNothing);
 
     await tester.pageBack();
     await tester.pumpAndSettle();

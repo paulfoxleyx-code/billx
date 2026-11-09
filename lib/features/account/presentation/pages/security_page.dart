@@ -5,8 +5,6 @@ import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/screen_size.dart';
 import '../../../../core/widgets/common_app_bar.dart';
-import '../../../../core/widgets/responsive_bottom_bar.dart';
-import '../../../../core/widgets/unsaved_changes_dialog.dart';
 import 'change_pin_page.dart';
 
 class SecurityPage extends StatefulWidget {
@@ -17,68 +15,30 @@ class SecurityPage extends StatefulWidget {
 }
 
 class _SecurityPageState extends State<SecurityPage> {
-  bool _isSaving = false;
-  late bool _initialAppLock;
-  late bool _initialUseBiometrics;
-  late bool _appLock;
-  late bool _useBiometrics;
-
-  @override
-  void initState() {
-    super.initState();
-    _initialAppLock = true;
-    _initialUseBiometrics = true;
-    _appLock = _initialAppLock;
-    _useBiometrics = _initialUseBiometrics;
-  }
-
-  bool get _hasChanges {
-    if (_isSaving) return false;
-    return _appLock != _initialAppLock || _useBiometrics != _initialUseBiometrics;
-  }
-
-  void _saveSettings() {
-    _isSaving = true;
-    _initialAppLock = _appLock;
-    _initialUseBiometrics = _useBiometrics;
-    setState(() {
-      _isSaving = false;
-    });
-  }
+  bool _appLock = true;
+  bool _useBiometrics = true;
 
   @override
   Widget build(BuildContext context) {
     final isDesktopTablet = !context.isMobile;
 
-    return PopScope(
-      canPop: !_hasChanges,
-      onPopInvokedWithResult: (didPop, result) async {
-        if (didPop || _isSaving) return;
-        final discard = await UnsavedChangesDialog.show(context);
-        if (discard && context.mounted) {
-          _isSaving = true;
-          Navigator.of(context).pop();
-        }
-      },
-      child: Scaffold(
-        backgroundColor: AppColors.background,
-        appBar: isDesktopTablet
-            ? const CommonAppBar(
-                title: 'Security',
-                subtitle: 'Protect access to your business',
-                showBackButton: true,
-                backgroundColor: AppColors.background,
-              )
-            : null,
-        body: SafeArea(
-          top: !isDesktopTablet,
-          child: ResponsiveLayout(
-            mobile: (context) => _buildMobile(),
-            tablet: (context) => _buildConstrained(isDesktop: false),
-            desktop: (context) => _buildConstrained(isDesktop: true),
-          ),
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: isDesktopTablet
+          ? const CommonAppBar(
+              title: 'Security',
+              subtitle: 'Protect access to your business',
+              showBackButton: true,
+              backgroundColor: AppColors.background,
+            )
+          : null,
+      body: SafeArea(
+        top: !isDesktopTablet,
+        child: ResponsiveLayout(
+          mobile: (context) => _buildMobile(),
+          tablet: (context) => _buildConstrained(isDesktop: false),
+          desktop: (context) => _buildConstrained(isDesktop: true),
         ),
-        bottomNavigationBar: _buildBottomBar(context),
       ),
     );
   }
@@ -291,27 +251,6 @@ class _SecurityPageState extends State<SecurityPage> {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildBottomBar(BuildContext context) {
-    return ResponsiveBottomBar(
-      child: SizedBox(
-        height: 56,
-        width: double.infinity,
-        child: ElevatedButton(
-          onPressed: _hasChanges ? _saveSettings : null,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.primaryBlue,
-            foregroundColor: Colors.white,
-            disabledBackgroundColor: AppColors.cardBorder.withValues(alpha: 0.5),
-            disabledForegroundColor: AppColors.textSecondary.withValues(alpha: 0.6),
-            elevation: 0,
-            shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
-          ),
-          child: Text('Save Settings', style: AppTextStyles.actionButtonText.copyWith(fontSize: 16, color: Colors.white)),
-        ),
       ),
     );
   }

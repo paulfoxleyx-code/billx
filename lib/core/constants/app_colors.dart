@@ -5,8 +5,8 @@ class AppColors {
   AppColors._();
 
   // Primary Palette
-  static const Color primaryBlue = Color(0xFF0D53FC);
-  static const Color primaryBlueDark = Color(0xFF0840BE);
+  static const Color primaryBlue = Color(0xFF0F3E99);
+  static const Color primaryBlueDark = Color(0xFF0A2E73);
   static const Color primaryBlueLight = Color(0xFFEFF6FF);
   static const Color primaryBlueBorder = Color(0xFFBFDBFE);
 

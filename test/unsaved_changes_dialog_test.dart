@@ -270,29 +270,20 @@ void main() {
       expect(find.byType(UnsavedChangesDialog), findsNothing);
     });
 
-    testWidgets('SecurityPage Save Settings is disabled until an option is changed', (tester) async {
+    testWidgets('SecurityPage auto-saves toggles without bottom save button', (tester) async {
       await tester.pumpWidget(const MaterialApp(home: SecurityPage()));
       await tester.pumpAndSettle();
 
-      // Initially Save Settings must be disabled
-      final initialBtn = tester.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Save Settings'));
-      expect(initialBtn.onPressed, isNull);
+      // No bottom Save Settings button
+      expect(find.text('Save Settings'), findsNothing);
 
-      // Tap App lock switch
+      // Verify toggles render
+      expect(find.byType(Switch), findsNWidgets(2));
+
+      // Tap App lock switch to toggle
       await tester.tap(find.byType(Switch).first);
       await tester.pumpAndSettle();
 
-      // Now button must be enabled
-      final enabledBtn = tester.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Save Settings'));
-      expect(enabledBtn.onPressed, isNotNull);
-
-      // Tap Save Settings
-      await tester.tap(find.widgetWithText(ElevatedButton, 'Save Settings'));
-      await tester.pumpAndSettle();
-
-      // Button is disabled again after saving (no floating snackbar shown per clean UI spec)
-      final savedBtn = tester.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Save Settings'));
-      expect(savedBtn.onPressed, isNull);
       expect(find.byType(UnsavedChangesDialog), findsNothing);
     });
 

@@ -9,7 +9,6 @@ import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/services/thermal_printer_service.dart';
 import '../../../../core/widgets/common_app_bar.dart';
-import '../../../../core/widgets/responsive_bottom_bar.dart';
 import '../../../../core/widgets/tablet_constrained_body.dart';
 import '../../domain/entities/onboarding_preferences.dart';
 import '../bloc/account_bloc.dart';
@@ -585,7 +584,6 @@ class _ThermalPrinterSettingsPageState
           desktop: (context) => _buildConstrained(isDesktop: true),
         ),
       ),
-      bottomNavigationBar: _buildBottomBar(),
     );
   }
 
@@ -1518,33 +1516,6 @@ class _ThermalPrinterSettingsPageState
             ],
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildBottomBar() {
-    return ResponsiveBottomBar(
-      child: SizedBox(
-        width: double.infinity,
-        height: 56,
-        child: ElevatedButton(
-          onPressed: () {
-            _savePreferences();
-            Navigator.of(context).maybePop();
-          },
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.primaryBlue,
-            foregroundColor: Colors.white,
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-          ),
-          child: const Text(
-            'Save & Done',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white),
-          ),
-        ),
       ),
     );
   }

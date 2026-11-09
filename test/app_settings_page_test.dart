@@ -188,9 +188,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
       await tester.pumpAndSettle();
 
-      // Tap Save & Done
-      final saveBtn = find.text('Save & Done');
-      await tester.tap(saveBtn);
+      // Tap back button (preferences auto-saved)
+      final backBtn = find.byTooltip('Back').first;
+      await tester.tap(backBtn);
       await tester.pump(const Duration(milliseconds: 200));
       await tester.pumpAndSettle();
 
