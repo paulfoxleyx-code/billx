@@ -8,6 +8,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
+import '../../../../core/widgets/tablet_constrained_body.dart';
 import '../../../../core/widgets/unsaved_changes_dialog.dart';
 
 class CustomizeDesignPage extends StatefulWidget {
@@ -273,25 +274,17 @@ class _CustomizeDesignPageState extends State<CustomizeDesignPage> {
     ),
   );
 
-  Widget _buildConstrained({required bool isDesktop}) => Center(
-    child: ConstrainedBox(
-      constraints: BoxConstraints(maxWidth: isDesktop ? 680 : 560),
-      child: SingleChildScrollView(
-        padding: EdgeInsets.symmetric(
-          horizontal: isDesktop ? 32 : 24,
-          vertical: 24,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _header(),
-            const SizedBox(height: 20),
-            _livePreviewCard(),
-            const SizedBox(height: 24),
-            _content(),
-          ],
-        ),
-      ),
+  Widget _buildConstrained({required bool isDesktop}) => TabletConstrainedBody.form(
+    isDesktop: isDesktop,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _header(),
+        const SizedBox(height: 20),
+        _livePreviewCard(),
+        const SizedBox(height: 24),
+        _content(),
+      ],
     ),
   );
 

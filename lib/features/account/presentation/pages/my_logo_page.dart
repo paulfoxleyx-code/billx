@@ -8,6 +8,7 @@ import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/widgets/common_app_bar.dart';
+import '../../../../core/widgets/tablet_constrained_body.dart';
 import '../../../../core/widgets/unsaved_changes_dialog.dart';
 import '../../domain/entities/onboarding_preferences.dart';
 import '../../domain/entities/user_profile.dart';
@@ -175,69 +176,58 @@ class _MyLogoPageState extends State<MyLogoPage> {
   }
 
   Widget _buildTabletDesktopView({required bool isDesktop}) {
-    return Center(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: isDesktop ? 1040 : 820,
-        ),
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: EdgeInsets.symmetric(
-            horizontal: isDesktop ? 32 : 24,
-            vertical: 24,
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Left Column: Logo Preview Card & Actions
-              Expanded(
-                flex: isDesktop ? 5 : 5,
-                child: Container(
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: AppColors.background,
-                    borderRadius: AppDimensions.borderRadiusLarge,
-                    border: Border.all(color: AppColors.cardBorder),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _buildBillingModeBanner(),
-                      const SizedBox(height: 16),
-                      if (_billingType == BillingType.both) ...[
-                        _buildFormatSelectorPills(),
-                        const SizedBox(height: 16),
-                      ],
-                      _buildLogoPreviewCard(isWide: true),
-                      const SizedBox(height: 20),
-                      _buildActionsGroup(),
-                    ],
-                  ),
-                ),
+    return TabletConstrainedBody.cards(
+      isDesktop: isDesktop,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Left Column: Logo Preview Card & Actions
+          Expanded(
+            flex: isDesktop ? 5 : 5,
+            child: Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: AppColors.background,
+                borderRadius: AppDimensions.borderRadiusLarge,
+                border: Border.all(color: AppColors.cardBorder),
               ),
-              const SizedBox(width: 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildBillingModeBanner(),
+                  const SizedBox(height: 16),
+                  if (_billingType == BillingType.both) ...[
+                    _buildFormatSelectorPills(),
+                    const SizedBox(height: 16),
+                  ],
+                  _buildLogoPreviewCard(isWide: true),
+                  const SizedBox(height: 20),
+                  _buildActionsGroup(),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 24),
 
-              // Right Column: Guidelines, Display Preferences & Toggles
-              Expanded(
-                flex: isDesktop ? 5 : 5,
-                child: Container(
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: AppColors.background,
-                    borderRadius: AppDimensions.borderRadiusLarge,
-                    border: Border.all(color: AppColors.cardBorder),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _buildGuidelinesAndToggle(),
-                    ],
-                  ),
-                ),
+          // Right Column: Guidelines, Display Preferences & Toggles
+          Expanded(
+            flex: isDesktop ? 5 : 5,
+            child: Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: AppColors.background,
+                borderRadius: AppDimensions.borderRadiusLarge,
+                border: Border.all(color: AppColors.cardBorder),
               ),
-            ],
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildGuidelinesAndToggle(),
+                ],
+              ),
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

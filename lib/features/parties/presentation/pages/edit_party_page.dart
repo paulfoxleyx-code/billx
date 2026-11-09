@@ -1,10 +1,12 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl_phone_field/intl_phone_field.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
+import '../../../../core/responsive/screen_size.dart';
+import '../../../../core/widgets/common_app_bar.dart';
 import '../../../../core/widgets/unsaved_changes_dialog.dart';
 import '../../../account/domain/entities/country_tax_config.dart';
 import '../../domain/entities/party_item.dart';
@@ -184,11 +186,20 @@ class _EditPartyPageState extends State<EditPartyPage> {
       },
       child: Scaffold(
         backgroundColor: AppColors.background,
+        appBar: !context.isMobile
+            ? const CommonAppBar(
+                title: 'Edit Party',
+                subtitle: 'Update party details',
+                showBackButton: true,
+                backgroundColor: AppColors.background,
+              )
+            : null,
         body: SafeArea(
+          top: context.isMobile,
           child: ResponsiveLayout(
             mobile: (context) => _buildContent(isDesktop: false),
-            tablet: (context) => _buildContent(isDesktop: false),
-            desktop: (context) => _buildContent(isDesktop: true),
+            tablet: (context) => _buildConstrained(isDesktop: false),
+            desktop: (context) => _buildConstrained(isDesktop: true),
           ),
         ),
         bottomNavigationBar: _buildBottomBar(context),
@@ -196,14 +207,26 @@ class _EditPartyPageState extends State<EditPartyPage> {
     );
   }
 
-  Widget _buildContent({required bool isDesktop}) {
-    final content = SingleChildScrollView(
+  Widget _buildConstrained({required bool isDesktop}) {
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: isDesktop ? 860 : 720),
+        child: _buildContent(isDesktop: isDesktop, showHeader: false),
+      ),
+    );
+  }
+
+  Widget _buildContent({required bool isDesktop, bool showHeader = true}) {
+    return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(isDesktop ? 32 : 20, 18, isDesktop ? 32 : 20, 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildHeader(),
-          const SizedBox(height: 28),
+          if (showHeader) ...[
+            _buildHeader(),
+            const SizedBox(height: 28),
+          ],
           _fieldLabel('Party name'),
           _field(_nameController, hint: 'Enter party / client name'),
           _fieldLabel('Mobile number'),
@@ -277,11 +300,6 @@ class _EditPartyPageState extends State<EditPartyPage> {
         ],
       ),
     );
-
-    if (isDesktop) {
-      return Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 680), child: content));
-    }
-    return content;
   }
 
   Widget _buildHeader() {

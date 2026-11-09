@@ -9,6 +9,7 @@ import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/services/thermal_printer_service.dart';
 import '../../../../core/widgets/common_app_bar.dart';
+import '../../../../core/widgets/tablet_constrained_body.dart';
 import '../../domain/entities/onboarding_preferences.dart';
 import '../bloc/account_bloc.dart';
 import '../bloc/account_event.dart';
@@ -614,23 +615,15 @@ class _ThermalPrinterSettingsPageState
   }
 
   Widget _buildConstrained({required bool isDesktop}) {
-    return Center(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: isDesktop ? 680 : 560),
-        child: SingleChildScrollView(
-          padding: EdgeInsets.symmetric(
-            horizontal: isDesktop ? 32 : 24,
-            vertical: 24,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 12),
-              _buildContent(),
-              const SizedBox(height: 32),
-            ],
-          ),
-        ),
+    return TabletConstrainedBody.form(
+      isDesktop: isDesktop,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SizedBox(height: 12),
+          _buildContent(),
+          const SizedBox(height: 32),
+        ],
       ),
     );
   }

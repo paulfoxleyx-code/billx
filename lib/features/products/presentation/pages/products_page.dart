@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/responsive/responsive_layout.dart';
+import '../../../../core/widgets/tablet_constrained_body.dart';
 import '../bloc/products_bloc.dart';
 import '../bloc/products_event.dart';
 import '../bloc/products_state.dart';
@@ -261,26 +262,21 @@ class _ProductsPageState extends State<ProductsPage> {
     ProductsLoadedState state, {
     required bool isDesktop,
   }) {
-    return Center(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: isDesktop ? 1040 : 800,
-        ),
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: EdgeInsets.symmetric(
-            horizontal: isDesktop ? 32 : 24,
-            vertical: 24,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (widget.showHeader) ...[
-                ProductsHeader(
-                  onAvatarTap: () {},
-                ),
-                const SizedBox(height: 24),
-              ],
+    return TabletConstrainedBody(
+      maxWidth: isDesktop ? 1040 : 800,
+      padding: EdgeInsets.symmetric(
+        horizontal: isDesktop ? 32 : 24,
+        vertical: 24,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (widget.showHeader) ...[
+            ProductsHeader(
+              onAvatarTap: () {},
+            ),
+            const SizedBox(height: 24),
+          ],
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -399,8 +395,6 @@ class _ProductsPageState extends State<ProductsPage> {
               const SizedBox(height: 36),
             ],
           ),
-        ),
-      ),
-    );
+        );
   }
 }

@@ -1,9 +1,11 @@
-import 'dart:typed_data';
+﻿import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
+import '../../../../core/responsive/screen_size.dart';
+import '../../../../core/widgets/common_app_bar.dart';
 import '../../data/services/invoice_pdf_service.dart';
 import '../../domain/entities/business_entity.dart';
 import '../../domain/entities/client_address.dart';
@@ -121,28 +123,46 @@ class _DownloadDocumentPageState extends State<DownloadDocumentPage> {
 
   @override
   Widget build(BuildContext context) {
+    final isDesktopTablet = !context.isMobile;
+
     return Scaffold(
       backgroundColor: AppColors.background,
+      appBar: isDesktopTablet
+          ? CommonAppBar(
+              title: 'Download Document',
+              subtitle: '${widget.invoiceNumber} · ${widget.layout} format',
+              showBackButton: true,
+              backgroundColor: AppColors.background,
+            )
+          : null,
       body: SafeArea(
+        top: !isDesktopTablet,
         child: ResponsiveLayout(
-          mobile: (context) => _buildContent(context, isDesktop: false),
-          tablet: (context) => _buildContent(context, isDesktop: false),
-          desktop: (context) => _buildContent(context, isDesktop: true),
+          mobile: (context) => _buildContent(context, isDesktop: false, isMobile: true),
+          tablet: (context) => _buildContent(context, isDesktop: false, isMobile: false),
+          desktop: (context) => _buildContent(context, isDesktop: true, isMobile: false),
         ),
       ),
       bottomNavigationBar: _buildBottomBar(context),
     );
   }
 
-  Widget _buildContent(BuildContext context, {required bool isDesktop}) {
+  Widget _buildContent(BuildContext context, {required bool isDesktop, required bool isMobile}) {
     final pdfFilename = '${widget.invoiceNumber}_${widget.layout.replaceAll(' ', '_')}.pdf';
     final content = SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(isDesktop ? 32 : 20, 18, isDesktop ? 32 : 20, 24),
+      padding: EdgeInsets.fromLTRB(
+        isDesktop ? 32 : 20,
+        isMobile ? 18 : 24,
+        isDesktop ? 32 : 20,
+        24,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildHeader(context),
-          const SizedBox(height: 24),
+          if (isMobile) ...[
+            _buildHeader(context),
+            const SizedBox(height: 24),
+          ],
           Text(
             'PDF is ready',
             style: AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w700),
@@ -243,10 +263,11 @@ class _DownloadDocumentPageState extends State<DownloadDocumentPage> {
       ),
     );
 
-    if (isDesktop) {
-      return Center(
+    if (!isMobile) {
+      return Align(
+        alignment: Alignment.topCenter,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 680),
+          constraints: BoxConstraints(maxWidth: isDesktop ? 860 : 720),
           child: content,
         ),
       );

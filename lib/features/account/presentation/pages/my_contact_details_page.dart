@@ -6,6 +6,7 @@ import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/widgets/common_app_bar.dart';
+import '../../../../core/widgets/tablet_constrained_body.dart';
 import '../../../../core/widgets/unsaved_changes_dialog.dart';
 import '../../domain/entities/onboarding_preferences.dart';
 import '../../domain/entities/user_profile.dart';
@@ -299,50 +300,42 @@ class _MyContactDetailsPageState extends State<MyContactDetailsPage> {
     BuildContext context, {
     required bool isDesktop,
   }) {
-    return Center(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: isDesktop ? 1040 : 820),
-        child: SingleChildScrollView(
-          padding: EdgeInsets.symmetric(
-            horizontal: isDesktop ? 32 : 24,
-            vertical: 24,
-          ),
-          child: Column(
+    return TabletConstrainedBody.cards(
+      isDesktop: isDesktop,
+      child: Column(
+        children: [
+          _buildInfoBanner(),
+          const SizedBox(height: 24),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildInfoBanner(),
-              const SizedBox(height: 24),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Left Column: Phone & Digital
-                  Expanded(
-                    flex: 5,
-                    child: Column(
-                      children: [
-                        _cardWrapper(_buildPhoneMessagingSection()),
-                        const SizedBox(height: 20),
-                        _cardWrapper(_buildDigitalContactSection()),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 24),
+              // Left Column: Phone & Digital
+              Expanded(
+                flex: 5,
+                child: Column(
+                  children: [
+                    _cardWrapper(_buildPhoneMessagingSection()),
+                    const SizedBox(height: 20),
+                    _cardWrapper(_buildDigitalContactSection()),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 24),
 
-                  // Right Column: Address & Print Preferences
-                  Expanded(
-                    flex: 5,
-                    child: Column(
-                      children: [
-                        _cardWrapper(_buildPhysicalAddressSection()),
-                        const SizedBox(height: 20),
-                        _cardWrapper(_buildPrintPreferencesSection()),
-                      ],
-                    ),
-                  ),
-                ],
+              // Right Column: Address & Print Preferences
+              Expanded(
+                flex: 5,
+                child: Column(
+                  children: [
+                    _cardWrapper(_buildPhysicalAddressSection()),
+                    const SizedBox(height: 20),
+                    _cardWrapper(_buildPrintPreferencesSection()),
+                  ],
+                ),
               ),
             ],
           ),
-        ),
+        ],
       ),
     );
   }

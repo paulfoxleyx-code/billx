@@ -1,10 +1,12 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
+import '../../../../core/responsive/screen_size.dart';
+import '../../../../core/widgets/common_app_bar.dart';
 import '../../domain/entities/quote_data.dart';
 
 class QuotePreviewPage extends StatelessWidget {
@@ -19,9 +21,21 @@ class QuotePreviewPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDesktopTablet = !context.isMobile;
+    final quoteNumber = quote?.number ?? 'QT-PREVIEW';
+
     return Scaffold(
       backgroundColor: AppColors.background,
+      appBar: isDesktopTablet
+          ? CommonAppBar(
+              title: 'Quote Preview',
+              subtitle: quoteNumber,
+              showBackButton: true,
+              backgroundColor: AppColors.background,
+            )
+          : null,
       body: SafeArea(
+        top: !isDesktopTablet,
         child: ResponsiveLayout(
           mobile: (context) => _buildMobile(context),
           tablet: (context) => _buildConstrained(context, isDesktop: false),
@@ -43,15 +57,13 @@ class QuotePreviewPage extends StatelessWidget {
   }
 
   Widget _buildConstrained(BuildContext context, {required bool isDesktop}) {
-    return Center(
+    return Align(
+      alignment: Alignment.topCenter,
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: isDesktop ? 680 : 560),
+        constraints: BoxConstraints(maxWidth: isDesktop ? 860 : 720),
         child: SingleChildScrollView(
           padding: EdgeInsets.symmetric(horizontal: isDesktop ? 32 : 24, vertical: 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [_buildHeader(context), const SizedBox(height: 24), _buildContent()],
-          ),
+          child: _buildContent(),
         ),
       ),
     );

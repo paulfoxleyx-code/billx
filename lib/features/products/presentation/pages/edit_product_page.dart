@@ -1,9 +1,11 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
+import '../../../../core/responsive/screen_size.dart';
+import '../../../../core/widgets/common_app_bar.dart';
 import '../../../../core/widgets/unsaved_changes_dialog.dart';
 import '../../domain/entities/product_item.dart';
 import '../bloc/products_bloc.dart';
@@ -181,6 +183,8 @@ class _EditProductPageState extends State<EditProductPage> {
 
   @override
   Widget build(BuildContext context) {
+    final isDesktopTablet = !context.isMobile;
+
     return PopScope(
       canPop: !_hasChanges,
       onPopInvokedWithResult: (didPop, result) async {
@@ -193,7 +197,16 @@ class _EditProductPageState extends State<EditProductPage> {
       },
       child: Scaffold(
         backgroundColor: AppColors.scaffoldBackground,
+        appBar: isDesktopTablet
+            ? const CommonAppBar(
+                title: 'Edit Product',
+                subtitle: 'Update your catalogue',
+                showBackButton: true,
+                backgroundColor: AppColors.scaffoldBackground,
+              )
+            : null,
         body: SafeArea(
+          top: !isDesktopTablet,
           child: ResponsiveLayout(
             mobile: (ctx) => _buildMobileView(ctx),
             tablet: (ctx) => _buildTabletDesktopView(ctx, isDesktop: false),
@@ -399,10 +412,11 @@ class _EditProductPageState extends State<EditProductPage> {
   }
 
   Widget _buildTabletDesktopView(BuildContext context, {required bool isDesktop}) {
-    return Center(
+    return Align(
+      alignment: Alignment.topCenter,
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          maxWidth: isDesktop ? 680 : 560,
+          maxWidth: isDesktop ? 860 : 720,
         ),
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -420,8 +434,6 @@ class _EditProductPageState extends State<EditProductPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildHeader(context),
-                const SizedBox(height: 20),
                 _buildHeroPrice(),
                 const SizedBox(height: 24),
                 _buildFormFields(),

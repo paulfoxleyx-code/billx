@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -7,6 +7,8 @@ import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/di/injection_container.dart';
 import '../../../../core/responsive/responsive_layout.dart';
+import '../../../../core/responsive/screen_size.dart';
+import '../../../../core/widgets/common_app_bar.dart';
 import '../../../account/domain/entities/onboarding_preferences.dart';
 import '../../../account/presentation/bloc/account_bloc.dart';
 import '../../../account/presentation/bloc/account_state.dart';
@@ -256,6 +258,9 @@ class _AddProductPageState extends State<AddProductPage> {
 
   @override
   Widget build(BuildContext context) {
+    final isDesktopTablet = !context.isMobile;
+    final pattern = _pattern;
+
     return CallbackShortcuts(
       bindings: <ShortcutActivator, VoidCallback>{
         const SingleActivator(LogicalKeyboardKey.enter, control: true): () =>
@@ -269,7 +274,42 @@ class _AddProductPageState extends State<AddProductPage> {
       },
       child: Scaffold(
         backgroundColor: AppColors.background,
+        appBar: isDesktopTablet
+            ? CommonAppBar(
+                title: pattern?.isService == true ? 'Add Service' : 'Add Product',
+                subtitle: pattern != null
+                    ? 'Adding to ${pattern.icon} ${pattern.categoryName}'
+                    : 'Catalogue item & pricing',
+                showBackButton: true,
+                backgroundColor: AppColors.background,
+                actions: pattern != null
+                    ? [
+                        Padding(
+                          padding: const EdgeInsets.only(right: 16),
+                          child: Center(
+                            child: Container(
+                              width: 40,
+                              height: 40,
+                              decoration: BoxDecoration(
+                                color: pattern.isService
+                                    ? const Color(0xFFF3E8FF)
+                                    : const Color(0xFFE2E8F0),
+                                shape: BoxShape.circle,
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                pattern.icon,
+                                style: const TextStyle(fontSize: 20),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ]
+                    : null,
+              )
+            : null,
         body: SafeArea(
+          top: !isDesktopTablet,
           child: _isLoadingPattern
               ? const Center(child: CircularProgressIndicator())
               : ResponsiveLayout(
@@ -357,9 +397,10 @@ class _AddProductPageState extends State<AddProductPage> {
   }
 
   Widget _buildTabletDesktop(BuildContext context, {required bool isDesktop}) {
-    return Center(
+    return Align(
+      alignment: Alignment.topCenter,
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: isDesktop ? 680 : 560),
+        constraints: BoxConstraints(maxWidth: isDesktop ? 860 : 720),
         child: SingleChildScrollView(
           padding: EdgeInsets.symmetric(
             horizontal: isDesktop ? 32 : 24,
@@ -368,8 +409,6 @@ class _AddProductPageState extends State<AddProductPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildHeader(context),
-              const SizedBox(height: 20),
               _buildCategoryBadge(),
               const SizedBox(height: 16),
               _buildForm(),

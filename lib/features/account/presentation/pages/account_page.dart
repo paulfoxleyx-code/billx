@@ -5,6 +5,7 @@ import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/widgets/common_app_bar.dart';
+import '../../../../core/widgets/tablet_constrained_body.dart';
 import '../../domain/entities/user_profile.dart';
 import '../bloc/account_bloc.dart';
 import '../bloc/account_event.dart';
@@ -236,101 +237,90 @@ class AccountPage extends StatelessWidget {
     UserProfile profile, {
     required bool isDesktop,
   }) {
-    return Center(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: isDesktop ? 1040 : 820,
-        ),
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: EdgeInsets.symmetric(
-            horizontal: isDesktop ? 32 : 24,
-            vertical: 24,
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Left Column: Profile Hero Card & Logout Tile
-              Expanded(
-                flex: isDesktop ? 5 : 5,
-                child: Container(
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: AppColors.background,
-                    borderRadius: AppDimensions.borderRadiusLarge,
-                    border: Border.all(color: AppColors.cardBorder),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      ProfileHeroCard(
-                        profile: profile,
-                        onEditProfile: () => _openEditProfile(context, profile),
-                      ),
-                      const SizedBox(height: 24),
-                      const Divider(color: AppColors.cardBorder),
-                      const SizedBox(height: 12),
-                      LogoutTile(
-                        onLogout: () => _openConfirmLogout(context, profile: profile),
-                      ),
-                    ],
-                  ),
-                ),
+    return TabletConstrainedBody.cards(
+      isDesktop: isDesktop,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Left Column: Profile Hero Card & Logout Tile
+          Expanded(
+            flex: isDesktop ? 5 : 5,
+            child: Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: AppColors.background,
+                borderRadius: AppDimensions.borderRadiusLarge,
+                border: Border.all(color: AppColors.cardBorder),
               ),
-              const SizedBox(width: 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ProfileHeroCard(
+                    profile: profile,
+                    onEditProfile: () => _openEditProfile(context, profile),
+                  ),
+                  const SizedBox(height: 24),
+                  const Divider(color: AppColors.cardBorder),
+                  const SizedBox(height: 12),
+                  LogoutTile(
+                    onLogout: () => _openConfirmLogout(context, profile: profile),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 24),
 
-              // Right Column: Settings Menu Items & Footer
-              Expanded(
-                flex: isDesktop ? 6 : 6,
-                child: Container(
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: AppColors.background,
-                    borderRadius: AppDimensions.borderRadiusLarge,
-                    border: Border.all(color: AppColors.cardBorder),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Settings & Preferences',
-                        style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 18),
-                      ),
-                      const SizedBox(height: 16),
-                      AccountMenuItemTile(
-            icon: Icons.storefront_outlined,
-            title: 'Business Details',
-            onTap: () => _openBusinessDetails(context, profile),
-          ),
-                      AccountMenuItemTile(
-                        icon: Icons.account_balance_wallet_outlined,
-                        title: 'Payment Details',
-                        onTap: () => _openPaymentDetails(context),
-                      ),
-                      AccountMenuItemTile(
-                        icon: Icons.bookmark_border,
-                        title: 'Quote Generation',
-                        onTap: () => _openQuoteGeneration(context),
-                      ),
-                      AccountMenuItemTile(
-                        icon: Icons.image_outlined,
-                        title: 'My Logo',
-                        onTap: () => _openMyLogo(context),
-                      ),
-                      AccountMenuItemTile(
-                        icon: Icons.settings_outlined,
-                        title: 'App Settings',
-                        onTap: () => _openAppSettings(context),
-                      ),
-                      const SizedBox(height: 24),
-                      const Center(child: AccountFooter()),
-                    ],
-                  ),
-                ),
+          // Right Column: Settings Menu Items & Footer
+          Expanded(
+            flex: isDesktop ? 6 : 6,
+            child: Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: AppColors.background,
+                borderRadius: AppDimensions.borderRadiusLarge,
+                border: Border.all(color: AppColors.cardBorder),
               ),
-            ],
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Settings & Preferences',
+                    style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 18),
+                  ),
+                  const SizedBox(height: 16),
+                  AccountMenuItemTile(
+                    icon: Icons.storefront_outlined,
+                    title: 'Business Details',
+                    onTap: () => _openBusinessDetails(context, profile),
+                  ),
+                  AccountMenuItemTile(
+                    icon: Icons.account_balance_wallet_outlined,
+                    title: 'Payment Details',
+                    onTap: () => _openPaymentDetails(context),
+                  ),
+                  AccountMenuItemTile(
+                    icon: Icons.bookmark_border,
+                    title: 'Quote Generation',
+                    onTap: () => _openQuoteGeneration(context),
+                  ),
+                  AccountMenuItemTile(
+                    icon: Icons.image_outlined,
+                    title: 'My Logo',
+                    onTap: () => _openMyLogo(context),
+                  ),
+                  AccountMenuItemTile(
+                    icon: Icons.settings_outlined,
+                    title: 'App Settings',
+                    onTap: () => _openAppSettings(context),
+                  ),
+                  const SizedBox(height: 24),
+                  const Center(child: AccountFooter()),
+                ],
+              ),
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

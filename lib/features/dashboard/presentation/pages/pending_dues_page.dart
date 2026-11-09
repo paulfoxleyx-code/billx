@@ -1,9 +1,11 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
+import '../../../../core/responsive/screen_size.dart';
+import '../../../../core/widgets/common_app_bar.dart';
 import '../../../billing/presentation/pages/filtered_billing_page.dart';
 
 class PendingDueInvoiceItem {
@@ -38,26 +40,44 @@ class PendingDuesPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDesktopTablet = !context.isMobile;
+
     return Scaffold(
       backgroundColor: AppColors.background,
+      appBar: isDesktopTablet
+          ? const CommonAppBar(
+              title: 'Pending Dues',
+              subtitle: 'Unpaid & overdue balances',
+              showBackButton: true,
+              backgroundColor: AppColors.background,
+            )
+          : null,
       body: SafeArea(
+        top: !isDesktopTablet,
         child: ResponsiveLayout(
-          mobile: (context) => _buildContent(context, isDesktop: false),
-          tablet: (context) => _buildContent(context, isDesktop: false),
-          desktop: (context) => _buildContent(context, isDesktop: true),
+          mobile: (context) => _buildContent(context, isDesktop: false, isMobile: true),
+          tablet: (context) => _buildContent(context, isDesktop: false, isMobile: false),
+          desktop: (context) => _buildContent(context, isDesktop: true, isMobile: false),
         ),
       ),
     );
   }
 
-  Widget _buildContent(BuildContext context, {required bool isDesktop}) {
+  Widget _buildContent(BuildContext context, {required bool isDesktop, required bool isMobile}) {
     final content = SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(isDesktop ? 32 : 20, 18, isDesktop ? 32 : 20, 24),
+      padding: EdgeInsets.fromLTRB(
+        isDesktop ? 32 : 20,
+        isMobile ? 18 : 24,
+        isDesktop ? 32 : 20,
+        24,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildHeader(context),
-          const SizedBox(height: 28),
+          if (isMobile) ...[
+            _buildHeader(context),
+            const SizedBox(height: 28),
+          ],
           Text(
             totalPendingAmount > 0 ? '₹${_formatAmount(totalPendingAmount)}' : '₹0',
             style: AppTextStyles.salesHeroAmount.copyWith(color: Colors.black, fontSize: 38, letterSpacing: -1.0),
@@ -109,8 +129,14 @@ class PendingDuesPage extends StatelessWidget {
       ),
     );
 
-    if (isDesktop) {
-      return Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 680), child: content));
+    if (!isMobile) {
+      return Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: isDesktop ? 860 : 720),
+          child: content,
+        ),
+      );
     }
     return content;
   }

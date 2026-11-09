@@ -4,6 +4,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
+import '../../../../core/widgets/tablet_constrained_body.dart';
 import '../../domain/entities/onboarding_preferences.dart';
 import '../bloc/account_bloc.dart';
 import '../bloc/account_event.dart';
@@ -57,19 +58,14 @@ class AppSettingsPage extends StatelessWidget {
   }
 
   Widget _buildConstrained(BuildContext context, {required bool isDesktop}) {
-    return Center(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: isDesktop ? 680 : 560),
-        child: SingleChildScrollView(
-          padding: EdgeInsets.symmetric(horizontal: isDesktop ? 32 : 24, vertical: 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 12),
-              _buildContent(context),
-            ],
-          ),
-        ),
+    return TabletConstrainedBody.form(
+      isDesktop: isDesktop,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SizedBox(height: 12),
+          _buildContent(context),
+        ],
       ),
     );
   }

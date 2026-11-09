@@ -4,6 +4,8 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
+import '../../../../core/responsive/screen_size.dart';
+import '../../../../core/widgets/common_app_bar.dart';
 import '../../../../core/services/image_picker_service.dart';
 
 class ChooseImagePage extends StatefulWidget {
@@ -45,9 +47,20 @@ class _ChooseImagePageState extends State<ChooseImagePage> {
 
   @override
   Widget build(BuildContext context) {
+    final isDesktopTablet = !context.isMobile;
+
     return Scaffold(
       backgroundColor: AppColors.background,
+      appBar: isDesktopTablet
+          ? const CommonAppBar(
+              title: 'Choose Image',
+              subtitle: 'Choose a business image',
+              showBackButton: true,
+              backgroundColor: AppColors.background,
+            )
+          : null,
       body: SafeArea(
+        top: !isDesktopTablet,
         child: ResponsiveLayout(
           mobile: (context) => _buildMobile(context),
           tablet: (context) => _buildTabletDesktopView(context, isDesktop: false),
@@ -84,7 +97,8 @@ class _ChooseImagePageState extends State<ChooseImagePage> {
     BuildContext context, {
     required bool isDesktop,
   }) {
-    return Center(
+    return Align(
+      alignment: Alignment.topCenter,
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxWidth: isDesktop ? 1040 : 840,
@@ -95,14 +109,9 @@ class _ChooseImagePageState extends State<ChooseImagePage> {
             horizontal: isDesktop ? 32 : 24,
             vertical: 24,
           ),
-          child: Column(
+          child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildHeader(context),
-              const SizedBox(height: 28),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
                   // Left Column: Source selection buttons & loading
                   Expanded(
                     flex: isDesktop ? 5 : 5,
@@ -145,8 +154,6 @@ class _ChooseImagePageState extends State<ChooseImagePage> {
                   ),
                 ],
               ),
-            ],
-          ),
         ),
       ),
     );

@@ -1,4 +1,4 @@
-import 'dart:io';
+﻿import 'dart:io';
 
 import 'package:flutter/material.dart';
 
@@ -6,6 +6,8 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
+import '../../../../core/responsive/screen_size.dart';
+import '../../../../core/widgets/common_app_bar.dart';
 import '../../domain/entities/onboarding_preferences.dart';
 
 class LogoPreviewPage extends StatefulWidget {
@@ -44,9 +46,23 @@ class _LogoPreviewPageState extends State<LogoPreviewPage> {
 
   @override
   Widget build(BuildContext context) {
+    final isDesktopTablet = !context.isMobile;
+    final isThermal = _currentFormat == 'thermal';
+
     return Scaffold(
       backgroundColor: AppColors.background,
+      appBar: isDesktopTablet
+          ? CommonAppBar(
+              title: 'Logo Preview',
+              subtitle: isThermal
+                  ? 'Thermal POS receipt branding preview'
+                  : 'Invoice branding preview',
+              showBackButton: true,
+              backgroundColor: AppColors.background,
+            )
+          : null,
       body: SafeArea(
+        top: !isDesktopTablet,
         child: ResponsiveLayout(
           mobile: (context) => _buildMobile(context),
           tablet: (context) => _buildConstrained(context, isDesktop: false),
@@ -76,9 +92,10 @@ class _LogoPreviewPageState extends State<LogoPreviewPage> {
   }
 
   Widget _buildConstrained(BuildContext context, {required bool isDesktop}) {
-    return Center(
+    return Align(
+      alignment: Alignment.topCenter,
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: isDesktop ? 680 : 560),
+        constraints: BoxConstraints(maxWidth: isDesktop ? 860 : 720),
         child: SingleChildScrollView(
           padding: EdgeInsets.symmetric(
             horizontal: isDesktop ? 32 : 24,
@@ -87,8 +104,6 @@ class _LogoPreviewPageState extends State<LogoPreviewPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildHeader(context),
-              const SizedBox(height: 20),
               if (widget.billingType == BillingType.both) ...[
                 _buildFormatSwitcher(),
                 const SizedBox(height: 20),

@@ -1,10 +1,12 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/di/injection_container.dart';
 import '../../../../core/responsive/responsive_layout.dart';
+import '../../../../core/responsive/screen_size.dart';
+import '../../../../core/widgets/common_app_bar.dart';
 import '../../../quick_bill/domain/entities/customer_selection.dart';
 import '../../domain/entities/party_item.dart';
 import '../bloc/parties_bloc.dart';
@@ -100,7 +102,16 @@ class _SelectPartyPageState extends State<SelectPartyPage> {
   Widget _buildScaffold(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
+      appBar: !context.isMobile
+          ? const CommonAppBar(
+              title: 'Select Party',
+              subtitle: 'Choose who you are billing',
+              showBackButton: true,
+              backgroundColor: AppColors.scaffoldBackground,
+            )
+          : null,
       body: SafeArea(
+        top: context.isMobile,
         child: ResponsiveLayout(
           mobile: (ctx) => _buildMobileView(ctx),
           tablet: (ctx) => _buildTabletDesktopView(ctx, isDesktop: false),
@@ -349,13 +360,15 @@ class _SelectPartyPageState extends State<SelectPartyPage> {
     );
   }
 
-  Widget _buildContent(BuildContext context, List<PartyItem> parties) {
+  Widget _buildContent(BuildContext context, List<PartyItem> parties, {bool showHeader = true}) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SizedBox(height: 6),
-        _buildHeader(context),
-        const SizedBox(height: 20),
+        if (showHeader) ...[
+          const SizedBox(height: 6),
+          _buildHeader(context),
+          const SizedBox(height: 20),
+        ],
         _buildSearchBar(),
         const SizedBox(height: 24),
         _buildQuickSaleSection(),
@@ -385,10 +398,11 @@ class _SelectPartyPageState extends State<SelectPartyPage> {
     return BlocBuilder<PartiesBloc, PartiesState>(
       builder: (context, state) {
         final parties = state is PartiesLoadedState ? state.allParties : <PartyItem>[];
-        return Center(
+        return Align(
+          alignment: Alignment.topCenter,
           child: ConstrainedBox(
             constraints: BoxConstraints(
-              maxWidth: isDesktop ? 680 : 560,
+              maxWidth: isDesktop ? 860 : 720,
             ),
             child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
@@ -403,7 +417,7 @@ class _SelectPartyPageState extends State<SelectPartyPage> {
                   borderRadius: AppDimensions.borderRadiusLarge,
                   border: Border.all(color: AppColors.cardBorder),
                 ),
-                child: _buildContent(context, parties),
+                child: _buildContent(context, parties, showHeader: false),
               ),
             ),
           ),

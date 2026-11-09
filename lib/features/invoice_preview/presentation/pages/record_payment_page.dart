@@ -1,8 +1,10 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
+import '../../../../core/responsive/screen_size.dart';
+import '../../../../core/widgets/common_app_bar.dart';
 import 'payment_received_page.dart';
 
 class RecordPaymentPage extends StatefulWidget {
@@ -50,9 +52,22 @@ class _RecordPaymentPageState extends State<RecordPaymentPage> {
 
   @override
   Widget build(BuildContext context) {
+    final isDesktopTablet = !context.isMobile;
+
     return Scaffold(
       backgroundColor: AppColors.background,
+      appBar: isDesktopTablet
+          ? CommonAppBar(
+              title: 'Record Payment',
+              subtitle: widget.clientName.isNotEmpty
+                  ? '${widget.invoiceNumber} · ${widget.clientName}'
+                  : widget.invoiceNumber,
+              showBackButton: true,
+              backgroundColor: AppColors.background,
+            )
+          : null,
       body: SafeArea(
+        top: !isDesktopTablet,
         child: ResponsiveLayout(
           mobile: (context) => _buildMobile(),
           tablet: (context) => _buildConstrained(isDesktop: false),
@@ -74,14 +89,15 @@ class _RecordPaymentPageState extends State<RecordPaymentPage> {
   }
 
   Widget _buildConstrained({required bool isDesktop}) {
-    return Center(
+    return Align(
+      alignment: Alignment.topCenter,
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: isDesktop ? 680 : 560),
+        constraints: BoxConstraints(maxWidth: isDesktop ? 860 : 720),
         child: SingleChildScrollView(
           padding: EdgeInsets.symmetric(horizontal: isDesktop ? 32 : 24, vertical: 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [_buildHeader(), const SizedBox(height: 18), _buildContent()],
+            children: [_buildContent()],
           ),
         ),
       ),

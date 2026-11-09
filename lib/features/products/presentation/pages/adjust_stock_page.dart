@@ -1,9 +1,11 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
+import '../../../../core/responsive/screen_size.dart';
+import '../../../../core/widgets/common_app_bar.dart';
 import '../../domain/entities/product_item.dart';
 import '../bloc/products_bloc.dart';
 import '../bloc/products_event.dart';
@@ -48,28 +50,46 @@ class _AdjustStockPageState extends State<AdjustStockPage> {
 
   @override
   Widget build(BuildContext context) {
+    final isDesktopTablet = !context.isMobile;
+
     return Scaffold(
       backgroundColor: AppColors.background,
+      appBar: isDesktopTablet
+          ? CommonAppBar(
+              title: 'Adjust Stock',
+              subtitle: widget.product.name,
+              showBackButton: true,
+              backgroundColor: AppColors.background,
+            )
+          : null,
       body: SafeArea(
+        top: !isDesktopTablet,
         child: ResponsiveLayout(
-          mobile: (context) => _buildContent(isDesktop: false),
-          tablet: (context) => _buildContent(isDesktop: false),
-          desktop: (context) => _buildContent(isDesktop: true),
+          mobile: (context) => _buildContent(isDesktop: false, isMobile: true),
+          tablet: (context) => _buildContent(isDesktop: false, isMobile: false),
+          desktop: (context) => _buildContent(isDesktop: true, isMobile: false),
         ),
       ),
       bottomNavigationBar: _buildBottomBar(context),
     );
   }
 
-  Widget _buildContent({required bool isDesktop}) {
+  Widget _buildContent({required bool isDesktop, required bool isMobile}) {
     final content = SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(isDesktop ? 32 : 20, 18, isDesktop ? 32 : 20, 24),
+      padding: EdgeInsets.fromLTRB(
+        isDesktop ? 32 : 20,
+        isMobile ? 18 : 24,
+        isDesktop ? 32 : 20,
+        24,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildHeader(),
-          const SizedBox(height: 28),
-          Text('$widget.product.stockQuantity', style: AppTextStyles.salesHeroAmount.copyWith(color: Colors.black, fontSize: 38, letterSpacing: -1.0)),
+          if (isMobile) ...[
+            _buildHeader(),
+            const SizedBox(height: 28),
+          ],
+          Text('${widget.product.stockQuantity}', style: AppTextStyles.salesHeroAmount.copyWith(color: Colors.black, fontSize: 38, letterSpacing: -1.0)),
           const SizedBox(height: 2),
           Text('Packs currently in stock', style: AppTextStyles.cardSubtitle.copyWith(fontSize: 13)),
           const SizedBox(height: 22),
@@ -93,8 +113,14 @@ class _AdjustStockPageState extends State<AdjustStockPage> {
       ),
     );
 
-    if (isDesktop) {
-      return Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 680), child: content));
+    if (!isMobile) {
+      return Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: isDesktop ? 860 : 720),
+          child: content,
+        ),
+      );
     }
     return content;
   }

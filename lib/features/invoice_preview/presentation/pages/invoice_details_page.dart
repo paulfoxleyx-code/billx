@@ -1,9 +1,11 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
+import '../../../../core/responsive/screen_size.dart';
+import '../../../../core/widgets/common_app_bar.dart';
 import '../../domain/entities/invoice_detail.dart';
 import 'pending_invoice_preview_page.dart';
 import 'record_payment_page.dart';
@@ -71,10 +73,22 @@ class InvoiceDetailsPage extends StatelessWidget {
         if (state is InvoicePreviewLoadedState || initialInvoice != null) {
           final invoice = initialInvoice ?? (state as InvoicePreviewLoadedState).invoice;
           final isPending = !invoice.isPaid;
+          final isDesktopTablet = !context.isMobile;
+          final invoiceId = _invoiceId(invoice);
+          final clientName = invoice.client.clientName;
 
           return Scaffold(
             backgroundColor: AppColors.background,
+            appBar: isDesktopTablet
+                ? CommonAppBar(
+                    title: invoiceId,
+                    subtitle: clientName.isNotEmpty ? clientName : 'Invoice details',
+                    showBackButton: true,
+                    backgroundColor: AppColors.background,
+                  )
+                : null,
             body: SafeArea(
+              top: !isDesktopTablet,
               child: ResponsiveLayout(
                 mobile: (ctx) => _buildMobile(ctx, invoice, isPending),
                 tablet: (ctx) => _buildConstrained(ctx, invoice, isPending, isDesktop: false),
@@ -114,18 +128,15 @@ class InvoiceDetailsPage extends StatelessWidget {
   }
 
   Widget _buildConstrained(BuildContext context, dynamic invoice, bool isPending, {required bool isDesktop}) {
-    final invoiceId = _invoiceId(invoice);
-    final clientName = invoice is Map ? (invoice['clientName'] as String? ?? '') : invoice.client.clientName;
-    return Center(
+    return Align(
+      alignment: Alignment.topCenter,
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: isDesktop ? 680 : 560),
+        constraints: BoxConstraints(maxWidth: isDesktop ? 860 : 720),
         child: SingleChildScrollView(
           padding: EdgeInsets.symmetric(horizontal: isDesktop ? 32 : 24, vertical: 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildHeader(context, invoiceId, clientName),
-              const SizedBox(height: 18),
               _buildBalanceSection(invoice, isPending),
               const SizedBox(height: 18),
               _buildMetaRows(invoice),

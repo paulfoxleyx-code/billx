@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
+
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/widgets/common_app_bar.dart';
+import '../../../../core/widgets/tablet_constrained_body.dart';
 import '../bloc/ai_vision_bloc.dart';
 import '../bloc/ai_vision_event.dart';
 import '../bloc/ai_vision_state.dart';
@@ -104,8 +106,10 @@ class _AiVisionPromptPageState extends State<AiVisionPromptPage> {
             top: false,
             child: ResponsiveLayout(
               mobile: (ctx) => _buildMobileView(ctx, state),
-              tablet: (ctx) => _buildTabletDesktopView(ctx, state, isDesktop: false),
-              desktop: (ctx) => _buildTabletDesktopView(ctx, state, isDesktop: true),
+              tablet: (ctx) =>
+                  _buildTabletDesktopView(ctx, state, isDesktop: false),
+              desktop: (ctx) =>
+                  _buildTabletDesktopView(ctx, state, isDesktop: true),
             ),
           ),
           bottomNavigationBar: MediaQuery.of(context).size.width < 600
@@ -137,7 +141,8 @@ class _AiVisionPromptPageState extends State<AiVisionPromptPage> {
             AiSelectedPhotoCard(
               photo: state.selectedPhoto!,
               onReplace: () => _handlePickPhoto(context, ImageSource.gallery),
-              onRemove: () => context.read<AiVisionBloc>().add(const RemovePhotoEvent()),
+              onRemove: () =>
+                  context.read<AiVisionBloc>().add(const RemovePhotoEvent()),
             ),
           ],
           const SizedBox(height: 14),
@@ -147,8 +152,8 @@ class _AiVisionPromptPageState extends State<AiVisionPromptPage> {
             onAskAi: () => _handleProcess(context),
             onApplyPreset: (label, prompt) {
               context.read<AiVisionBloc>().add(
-                    ApplyPresetPromptEvent(presetLabel: label, promptText: prompt),
-                  );
+                ApplyPresetPromptEvent(presetLabel: label, promptText: prompt),
+              );
             },
           ),
           if (state.result != null) ...[
@@ -170,153 +175,150 @@ class _AiVisionPromptPageState extends State<AiVisionPromptPage> {
     AiVisionState state, {
     required bool isDesktop,
   }) {
-    return Center(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: isDesktop ? 1080 : 860),
-        child: SingleChildScrollView(
-          padding: EdgeInsets.symmetric(
-            horizontal: isDesktop ? 32 : 24,
-            vertical: 20,
-          ),
-          child: Column(
+    return TabletConstrainedBody(
+      maxWidth: isDesktop ? 1080 : 860,
+      padding: EdgeInsets.symmetric(
+        horizontal: isDesktop ? 32 : 24,
+        vertical: 20,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // --- Left Column: Media Input & Assets (flex: 5) ---
-                  Expanded(
-                    flex: 5,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+              // --- Left Column: Media Input & Assets (flex: 5) ---
+              Expanded(
+                flex: 5,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'MEDIA INPUT & ASSETS',
-                                    style: AppTextStyles.cardSubtitle.copyWith(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: 0.8,
-                                      color: AppColors.textPrimary,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    'Provide an image to analyze or transform',
-                                    style: AppTextStyles.cardSubtitle.copyWith(
-                                      fontSize: 11,
-                                      color: AppColors.textSecondary,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFF1F5F9),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Text(
-                                state.selectedPhoto != null
-                                    ? '1 of 1 slot used'
-                                    : '0 of 1 slot used',
-                                style: AppTextStyles.badgeText.copyWith(
-                                  fontSize: 10,
-                                  color: AppColors.textSecondary,
-                                  fontWeight: FontWeight.w600,
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'MEDIA INPUT & ASSETS',
+                                style: AppTextStyles.cardSubtitle.copyWith(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.8,
+                                  color: AppColors.textPrimary,
                                 ),
                               ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Provide an image to analyze or transform',
+                                style: AppTextStyles.cardSubtitle.copyWith(
+                                  fontSize: 11,
+                                  color: AppColors.textSecondary,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF1F5F9),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            state.selectedPhoto != null
+                                ? '1 of 1 slot used'
+                                : '0 of 1 slot used',
+                            style: AppTextStyles.badgeText.copyWith(
+                              fontSize: 10,
+                              color: AppColors.textSecondary,
+                              fontWeight: FontWeight.w600,
                             ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        AiUploadCard(
-                          onPickPhoto: (source) => _handlePickPhoto(context, source),
-                        ),
-                        if (state.selectedPhoto != null) ...[
-                          const SizedBox(height: 14),
-                          AiSelectedPhotoCard(
-                            photo: state.selectedPhoto!,
-                            onReplace: () =>
-                                _handlePickPhoto(context, ImageSource.gallery),
-                            onRemove: () => context
-                                .read<AiVisionBloc>()
-                                .add(const RemovePhotoEvent()),
                           ),
-                        ],
+                        ),
                       ],
                     ),
-                  ),
-                  const SizedBox(width: 24),
+                    const SizedBox(height: 12),
+                    AiUploadCard(
+                      onPickPhoto: (source) =>
+                          _handlePickPhoto(context, source),
+                    ),
+                    if (state.selectedPhoto != null) ...[
+                      const SizedBox(height: 14),
+                      AiSelectedPhotoCard(
+                        photo: state.selectedPhoto!,
+                        onReplace: () =>
+                            _handlePickPhoto(context, ImageSource.gallery),
+                        onRemove: () => context.read<AiVisionBloc>().add(
+                          const RemovePhotoEvent(),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: 24),
 
-                  // --- Right Column: AI Prompt & Generated Content (flex: 6) ---
-                  Expanded(
-                    flex: 6,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        AiPromptCard(
-                          controller: _promptController,
-                          isProcessing: state.isProcessing,
-                          onAskAi: () => _handleProcess(context),
-                          onApplyPreset: (label, prompt) {
-                            context.read<AiVisionBloc>().add(
-                                  ApplyPresetPromptEvent(
-                                    presetLabel: label,
-                                    promptText: prompt,
-                                  ),
-                                );
-                          },
-                        ),
-                        if (state.result != null) ...[
-                          const SizedBox(height: 16),
-                          AiGeneratedInsightsCard(
-                            result: state.result!,
-                            onRegenerate: () => _handleProcess(context),
+              // --- Right Column: AI Prompt & Generated Content (flex: 6) ---
+              Expanded(
+                flex: 6,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    AiPromptCard(
+                      controller: _promptController,
+                      isProcessing: state.isProcessing,
+                      onAskAi: () => _handleProcess(context),
+                      onApplyPreset: (label, prompt) {
+                        context.read<AiVisionBloc>().add(
+                          ApplyPresetPromptEvent(
+                            presetLabel: label,
+                            promptText: prompt,
                           ),
-                        ],
-                        const SizedBox(height: 16),
-                        AiBottomActionBar(
-                          isDesktopTablet: true,
-                          isProcessing: state.isProcessing,
-                          onProcess: () => _handleProcess(context),
-                          onResetOrChange: () => _handleResetOrChange(context),
-                        ),
-                      ],
+                        );
+                      },
                     ),
-                  ),
-                ],
+                    if (state.result != null) ...[
+                      const SizedBox(height: 16),
+                      AiGeneratedInsightsCard(
+                        result: state.result!,
+                        onRegenerate: () => _handleProcess(context),
+                      ),
+                    ],
+                    const SizedBox(height: 16),
+                    AiBottomActionBar(
+                      isDesktopTablet: true,
+                      isProcessing: state.isProcessing,
+                      onProcess: () => _handleProcess(context),
+                      onResetOrChange: () => _handleResetOrChange(context),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
-        ),
+        ],
       ),
     );
   }
 
   void _handlePickPhoto(BuildContext context, ImageSource source) {
     context.read<AiVisionBloc>().add(
-          PickOrSnapPhotoEvent(context: context, source: source),
-        );
+      PickOrSnapPhotoEvent(context: context, source: source),
+    );
   }
 
   void _handleProcess(BuildContext context) {
     context.read<AiVisionBloc>().add(
-          UpdatePromptEvent(_promptController.text.trim()),
-        );
+      UpdatePromptEvent(_promptController.text.trim()),
+    );
     context.read<AiVisionBloc>().add(const ProcessAiVisionEvent());
   }
 

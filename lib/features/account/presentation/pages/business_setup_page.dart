@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -1245,7 +1245,7 @@ class _BusinessSetupPageState extends State<BusinessSetupPage> {
         top: false,
         child: ResponsiveScaler.centeredContainer(
           context: context,
-          maxWidth: context.isDesktop ? 720 : 600,
+          maxWidth: context.isDesktop ? 860 : 720,
           child: SizedBox(
             width: double.infinity,
             height: 52,

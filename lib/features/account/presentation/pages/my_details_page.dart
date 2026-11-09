@@ -7,6 +7,7 @@ import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/widgets/common_app_bar.dart';
+import '../../../../core/widgets/tablet_constrained_body.dart';
 import '../../../../core/widgets/unsaved_changes_dialog.dart';
 import '../../domain/entities/country_regions_catalog.dart';
 import '../../domain/entities/country_tax_config.dart';
@@ -717,92 +718,86 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
 
   Widget _buildConstrained(BuildContext context, {required bool isDesktop}) {
     if (isDesktop) {
-      return Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1000),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  flex: 5,
-                  child: SingleChildScrollView(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _buildBusinessSection(),
-                        const SizedBox(height: 24),
-                        _buildShopLocationSection(),
-                      ],
-                    ),
-                  ),
+      return TabletConstrainedBody(
+        maxWidth: 1000,
+        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
+        scrollable: false,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              flex: 5,
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildBusinessSection(),
+                    const SizedBox(height: 24),
+                    _buildShopLocationSection(),
+                  ],
                 ),
-                const SizedBox(width: 32),
-                Expanded(
-                  flex: 5,
-                  child: SingleChildScrollView(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _buildTaxDetailsSection(),
-                        const SizedBox(height: 24),
-                        _buildInvoicePreferencesSection(),
-                        const SizedBox(height: 24),
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: AppColors.primaryBlueLight,
-                            borderRadius: AppDimensions.borderRadiusLarge,
-                          ),
-                          child: Text(
-                            'Your business name, location, and ${_selectedCountryConfig.taxIdLabel} are automatically printed on customer invoices and receipts.',
-                            style: AppTextStyles.cardSubtitle,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
-          ),
+            const SizedBox(width: 32),
+            Expanded(
+              flex: 5,
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildTaxDetailsSection(),
+                    const SizedBox(height: 24),
+                    _buildInvoicePreferencesSection(),
+                    const SizedBox(height: 24),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: AppColors.primaryBlueLight,
+                        borderRadius: AppDimensions.borderRadiusLarge,
+                      ),
+                      child: Text(
+                        'Your business name, location, and ${_selectedCountryConfig.taxIdLabel} are automatically printed on customer invoices and receipts.',
+                        style: AppTextStyles.cardSubtitle,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
       );
     }
 
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 600),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildBusinessSection(),
-              const SizedBox(height: 24),
-              _buildShopLocationSection(),
-              const SizedBox(height: 24),
-              _buildTaxDetailsSection(),
-                        const SizedBox(height: 24),
-                        _buildInvoicePreferencesSection(),
-                        const SizedBox(height: 24),
-                        Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: AppColors.primaryBlueLight,
-                  borderRadius: AppDimensions.borderRadiusLarge,
-                ),
-                child: Text(
-                  'Your business name, location, and ${_selectedCountryConfig.taxIdLabel} are automatically printed on customer invoices and receipts.',
-                  style: AppTextStyles.cardSubtitle,
-                ),
-              ),
-            ],
+    return TabletConstrainedBody(
+      maxWidth: 720,
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+      scrollable: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildBusinessSection(),
+          const SizedBox(height: 24),
+          _buildShopLocationSection(),
+          const SizedBox(height: 24),
+          _buildTaxDetailsSection(),
+          const SizedBox(height: 24),
+          _buildInvoicePreferencesSection(),
+          const SizedBox(height: 24),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: AppColors.primaryBlueLight,
+              borderRadius: AppDimensions.borderRadiusLarge,
+            ),
+            child: Text(
+              'Your business name, location, and ${_selectedCountryConfig.taxIdLabel} are automatically printed on customer invoices and receipts.',
+              style: AppTextStyles.cardSubtitle,
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

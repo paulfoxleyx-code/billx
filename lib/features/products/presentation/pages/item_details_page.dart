@@ -1,8 +1,10 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
+import '../../../../core/responsive/screen_size.dart';
+import '../../../../core/widgets/common_app_bar.dart';
 import '../../domain/entities/product_item.dart';
 
 class ItemDetailsPage extends StatefulWidget {
@@ -51,27 +53,45 @@ class _ItemDetailsPageState extends State<ItemDetailsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final isDesktopTablet = !context.isMobile;
+
     return Scaffold(
       backgroundColor: AppColors.background,
+      appBar: isDesktopTablet
+          ? const CommonAppBar(
+              title: 'Item Details',
+              subtitle: 'Quantity, price & taxes',
+              showBackButton: true,
+              backgroundColor: AppColors.background,
+            )
+          : null,
       body: SafeArea(
+        top: !isDesktopTablet,
         child: ResponsiveLayout(
-          mobile: (context) => _buildContent(isDesktop: false),
-          tablet: (context) => _buildContent(isDesktop: false),
-          desktop: (context) => _buildContent(isDesktop: true),
+          mobile: (context) => _buildContent(isDesktop: false, isMobile: true),
+          tablet: (context) => _buildContent(isDesktop: false, isMobile: false),
+          desktop: (context) => _buildContent(isDesktop: true, isMobile: false),
         ),
       ),
       bottomNavigationBar: _buildBottomBar(context),
     );
   }
 
-  Widget _buildContent({required bool isDesktop}) {
+  Widget _buildContent({required bool isDesktop, required bool isMobile}) {
     final content = SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(isDesktop ? 32 : 20, 18, isDesktop ? 32 : 20, 24),
+      padding: EdgeInsets.fromLTRB(
+        isDesktop ? 32 : 20,
+        isMobile ? 18 : 24,
+        isDesktop ? 32 : 20,
+        24,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildHeader(),
-          const SizedBox(height: 28),
+          if (isMobile) ...[
+            _buildHeader(),
+            const SizedBox(height: 28),
+          ],
           Text(widget.product.name, style: AppTextStyles.cardTitle.copyWith(fontSize: 17, fontWeight: FontWeight.w700)),
           const SizedBox(height: 20),
           Text('${widget.product.stockQuantity} packs in stock', style: AppTextStyles.cardSubtitle.copyWith(fontSize: 13)),
@@ -98,8 +118,14 @@ class _ItemDetailsPageState extends State<ItemDetailsPage> {
       ),
     );
 
-    if (isDesktop) {
-      return Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 680), child: content));
+    if (!isMobile) {
+      return Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: isDesktop ? 860 : 720),
+          child: content,
+        ),
+      );
     }
     return content;
   }

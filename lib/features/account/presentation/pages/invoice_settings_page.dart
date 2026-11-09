@@ -1,10 +1,12 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
+import '../../../../core/responsive/screen_size.dart';
+import '../../../../core/widgets/common_app_bar.dart';
 import '../../../../core/widgets/unsaved_changes_dialog.dart';
 import '../bloc/account_bloc.dart';
 import 'invoice_layout_page.dart';
@@ -188,6 +190,8 @@ class _InvoiceSettingsPageState extends State<InvoiceSettingsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final isDesktopTablet = !context.isMobile;
+
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.escape): () {
@@ -222,7 +226,16 @@ class _InvoiceSettingsPageState extends State<InvoiceSettingsPage> {
           },
           child: Scaffold(
             backgroundColor: AppColors.background,
+            appBar: isDesktopTablet
+                ? const CommonAppBar(
+                    title: 'Invoice Settings',
+                    subtitle: 'Defaults for new invoices',
+                    showBackButton: true,
+                    backgroundColor: AppColors.background,
+                  )
+                : null,
             body: SafeArea(
+              top: !isDesktopTablet,
               child: ResponsiveLayout(
                 mobile: (context) => _buildMobile(),
                 tablet: (context) => _buildConstrained(isDesktop: false),
@@ -247,15 +260,13 @@ class _InvoiceSettingsPageState extends State<InvoiceSettingsPage> {
   }
 
   Widget _buildConstrained({required bool isDesktop}) {
-    return Center(
+    return Align(
+      alignment: Alignment.topCenter,
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: isDesktop ? 680 : 560),
+        constraints: BoxConstraints(maxWidth: isDesktop ? 860 : 720),
         child: SingleChildScrollView(
           padding: EdgeInsets.symmetric(horizontal: isDesktop ? 32 : 24, vertical: 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [_buildHeader(), const SizedBox(height: 24), _buildForm()],
-          ),
+          child: _buildForm(),
         ),
       ),
     );

@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/responsive/responsive_layout.dart';
+import '../../../../core/widgets/tablet_constrained_body.dart';
 import '../../../products/presentation/bloc/products_bloc.dart';
 import '../bloc/quick_bill_bloc.dart';
 import '../bloc/quick_bill_event.dart';
@@ -255,15 +256,13 @@ class QuickCounterBillPage extends StatelessWidget {
     final draft = state.draft;
     final dateFormatted = DateFormat('d MMM yyyy').format(draft.date);
 
-    return Center(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: isDesktop ? 1040 : 800),
-        child: SingleChildScrollView(
-          padding: EdgeInsets.symmetric(
-            horizontal: isDesktop ? 32 : 24,
-            vertical: 20,
-          ),
-          child: Column(
+    return TabletConstrainedBody(
+      maxWidth: isDesktop ? 1040 : 800,
+      padding: EdgeInsets.symmetric(
+        horizontal: isDesktop ? 32 : 24,
+        vertical: 20,
+      ),
+      child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               QuickBillHeader(
@@ -354,9 +353,7 @@ class QuickCounterBillPage extends StatelessWidget {
               const SizedBox(height: 32),
             ],
           ),
-        ),
-      ),
-    );
+        );
   }
 
   Future<void> _openCustomerSelection(BuildContext context) async {

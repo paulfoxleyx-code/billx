@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl_phone_field/intl_phone_field.dart';
@@ -7,6 +7,8 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
+import '../../../../core/responsive/screen_size.dart';
+import '../../../../core/widgets/common_app_bar.dart';
 import '../../../account/domain/entities/country_tax_config.dart';
 import '../../../account/domain/entities/user_profile.dart';
 import '../../../account/presentation/bloc/account_bloc.dart';
@@ -208,7 +210,16 @@ class _AddPartyPageState extends State<AddPartyPage> {
       },
       child: Scaffold(
         backgroundColor: AppColors.scaffoldBackground,
+        appBar: !context.isMobile
+            ? const CommonAppBar(
+                title: 'Add Party',
+                subtitle: 'Save a client for faster billing',
+                showBackButton: true,
+                backgroundColor: AppColors.scaffoldBackground,
+              )
+            : null,
         body: SafeArea(
+          top: context.isMobile,
           child: ResponsiveLayout(
             mobile: (ctx) => _buildMobileView(ctx),
             tablet: (ctx) => _buildTabletDesktopView(ctx, isDesktop: false),
@@ -482,10 +493,11 @@ class _AddPartyPageState extends State<AddPartyPage> {
   }
 
   Widget _buildTabletDesktopView(BuildContext context, {required bool isDesktop}) {
-    return Center(
+    return Align(
+      alignment: Alignment.topCenter,
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          maxWidth: isDesktop ? 680 : 560,
+          maxWidth: isDesktop ? 860 : 720,
         ),
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -503,8 +515,6 @@ class _AddPartyPageState extends State<AddPartyPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildHeader(context),
-                const SizedBox(height: 24),
                 _buildFormFields(),
                 const SizedBox(height: 16),
               ],

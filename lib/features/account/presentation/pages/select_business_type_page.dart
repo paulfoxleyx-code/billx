@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -987,7 +987,7 @@ class _SelectBusinessTypePageState extends State<SelectBusinessTypePage> {
         top: false,
         child: ResponsiveScaler.centeredContainer(
           context: context,
-          maxWidth: context.isDesktop ? 720 : 600,
+          maxWidth: context.isDesktop ? 860 : 720,
           child: SizedBox(
             width: double.infinity,
             height: 52,

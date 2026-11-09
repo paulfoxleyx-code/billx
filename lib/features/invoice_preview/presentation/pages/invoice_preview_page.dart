@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/responsive/responsive_layout.dart';
+import '../../../../core/widgets/tablet_constrained_body.dart';
 import '../../../account/domain/entities/invoice_layout_template.dart';
 import '../../../account/presentation/bloc/account_bloc.dart';
 import '../../../account/presentation/bloc/account_event.dart';
@@ -199,38 +200,34 @@ class _InvoicePreviewPageState extends State<InvoicePreviewPage> {
     InvoiceDetail invoice, {
     required bool isDesktop,
   }) {
-    return Center(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: isDesktop ? 860 : 720),
-        child: SingleChildScrollView(
-          padding: EdgeInsets.symmetric(
-            horizontal: isDesktop ? 32 : 24,
-            vertical: 24,
+    return TabletConstrainedBody(
+      maxWidth: isDesktop ? 860 : 720,
+      padding: EdgeInsets.symmetric(
+        horizontal: isDesktop ? 32 : 24,
+        vertical: 24,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          InvoicePreviewHeader(
+            invoiceNumber: invoice.invoiceNumber,
+            onBackTap: () => Navigator.of(context).maybePop(),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              InvoicePreviewHeader(
-                invoiceNumber: invoice.invoiceNumber,
-                onBackTap: () => Navigator.of(context).maybePop(),
-              ),
-              const SizedBox(height: 18),
+          const SizedBox(height: 18),
 
-              // Active Template Badge
-              _buildLayoutSwitcherBanner(context),
-              const SizedBox(height: 20),
+          // Active Template Badge
+          _buildLayoutSwitcherBanner(context),
+          const SizedBox(height: 20),
 
-              // Elevated Paper Document Container
-              _buildLayoutBody(
-                context,
-                invoice,
-                isTabletDesktop: true,
-                isDesktop: isDesktop,
-              ),
-              const SizedBox(height: 32),
-            ],
+          // Elevated Paper Document Container
+          _buildLayoutBody(
+            context,
+            invoice,
+            isTabletDesktop: true,
+            isDesktop: isDesktop,
           ),
-        ),
+          const SizedBox(height: 32),
+        ],
       ),
     );
   }

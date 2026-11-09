@@ -1,12 +1,15 @@
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/services/image_picker_service.dart';
 import '../../../../core/widgets/common_app_bar.dart';
+import '../../../../core/widgets/tablet_constrained_body.dart';
 import '../../../../core/widgets/unsaved_changes_dialog.dart';
 import '../../domain/entities/user_profile.dart';
 import '../bloc/account_bloc.dart';
@@ -42,7 +45,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
     super.initState();
     _initialPhotoPath = widget.profile.photoPath;
     _initialName = widget.profile.name;
-    _initialRole = widget.profile.role.isNotEmpty ? widget.profile.role : 'Business Owner';
+    _initialRole = widget.profile.role.isNotEmpty
+        ? widget.profile.role
+        : 'Business Owner';
     _initialEmail = widget.profile.email;
     _initialPhone = widget.profile.phoneNumber;
 
@@ -53,7 +58,12 @@ class _EditProfilePageState extends State<EditProfilePage> {
     _phoneController = TextEditingController(text: _initialPhone);
     _nameFocusNode = FocusNode();
 
-    for (final c in [_nameController, _roleController, _emailController, _phoneController]) {
+    for (final c in [
+      _nameController,
+      _roleController,
+      _emailController,
+      _phoneController,
+    ]) {
       c.addListener(_onFieldChanged);
     }
   }
@@ -185,8 +195,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
           top: false,
           child: ResponsiveLayout(
             mobile: (context) => _buildMobile(context),
-            tablet: (context) => _buildTabletDesktopView(context, isDesktop: false),
-            desktop: (context) => _buildTabletDesktopView(context, isDesktop: true),
+            tablet: (context) =>
+                _buildTabletDesktopView(context, isDesktop: false),
+            desktop: (context) =>
+                _buildTabletDesktopView(context, isDesktop: true),
           ),
         ),
         bottomNavigationBar: _buildBottomBar(),
@@ -217,70 +229,61 @@ class _EditProfilePageState extends State<EditProfilePage> {
     BuildContext context, {
     required bool isDesktop,
   }) {
-    return Center(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: isDesktop ? 1040 : 820,
-        ),
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: EdgeInsets.symmetric(
-            horizontal: isDesktop ? 32 : 24,
-            vertical: 24,
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Left Column: Photo & Role Hero Card
-              Expanded(
-                flex: isDesktop ? 5 : 5,
-                child: Container(
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: AppColors.background,
-                    borderRadius: AppDimensions.borderRadiusLarge,
-                    border: Border.all(color: AppColors.cardBorder),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      _buildPhotoCard(isWide: true),
-                      const SizedBox(height: 24),
-                      const Divider(color: AppColors.cardBorder),
-                      const SizedBox(height: 16),
-                      _buildInfoNotice(),
-                    ],
-                  ),
-                ),
+    return TabletConstrainedBody.cards(
+      isDesktop: isDesktop,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Left Column: Photo & Role Hero Card
+          Expanded(
+            flex: isDesktop ? 5 : 5,
+            child: Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: AppColors.background,
+                borderRadius: AppDimensions.borderRadiusLarge,
+                border: Border.all(color: AppColors.cardBorder),
               ),
-              const SizedBox(width: 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  _buildPhotoCard(isWide: true),
+                  const SizedBox(height: 24),
+                  const Divider(color: AppColors.cardBorder),
+                  const SizedBox(height: 16),
+                  _buildInfoNotice(),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 24),
 
-              // Right Column: Personal details form
-              Expanded(
-                flex: isDesktop ? 6 : 6,
-                child: Container(
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: AppColors.background,
-                    borderRadius: AppDimensions.borderRadiusLarge,
-                    border: Border.all(color: AppColors.cardBorder),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Personal Details',
-                        style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 18),
-                      ),
-                      const SizedBox(height: 20),
-                      _buildFormFields(),
-                    ],
-                  ),
-                ),
+          // Right Column: Personal details form
+          Expanded(
+            flex: isDesktop ? 6 : 6,
+            child: Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: AppColors.background,
+                borderRadius: AppDimensions.borderRadiusLarge,
+                border: Border.all(color: AppColors.cardBorder),
               ),
-            ],
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Personal Details',
+                    style: AppTextStyles.sectionHeaderTitle.copyWith(
+                      fontSize: 18,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  _buildFormFields(),
+                ],
+              ),
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -418,11 +421,19 @@ class _EditProfilePageState extends State<EditProfilePage> {
           focusNode: focusNode,
           readOnly: isFieldReadOnly,
           keyboardType: keyboardType,
-          textInputAction: textInputAction ?? (isFieldReadOnly ? null : TextInputAction.next),
-          onSubmitted: onSubmitted ?? (isFieldReadOnly ? null : (_) => FocusScope.of(context).nextFocus()),
+          textInputAction:
+              textInputAction ??
+              (isFieldReadOnly ? null : TextInputAction.next),
+          onSubmitted:
+              onSubmitted ??
+              (isFieldReadOnly
+                  ? null
+                  : (_) => FocusScope.of(context).nextFocus()),
           style: AppTextStyles.cardSubtitle.copyWith(
             fontSize: 15,
-            color: isFieldReadOnly ? AppColors.textSecondary : AppColors.textPrimary,
+            color: isFieldReadOnly
+                ? AppColors.textSecondary
+                : AppColors.textPrimary,
           ),
           decoration: InputDecoration(
             hintText: hint,
@@ -437,7 +448,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
               borderRadius: AppDimensions.borderRadiusLarge,
               borderSide: BorderSide.none,
             ),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 15,
+            ),
           ),
         ),
       ],
@@ -489,7 +503,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
                         onPressed: _handleCancel,
                         style: OutlinedButton.styleFrom(
                           foregroundColor: AppColors.textPrimary,
-                          side: const BorderSide(color: AppColors.cardBorder, width: 1.5),
+                          side: const BorderSide(
+                            color: AppColors.cardBorder,
+                            width: 1.5,
+                          ),
                           shape: RoundedRectangleBorder(
                             borderRadius: AppDimensions.borderRadiusLarge,
                           ),
@@ -512,8 +529,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.actionAmber,
                           foregroundColor: Colors.white,
-                          disabledBackgroundColor: AppColors.cardBorder.withValues(alpha: 0.5),
-                          disabledForegroundColor: AppColors.textSecondary.withValues(alpha: 0.6),
+                          disabledBackgroundColor: AppColors.cardBorder
+                              .withValues(alpha: 0.5),
+                          disabledForegroundColor: AppColors.textSecondary
+                              .withValues(alpha: 0.6),
                           elevation: 0,
                           shape: RoundedRectangleBorder(
                             borderRadius: AppDimensions.borderRadiusLarge,
@@ -522,7 +541,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
                         ),
                         child: Text(
                           'Save Changes',
-                          style: AppTextStyles.actionButtonText.copyWith(fontSize: 16),
+                          style: AppTextStyles.actionButtonText.copyWith(
+                            fontSize: 16,
+                          ),
                         ),
                       ),
                     ),
