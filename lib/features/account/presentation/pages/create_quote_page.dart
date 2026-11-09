@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
@@ -8,6 +8,7 @@ import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/screen_size.dart';
 import '../../../../core/widgets/common_app_bar.dart';
+import '../../../../core/widgets/responsive_bottom_bar.dart';
 import '../../domain/entities/quote_data.dart';
 import 'quote_preview_page.dart';
 
@@ -828,14 +829,9 @@ class _CreateQuotePageState extends State<CreateQuotePage> {
       items: List.from(_items),
     );
 
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.background,
-        border: Border(top: BorderSide(color: AppColors.cardBorder)),
-      ),
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
-      child: SafeArea(
-        top: false,
+    return ResponsiveBottomBar(
+      child: SizedBox(
+        height: 56,
         child: Row(
           children: [
             Expanded(
@@ -866,12 +862,12 @@ class _CreateQuotePageState extends State<CreateQuotePage> {
                 child: ElevatedButton(
                   onPressed: _saveQuote,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.actionAmber,
+                    backgroundColor: AppColors.primaryBlue,
                     foregroundColor: Colors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
                   ),
-                  child: Text('Save Quote', style: AppTextStyles.actionButtonText),
+                  child: Text('Save Quote', style: AppTextStyles.actionButtonText.copyWith(color: Colors.white)),
                 ),
               ),
             ),

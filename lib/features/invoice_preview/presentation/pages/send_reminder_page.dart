@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
@@ -6,6 +6,7 @@ import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/screen_size.dart';
 import '../../../../core/widgets/common_app_bar.dart';
+import '../../../../core/widgets/responsive_bottom_bar.dart';
 import '../../../account/presentation/bloc/account_bloc.dart';
 import '../../../account/presentation/bloc/account_state.dart';
 import 'share_document_page.dart';
@@ -204,28 +205,23 @@ class _SendReminderPageState extends State<SendReminderPage> {
   }
 
   Widget _buildBottomBar(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(color: AppColors.background, border: Border(top: BorderSide(color: AppColors.cardBorder))),
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          width: double.infinity,
-          child: ElevatedButton(
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => ShareDocumentPage(invoiceNumber: widget.invoiceNumber),
-              ),
+    return ResponsiveBottomBar(
+      child: SizedBox(
+        width: double.infinity,
+        height: 56,
+        child: ElevatedButton(
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => ShareDocumentPage(invoiceNumber: widget.invoiceNumber),
             ),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryBlueLight,
-              foregroundColor: AppColors.primaryBlueDark,
-              elevation: 0,
-              padding: const EdgeInsets.symmetric(vertical: 15),
-              shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
-            ),
-            child: Text('Share Reminder', style: AppTextStyles.actionButtonText.copyWith(color: AppColors.primaryBlueDark)),
           ),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppColors.primaryBlue,
+            foregroundColor: Colors.white,
+            elevation: 0,
+            shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
+          ),
+          child: Text('Share Reminder', style: AppTextStyles.actionButtonText.copyWith(color: Colors.white, fontSize: 16)),
         ),
       ),
     );

@@ -5,6 +5,7 @@ import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/responsive_scaler.dart';
+import '../../../../core/widgets/responsive_bottom_bar.dart';
 
 /// Screen displaying the pending Invoice Preview.
 /// matching the Figma reference design with full responsive support.
@@ -393,14 +394,9 @@ class PendingInvoicePreviewPage extends StatelessWidget {
   }
 
   Widget _buildBottomBar(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.background,
-        border: Border(top: BorderSide(color: AppColors.cardBorder, width: 1)),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-      child: SafeArea(
-        top: false,
+    return ResponsiveBottomBar(
+      child: SizedBox(
+        height: 56,
         child: Row(
           children: [
             Expanded(
@@ -419,16 +415,16 @@ class PendingInvoicePreviewPage extends StatelessWidget {
                       );
                   },
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF0F3E99),
-                    side: const BorderSide(color: Color(0xFF0F3E99), width: 1.5),
+                    foregroundColor: AppColors.primaryBlue,
+                    side: const BorderSide(color: AppColors.primaryBlue, width: 1.5),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(25),
+                      borderRadius: AppDimensions.borderRadiusLarge,
                     ),
                   ),
                   child: Text(
                     'Download PDF',
                     style: AppTextStyles.actionButtonText.copyWith(
-                      color: const Color(0xFF0F3E99),
+                      color: AppColors.primaryBlue,
                       fontWeight: FontWeight.w700,
                       fontSize: 15,
                     ),
@@ -447,17 +443,17 @@ class PendingInvoicePreviewPage extends StatelessWidget {
                       ..showSnackBar(
                         const SnackBar(
                           content: Text('Sharing invoice...'),
-                          backgroundColor: AppColors.actionAmberDark,
+                          backgroundColor: AppColors.primaryBlue,
                           behavior: SnackBarBehavior.floating,
                         ),
                       );
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.actionAmber,
+                    backgroundColor: AppColors.primaryBlue,
                     foregroundColor: Colors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(25),
+                      borderRadius: AppDimensions.borderRadiusLarge,
                     ),
                   ),
                   child: Text(

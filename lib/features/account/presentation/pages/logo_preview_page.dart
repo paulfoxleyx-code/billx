@@ -8,6 +8,7 @@ import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/screen_size.dart';
 import '../../../../core/widgets/common_app_bar.dart';
+import '../../../../core/widgets/responsive_bottom_bar.dart';
 import '../../domain/entities/onboarding_preferences.dart';
 
 class LogoPreviewPage extends StatefulWidget {
@@ -701,14 +702,10 @@ class _LogoPreviewPageState extends State<LogoPreviewPage> {
   }
 
   Widget _buildBottomBar(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.background,
-        border: Border(top: BorderSide(color: AppColors.cardBorder)),
-      ),
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
-      child: SafeArea(
-        top: false,
+    return ResponsiveBottomBar(
+      maxWidth: context.isDesktop ? 1040 : 840,
+      child: SizedBox(
+        height: 56,
         child: Row(
           children: [
             Expanded(
@@ -736,14 +733,14 @@ class _LogoPreviewPageState extends State<LogoPreviewPage> {
                 child: ElevatedButton(
                   onPressed: () => Navigator.of(context).maybePop(),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.actionAmber,
+                    backgroundColor: AppColors.primaryBlue,
                     foregroundColor: Colors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
                         borderRadius: AppDimensions.borderRadiusLarge),
                   ),
                   child:
-                      Text('Save Logo', style: AppTextStyles.actionButtonText),
+                      Text('Save Logo', style: AppTextStyles.actionButtonText.copyWith(color: Colors.white)),
                 ),
               ),
             ),

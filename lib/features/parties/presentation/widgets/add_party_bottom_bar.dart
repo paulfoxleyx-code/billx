@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/widgets/responsive_bottom_bar.dart';
 
 /// Fixed bottom action dock with Cancel and Save Party buttons.
 class AddPartyBottomBar extends StatelessWidget {
@@ -17,14 +18,9 @@ class AddPartyBottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.background,
-        border: Border(top: BorderSide(color: Color(0xFFF1F5F9), width: 1)),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 14.0),
-      child: SafeArea(
-        top: false,
+    return ResponsiveBottomBar(
+      child: SizedBox(
+        height: 56,
         child: Row(
           children: [
             // Outlined Cancel Button
@@ -56,14 +52,14 @@ class AddPartyBottomBar extends StatelessWidget {
             ),
             const SizedBox(width: 16),
 
-            // Filled Blue Save Party Button
+            // Filled Primary Blue Save Party Button
             Expanded(
               child: SizedBox(
                 height: 50,
                 child: ElevatedButton(
                   onPressed: onSave,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.actionAmber,
+                    backgroundColor: AppColors.primaryBlue,
                     foregroundColor: Colors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(

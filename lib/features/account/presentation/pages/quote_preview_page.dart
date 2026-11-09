@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -7,6 +7,7 @@ import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/screen_size.dart';
 import '../../../../core/widgets/common_app_bar.dart';
+import '../../../../core/widgets/responsive_bottom_bar.dart';
 import '../../domain/entities/quote_data.dart';
 
 class QuotePreviewPage extends StatelessWidget {
@@ -220,14 +221,9 @@ class QuotePreviewPage extends StatelessWidget {
   }
 
   Widget _buildBottomBar(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.background,
-        border: Border(top: BorderSide(color: AppColors.cardBorder)),
-      ),
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
-      child: SafeArea(
-        top: false,
+    return ResponsiveBottomBar(
+      child: SizedBox(
+        height: 56,
         child: Row(
           children: [
             Expanded(
@@ -251,10 +247,10 @@ class QuotePreviewPage extends StatelessWidget {
                 height: 52,
                 child: ElevatedButton.icon(
                   onPressed: () => _showConvertSuccess(context),
-                  icon: const Icon(Icons.receipt_long_outlined, size: 20),
-                  label: Text('Create Bill', style: AppTextStyles.actionButtonText),
+                  icon: const Icon(Icons.receipt_long_outlined, size: 20, color: Colors.white),
+                  label: Text('Create Bill', style: AppTextStyles.actionButtonText.copyWith(color: Colors.white)),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.actionAmber,
+                    backgroundColor: AppColors.primaryBlue,
                     foregroundColor: Colors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),

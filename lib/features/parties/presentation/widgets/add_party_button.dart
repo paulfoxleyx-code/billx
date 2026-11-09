@@ -18,8 +18,8 @@ class AddPartyButton extends StatelessWidget {
       child: ElevatedButton(
         onPressed: onTap,
         style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFFEBF3FF),
-          foregroundColor: AppColors.primaryBlue,
+          backgroundColor: AppColors.primaryBlue,
+          foregroundColor: Colors.white,
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 16),
           shape: RoundedRectangleBorder(
@@ -30,13 +30,13 @@ class AddPartyButton extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.add, size: 20, color: AppColors.primaryBlue),
+            const Icon(Icons.add, size: 20, color: Colors.white),
             const SizedBox(width: 8),
             Flexible(
               child: Text(
                 'Add Party',
                 style: AppTextStyles.actionButtonText.copyWith(
-                  color: AppColors.primaryBlue,
+                  color: Colors.white,
                   fontWeight: FontWeight.w700,
                   fontSize: 16,
                 ),

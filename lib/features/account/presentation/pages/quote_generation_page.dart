@@ -150,11 +150,11 @@ class _QuoteGenerationPageState extends State<QuoteGenerationPage> {
                 );
               }
             },
-            icon: const Icon(Icons.add, size: 20),
-            label: Text('New Quote', style: AppTextStyles.actionButtonText.copyWith(color: AppColors.primaryBlue)),
+            icon: const Icon(Icons.add, size: 20, color: Colors.white),
+            label: Text('New Quote', style: AppTextStyles.actionButtonText.copyWith(color: Colors.white)),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryBlueLight,
-              foregroundColor: AppColors.primaryBlue,
+              backgroundColor: AppColors.primaryBlue,
+              foregroundColor: Colors.white,
               elevation: 0,
               shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
             ),

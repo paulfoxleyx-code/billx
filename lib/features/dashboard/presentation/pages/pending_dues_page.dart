@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
@@ -116,13 +116,16 @@ class PendingDuesPage extends StatelessWidget {
                 );
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primaryBlueLight,
-                foregroundColor: AppColors.primaryBlueDark,
+                backgroundColor: AppColors.primaryBlue,
+                foregroundColor: Colors.white,
                 elevation: 0,
                 padding: const EdgeInsets.symmetric(vertical: 15),
                 shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
               ),
-              child: Text('View all unpaid bills', style: AppTextStyles.actionButtonText.copyWith(color: AppColors.primaryBlueDark)),
+              child: Text(
+                'View all unpaid bills',
+                style: AppTextStyles.actionButtonText.copyWith(color: Colors.white),
+              ),
             ),
           ),
         ],

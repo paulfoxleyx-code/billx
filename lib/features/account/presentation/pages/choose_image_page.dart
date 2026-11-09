@@ -6,6 +6,7 @@ import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/screen_size.dart';
 import '../../../../core/widgets/common_app_bar.dart';
+import '../../../../core/widgets/responsive_bottom_bar.dart';
 import '../../../../core/services/image_picker_service.dart';
 
 class ChooseImagePage extends StatefulWidget {
@@ -467,14 +468,10 @@ class _ChooseImagePageState extends State<ChooseImagePage> {
 
   Widget _buildBottomBar(BuildContext context) {
     final enabled = _pickedImage != null;
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.background,
-        border: Border(top: BorderSide(color: AppColors.cardBorder)),
-      ),
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
-      child: SafeArea(
-        top: false,
+    return ResponsiveBottomBar(
+      maxWidth: context.isDesktop ? 1040 : 840,
+      child: SizedBox(
+        height: 56,
         child: Row(
           children: [
             Expanded(

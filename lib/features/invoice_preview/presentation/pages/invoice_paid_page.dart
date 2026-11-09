@@ -5,6 +5,7 @@ import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/responsive_scaler.dart';
+import '../../../../core/widgets/responsive_bottom_bar.dart';
 import 'share_document_page.dart';
 
 class InvoicePaymentHistoryItem {
@@ -391,14 +392,9 @@ class InvoicePaidPage extends StatelessWidget {
   }
 
   Widget _buildBottomBar(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.background,
-        border: Border(top: BorderSide(color: AppColors.cardBorder, width: 1)),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-      child: SafeArea(
-        top: false,
+    return ResponsiveBottomBar(
+      child: SizedBox(
+        height: 56,
         child: Row(
           children: [
             Expanded(
@@ -413,16 +409,16 @@ class InvoicePaidPage extends StatelessWidget {
                     }
                   },
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF0F3E99),
-                    side: const BorderSide(color: Color(0xFF0F3E99), width: 1.5),
+                    foregroundColor: AppColors.primaryBlue,
+                    side: const BorderSide(color: AppColors.primaryBlue, width: 1.5),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: AppDimensions.borderRadiusLarge,
                     ),
                   ),
                   child: Text(
                     'Done',
                     style: AppTextStyles.actionButtonText.copyWith(
-                      color: const Color(0xFF0F3E99),
+                      color: AppColors.primaryBlue,
                       fontWeight: FontWeight.w700,
                       fontSize: 15,
                     ),
@@ -446,23 +442,14 @@ class InvoicePaidPage extends StatelessWidget {
                           ),
                         ),
                       );
-                      ScaffoldMessenger.of(context)
-                        ..hideCurrentSnackBar()
-                        ..showSnackBar(
-                          const SnackBar(
-                            content: Text('Opening share options...'),
-                            backgroundColor: AppColors.primaryBlue,
-                            behavior: SnackBarBehavior.floating,
-                          ),
-                        );
                     }
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.actionAmber,
+                    backgroundColor: AppColors.primaryBlue,
                     foregroundColor: Colors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: AppDimensions.borderRadiusLarge,
                     ),
                   ),
                   child: Text(

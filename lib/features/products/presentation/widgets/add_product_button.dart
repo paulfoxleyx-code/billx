@@ -20,8 +20,8 @@ class AddProductButton extends StatelessWidget {
       child: ElevatedButton(
         onPressed: onTap,
         style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFFEBF3FF),
-          foregroundColor: AppColors.primaryBlue,
+          backgroundColor: AppColors.primaryBlue,
+          foregroundColor: Colors.white,
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 16),
           shape: RoundedRectangleBorder(
@@ -35,14 +35,14 @@ class AddProductButton extends StatelessWidget {
             const Icon(
               Icons.add,
               size: 20,
-              color: AppColors.primaryBlue,
+              color: Colors.white,
             ),
             const SizedBox(width: 8),
             Flexible(
               child: Text(
                 'Add Product',
                 style: AppTextStyles.actionButtonText.copyWith(
-                  color: AppColors.primaryBlue,
+                  color: Colors.white,
                   fontWeight: FontWeight.w700,
                   fontSize: 16,
                 ),

@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -9,6 +9,7 @@ import '../../../../core/di/injection_container.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/screen_size.dart';
 import '../../../../core/widgets/common_app_bar.dart';
+import '../../../../core/widgets/responsive_bottom_bar.dart';
 import '../../../account/domain/entities/onboarding_preferences.dart';
 import '../../../account/presentation/bloc/account_bloc.dart';
 import '../../../account/presentation/bloc/account_state.dart';
@@ -966,14 +967,9 @@ class _AddProductPageState extends State<AddProductPage> {
   }
 
   Widget _buildBottomBar() {
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.background,
-        border: Border(top: BorderSide(color: AppColors.cardBorder)),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-      child: SafeArea(
-        top: false,
+    return ResponsiveBottomBar(
+      child: SizedBox(
+        height: 56,
         child: Row(
           children: [
             Expanded(
@@ -982,9 +978,9 @@ class _AddProductPageState extends State<AddProductPage> {
                 child: OutlinedButton(
                   onPressed: () => _save(addAnother: true),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF0F3E99),
+                    foregroundColor: AppColors.primaryBlue,
                     side: const BorderSide(
-                      color: Color(0xFF0F3E99),
+                      color: AppColors.primaryBlue,
                       width: 1.5,
                     ),
                     shape: RoundedRectangleBorder(
@@ -994,7 +990,7 @@ class _AddProductPageState extends State<AddProductPage> {
                   child: Text(
                     'Save & Add Another',
                     style: AppTextStyles.actionButtonText.copyWith(
-                      color: const Color(0xFF0F3E99),
+                      color: AppColors.primaryBlue,
                       fontWeight: FontWeight.w700,
                       fontSize: 15,
                     ),
@@ -1009,7 +1005,7 @@ class _AddProductPageState extends State<AddProductPage> {
                 child: ElevatedButton(
                   onPressed: () => _save(addAnother: false),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF0F3E99),
+                    backgroundColor: AppColors.primaryBlue,
                     foregroundColor: Colors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(

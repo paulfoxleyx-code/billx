@@ -6,6 +6,7 @@ import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/responsive_scaler.dart';
+import '../../../../core/widgets/responsive_bottom_bar.dart';
 import '../../../invoice_preview/presentation/pages/discounted_invoice_preview_page.dart';
 import '../../../products/presentation/bloc/products_bloc.dart';
 import '../../domain/entities/customer_selection.dart';
@@ -453,88 +454,72 @@ class DiscountedBillPage extends StatelessWidget {
   }
 
   Widget _buildBottomBar(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.background,
-        border: Border(top: BorderSide(color: AppColors.cardBorder, width: 1)),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-      child: SafeArea(
-        top: false,
-        child: Row(
-          children: [
-            Expanded(
-              child: SizedBox(
-                height: 50,
-                child: OutlinedButton(
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => DiscountedInvoicePreviewPage(
-                          invoiceNumber: invoiceNumber,
-                          customerName: customerName,
-                          subtotal: subtotal,
-                          discountPercentage: discountPercentage,
-                          gstPercentage: gstPercentage,
-                        ),
+    return ResponsiveBottomBar(
+      child: Row(
+        children: [
+          Expanded(
+            child: SizedBox(
+              height: 50,
+              child: OutlinedButton(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => DiscountedInvoicePreviewPage(
+                        invoiceNumber: invoiceNumber,
+                        customerName: customerName,
+                        subtotal: subtotal,
+                        discountPercentage: discountPercentage,
+                        gstPercentage: gstPercentage,
                       ),
-                    );
-                  },
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF0F3E99),
-                    side: const BorderSide(color: Color(0xFF0F3E99), width: 1.5),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(25),
                     ),
+                  );
+                },
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.textPrimary,
+                  side: const BorderSide(color: AppColors.cardBorder, width: 1.5),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(25),
                   ),
-                  child: Text(
-                    'Preview',
-                    style: AppTextStyles.actionButtonText.copyWith(
-                      color: const Color(0xFF0F3E99),
-                      fontWeight: FontWeight.w700,
-                      fontSize: 15,
-                    ),
+                ),
+                child: Text(
+                  'Preview',
+                  style: AppTextStyles.actionButtonText.copyWith(
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
                   ),
                 ),
               ),
             ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: SizedBox(
-                height: 50,
-                child: ElevatedButton(
-                  onPressed: () {
-                    ScaffoldMessenger.of(context)
-                      ..hideCurrentSnackBar()
-                      ..showSnackBar(
-                        const SnackBar(
-                          content: Text('Bill saved and shared successfully!'),
-                          backgroundColor: AppColors.primaryBlue,
-                          behavior: SnackBarBehavior.floating,
-                        ),
-                      );
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.actionAmber,
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(25),
-                    ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: SizedBox(
+              height: 50,
+              child: ElevatedButton(
+                onPressed: () {
+                  // Save & Share action
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primaryBlue,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(25),
                   ),
-                  child: Text(
-                    'Save & Share',
-                    style: AppTextStyles.actionButtonText.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 15,
-                    ),
+                ),
+                child: Text(
+                  'Save & Share',
+                  style: AppTextStyles.actionButtonText.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
                   ),
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

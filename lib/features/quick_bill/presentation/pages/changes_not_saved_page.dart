@@ -5,6 +5,7 @@ import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/responsive_scaler.dart';
+import '../../../../core/widgets/responsive_bottom_bar.dart';
 import '../../../account/presentation/pages/support_request_page.dart';
 
 /// Screen displaying the Changes Not Saved view (Screen 27)
@@ -253,68 +254,61 @@ class ChangesNotSavedPage extends StatelessWidget {
   }
 
   Widget _buildBottomBar(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.background,
-        border: Border(top: BorderSide(color: Color(0xFFF1F5F9), width: 1)),
-      ),
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-      child: SafeArea(
-        top: false,
-        child: Row(
-          children: [
-            // Left Action: Keep Editing
-            Expanded(
-              child: SizedBox(
-                height: 52,
-                child: OutlinedButton(
-                  onPressed: onKeepEditing ?? () => Navigator.of(context).maybePop(),
-                  style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: Color(0xFF0F3E99), width: 1.5),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
+    return ResponsiveBottomBar(
+      child: Row(
+        children: [
+          // Left Action: Keep Editing
+          Expanded(
+            child: SizedBox(
+              height: 52,
+              child: OutlinedButton(
+                onPressed: onKeepEditing ?? () => Navigator.of(context).maybePop(),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.textPrimary,
+                  side: const BorderSide(color: AppColors.cardBorder, width: 1.5),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
                   ),
-                  child: Text(
-                    'Keep Editing',
-                    style: AppTextStyles.actionButtonText.copyWith(
-                      color: const Color(0xFF0F3E99),
-                      fontWeight: FontWeight.w700,
-                      fontSize: 15,
-                    ),
+                ),
+                child: Text(
+                  'Keep Editing',
+                  style: AppTextStyles.actionButtonText.copyWith(
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
                   ),
                 ),
               ),
             ),
-            const SizedBox(width: 12),
+          ),
+          const SizedBox(width: 12),
 
-            // Right Action: Retry Save
-            Expanded(
-              child: SizedBox(
-                height: 52,
-                child: ElevatedButton(
-                  onPressed: onRetrySave,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.actionAmber,
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
+          // Right Action: Retry Save
+          Expanded(
+            child: SizedBox(
+              height: 52,
+              child: ElevatedButton(
+                onPressed: onRetrySave,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primaryBlue,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
                   ),
-                  child: Text(
-                    'Retry Save',
-                    style: AppTextStyles.actionButtonText.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 15,
-                    ),
+                ),
+                child: Text(
+                  'Retry Save',
+                  style: AppTextStyles.actionButtonText.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
                   ),
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

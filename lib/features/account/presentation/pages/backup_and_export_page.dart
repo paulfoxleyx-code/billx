@@ -1,10 +1,11 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/screen_size.dart';
 import '../../../../core/widgets/common_app_bar.dart';
+import '../../../../core/widgets/responsive_bottom_bar.dart';
 import 'export_data_page.dart';
 
 class BackupAndExportPage extends StatefulWidget {
@@ -198,29 +199,21 @@ class _BackupAndExportPageState extends State<BackupAndExportPage> {
   }
 
   Widget _buildBottomBar(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.background,
-        border: Border(top: BorderSide(color: AppColors.cardBorder)),
-      ),
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 56,
-          width: double.infinity,
-          child: ElevatedButton(
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const ExportDataPage()),
-            ),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.searchBarBg,
-              foregroundColor: AppColors.textPrimary,
-              elevation: 0,
-              shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
-            ),
-            child: Text('Export Data', style: AppTextStyles.actionButtonText.copyWith(fontSize: 16)),
+    return ResponsiveBottomBar(
+      child: SizedBox(
+        height: 56,
+        width: double.infinity,
+        child: ElevatedButton(
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const ExportDataPage()),
           ),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppColors.primaryBlue,
+            foregroundColor: Colors.white,
+            elevation: 0,
+            shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
+          ),
+          child: Text('Export Data', style: AppTextStyles.actionButtonText.copyWith(fontSize: 16, color: Colors.white)),
         ),
       ),
     );

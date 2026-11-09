@@ -5,6 +5,7 @@ import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/responsive_scaler.dart';
+import '../../../../core/widgets/responsive_bottom_bar.dart';
 import 'my_logo_page.dart';
 
 /// Screen displaying the Logo Removed confirmation and brand preview (Screen 28)
@@ -244,34 +245,26 @@ class LogoRemovedPage extends StatelessWidget {
   }
 
   Widget _buildBottomBar(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.background,
-        border: Border(top: BorderSide(color: Color(0xFFF1F5F9), width: 1)),
-      ),
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          width: double.infinity,
-          height: 52,
-          child: ElevatedButton(
-            onPressed: onDone ?? () => Navigator.of(context).maybePop(),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFE2EBF8),
-              foregroundColor: const Color(0xFF0F3E99),
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
+    return ResponsiveBottomBar(
+      child: SizedBox(
+        width: double.infinity,
+        height: 56,
+        child: ElevatedButton(
+          onPressed: onDone ?? () => Navigator.of(context).maybePop(),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppColors.primaryBlue,
+            foregroundColor: Colors.white,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: AppDimensions.borderRadiusLarge,
             ),
-            child: Text(
-              'Done',
-              style: AppTextStyles.actionButtonText.copyWith(
-                color: const Color(0xFF0F3E99),
-                fontWeight: FontWeight.w700,
-                fontSize: 15,
-              ),
+          ),
+          child: Text(
+            'Done',
+            style: AppTextStyles.actionButtonText.copyWith(
+              color: Colors.white,
+              fontWeight: FontWeight.w700,
+              fontSize: 16,
             ),
           ),
         ),

@@ -6,6 +6,7 @@ import '../../../../core/di/injection_container.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/screen_size.dart';
 import '../../../../core/widgets/common_app_bar.dart';
+import '../../../../core/widgets/responsive_bottom_bar.dart';
 import 'export_prepared_page.dart';
 
 class ExportDataPage extends StatefulWidget {
@@ -158,50 +159,45 @@ class _ExportDataPageState extends State<ExportDataPage> {
   }
 
   Widget _buildBottomBar(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(color: AppColors.background, border: Border(top: BorderSide(color: AppColors.cardBorder))),
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          width: double.infinity,
-          child: ElevatedButton(
-            onPressed: () async {
-              int invoices = 0;
-              int products = 0;
-              int parties = 0;
-              try {
-                final invList = await InjectionContainer.billingRepository.getInvoices();
-                invoices = invList.length;
-              } catch (_) {}
-              try {
-                final prodSummary = await InjectionContainer.productsRepository.getProductsSummary();
-                products = prodSummary.totalProductsCount;
-              } catch (_) {}
-              try {
-                final partSummary = await InjectionContainer.partiesRepository.getPartiesSummary();
-                parties = partSummary.totalPartiesCount;
-              } catch (_) {}
-              if (!context.mounted) return;
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => ExportPreparedPage(
-                    invoicesCount: invoices,
-                    productsCount: products,
-                    partiesCount: parties,
-                  ),
+    return ResponsiveBottomBar(
+      child: SizedBox(
+        width: double.infinity,
+        height: 56,
+        child: ElevatedButton(
+          onPressed: () async {
+            int invoices = 0;
+            int products = 0;
+            int parties = 0;
+            try {
+              final invList = await InjectionContainer.billingRepository.getInvoices();
+              invoices = invList.length;
+            } catch (_) {}
+            try {
+              final prodSummary = await InjectionContainer.productsRepository.getProductsSummary();
+              products = prodSummary.totalProductsCount;
+            } catch (_) {}
+            try {
+              final partSummary = await InjectionContainer.partiesRepository.getPartiesSummary();
+              parties = partSummary.totalPartiesCount;
+            } catch (_) {}
+            if (!context.mounted) return;
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => ExportPreparedPage(
+                  invoicesCount: invoices,
+                  productsCount: products,
+                  partiesCount: parties,
                 ),
-              );
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryBlueLight,
-              foregroundColor: AppColors.primaryBlueDark,
-              elevation: 0,
-              padding: const EdgeInsets.symmetric(vertical: 15),
-              shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
-            ),
-            child: Text('Export CSV', style: AppTextStyles.actionButtonText.copyWith(color: AppColors.primaryBlueDark)),
+              ),
+            );
+          },
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppColors.primaryBlue,
+            foregroundColor: Colors.white,
+            elevation: 0,
+            shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
           ),
+          child: Text('Export CSV', style: AppTextStyles.actionButtonText.copyWith(color: Colors.white, fontSize: 16)),
         ),
       ),
     );

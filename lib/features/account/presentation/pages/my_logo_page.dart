@@ -8,6 +8,7 @@ import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/widgets/common_app_bar.dart';
+import '../../../../core/widgets/responsive_bottom_bar.dart';
 import '../../../../core/widgets/tablet_constrained_body.dart';
 import '../../../../core/widgets/unsaved_changes_dialog.dart';
 import '../../domain/entities/onboarding_preferences.dart';
@@ -1255,34 +1256,30 @@ class _MyLogoPageState extends State<MyLogoPage> {
   }
 
   Widget _buildBottomBar(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.background,
-        border: Border(top: BorderSide(color: AppColors.cardBorder)),
-      ),
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 56,
-          width: double.infinity,
-          child: ElevatedButton(
-            onPressed: _hasChanges ? _savePreferences : null,
-            style: ElevatedButton.styleFrom(
-              backgroundColor:
-                  _hasChanges ? AppColors.actionAmber : const Color(0xFFE2E8F0),
-              foregroundColor:
-                  _hasChanges ? Colors.white : const Color(0xFF94A3B8),
-              disabledBackgroundColor: const Color(0xFFE2E8F0),
-              disabledForegroundColor: const Color(0xFF94A3B8),
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: AppDimensions.borderRadiusLarge,
-              ),
+    return ResponsiveBottomBar(
+      maxWidth: MediaQuery.of(context).size.width >= 1024 ? 1040 : 840,
+      child: SizedBox(
+        height: 56,
+        width: double.infinity,
+        child: ElevatedButton(
+          onPressed: _hasChanges ? _savePreferences : null,
+          style: ElevatedButton.styleFrom(
+            backgroundColor:
+                _hasChanges ? AppColors.primaryBlue : const Color(0xFFE2E8F0),
+            foregroundColor:
+                _hasChanges ? Colors.white : const Color(0xFF94A3B8),
+            disabledBackgroundColor: const Color(0xFFE2E8F0),
+            disabledForegroundColor: const Color(0xFF94A3B8),
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: AppDimensions.borderRadiusLarge,
             ),
-            child: Text(
-              'Save Logo',
-              style: AppTextStyles.actionButtonText.copyWith(fontSize: 16),
+          ),
+          child: Text(
+            'Save Logo',
+            style: AppTextStyles.actionButtonText.copyWith(
+              fontSize: 16,
+              color: _hasChanges ? Colors.white : const Color(0xFF94A3B8),
             ),
           ),
         ),

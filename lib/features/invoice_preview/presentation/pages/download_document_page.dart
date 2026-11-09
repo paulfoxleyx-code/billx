@@ -1,4 +1,4 @@
-﻿import 'dart:typed_data';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
@@ -6,6 +6,7 @@ import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/screen_size.dart';
 import '../../../../core/widgets/common_app_bar.dart';
+import '../../../../core/widgets/responsive_bottom_bar.dart';
 import '../../data/services/invoice_pdf_service.dart';
 import '../../domain/entities/business_entity.dart';
 import '../../domain/entities/client_address.dart';
@@ -325,36 +326,30 @@ class _DownloadDocumentPageState extends State<DownloadDocumentPage> {
   }
 
   Widget _buildBottomBar(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.background,
-        border: Border(top: BorderSide(color: AppColors.cardBorder)),
-      ),
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          width: double.infinity,
-          child: ElevatedButton.icon(
-            onPressed: _isDownloading ? null : _handleDownload,
-            icon: Icon(
-              _isDownloading ? Icons.hourglass_top_outlined : Icons.download,
-              size: 20,
+    return ResponsiveBottomBar(
+      child: SizedBox(
+        width: double.infinity,
+        height: 56,
+        child: ElevatedButton.icon(
+          onPressed: _isDownloading ? null : _handleDownload,
+          icon: Icon(
+            _isDownloading ? Icons.hourglass_top_outlined : Icons.download,
+            size: 20,
+            color: Colors.white,
+          ),
+          label: Text(
+            _isDownloading ? 'Downloading...' : 'Download',
+            style: AppTextStyles.actionButtonText.copyWith(
+              color: Colors.white,
+              fontWeight: FontWeight.w700,
+              fontSize: 16,
             ),
-            label: Text(
-              _isDownloading ? 'Downloading...' : 'Download',
-              style: AppTextStyles.actionButtonText.copyWith(
-                color: AppColors.primaryBlueDark,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryBlueLight,
-              foregroundColor: AppColors.primaryBlueDark,
-              elevation: 0,
-              padding: const EdgeInsets.symmetric(vertical: 15),
-              shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
-            ),
+          ),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppColors.primaryBlue,
+            foregroundColor: Colors.white,
+            elevation: 0,
+            shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
           ),
         ),
       ),

@@ -1,10 +1,11 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/screen_size.dart';
 import '../../../../core/widgets/common_app_bar.dart';
+import '../../../../core/widgets/responsive_bottom_bar.dart';
 import 'filtered_billing_page.dart';
 
 class BillFiltersPage extends StatefulWidget {
@@ -199,11 +200,9 @@ class _BillFiltersPageState extends State<BillFiltersPage> {
   }
 
   Widget _buildBottomBar(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(color: AppColors.background, border: Border(top: BorderSide(color: AppColors.cardBorder))),
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
-      child: SafeArea(
-        top: false,
+    return ResponsiveBottomBar(
+      child: SizedBox(
+        height: 56,
         child: Row(
           children: [
             Expanded(
@@ -223,13 +222,13 @@ class _BillFiltersPageState extends State<BillFiltersPage> {
               child: ElevatedButton(
                 onPressed: _applyFilters,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primaryBlueLight,
-                  foregroundColor: AppColors.primaryBlueDark,
+                  backgroundColor: AppColors.primaryBlue,
+                  foregroundColor: Colors.white,
                   elevation: 0,
                   padding: const EdgeInsets.symmetric(vertical: 15),
                   shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
                 ),
-                child: Text('Apply Filters', style: AppTextStyles.actionButtonText.copyWith(color: AppColors.primaryBlueDark)),
+                child: Text('Apply Filters', style: AppTextStyles.actionButtonText.copyWith(color: Colors.white)),
               ),
             ),
           ],

@@ -290,8 +290,7 @@ void main() {
       await tester.tap(find.widgetWithText(ElevatedButton, 'Save Settings'));
       await tester.pumpAndSettle();
 
-      // Verify success snackbar and button disabled again
-      expect(find.text('Security settings saved'), findsOneWidget);
+      // Button is disabled again after saving (no floating snackbar shown per clean UI spec)
       final savedBtn = tester.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Save Settings'));
       expect(savedBtn.onPressed, isNull);
       expect(find.byType(UnsavedChangesDialog), findsNothing);

@@ -1,10 +1,11 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/screen_size.dart';
 import '../../../../core/widgets/common_app_bar.dart';
+import '../../../../core/widgets/responsive_bottom_bar.dart';
 import '../../../../core/widgets/unsaved_changes_dialog.dart';
 import 'change_pin_page.dart';
 
@@ -43,9 +44,6 @@ class _SecurityPageState extends State<SecurityPage> {
     setState(() {
       _isSaving = false;
     });
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Security settings saved'), behavior: SnackBarBehavior.floating),
-    );
   }
 
   @override
@@ -298,29 +296,21 @@ class _SecurityPageState extends State<SecurityPage> {
   }
 
   Widget _buildBottomBar(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.background,
-        border: Border(top: BorderSide(color: AppColors.cardBorder)),
-      ),
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 56,
-          width: double.infinity,
-          child: ElevatedButton(
-            onPressed: _hasChanges ? _saveSettings : null,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.actionAmber,
-              foregroundColor: Colors.white,
-              disabledBackgroundColor: AppColors.cardBorder.withValues(alpha: 0.5),
-              disabledForegroundColor: AppColors.textSecondary.withValues(alpha: 0.6),
-              elevation: 0,
-              shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
-            ),
-            child: Text('Save Settings', style: AppTextStyles.actionButtonText.copyWith(fontSize: 16)),
+    return ResponsiveBottomBar(
+      child: SizedBox(
+        height: 56,
+        width: double.infinity,
+        child: ElevatedButton(
+          onPressed: _hasChanges ? _saveSettings : null,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppColors.primaryBlue,
+            foregroundColor: Colors.white,
+            disabledBackgroundColor: AppColors.cardBorder.withValues(alpha: 0.5),
+            disabledForegroundColor: AppColors.textSecondary.withValues(alpha: 0.6),
+            elevation: 0,
+            shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
           ),
+          child: Text('Save Settings', style: AppTextStyles.actionButtonText.copyWith(fontSize: 16, color: Colors.white)),
         ),
       ),
     );

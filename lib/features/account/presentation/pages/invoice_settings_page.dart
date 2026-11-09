@@ -7,6 +7,7 @@ import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/screen_size.dart';
 import '../../../../core/widgets/common_app_bar.dart';
+import '../../../../core/widgets/responsive_bottom_bar.dart';
 import '../../../../core/widgets/unsaved_changes_dialog.dart';
 import '../bloc/account_bloc.dart';
 import 'invoice_layout_page.dart';
@@ -548,85 +549,80 @@ class _InvoiceSettingsPageState extends State<InvoiceSettingsPage> {
   }
 
   Widget _buildBottomBar(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.background,
-        border: Border(top: BorderSide(color: AppColors.cardBorder)),
-      ),
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 56,
-          width: double.infinity,
-          child: !_isEditing
-              ? ElevatedButton.icon(
-                  onPressed: () {
-                    setState(() => _isEditing = true);
-                    WidgetsBinding.instance.addPostFrameCallback((_) {
-                      _prefixFocusNode.requestFocus();
-                    });
-                  },
-                  icon: const Icon(Icons.edit, size: 18),
-                  label: Text(
-                    'Edit Invoice Settings',
-                    style: AppTextStyles.actionButtonText.copyWith(
-                      fontSize: 16,
-                      color: AppColors.primaryBlueDark,
-                    ),
+    return ResponsiveBottomBar(
+      child: SizedBox(
+        height: 56,
+        width: double.infinity,
+        child: !_isEditing
+            ? ElevatedButton.icon(
+                onPressed: () {
+                  setState(() => _isEditing = true);
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    _prefixFocusNode.requestFocus();
+                  });
+                },
+                icon: const Icon(Icons.edit, size: 18, color: Colors.white),
+                label: Text(
+                  'Edit Invoice Settings',
+                  style: AppTextStyles.actionButtonText.copyWith(
+                    fontSize: 16,
+                    color: Colors.white,
                   ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primaryBlueLight,
-                    foregroundColor: AppColors.primaryBlueDark,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: AppDimensions.borderRadiusLarge,
-                    ),
-                  ),
-                )
-              : Row(
-                  children: [
-                    Expanded(
-                      flex: 1,
-                      child: OutlinedButton(
-                        onPressed: _handleCancel,
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.textPrimary,
-                          side: const BorderSide(color: AppColors.cardBorder, width: 1.5),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: AppDimensions.borderRadiusLarge,
-                          ),
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                        ),
-                        child: Text(
-                          'Cancel',
-                          style: AppTextStyles.actionButtonText.copyWith(
-                            fontSize: 15,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      flex: 2,
-                      child: ElevatedButton(
-                        onPressed: _hasChanges ? _saveSettings : null,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.actionAmber,
-                          foregroundColor: Colors.white,
-                          disabledBackgroundColor: AppColors.cardBorder.withValues(alpha: 0.5),
-                          disabledForegroundColor: AppColors.textSecondary.withValues(alpha: 0.6),
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                        ),
-                        child: Text('Save Settings', style: AppTextStyles.actionButtonText.copyWith(fontSize: 16)),
-                      ),
-                    ),
-                  ],
                 ),
-        ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primaryBlue,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: AppDimensions.borderRadiusLarge,
+                  ),
+                ),
+              )
+            : Row(
+                children: [
+                  Expanded(
+                    flex: 1,
+                    child: OutlinedButton(
+                      onPressed: _handleCancel,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.textPrimary,
+                        side: const BorderSide(color: AppColors.cardBorder, width: 1.5),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: AppDimensions.borderRadiusLarge,
+                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                      ),
+                      child: Text(
+                        'Cancel',
+                        style: AppTextStyles.actionButtonText.copyWith(
+                          fontSize: 15,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    flex: 2,
+                    child: ElevatedButton(
+                      onPressed: _hasChanges ? _saveSettings : null,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primaryBlue,
+                        foregroundColor: Colors.white,
+                        disabledBackgroundColor: AppColors.cardBorder.withValues(alpha: 0.5),
+                        disabledForegroundColor: AppColors.textSecondary.withValues(alpha: 0.6),
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                      ),
+                      child: Text(
+                        'Save Settings',
+                        style: AppTextStyles.actionButtonText.copyWith(fontSize: 16, color: Colors.white),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
       ),
     );
   }

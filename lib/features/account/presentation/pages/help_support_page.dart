@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
@@ -129,8 +129,8 @@ class _HelpSupportPageState extends State<HelpSupportPage> {
               MaterialPageRoute(builder: (_) => const SupportRequestPage()),
             ),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryBlueLight,
-              foregroundColor: AppColors.primaryBlue,
+              backgroundColor: AppColors.primaryBlue,
+              foregroundColor: Colors.white,
               elevation: 0,
               shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
             ),
@@ -138,7 +138,7 @@ class _HelpSupportPageState extends State<HelpSupportPage> {
               'Send a support request',
               style: AppTextStyles.actionButtonText.copyWith(
                 fontSize: 16,
-                color: AppColors.primaryBlueDark,
+                color: Colors.white,
               ),
             ),
           ),

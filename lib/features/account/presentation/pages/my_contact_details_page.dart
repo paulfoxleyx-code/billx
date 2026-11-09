@@ -6,6 +6,7 @@ import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/widgets/common_app_bar.dart';
+import '../../../../core/widgets/responsive_bottom_bar.dart';
 import '../../../../core/widgets/tablet_constrained_body.dart';
 import '../../../../core/widgets/unsaved_changes_dialog.dart';
 import '../../domain/entities/onboarding_preferences.dart';
@@ -691,85 +692,77 @@ class _MyContactDetailsPageState extends State<MyContactDetailsPage> {
   }
 
   Widget _buildBottomBar() {
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.background,
-        border: Border(top: BorderSide(color: AppColors.cardBorder)),
-      ),
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 56,
-          width: double.infinity,
-          child: !_isEditing
-              ? ElevatedButton.icon(
-                  onPressed: () => setState(() => _isEditing = true),
-                  icon: const Icon(Icons.edit, size: 18),
-                  label: Text(
-                    'Edit Contact Details',
-                    style: AppTextStyles.actionButtonText.copyWith(
-                      fontSize: 16,
-                      color: AppColors.primaryBlueDark,
-                    ),
+    return ResponsiveBottomBar(
+      child: SizedBox(
+        height: 56,
+        width: double.infinity,
+        child: !_isEditing
+            ? ElevatedButton.icon(
+                onPressed: () => setState(() => _isEditing = true),
+                icon: const Icon(Icons.edit, size: 18, color: Colors.white),
+                label: Text(
+                  'Edit Contact Details',
+                  style: AppTextStyles.actionButtonText.copyWith(
+                    fontSize: 16,
+                    color: Colors.white,
                   ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primaryBlueLight,
-                    foregroundColor: AppColors.primaryBlueDark,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: AppDimensions.borderRadiusLarge,
-                    ),
-                  ),
-                )
-              : Row(
-                  children: [
-                    Expanded(
-                      flex: 1,
-                      child: OutlinedButton(
-                        onPressed: _handleCancel,
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.textPrimary,
-                          side: const BorderSide(color: AppColors.cardBorder, width: 1.5),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: AppDimensions.borderRadiusLarge,
-                          ),
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                        ),
-                        child: Text(
-                          'Cancel',
-                          style: AppTextStyles.actionButtonText.copyWith(
-                            fontSize: 15,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      flex: 2,
-                      child: ElevatedButton(
-                        onPressed: _hasChanges ? _save : null,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.actionAmber,
-                          foregroundColor: Colors.white,
-                          disabledBackgroundColor: AppColors.cardBorder.withValues(alpha: 0.5),
-                          disabledForegroundColor: AppColors.textSecondary.withValues(alpha: 0.6),
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: AppDimensions.borderRadiusLarge,
-                          ),
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                        ),
-                        child: Text(
-                          'Save Changes',
-                          style: AppTextStyles.actionButtonText.copyWith(fontSize: 16),
-                        ),
-                      ),
-                    ),
-                  ],
                 ),
-        ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primaryBlue,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: AppDimensions.borderRadiusLarge,
+                  ),
+                ),
+              )
+            : Row(
+                children: [
+                  Expanded(
+                    flex: 1,
+                    child: OutlinedButton(
+                      onPressed: _handleCancel,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.textPrimary,
+                        side: const BorderSide(color: AppColors.cardBorder, width: 1.5),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: AppDimensions.borderRadiusLarge,
+                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                      ),
+                      child: Text(
+                        'Cancel',
+                        style: AppTextStyles.actionButtonText.copyWith(
+                          fontSize: 15,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    flex: 2,
+                    child: ElevatedButton(
+                      onPressed: _hasChanges ? _save : null,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primaryBlue,
+                        foregroundColor: Colors.white,
+                        disabledBackgroundColor: AppColors.cardBorder.withValues(alpha: 0.5),
+                        disabledForegroundColor: AppColors.textSecondary.withValues(alpha: 0.6),
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: AppDimensions.borderRadiusLarge,
+                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                      ),
+                      child: Text(
+                        'Save Changes',
+                        style: AppTextStyles.actionButtonText.copyWith(fontSize: 16, color: Colors.white),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
       ),
     );
   }
