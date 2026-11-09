@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
@@ -545,9 +545,6 @@ class _InvoiceSettingsPageState extends State<InvoiceSettingsPage> {
     setState(() {
       _isEditing = false;
     });
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Invoice settings saved'), behavior: SnackBarBehavior.floating),
-    );
   }
 
   Widget _buildBottomBar(BuildContext context) {

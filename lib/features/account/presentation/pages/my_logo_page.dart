@@ -1308,13 +1308,5 @@ class _MyLogoPageState extends State<MyLogoPage> {
       _initialShowOnThermal = _showOnThermal;
       _initialLogoFile = _logoFile;
     });
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Logo preferences saved'),
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: Color(0xFF15803D),
-      ),
-    );
   }
 }

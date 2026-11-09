@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
@@ -207,9 +207,6 @@ class _LanguageRegionPageState extends State<LanguageRegionPage> {
     _initialCountry = _countryController.text.trim();
     _initialCurrency = _currencyController.text.trim();
     setState(() {});
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Language preferences saved'), behavior: SnackBarBehavior.floating),
-    );
   }
 
   Widget _field(

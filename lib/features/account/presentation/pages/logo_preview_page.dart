@@ -1,4 +1,4 @@
-﻿import 'dart:io';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 
@@ -734,11 +734,7 @@ class _LogoPreviewPageState extends State<LogoPreviewPage> {
               child: SizedBox(
                 height: 52,
                 child: ElevatedButton(
-                  onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                        content: Text('Logo preferences saved'),
-                        behavior: SnackBarBehavior.floating),
-                  ),
+                  onPressed: () => Navigator.of(context).maybePop(),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.actionAmber,
                     foregroundColor: Colors.white,

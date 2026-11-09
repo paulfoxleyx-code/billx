@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
@@ -261,9 +261,6 @@ class _NotificationsPageState extends State<NotificationsPage> {
     _initialDailySalesSummary = _dailySalesSummary;
     _initialAdminAnnouncements = _adminAnnouncements;
     setState(() {});
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Notification preferences saved'), behavior: SnackBarBehavior.floating),
-    );
   }
 
   Widget _field(String label, TextEditingController controller, {String? hint}) {
