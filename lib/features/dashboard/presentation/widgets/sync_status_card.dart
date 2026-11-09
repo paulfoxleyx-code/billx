@@ -67,7 +67,9 @@ class SyncStatusCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '${syncStatus.offlineQueuedSalesCount} offline sales queued',
+                    syncStatus.offlineQueuedSalesCount > 0
+                        ? '${syncStatus.offlineQueuedSalesCount} offline sales queued'
+                        : 'All sales synced',
                     style: AppTextStyles.cardSubtitle,
                   ),
                 ],
@@ -76,15 +78,15 @@ class SyncStatusCard extends StatelessWidget {
 
             const SizedBox(width: 8),
 
-            // Status Pill (e.g. • Pending)
+            // Status Pill (e.g. • Pending or • Synced)
             Flexible(
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 6.0),
                 decoration: BoxDecoration(
-                  color: AppColors.statusPendingBg,
+                  color: syncStatus.isPending ? AppColors.statusPendingBg : AppColors.statusPaidBg,
                   borderRadius: AppDimensions.borderRadiusPill,
                   border: Border.all(
-                    color: AppColors.statusPendingBorder,
+                    color: syncStatus.isPending ? AppColors.statusPendingBorder : AppColors.statusPaidBorder,
                     width: 1.2,
                   ),
                 ),
@@ -94,8 +96,8 @@ class SyncStatusCard extends StatelessWidget {
                     Container(
                       width: 7,
                       height: 7,
-                      decoration: const BoxDecoration(
-                        color: AppColors.statusPendingDot,
+                      decoration: BoxDecoration(
+                        color: syncStatus.isPending ? AppColors.statusPendingDot : AppColors.statusPaidDot,
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -104,7 +106,7 @@ class SyncStatusCard extends StatelessWidget {
                       child: Text(
                         syncStatus.isPending ? 'Pending' : 'Synced',
                         style: AppTextStyles.pillBadgeText.copyWith(
-                          color: AppColors.statusPendingText,
+                          color: syncStatus.isPending ? AppColors.statusPendingText : AppColors.statusPaidText,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,

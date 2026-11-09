@@ -3,13 +3,19 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:billx/main.dart';
 import 'package:billx/core/di/injection_container.dart';
+import 'package:billx/features/parties/data/datasources/parties_mock_datasource.dart';
 import 'package:billx/features/parties/presentation/bloc/parties_bloc.dart';
 import 'package:billx/features/parties/presentation/bloc/parties_state.dart';
 import 'package:billx/features/parties/presentation/pages/add_party_page.dart';
 
 void main() {
   setUp(() {
+    PartiesMockDataSource.enableDemoParties = true;
     InjectionContainer.init();
+  });
+
+  tearDown(() {
+    PartiesMockDataSource.enableDemoParties = false;
   });
 
   testWidgets('AddPartyPage renders properly on Mobile (390 x 844) matching Figma', (WidgetTester tester) async {

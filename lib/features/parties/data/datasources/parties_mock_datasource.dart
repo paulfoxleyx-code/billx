@@ -10,8 +10,12 @@ abstract class PartiesDataSource {
 }
 
 class PartiesMockDataSource implements PartiesDataSource {
-  final List<PartyItemModel> _parties = [
-    const PartyItemModel(
+  /// Controls whether hardcoded demo parties are returned.
+  /// Defaults to false so users start with a clean directory and only see parties they add.
+  static bool enableDemoParties = false;
+
+  static const List<PartyItemModel> _demoParties = [
+    PartyItemModel(
       id: 'party_1',
       name: 'Kavya Traders',
       phoneNumber: '+91 98765 43210',
@@ -19,7 +23,7 @@ class PartiesMockDataSource implements PartiesDataSource {
       balance: 0.0,
       status: PartyStatus.settled,
     ),
-    const PartyItemModel(
+    PartyItemModel(
       id: 'party_2',
       name: 'Rahul Menon',
       phoneNumber: '+91 98470 12345',
@@ -32,7 +36,7 @@ class PartiesMockDataSource implements PartiesDataSource {
       gstin: 'Not registered',
       paymentTerms: '7 days',
     ),
-    const PartyItemModel(
+    PartyItemModel(
       id: 'party_3',
       name: 'City Mart',
       phoneNumber: '+91 98950 67890',
@@ -40,7 +44,7 @@ class PartiesMockDataSource implements PartiesDataSource {
       balance: 8400.0,
       status: PartyStatus.overdue,
     ),
-    const PartyItemModel(
+    PartyItemModel(
       id: 'party_4',
       name: 'Meera Stores',
       phoneNumber: '+91 94470 45678',
@@ -48,7 +52,7 @@ class PartiesMockDataSource implements PartiesDataSource {
       balance: 0.0,
       status: PartyStatus.settled,
     ),
-    const PartyItemModel(
+    PartyItemModel(
       id: 'party_5',
       name: 'Arun Kumar',
       phoneNumber: '+91 95670 12345',
@@ -56,7 +60,7 @@ class PartiesMockDataSource implements PartiesDataSource {
       balance: 6900.0,
       status: PartyStatus.owesYou,
     ),
-    const PartyItemModel(
+    PartyItemModel(
       id: 'party_6',
       name: 'Apex Logistics',
       phoneNumber: '+91 98460 55443',
@@ -64,7 +68,7 @@ class PartiesMockDataSource implements PartiesDataSource {
       balance: 12500.0,
       status: PartyStatus.overdue,
     ),
-    const PartyItemModel(
+    PartyItemModel(
       id: 'party_7',
       name: 'Greenline Traders',
       phoneNumber: '+91 97450 11223',
@@ -72,7 +76,7 @@ class PartiesMockDataSource implements PartiesDataSource {
       balance: 5500.0,
       status: PartyStatus.owesYou,
     ),
-    const PartyItemModel(
+    PartyItemModel(
       id: 'party_8',
       name: 'Sunrise Bakers',
       phoneNumber: '+91 96560 33445',
@@ -80,7 +84,7 @@ class PartiesMockDataSource implements PartiesDataSource {
       balance: 2800.0,
       status: PartyStatus.owesYou,
     ),
-    const PartyItemModel(
+    PartyItemModel(
       id: 'party_9',
       name: 'National Stationery',
       phoneNumber: '+91 98450 77889',
@@ -88,7 +92,7 @@ class PartiesMockDataSource implements PartiesDataSource {
       balance: 1800.0,
       status: PartyStatus.overdue,
     ),
-    const PartyItemModel(
+    PartyItemModel(
       id: 'party_10',
       name: 'Metro General Store',
       phoneNumber: '+91 99460 99887',
@@ -96,7 +100,7 @@ class PartiesMockDataSource implements PartiesDataSource {
       balance: 1400.0,
       status: PartyStatus.owesYou,
     ),
-    const PartyItemModel(
+    PartyItemModel(
       id: 'party_11',
       name: 'Universal Books',
       phoneNumber: '+91 98470 22334',
@@ -105,6 +109,14 @@ class PartiesMockDataSource implements PartiesDataSource {
       status: PartyStatus.settled,
     ),
   ];
+
+  late final List<PartyItemModel> _parties;
+
+  PartiesMockDataSource() {
+    _parties = enableDemoParties
+        ? List<PartyItemModel>.from(_demoParties)
+        : <PartyItemModel>[];
+  }
 
   @override
   Future<List<PartyItemModel>> getParties() async {

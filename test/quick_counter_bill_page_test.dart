@@ -9,6 +9,11 @@ import 'package:billx/features/quick_bill/data/models/bill_product_item_model.da
 void main() {
   setUp(() {
     InjectionContainer.init();
+    QuickBillMockDataSource.enableDemoLastSale = true;
+  });
+
+  tearDown(() {
+    QuickBillMockDataSource.enableDemoLastSale = false;
   });
 
   Future<void> navigateToQuickBill(WidgetTester tester) async {

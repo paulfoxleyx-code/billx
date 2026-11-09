@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:billx/core/di/injection_container.dart';
+import 'package:billx/features/billing/data/datasources/billing_mock_datasource.dart';
 import 'package:billx/features/billing/domain/entities/invoice_item.dart';
 import 'package:billx/features/billing/presentation/bloc/billing_bloc.dart';
 import 'package:billx/features/billing/presentation/bloc/billing_event.dart';
@@ -7,7 +8,12 @@ import 'package:billx/features/billing/presentation/bloc/billing_state.dart';
 
 void main() {
   setUp(() {
+    BillingMockDataSource.enableDemoInvoices = true;
     InjectionContainer.init();
+  });
+
+  tearDown(() {
+    BillingMockDataSource.enableDemoInvoices = false;
   });
 
   group('BillingBloc Tests', () {

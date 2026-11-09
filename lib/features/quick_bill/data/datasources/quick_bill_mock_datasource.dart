@@ -28,6 +28,10 @@ abstract class QuickBillDataSource {
 }
 
 class QuickBillMockDataSource implements QuickBillDataSource {
+  /// Controls whether demo last sale is returned if none has occurred.
+  /// Defaults to false so users start with a clean sales history.
+  static bool enableDemoLastSale = false;
+
   static final QuickBillDraft defaultLastSale = QuickBillDraftModel(
     invoiceNumber: '#048',
     date: DateTime(2026, 9, 17, 11, 42),
@@ -182,7 +186,7 @@ class QuickBillMockDataSource implements QuickBillDataSource {
 
   @override
   QuickBillDraft getLastCompletedSale() {
-    return _lastCompletedSale ?? defaultLastSale;
+    return _lastCompletedSale ?? (enableDemoLastSale ? defaultLastSale : _draft);
   }
 
   @override

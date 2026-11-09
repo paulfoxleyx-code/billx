@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:billx/core/di/injection_container.dart';
+import 'package:billx/features/dashboard/data/datasources/dashboard_mock_datasource.dart';
 import 'package:billx/features/dashboard/domain/entities/recent_bill.dart';
 import 'package:billx/features/dashboard/presentation/bloc/dashboard_bloc.dart';
 import 'package:billx/features/dashboard/presentation/bloc/dashboard_event.dart';
@@ -8,6 +9,11 @@ import 'package:billx/features/dashboard/presentation/bloc/dashboard_state.dart'
 void main() {
   setUp(() {
     InjectionContainer.init();
+    DashboardMockDataSource.enableDemoRecentBills = true;
+  });
+
+  tearDown(() {
+    DashboardMockDataSource.enableDemoRecentBills = false;
   });
 
   group('DashboardBloc Tests', () {

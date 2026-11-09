@@ -22,9 +22,9 @@ class ExportPreparedPage extends StatelessWidget {
     super.key,
     this.fileName = 'SM-BillX-Export-2026.csv',
     this.fileDetails = '01 Apr–17 Sep 2026 · 284 KB',
-    this.invoicesCount = 42,
-    this.productsCount = 24,
-    this.partiesCount = 18,
+    this.invoicesCount = 0,
+    this.productsCount = 0,
+    this.partiesCount = 0,
     this.onDone,
     this.onBack,
     this.onAvatarTap,
@@ -177,17 +177,10 @@ class ExportPreparedPage extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           fileDetails,
-          style: const TextStyle(
-            fontSize: 13,
-            color: Color(0xFF64748B),
-          ),
+          style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
         ),
         const SizedBox(height: 16),
-        const Divider(
-          color: Color(0xFFF1F5F9),
-          height: 1,
-          thickness: 1,
-        ),
+        const Divider(color: Color(0xFFF1F5F9), height: 1, thickness: 1),
         const SizedBox(height: 16),
         _buildMetricRow('Invoices', invoicesCount),
         const SizedBox(height: 14),
@@ -234,11 +227,7 @@ class ExportPreparedPage extends StatelessWidget {
       ),
       child: const Text(
         'Open the CSV in a spreadsheet app to review or analyse your records.',
-        style: TextStyle(
-          fontSize: 13.5,
-          color: Color(0xFF64748B),
-          height: 1.4,
-        ),
+        style: TextStyle(fontSize: 13.5, color: Color(0xFF64748B), height: 1.4),
       ),
     );
   }

@@ -13,7 +13,11 @@ abstract class BillingDataSource {
 
 /// Mock data source providing exact figures and invoices from the Figma Billing screen.
 class BillingMockDataSource implements BillingDataSource {
-  final List<InvoiceItemModel> _allInvoices = [
+  /// Controls whether hardcoded demo invoices are returned.
+  /// Defaults to false so users start with a clean billing directory and only see invoices they create.
+  static bool enableDemoInvoices = false;
+
+  static final List<InvoiceItemModel> _demoInvoices = [
     // Today · 17 September
     InvoiceItemModel(
       id: 'inv_048',
@@ -93,9 +97,27 @@ class BillingMockDataSource implements BillingDataSource {
     ),
   ];
 
+  late final List<InvoiceItemModel> _allInvoices;
+
+  BillingMockDataSource() {
+    _allInvoices = enableDemoInvoices
+        ? List<InvoiceItemModel>.from(_demoInvoices)
+        : <InvoiceItemModel>[];
+  }
+
   @override
   Future<BillingSummaryModel> getBillingSummary() async {
     await Future.delayed(const Duration(milliseconds: 100));
+    if (_allInvoices.isEmpty) {
+      return const BillingSummaryModel(
+        totalAmount: 0.0,
+        totalInvoices: 0,
+        periodLabel: 'This Month',
+        paidCount: 0,
+        pendingCount: 0,
+        overdueCount: 0,
+      );
+    }
     return const BillingSummaryModel(
       totalAmount: 184250.0,
       totalInvoices: 42,

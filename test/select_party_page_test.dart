@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:billx/core/di/injection_container.dart';
+import 'package:billx/features/parties/data/datasources/parties_mock_datasource.dart';
 import 'package:billx/features/parties/presentation/bloc/parties_bloc.dart';
 import 'package:billx/features/parties/presentation/pages/select_party_page.dart';
 import 'package:billx/features/quick_bill/domain/entities/customer_selection.dart';
@@ -10,7 +11,12 @@ import 'package:billx/features/quick_bill/presentation/pages/quick_counter_bill_
 
 void main() {
   setUp(() {
+    PartiesMockDataSource.enableDemoParties = true;
     InjectionContainer.init();
+  });
+
+  tearDown(() {
+    PartiesMockDataSource.enableDemoParties = false;
   });
 
   testWidgets('SelectPartyPage renders properly on Mobile (390 x 844) matching Figma', (WidgetTester tester) async {

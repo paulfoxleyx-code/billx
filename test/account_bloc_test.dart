@@ -82,7 +82,15 @@ void main() {
     });
 
     test('CheckAuthStatusEvent emits LoadedState when authenticated', () async {
-      final bloc = InjectionContainer.createAccountBloc();
+      final bloc = AccountBloc(
+        getUserProfileUseCase: InjectionContainer.getUserProfileUseCase,
+        updateUserProfileUseCase: InjectionContainer.updateUserProfileUseCase,
+        logoutUseCase: InjectionContainer.logoutUseCase,
+        checkAuthStatusUseCase: InjectionContainer.checkAuthStatusUseCase,
+        setAuthStatusUseCase: InjectionContainer.setAuthStatusUseCase,
+        getOnboardingPreferencesUseCase: InjectionContainer.getOnboardingPreferencesUseCase,
+        saveOnboardingPreferencesUseCase: InjectionContainer.saveOnboardingPreferencesUseCase,
+      );
 
       bloc.add(const CheckAuthStatusEvent());
 
@@ -96,7 +104,15 @@ void main() {
     });
 
     test('SetAuthStatusEvent(false) emits AccountUnauthenticatedState', () async {
-      final bloc = InjectionContainer.createAccountBloc();
+      final bloc = AccountBloc(
+        getUserProfileUseCase: InjectionContainer.getUserProfileUseCase,
+        updateUserProfileUseCase: InjectionContainer.updateUserProfileUseCase,
+        logoutUseCase: InjectionContainer.logoutUseCase,
+        checkAuthStatusUseCase: InjectionContainer.checkAuthStatusUseCase,
+        setAuthStatusUseCase: InjectionContainer.setAuthStatusUseCase,
+        getOnboardingPreferencesUseCase: InjectionContainer.getOnboardingPreferencesUseCase,
+        saveOnboardingPreferencesUseCase: InjectionContainer.saveOnboardingPreferencesUseCase,
+      );
 
       bloc.add(const SetAuthStatusEvent(false));
 

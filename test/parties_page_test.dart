@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:billx/main.dart';
 import 'package:billx/core/di/injection_container.dart';
+import 'package:billx/features/parties/data/datasources/parties_mock_datasource.dart';
 import 'package:billx/features/parties/presentation/bloc/parties_bloc.dart';
 import 'package:billx/features/parties/presentation/pages/parties_page.dart';
 import 'package:billx/features/parties/presentation/pages/delete_party_page.dart';
@@ -10,7 +11,12 @@ import 'package:billx/features/parties/domain/entities/party_item.dart';
 
 void main() {
   setUp(() {
+    PartiesMockDataSource.enableDemoParties = true;
     InjectionContainer.init();
+  });
+
+  tearDown(() {
+    PartiesMockDataSource.enableDemoParties = false;
   });
 
   testWidgets('PartiesPage renders properly on Mobile (390 x 844)', (WidgetTester tester) async {

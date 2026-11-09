@@ -1,7 +1,8 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/di/injection_container.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/screen_size.dart';
 import '../../../../core/widgets/common_app_bar.dart';
@@ -165,9 +166,31 @@ class _ExportDataPageState extends State<ExportDataPage> {
         child: SizedBox(
           width: double.infinity,
           child: ElevatedButton(
-            onPressed: () {
+            onPressed: () async {
+              int invoices = 0;
+              int products = 0;
+              int parties = 0;
+              try {
+                final invList = await InjectionContainer.billingRepository.getInvoices();
+                invoices = invList.length;
+              } catch (_) {}
+              try {
+                final prodSummary = await InjectionContainer.productsRepository.getProductsSummary();
+                products = prodSummary.totalProductsCount;
+              } catch (_) {}
+              try {
+                final partSummary = await InjectionContainer.partiesRepository.getPartiesSummary();
+                parties = partSummary.totalPartiesCount;
+              } catch (_) {}
+              if (!context.mounted) return;
               Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const ExportPreparedPage()),
+                MaterialPageRoute(
+                  builder: (_) => ExportPreparedPage(
+                    invoicesCount: invoices,
+                    productsCount: products,
+                    partiesCount: parties,
+                  ),
+                ),
               );
             },
             style: ElevatedButton.styleFrom(

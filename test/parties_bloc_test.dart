@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:billx/core/di/injection_container.dart';
+import 'package:billx/features/parties/data/datasources/parties_mock_datasource.dart';
 import 'package:billx/features/parties/domain/entities/party_item.dart';
 import 'package:billx/features/parties/presentation/bloc/parties_bloc.dart';
 import 'package:billx/features/parties/presentation/bloc/parties_event.dart';
@@ -7,7 +8,12 @@ import 'package:billx/features/parties/presentation/bloc/parties_state.dart';
 
 void main() {
   setUp(() {
+    PartiesMockDataSource.enableDemoParties = true;
     InjectionContainer.init();
+  });
+
+  tearDown(() {
+    PartiesMockDataSource.enableDemoParties = false;
   });
 
   group('PartiesBloc Tests', () {

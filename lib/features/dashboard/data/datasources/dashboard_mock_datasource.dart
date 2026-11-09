@@ -17,6 +17,10 @@ class DashboardMockDataSource implements DashboardDataSource {
   int _offlineQueuedCount = 12;
   bool _isPending = true;
 
+  /// Controls whether hardcoded demo recent bills and sync numbers are returned.
+  /// Defaults to false so users start with clean billing activity and only see real bills they generate.
+  static bool enableDemoRecentBills = false;
+
   static final List<RecentBillModel> _defaultRecentBills = [
     RecentBillModel(
       id: 'bill_048',
@@ -60,7 +64,7 @@ class DashboardMockDataSource implements DashboardDataSource {
     ),
   ];
 
-  late final List<RecentBillModel> _recentBills = List.from(_defaultRecentBills);
+  final List<RecentBillModel> _userBills = [];
 
   static const Map<String, SalesMetricsModel> _monthlyMetrics = {
     'Jan': SalesMetricsModel(
@@ -154,17 +158,34 @@ class DashboardMockDataSource implements DashboardDataSource {
     // Simulate lightweight async delay
     await Future.delayed(const Duration(milliseconds: 150));
     final targetMonth = month ?? 'Sep';
-    for (final entry in _monthlyMetrics.entries) {
-      if (entry.key.toLowerCase() == targetMonth.toLowerCase()) {
-        return entry.value;
+
+    if (enableDemoRecentBills) {
+      for (final entry in _monthlyMetrics.entries) {
+        if (entry.key.toLowerCase() == targetMonth.toLowerCase()) {
+          return entry.value;
+        }
       }
+      return SalesMetricsModel(
+        currentMonthTotal: 184250,
+        previousMonthTotal: 163340,
+        growthPercentage: 12.8,
+        selectedMonth: targetMonth,
+        sparklineTrend: const [28, 38, 32, 45, 42, 58, 52, 68, 74, 92],
+      );
     }
+
+    // Live clean user slate: compute dynamically from actual user bills
+    double userMonthTotal = 0.0;
+    for (final bill in _userBills) {
+      userMonthTotal += bill.amount;
+    }
+
     return SalesMetricsModel(
-      currentMonthTotal: 184250,
-      previousMonthTotal: 163340,
-      growthPercentage: 12.8,
+      currentMonthTotal: userMonthTotal,
+      previousMonthTotal: 0.0,
+      growthPercentage: 0.0,
       selectedMonth: targetMonth,
-      sparklineTrend: const [28, 38, 32, 45, 42, 58, 52, 68, 74, 92],
+      sparklineTrend: const [],
     );
   }
 
@@ -172,20 +193,23 @@ class DashboardMockDataSource implements DashboardDataSource {
   Future<SyncStatusModel> getSyncStatus() async {
     await Future.delayed(const Duration(milliseconds: 100));
     return SyncStatusModel(
-      offlineQueuedSalesCount: _offlineQueuedCount,
-      isPending: _isPending,
+      offlineQueuedSalesCount: enableDemoRecentBills ? _offlineQueuedCount : 0,
+      isPending: enableDemoRecentBills ? _isPending : false,
     );
   }
 
   @override
   Future<List<RecentBillModel>> getRecentBills() async {
-    return List.unmodifiable(_recentBills);
+    if (enableDemoRecentBills) {
+      return List.unmodifiable([..._userBills, ..._defaultRecentBills]);
+    }
+    return List.unmodifiable(_userBills);
   }
 
   @override
   void addRecentBill(RecentBillModel bill) {
-    _recentBills.removeWhere((b) => b.id == bill.id || b.invoiceNumber == bill.invoiceNumber);
-    _recentBills.insert(0, bill);
+    _userBills.removeWhere((b) => b.id == bill.id || b.invoiceNumber == bill.invoiceNumber);
+    _userBills.insert(0, bill);
   }
 
   @override

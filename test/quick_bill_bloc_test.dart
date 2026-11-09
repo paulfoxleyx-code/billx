@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:billx/core/di/injection_container.dart';
+import 'package:billx/features/quick_bill/data/datasources/quick_bill_mock_datasource.dart';
 import 'package:billx/features/quick_bill/domain/entities/customer_selection.dart';
 import 'package:billx/features/quick_bill/domain/entities/quick_bill_draft.dart';
 import 'package:billx/features/quick_bill/presentation/bloc/quick_bill_bloc.dart';
@@ -9,6 +10,11 @@ import 'package:billx/features/quick_bill/presentation/bloc/quick_bill_state.dar
 void main() {
   setUp(() {
     InjectionContainer.init();
+    QuickBillMockDataSource.enableDemoLastSale = true;
+  });
+
+  tearDown(() {
+    QuickBillMockDataSource.enableDemoLastSale = false;
   });
 
   group('QuickBillBloc Tests', () {

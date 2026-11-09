@@ -3,10 +3,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:billx/main.dart';
 import 'package:billx/core/di/injection_container.dart';
 import 'package:billx/features/account/presentation/pages/account_page.dart';
+import 'package:billx/features/billing/data/datasources/billing_mock_datasource.dart';
 
 void main() {
   setUp(() {
+    BillingMockDataSource.enableDemoInvoices = true;
     InjectionContainer.init();
+  });
+
+  tearDown(() {
+    BillingMockDataSource.enableDemoInvoices = false;
   });
 
   testWidgets('Billing screen renders properly on Mobile (390 x 844)', (WidgetTester tester) async {
