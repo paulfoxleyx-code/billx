@@ -406,11 +406,11 @@ void main() {
     expect(find.text('Use Wi‑Fi for document attachments'), findsOneWidget);
     expect(find.text('Your business data'), findsOneWidget);
     expect(find.text('Invoices'), findsOneWidget);
-    expect(find.text('42 saved invoices'), findsOneWidget);
+    expect(find.textContaining('saved invoice'), findsOneWidget);
     expect(find.text('Products'), findsOneWidget);
-    expect(find.text('24 catalogue items'), findsOneWidget);
+    expect(find.textContaining('catalogue item'), findsOneWidget);
     expect(find.text('Parties'), findsOneWidget);
-    expect(find.text('18 client records'), findsOneWidget);
+    expect(find.textContaining('client record'), findsOneWidget);
     expect(find.text('Export Data'), findsOneWidget);
 
     await tester.pageBack();

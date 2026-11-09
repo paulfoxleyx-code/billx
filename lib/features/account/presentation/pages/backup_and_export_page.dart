@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/di/injection_container.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/screen_size.dart';
 import '../../../../core/widgets/common_app_bar.dart';
@@ -18,6 +19,42 @@ class BackupAndExportPage extends StatefulWidget {
 class _BackupAndExportPageState extends State<BackupAndExportPage> {
   bool _automaticSync = true;
   bool _wifiOnly = false;
+  int _invoicesCount = 0;
+  int _productsCount = 0;
+  int _partiesCount = 0;
+  bool _isLoadingCounts = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadBusinessDataCounts();
+  }
+
+  Future<void> _loadBusinessDataCounts() async {
+    try {
+      final invFuture = InjectionContainer.billingRepository.getInvoices();
+      final prodFuture = InjectionContainer.productsRepository.getProductsSummary();
+      final partyFuture = InjectionContainer.partiesRepository.getPartiesSummary();
+
+      final results = await Future.wait([
+        invFuture,
+        prodFuture,
+        partyFuture,
+      ]);
+
+      if (!mounted) return;
+      setState(() {
+        _invoicesCount = (results[0] as List<dynamic>).length;
+        _productsCount = (results[1] as dynamic).totalProductsCount;
+        _partiesCount = (results[2] as dynamic).totalPartiesCount;
+        _isLoadingCounts = false;
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() => _isLoadingCounts = false);
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -140,9 +177,24 @@ class _BackupAndExportPageState extends State<BackupAndExportPage> {
         const SizedBox(height: 22),
         Text('Your business data', style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17)),
         const SizedBox(height: 18),
-        _dataRow('Invoices', '42 saved invoices'),
-        _dataRow('Products', '24 catalogue items'),
-        _dataRow('Parties', '18 client records'),
+        _dataRow(
+          'Invoices',
+          _isLoadingCounts
+              ? 'Loading...'
+              : '$_invoicesCount ${_invoicesCount == 1 ? 'saved invoice' : 'saved invoices'}',
+        ),
+        _dataRow(
+          'Products',
+          _isLoadingCounts
+              ? 'Loading...'
+              : '$_productsCount ${_productsCount == 1 ? 'catalogue item' : 'catalogue items'}',
+        ),
+        _dataRow(
+          'Parties',
+          _isLoadingCounts
+              ? 'Loading...'
+              : '$_partiesCount ${_partiesCount == 1 ? 'client record' : 'client records'}',
+        ),
       ],
     );
   }
