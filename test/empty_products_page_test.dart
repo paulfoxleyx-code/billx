@@ -3,6 +3,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:billx/core/di/injection_container.dart';
+import 'package:billx/features/account/domain/entities/onboarding_preferences.dart';
+import 'package:billx/features/account/presentation/bloc/account_bloc.dart';
+import 'package:billx/features/account/presentation/bloc/account_event.dart';
 import 'package:billx/features/products/presentation/bloc/products_bloc.dart';
 import 'package:billx/features/products/presentation/pages/products_page.dart';
 import 'package:billx/features/products/presentation/pages/empty_products_page.dart';
@@ -138,5 +141,31 @@ void main() {
     expect(find.text('Start building your catalogue'), findsOneWidget);
     expect(find.text('No products yet'), findsOneWidget);
     expect(find.text('+ Add Product'), findsOneWidget);
+  });
+
+  testWidgets('EmptyProductsPage renders Services mode when AccountBloc preference is services', (WidgetTester tester) async {
+    final accountBloc = InjectionContainer.createAccountBloc();
+    accountBloc.add(
+      const SavePreferencesEvent(
+        OnboardingPreferences(businessType: BusinessType.services),
+      ),
+    );
+
+    await tester.pumpWidget(
+      BlocProvider<AccountBloc>.value(
+        value: accountBloc,
+        child: const MaterialApp(
+          home: EmptyProductsPage(showBottomNav: true),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Services'), findsNWidgets(2)); // Header and bottom nav item
+    expect(find.text('Start building your service catalogue'), findsOneWidget);
+    expect(find.text('No services yet'), findsOneWidget);
+    expect(find.text('+ Add Service'), findsOneWidget);
+    expect(find.text('Save services once to reuse them on every bill.'), findsOneWidget);
   });
 }

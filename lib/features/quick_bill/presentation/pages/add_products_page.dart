@@ -146,17 +146,6 @@ class _AddProductsPageState extends State<AddProductsPage> {
     return matches.isEmpty ? 0 : matches.first.quantity;
   }
 
-  void _showComingSoon(BuildContext context) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(
-          content: Text('Coming soon'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-  }
-
   void _updateQuantity(
     BuildContext context,
     ProductItem product,
@@ -270,12 +259,9 @@ class _AddProductsPageState extends State<AddProductsPage> {
         ),
         const SizedBox(height: 12),
 
-        Row(
-          children: [
-            _buildActionPill(context, icon: Icons.mic_none, label: 'Voice'),
-            const SizedBox(width: 10),
-            _buildAddProductButton(context),
-          ],
+        Align(
+          alignment: Alignment.centerLeft,
+          child: _buildAddProductButton(context),
         ),
         const SizedBox(height: 16),
 
@@ -505,7 +491,7 @@ class _AddProductsPageState extends State<AddProductsPage> {
           ElevatedButton.icon(
             onPressed: () => _openAddProductPage(),
             icon: const Icon(Icons.add_rounded, size: 18),
-            label: Text('+ $label'),
+            label: Text(label),
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFF0F3E99),
               foregroundColor: Colors.white,
@@ -1395,8 +1381,6 @@ class _AddProductsPageState extends State<AddProductsPage> {
                 ),
               ),
               const SizedBox(width: 10),
-              _buildActionPill(context, icon: Icons.mic_none, label: 'Voice'),
-              const SizedBox(width: 10),
               _buildAddProductButton(context),
               const SizedBox(width: 14),
               Container(
@@ -1468,12 +1452,14 @@ class _AddProductsPageState extends State<AddProductsPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Add Products',
+                _activeBusinessType == BusinessType.services ? 'Add Services' : 'Add Products',
                 style: AppTextStyles.storeTitle.copyWith(fontSize: 26),
               ),
               const SizedBox(height: 2),
               Text(
-                'Search or pick favorites to add to this order',
+                _activeBusinessType == BusinessType.services
+                    ? 'Search or pick favorites to add to this order'
+                    : 'Search, scan, or pick favorites to add to this order',
                 style: AppTextStyles.greetingSubtitle,
               ),
             ],
@@ -1518,29 +1504,7 @@ class _AddProductsPageState extends State<AddProductsPage> {
     );
   }
 
-  Widget _buildActionPill(
-    BuildContext context, {
-    required IconData icon,
-    required String label,
-  }) {
-    return SizedBox(
-      height: 38,
-      child: TextButton.icon(
-        onPressed: () => _showComingSoon(context),
-        icon: Icon(icon, size: 18),
-        label: Text(label, style: AppTextStyles.cardSubtitle),
-        style: TextButton.styleFrom(
-          backgroundColor: AppColors.searchBarBg,
-          foregroundColor: AppColors.textSecondary,
-          alignment: Alignment.centerLeft,
-          shape: RoundedRectangleBorder(
-            borderRadius: AppDimensions.borderRadiusLarge,
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-        ),
-      ),
-    );
-  }
+
 
   // ─── Sticky Bottom Cart Bar ──────────────────────────────
   Widget _buildQuickBillBottomBar(

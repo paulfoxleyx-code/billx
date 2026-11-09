@@ -3,13 +3,15 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 
-/// Full-width soft-blue CTA button for adding a product.
+/// Full-width CTA button for adding a product or service.
 class AddProductButton extends StatelessWidget {
   final VoidCallback? onTap;
+  final String? label;
 
   const AddProductButton({
     super.key,
     this.onTap,
+    this.label,
   });
 
   @override
@@ -40,7 +42,7 @@ class AddProductButton extends StatelessWidget {
             const SizedBox(width: 8),
             Flexible(
               child: Text(
-                'Add Product',
+                label ?? 'Add Product',
                 style: AppTextStyles.actionButtonText.copyWith(
                   color: Colors.white,
                   fontWeight: FontWeight.w700,

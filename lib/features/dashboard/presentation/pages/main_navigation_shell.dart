@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/screen_size.dart';
@@ -6,6 +7,9 @@ import 'package:billx/features/billing/presentation/pages/billing_page.dart';
 import 'package:billx/features/parties/presentation/pages/parties_page.dart';
 import 'package:billx/features/products/presentation/pages/products_page.dart';
 import 'package:billx/features/quick_bill/presentation/pages/add_products_page.dart';
+import '../../../account/domain/entities/onboarding_preferences.dart';
+import '../../../account/presentation/bloc/account_bloc.dart';
+import '../../../account/presentation/bloc/account_state.dart';
 import '../../../account/presentation/pages/account_page.dart';
 import '../widgets/main_navigation_app_bar.dart';
 import 'dashboard_page.dart';
@@ -67,8 +71,19 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
     );
   }
 
+  bool _isServices(BuildContext context) {
+    try {
+      final accountState = context.watch<AccountBloc>().state;
+      if (accountState is AccountLoadedState) {
+        return accountState.preferences.businessType == BusinessType.services;
+      }
+    } catch (_) {}
+    return false;
+  }
+
   // Mobile layout with bottom navigation dock
   Widget _buildMobileLayout(BuildContext context) {
+    final isServices = _isServices(context);
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
       appBar: MainNavigationAppBar(
@@ -76,7 +91,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
         onAvatarTap: () => _navigateToAccount(context),
       ),
       body: _pages[_currentIndex],
-      bottomNavigationBar: _buildMobileBottomNav(),
+      bottomNavigationBar: _buildMobileBottomNav(isServices),
     );
   }
 
@@ -93,6 +108,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
 
   // Tablet & Desktop layout with side navigation rail
   Widget _buildDesktopTabletLayout(BuildContext context) {
+    final isServices = _isServices(context);
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
       body: SafeArea(
@@ -134,28 +150,28 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                         unselectedLabelTextStyle: AppTextStyles.navLabel.copyWith(
                           color: AppColors.textSecondary,
                         ),
-                        destinations: const [
-                          NavigationRailDestination(
+                        destinations: [
+                          const NavigationRailDestination(
                             icon: Icon(Icons.home_outlined),
                             selectedIcon: Icon(Icons.home),
                             label: Text('Home'),
                           ),
-                          NavigationRailDestination(
+                          const NavigationRailDestination(
                             icon: Icon(Icons.receipt_long_outlined),
                             selectedIcon: Icon(Icons.receipt_long),
                             label: Text('Billing'),
                           ),
-                          NavigationRailDestination(
+                          const NavigationRailDestination(
                             icon: Icon(Icons.add_circle_outline),
                             selectedIcon: Icon(Icons.add_circle),
                             label: Text('Create Bill'),
                           ),
                           NavigationRailDestination(
-                            icon: Icon(Icons.inventory_2_outlined),
-                            selectedIcon: Icon(Icons.inventory_2),
-                            label: Text('Products'),
+                            icon: Icon(isServices ? Icons.business_center_outlined : Icons.inventory_2_outlined),
+                            selectedIcon: Icon(isServices ? Icons.business_center : Icons.inventory_2),
+                            label: Text(isServices ? 'Services' : 'Products'),
                           ),
-                          NavigationRailDestination(
+                          const NavigationRailDestination(
                             icon: Icon(Icons.people_outline),
                             selectedIcon: Icon(Icons.people),
                             label: Text('Parties'),
@@ -185,7 +201,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
     );
   }
 
-  Widget _buildMobileBottomNav() {
+  Widget _buildMobileBottomNav(bool isServices) {
     return Container(
       decoration: const BoxDecoration(
         color: AppColors.background,
@@ -227,13 +243,13 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
               child: _buildCenterActionButton(),
             ),
 
-            // Products Tab
+            // Products / Services Tab
             Expanded(
               child: _buildNavItem(
                 index: 3,
-                icon: Icons.inventory_2_outlined,
-                activeIcon: Icons.inventory_2,
-                label: 'Products',
+                icon: isServices ? Icons.business_center_outlined : Icons.inventory_2_outlined,
+                activeIcon: isServices ? Icons.business_center : Icons.inventory_2,
+                label: isServices ? 'Services' : 'Products',
               ),
             ),
 

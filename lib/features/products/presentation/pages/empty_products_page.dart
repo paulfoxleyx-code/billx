@@ -6,6 +6,7 @@ import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/responsive_scaler.dart';
+import '../../../account/domain/entities/onboarding_preferences.dart';
 import '../../../account/presentation/bloc/account_bloc.dart';
 import '../../../account/presentation/bloc/account_state.dart';
 import 'add_product_page.dart';
@@ -25,6 +26,16 @@ class EmptyProductsPage extends StatelessWidget {
     this.showBottomNav = false,
     this.showHeader = true,
   });
+
+  bool _isServices(BuildContext context) {
+    try {
+      final accountState = context.watch<AccountBloc>().state;
+      if (accountState is AccountLoadedState) {
+        return accountState.preferences.businessType == BusinessType.services;
+      }
+    } catch (_) {}
+    return false;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -104,6 +115,7 @@ class EmptyProductsPage extends StatelessWidget {
   }
 
   Widget _buildHeader(BuildContext context) {
+    final isServices = _isServices(context);
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -113,7 +125,7 @@ class EmptyProductsPage extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Products',
+                isServices ? 'Services' : 'Products',
                 style: AppTextStyles.storeTitle.copyWith(
                   fontSize: 26,
                   fontWeight: FontWeight.w800,
@@ -121,7 +133,9 @@ class EmptyProductsPage extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                'Start building your catalogue',
+                isServices
+                    ? 'Start building your service catalogue'
+                    : 'Start building your catalogue',
                 style: AppTextStyles.greetingSubtitle.copyWith(fontSize: 14),
               ),
             ],
@@ -161,11 +175,12 @@ class EmptyProductsPage extends StatelessWidget {
   }
 
   Widget _buildContentSection(BuildContext context) {
+    final isServices = _isServices(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'No products yet',
+          isServices ? 'No services yet' : 'No products yet',
           style: AppTextStyles.sectionHeaderTitle.copyWith(
             fontSize: 20,
             fontWeight: FontWeight.w800,
@@ -174,7 +189,9 @@ class EmptyProductsPage extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         Text(
-          'Add your first product with its selling price, unit, tax rate and available stock.',
+          isServices
+              ? 'Add your first service with its service rate, duration and tax details.'
+              : 'Add your first product with its selling price, unit, tax rate and available stock.',
           style: AppTextStyles.cardSubtitle.copyWith(
             fontSize: 14,
             height: 1.45,
@@ -190,7 +207,9 @@ class EmptyProductsPage extends StatelessWidget {
             borderRadius: BorderRadius.circular(12),
           ),
           child: Text(
-            'Save products once to reuse them on every bill.',
+            isServices
+                ? 'Save services once to reuse them on every bill.'
+                : 'Save products once to reuse them on every bill.',
             style: AppTextStyles.cardSubtitle.copyWith(
               fontSize: 13.5,
               color: const Color(0xFF334155),
@@ -207,7 +226,9 @@ class EmptyProductsPage extends StatelessWidget {
                 () {
                   Navigator.of(context).push(
                     MaterialPageRoute(
-                      builder: (_) => const AddProductPage(),
+                      builder: (_) => AddProductPage(
+                        businessType: isServices ? BusinessType.services : BusinessType.vendor,
+                      ),
                     ),
                   );
                 },
@@ -220,7 +241,7 @@ class EmptyProductsPage extends StatelessWidget {
               ),
             ),
             child: Text(
-              '+ Add Product',
+              isServices ? '+ Add Service' : '+ Add Product',
               style: AppTextStyles.actionButtonText.copyWith(
                 color: Colors.white,
                 fontWeight: FontWeight.w700,
@@ -234,6 +255,7 @@ class EmptyProductsPage extends StatelessWidget {
   }
 
   Widget _buildBottomNav(BuildContext context) {
+    final isServices = _isServices(context);
     return Container(
       decoration: const BoxDecoration(
         color: AppColors.background,
@@ -254,7 +276,11 @@ class EmptyProductsPage extends StatelessWidget {
               child: _buildCenterAddButton(context),
             ),
             Expanded(
-              child: _buildNavItem(icon: Icons.inventory_2_outlined, label: 'Products', isSelected: true),
+              child: _buildNavItem(
+                icon: isServices ? Icons.business_center_outlined : Icons.inventory_2_outlined,
+                label: isServices ? 'Services' : 'Products',
+                isSelected: true,
+              ),
             ),
             Expanded(
               child: _buildNavItem(icon: Icons.people_outline, label: 'Parties', isSelected: false),

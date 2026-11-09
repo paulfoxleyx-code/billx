@@ -3,10 +3,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../account/domain/entities/onboarding_preferences.dart';
 import '../../../account/presentation/bloc/account_bloc.dart';
 import '../../../account/presentation/bloc/account_state.dart';
 
-/// Top header for the Products screen.
+/// Top header for the Products / Services screen.
 class ProductsHeader extends StatelessWidget {
   final VoidCallback? onAvatarTap;
 
@@ -18,9 +19,11 @@ class ProductsHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     String initials = 'YS';
+    bool isServices = false;
     try {
       final accountState = context.watch<AccountBloc>().state;
       if (accountState is AccountLoadedState) {
+        isServices = accountState.preferences.businessType == BusinessType.services;
         if (accountState.profile.initials.isNotEmpty) {
           initials = accountState.profile.initials;
         } else if (accountState.profile.storeName.isNotEmpty) {
@@ -39,7 +42,7 @@ class ProductsHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Products',
+                isServices ? 'Services' : 'Products',
                 style: AppTextStyles.storeTitle.copyWith(
                   fontSize: 26,
                   fontWeight: FontWeight.w800,
@@ -47,7 +50,9 @@ class ProductsHeader extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                'Your catalogue, always handy',
+                isServices
+                    ? 'Your service catalogue, always handy'
+                    : 'Your catalogue, always handy',
                 style: AppTextStyles.cardSubtitle.copyWith(
                   fontSize: 14,
                   color: AppColors.textSecondary,

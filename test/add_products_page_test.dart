@@ -47,7 +47,8 @@ void main() {
 
     expect(find.text('Add Products'), findsOneWidget);
     expect(find.text('Search product name or barcode'), findsOneWidget);
-    expect(find.text('Voice'), findsOneWidget);
+    expect(find.text('Voice'), findsNothing);
+    expect(find.text('Add Product'), findsOneWidget);
     expect(find.text('Scan'), findsNothing);
     expect(find.text('Selected items'), findsOneWidget);
   });
@@ -56,7 +57,8 @@ void main() {
     await pumpPage(tester, const Size(820, 1180));
 
     expect(find.text('Add Products'), findsOneWidget);
-    expect(find.text('Voice'), findsOneWidget);
+    expect(find.text('Voice'), findsNothing);
+    expect(find.text('Add Product'), findsWidgets);
     expect(find.text('Scan'), findsNothing);
     expect(find.text('Selected items'), findsOneWidget);
   });

@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../account/domain/entities/onboarding_preferences.dart';
 import '../../../account/presentation/bloc/account_bloc.dart';
 import '../../../account/presentation/bloc/account_state.dart';
 import '../../../account/presentation/pages/account_page.dart';
@@ -54,10 +55,12 @@ class CommonAppBar extends StatelessWidget implements PreferredSizeWidget {
     String resolvedTitle = title ?? 'Your Store';
     String resolvedSubtitle = subtitle ?? 'Good morning';
     String avatarInitials = 'YS';
+    bool isServices = false;
 
     try {
       final accountState = context.watch<AccountBloc>().state;
       if (accountState is AccountLoadedState) {
+        isServices = accountState.preferences.businessType == BusinessType.services;
         if (title == null && accountState.profile.storeName.isNotEmpty) {
           resolvedTitle = accountState.profile.storeName;
         }
@@ -88,12 +91,18 @@ class CommonAppBar extends StatelessWidget implements PreferredSizeWidget {
           resolvedSubtitle = subtitle ?? 'All your invoices, in one place';
           break;
         case 2:
-          resolvedTitle = title ?? 'Add Products';
-          resolvedSubtitle = subtitle ?? 'Search, scan, or pick favorites to add to this order';
+          resolvedTitle = title ?? (isServices ? 'Add Services' : 'Add Products');
+          resolvedSubtitle = subtitle ??
+              (isServices
+                  ? 'Search or pick favorites to add to this order'
+                  : 'Search, scan, or pick favorites to add to this order');
           break;
         case 3:
-          resolvedTitle = title ?? 'Products';
-          resolvedSubtitle = subtitle ?? 'Your catalogue, always handy';
+          resolvedTitle = title ?? (isServices ? 'Services' : 'Products');
+          resolvedSubtitle = subtitle ??
+              (isServices
+                  ? 'Your service catalogue, always handy'
+                  : 'Your catalogue, always handy');
           break;
         case 4:
           resolvedTitle = title ?? 'Parties';

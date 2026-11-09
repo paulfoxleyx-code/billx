@@ -17,6 +17,9 @@ import 'add_product_page.dart';
 import 'edit_product_page.dart';
 import 'product_details_page.dart';
 import 'delete_product_page.dart';
+import '../../../account/domain/entities/onboarding_preferences.dart';
+import '../../../account/presentation/bloc/account_bloc.dart';
+import '../../../account/presentation/bloc/account_state.dart';
 import '../../../account/presentation/pages/account_page.dart';
 import 'empty_products_page.dart';
 
@@ -48,6 +51,16 @@ class _ProductsPageState extends State<ProductsPage> {
   void dispose() {
     _searchController.dispose();
     super.dispose();
+  }
+
+  bool _isServices(BuildContext context) {
+    try {
+      final accState = context.read<AccountBloc>().state;
+      if (accState is AccountLoadedState) {
+        return accState.preferences.businessType == BusinessType.services;
+      }
+    } catch (_) {}
+    return false;
   }
 
   @override
@@ -106,11 +119,14 @@ class _ProductsPageState extends State<ProductsPage> {
                 return EmptyProductsPage(
                   showHeader: widget.showHeader,
                   onAddProduct: () {
+                    final isServices = _isServices(context);
                     Navigator.of(context).push(
                       MaterialPageRoute(
                         builder: (_) => BlocProvider.value(
                           value: context.read<ProductsBloc>(),
-                          child: const AddProductPage(),
+                          child: AddProductPage(
+                            businessType: isServices ? BusinessType.services : BusinessType.vendor,
+                          ),
                         ),
                       ),
                     );
@@ -170,14 +186,18 @@ class _ProductsPageState extends State<ProductsPage> {
           ProductsValuationHero(summary: state.summary),
           const SizedBox(height: 18),
 
-          // + Add Product CTA Button
+          // + Add Product / Service CTA Button
           AddProductButton(
+            label: _isServices(context) ? 'Add Service' : 'Add Product',
             onTap: () {
+              final isServices = _isServices(context);
               Navigator.of(context).push(
                 MaterialPageRoute(
                   builder: (_) => BlocProvider.value(
                     value: context.read<ProductsBloc>(),
-                    child: const AddProductPage(),
+                    child: AddProductPage(
+                      businessType: isServices ? BusinessType.services : BusinessType.vendor,
+                    ),
                   ),
                 ),
               );
@@ -299,12 +319,16 @@ class _ProductsPageState extends State<ProductsPage> {
                               ProductsValuationHero(summary: state.summary),
                               const SizedBox(height: 18),
                               AddProductButton(
+                                label: _isServices(context) ? 'Add Service' : 'Add Product',
                                 onTap: () {
+                                  final isServices = _isServices(context);
                                   Navigator.of(context).push(
                                     MaterialPageRoute(
                                       builder: (_) => BlocProvider.value(
                                         value: context.read<ProductsBloc>(),
-                                        child: const AddProductPage(),
+                                        child: AddProductPage(
+                                          businessType: isServices ? BusinessType.services : BusinessType.vendor,
+                                        ),
                                       ),
                                     ),
                                   );
