@@ -4,6 +4,7 @@ import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/screen_size.dart';
+import '../../../../core/services/app_info_service.dart';
 import '../../../../core/widgets/common_app_bar.dart';
 import 'help_article_page.dart';
 import 'support_request_page.dart';
@@ -16,6 +17,21 @@ class HelpSupportPage extends StatefulWidget {
 }
 
 class _HelpSupportPageState extends State<HelpSupportPage> {
+  String _appVersion = AppInfoService.instance.version;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAppVersion();
+  }
+
+  Future<void> _loadAppVersion() async {
+    final v = await AppInfoService.instance.getAppVersion();
+    if (mounted && v != _appVersion) {
+      setState(() => _appVersion = v);
+    }
+  }
+
   final List<_HelpItem> _items = [
     _HelpItem(
       title: 'Create your first invoice',
@@ -146,7 +162,7 @@ class _HelpSupportPageState extends State<HelpSupportPage> {
         const SizedBox(height: 26),
         Text('App information', style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17)),
         const SizedBox(height: 14),
-        Text('SM BillX · Version 1.0.0', style: AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w500)),
+        Text('SM BillX · Version $_appVersion', style: AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w500)),
         const SizedBox(height: 10),
         InkWell(
           onTap: () => ScaffoldMessenger.of(context).showSnackBar(
