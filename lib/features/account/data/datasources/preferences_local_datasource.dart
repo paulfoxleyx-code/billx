@@ -4,10 +4,13 @@ import '../../domain/entities/onboarding_preferences.dart';
 abstract class PreferencesLocalDataSource {
   Future<OnboardingPreferences> getPreferences();
   Future<void> savePreferences(OnboardingPreferences preferences);
+  Future<bool> isAuthenticated();
+  Future<void> setAuthenticated(bool value);
 }
 
 class PreferencesMockDataSource implements PreferencesLocalDataSource {
   OnboardingPreferences _preferences;
+  bool _isAuthenticated = false;
 
   PreferencesMockDataSource([OnboardingPreferences? initial])
       : _preferences = initial ?? const OnboardingPreferences();
@@ -19,9 +22,20 @@ class PreferencesMockDataSource implements PreferencesLocalDataSource {
   Future<void> savePreferences(OnboardingPreferences preferences) async {
     _preferences = preferences;
   }
+
+  @override
+  Future<bool> isAuthenticated() async =>
+      _isAuthenticated || _preferences.isOnboardingCompleted;
+
+  @override
+  Future<void> setAuthenticated(bool value) async {
+    _isAuthenticated = value;
+    _preferences = _preferences.copyWith(isOnboardingCompleted: value);
+  }
 }
 
 class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
+  static const String _keyIsAuthenticated = 'billx_is_authenticated';
   static const String _keyBillingType = 'billx_pref_billing_type';
   static const String _keyBusinessType = 'billx_pref_business_type';
   static const String _keyCategory = 'billx_pref_business_category';
@@ -163,5 +177,28 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
         await prefs.remove(_keyLogoPath);
       }
     } catch (_) {}
+  }
+
+  @override
+  Future<bool> isAuthenticated() async {
+    final prefs = await _getPrefs();
+    if (prefs == null) {
+      return _memoryCache.isOnboardingCompleted;
+    }
+    final isAuth = prefs.getBool(_keyIsAuthenticated) ?? false;
+    final isOnboardingDone = prefs.getBool(_keyOnboardingDone) ?? false;
+    return isAuth || isOnboardingDone;
+  }
+
+  @override
+  Future<void> setAuthenticated(bool value) async {
+    final prefs = await _getPrefs();
+    if (prefs != null) {
+      await prefs.setBool(_keyIsAuthenticated, value);
+      if (!value) {
+        await prefs.setBool(_keyOnboardingDone, false);
+      }
+    }
+    _memoryCache = _memoryCache.copyWith(isOnboardingCompleted: value);
   }
 }

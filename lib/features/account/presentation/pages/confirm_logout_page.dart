@@ -265,10 +265,11 @@ class ConfirmLogoutPage extends StatelessWidget {
                     } catch (_) {
                       // In case AccountBloc is not in scope
                     }
-                    Navigator.of(context).push(
+                    Navigator.of(context).pushAndRemoveUntil(
                       MaterialPageRoute(
                         builder: (_) => const WelcomePage(),
                       ),
+                      (route) => false,
                     );
                   }
                 },

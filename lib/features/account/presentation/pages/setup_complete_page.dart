@@ -13,6 +13,7 @@ import '../../../dashboard/presentation/pages/main_navigation_shell.dart';
 import '../../../parties/presentation/pages/add_party_page.dart';
 import '../bloc/account_bloc.dart';
 import '../bloc/account_event.dart';
+import '../bloc/account_state.dart';
 import 'account_page.dart';
 
 /// Screen displaying the Setup Complete view (Screen 21)
@@ -270,9 +271,20 @@ class SetupCompletePage extends StatelessWidget {
       child: OutlinedButton(
         onPressed: onFinishSettings ??
             () {
-              // Mark user as authenticated so AccountBloc is in AccountLoadedState
+              // Mark user as authenticated and onboarding complete so AccountBloc is in AccountLoadedState
               try {
-                context.read<AccountBloc>().add(const SetAuthStatusEvent(true));
+                final bloc = context.read<AccountBloc>();
+                bloc.add(const SetAuthStatusEvent(true));
+                final accountState = bloc.state;
+                if (accountState is AccountLoadedState) {
+                  bloc.add(
+                    SavePreferencesEvent(
+                      accountState.preferences.copyWith(
+                        isOnboardingCompleted: true,
+                      ),
+                    ),
+                  );
+                }
               } catch (_) {
                 // In case AccountBloc is not in scope during tests
               }
@@ -323,7 +335,18 @@ class SetupCompletePage extends StatelessWidget {
               onPressed: onOpenHome ??
                   () {
                     try {
-                      context.read<AccountBloc>().add(const SetAuthStatusEvent(true));
+                      final bloc = context.read<AccountBloc>();
+                      bloc.add(const SetAuthStatusEvent(true));
+                      final accountState = bloc.state;
+                      if (accountState is AccountLoadedState) {
+                        bloc.add(
+                          SavePreferencesEvent(
+                            accountState.preferences.copyWith(
+                              isOnboardingCompleted: true,
+                            ),
+                          ),
+                        );
+                      }
                     } catch (_) {
                       // In case AccountBloc is not in scope during tests
                     }

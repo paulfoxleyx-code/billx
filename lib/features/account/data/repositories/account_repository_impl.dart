@@ -27,16 +27,20 @@ class AccountRepositoryImpl implements AccountRepository {
 
   @override
   Future<void> logout() async {
+    await preferencesDataSource.setAuthenticated(false);
     await dataSource.logout();
   }
 
   @override
   Future<bool> isAuthenticated() async {
+    final prefAuth = await preferencesDataSource.isAuthenticated();
+    if (prefAuth) return true;
     return await dataSource.isAuthenticated();
   }
 
   @override
   Future<void> setAuthenticated(bool value) async {
+    await preferencesDataSource.setAuthenticated(value);
     await dataSource.setAuthenticated(value);
   }
 

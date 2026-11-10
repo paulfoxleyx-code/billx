@@ -3,17 +3,26 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:firebase_core/firebase_core.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'firebase_options.dart';
 import 'core/di/injection_container.dart';
 import 'core/services/app_info_service.dart';
 import 'core/theme/app_theme.dart';
+import 'features/account/data/datasources/preferences_local_datasource.dart';
 import 'features/account/presentation/widgets/app_startup_gate.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await AppInfoService.instance.init();
-  InjectionContainer.init(isAuthenticated: false);
+  final prefs = await SharedPreferences.getInstance();
+  final prefDataSource = PreferencesLocalDataSourceImpl(prefs);
+  final isAuth = await prefDataSource.isAuthenticated();
+
+  InjectionContainer.init(
+    isAuthenticated: isAuth,
+    preferencesDataSource: prefDataSource,
+  );
 
   try {
     await Firebase.initializeApp(
