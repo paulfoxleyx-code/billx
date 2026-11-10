@@ -103,19 +103,23 @@ class _AddProductPageState extends State<AddProductPage> {
     BusinessType? businessType = widget.businessType;
 
     // Resolve from AccountBloc if not supplied in constructor
-    if (category == null || category.isEmpty) {
+    if (businessType == null || category == null || category.isEmpty) {
       try {
         final accState = context.read<AccountBloc>().state;
         if (accState is AccountLoadedState) {
-          category = accState.preferences.businessCategory;
           businessType ??= accState.preferences.businessType;
+          if (category == null || category.isEmpty) {
+            category = accState.preferences.businessCategory;
+          }
         }
       } catch (_) {}
     }
 
     category = (category != null && category.isNotEmpty)
         ? category
-        : 'Grocery & Supermarket';
+        : (businessType == BusinessType.services
+            ? 'IT, Creative, Freelance & Web'
+            : 'Grocery & Supermarket');
     businessType ??= BusinessType.vendor;
 
     final pattern = await CatalogJsonLoader.getPatternFor(
@@ -129,9 +133,11 @@ class _AddProductPageState extends State<AddProductPage> {
         _isLoadingPattern = false;
         _selectedUnit = pattern.defaultUnit;
         _unitController.text = _selectedUnit;
-        _selectedSubCategory = pattern.subcategories.isNotEmpty
-            ? pattern.subcategories.first
-            : null;
+        _selectedSubCategory = pattern.subcategories.contains(category)
+            ? category
+            : (pattern.subcategories.isNotEmpty
+                ? pattern.subcategories.first
+                : null);
         _selectedIcon = pattern.icon;
         if (pattern.durationOptions.isNotEmpty) {
           _selectedDuration = pattern.durationOptions.first;
@@ -179,10 +185,20 @@ class _AddProductPageState extends State<AddProductPage> {
   }
 
   void _save({required bool addAnother}) {
+    BusinessType? effectiveType = widget.businessType;
+    if (effectiveType == null) {
+      try {
+        final accState = context.read<AccountBloc>().state;
+        if (accState is AccountLoadedState) {
+          effectiveType = accState.preferences.businessType;
+        }
+      } catch (_) {}
+    }
+
     final pattern = _pattern ??
         CategoryPattern.fallback(
           categoryName: widget.category,
-          isService: widget.businessType == BusinessType.services,
+          isService: effectiveType == BusinessType.services,
         );
 
     final name = _nameController.text.trim();

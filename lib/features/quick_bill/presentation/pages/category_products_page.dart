@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../account/domain/entities/onboarding_preferences.dart';
+import '../../../account/presentation/bloc/account_bloc.dart';
+import '../../../account/presentation/bloc/account_state.dart';
 import '../../../products/data/datasources/products_mock_datasource.dart';
 import '../../../products/domain/entities/product_item.dart';
 import '../../../products/presentation/bloc/products_bloc.dart';
@@ -22,8 +25,13 @@ import '../widgets/quick_bill_cart_bar.dart';
 /// - Floating sticky Quick Bill Cart Bar at the bottom
 class CategoryProductsPage extends StatefulWidget {
   final QuickBillCategoryItem category;
+  final BusinessType? businessType;
 
-  const CategoryProductsPage({super.key, required this.category});
+  const CategoryProductsPage({
+    super.key,
+    required this.category,
+    this.businessType,
+  });
 
   @override
   State<CategoryProductsPage> createState() => _CategoryProductsPageState();
@@ -33,6 +41,32 @@ class _CategoryProductsPageState extends State<CategoryProductsPage> {
   late String _selectedSubCategory;
   final TextEditingController _searchController = TextEditingController();
   bool _isSearching = false;
+
+  bool get _isServices {
+    if (widget.businessType != null) {
+      return widget.businessType == BusinessType.services;
+    }
+    try {
+      final accState = context.read<AccountBloc>().state;
+      if (accState is AccountLoadedState) {
+        return accState.preferences.businessType == BusinessType.services;
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  BusinessType get _effectiveBusinessType {
+    if (widget.businessType != null) {
+      return widget.businessType!;
+    }
+    try {
+      final accState = context.read<AccountBloc>().state;
+      if (accState is AccountLoadedState) {
+        return accState.preferences.businessType;
+      }
+    } catch (_) {}
+    return BusinessType.vendor;
+  }
 
   @override
   void initState() {
@@ -641,12 +675,13 @@ class _CategoryProductsPageState extends State<CategoryProductsPage> {
             color: Color(0xFF0F3E99),
             size: 24,
           ),
-          tooltip: 'Add Product',
+          tooltip: _isServices ? 'Add Service' : 'Add Product',
           onPressed: () {
             Navigator.of(context).push(
               MaterialPageRoute(
                 builder: (_) => AddProductPage(
                   category: widget.category.title,
+                  businessType: _effectiveBusinessType,
                 ),
               ),
             );
@@ -829,30 +864,31 @@ class _CategoryProductsPageState extends State<CategoryProductsPage> {
                     style: const TextStyle(fontSize: 36),
                   ),
                 ),
-                // Veg Indicator
-                Positioned(
-                  top: 8,
-                  left: 8,
-                  child: Container(
-                    width: 14,
-                    height: 14,
-                    decoration: BoxDecoration(
-                      border: Border.all(color: const Color(0xFF16A34A)),
-                      borderRadius: BorderRadius.circular(3),
-                      color: Colors.white,
-                    ),
-                    child: Center(
-                      child: Container(
-                        width: 6,
-                        height: 6,
-                        decoration: const BoxDecoration(
-                          color: Color(0xFF16A34A),
-                          shape: BoxShape.circle,
+                // Veg Indicator (for vendor/food products only, not services)
+                if (!_isServices && !product.isService)
+                  Positioned(
+                    top: 8,
+                    left: 8,
+                    child: Container(
+                      width: 14,
+                      height: 14,
+                      decoration: BoxDecoration(
+                        border: Border.all(color: const Color(0xFF16A34A)),
+                        borderRadius: BorderRadius.circular(3),
+                        color: Colors.white,
+                      ),
+                      child: Center(
+                        child: Container(
+                          width: 6,
+                          height: 6,
+                          decoration: const BoxDecoration(
+                            color: Color(0xFF16A34A),
+                            shape: BoxShape.circle,
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
                 // Discount Badge
                 if (discountPercent > 0)
                   Positioned(
@@ -1079,19 +1115,23 @@ class _CategoryProductsPageState extends State<CategoryProductsPage> {
               ),
             ),
             const SizedBox(height: 12),
-            const Text(
-              'No products in this category yet',
-              style: TextStyle(
+            Text(
+              _isServices
+                  ? 'No services in this category yet'
+                  : 'No products in this category yet',
+              style: const TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
                 color: Color(0xFF1E293B),
               ),
             ),
             const SizedBox(height: 4),
-            const Text(
-              'Only products you add will be shown here.',
+            Text(
+              _isServices
+                  ? 'Only services you add will be shown here.'
+                  : 'Only products you add will be shown here.',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+              style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
             ),
             const SizedBox(height: 16),
             ElevatedButton.icon(
@@ -1100,12 +1140,17 @@ class _CategoryProductsPageState extends State<CategoryProductsPage> {
                   MaterialPageRoute(
                     builder: (_) => AddProductPage(
                       category: widget.category.title,
+                      businessType: _effectiveBusinessType,
                     ),
                   ),
                 );
               },
               icon: const Icon(Icons.add_rounded, size: 18),
-              label: const Text('Add Product to this Category'),
+              label: Text(
+                _isServices
+                    ? 'Add Service to this Category'
+                    : 'Add Product to this Category',
+              ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF0F3E99),
                 foregroundColor: Colors.white,

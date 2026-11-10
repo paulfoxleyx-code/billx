@@ -162,33 +162,99 @@ class CatalogJsonLoader {
     final raw = await loadRawJson();
     final models = raw['business_models'] as Map<String, dynamic>?;
     if (models != null) {
-      final targetModelKey = isServices ? 'services' : 'vendor';
-      final modelData = models[targetModelKey] as Map<String, dynamic>?;
-      final categories = modelData?['categories'] as Map<String, dynamic>?;
+      CategoryPattern? findInModel(String modelKey) {
+        final modelData = models[modelKey] as Map<String, dynamic>?;
+        final categories = modelData?['categories'] as Map<String, dynamic>?;
+        if (categories == null) return null;
 
-      if (categories != null) {
-        // Try exact/case-insensitive match
+        final cleanCatLower = catName.toLowerCase();
+
+        // 1. Exact/case-insensitive match on category key
         for (final entry in categories.entries) {
-          if (entry.key.toLowerCase() == catName.toLowerCase()) {
-            final pattern = CategoryPattern.fromJson(entry.key, entry.value as Map<String, dynamic>);
-            _patternsCache[cacheKey] = pattern;
-            return pattern;
+          if (entry.key.toLowerCase() == cleanCatLower) {
+            return CategoryPattern.fromJson(entry.key, entry.value as Map<String, dynamic>);
           }
         }
+
+        // 2. Exact match on any subcategory
+        for (final entry in categories.entries) {
+          final val = entry.value as Map<String, dynamic>;
+          final subs = (val['subcategories'] as List<dynamic>?)
+                  ?.map((e) => e.toString().toLowerCase())
+                  .toList() ??
+              [];
+          if (subs.contains(cleanCatLower)) {
+            return CategoryPattern.fromJson(catName, val);
+          }
+        }
+
+        // 3. Partial / contains match on subcategory or category key
+        for (final entry in categories.entries) {
+          final keyLower = entry.key.toLowerCase();
+          final val = entry.value as Map<String, dynamic>;
+          final subs = (val['subcategories'] as List<dynamic>?)
+                  ?.map((e) => e.toString().toLowerCase())
+                  .toList() ??
+              [];
+
+          if (cleanCatLower.isNotEmpty &&
+              (keyLower.contains(cleanCatLower) || cleanCatLower.contains(keyLower))) {
+            return CategoryPattern.fromJson(catName.isNotEmpty ? catName : entry.key, val);
+          }
+          for (final sub in subs) {
+            if (cleanCatLower.isNotEmpty &&
+                (sub.contains(cleanCatLower) || cleanCatLower.contains(sub))) {
+              return CategoryPattern.fromJson(catName, val);
+            }
+          }
+        }
+
+        // 4. Token / word keyword match (e.g. "web", "software", "development")
+        final tokens = cleanCatLower
+            .split(RegExp(r'[\s&,/+]+'))
+            .map((t) => t.trim())
+            .where((t) => t.length > 2)
+            .toList();
+
+        if (tokens.isNotEmpty) {
+          for (final entry in categories.entries) {
+            final keyLower = entry.key.toLowerCase();
+            final val = entry.value as Map<String, dynamic>;
+            final subs = (val['subcategories'] as List<dynamic>?)
+                    ?.map((e) => e.toString().toLowerCase())
+                    .toList() ??
+                [];
+
+            for (final token in tokens) {
+              if (keyLower.contains(token)) {
+                return CategoryPattern.fromJson(catName.isNotEmpty ? catName : entry.key, val);
+              }
+              for (final sub in subs) {
+                if (sub.contains(token)) {
+                  return CategoryPattern.fromJson(catName, val);
+                }
+              }
+            }
+          }
+        }
+
+        return null;
       }
 
-      // Try alternate model
+      // Check target model first
+      final targetModelKey = isServices ? 'services' : 'vendor';
+      final targetPattern = findInModel(targetModelKey);
+      if (targetPattern != null) {
+        _patternsCache[cacheKey] = targetPattern;
+        return targetPattern;
+      }
+
+      // Check alternate model
       final altModelKey = isServices ? 'vendor' : 'services';
-      final altModelData = models[altModelKey] as Map<String, dynamic>?;
-      final altCategories = altModelData?['categories'] as Map<String, dynamic>?;
-      if (altCategories != null) {
-        for (final entry in altCategories.entries) {
-          if (entry.key.toLowerCase() == catName.toLowerCase()) {
-            final pattern = CategoryPattern.fromJson(entry.key, entry.value as Map<String, dynamic>);
-            _patternsCache[cacheKey] = pattern;
-            return pattern;
-          }
-        }
+      final altPattern = findInModel(altModelKey);
+      if (altPattern != null) {
+        _patternsCache[cacheKey] = altPattern;
+        return altPattern;
       }
     }
 

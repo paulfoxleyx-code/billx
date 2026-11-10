@@ -706,7 +706,10 @@ class _AddProductsPageState extends State<AddProductsPage> {
   ) {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => CategoryProductsPage(category: category),
+        builder: (_) => CategoryProductsPage(
+          category: category,
+          businessType: _activeBusinessType,
+        ),
       ),
     );
   }
