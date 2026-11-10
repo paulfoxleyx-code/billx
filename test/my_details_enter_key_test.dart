@@ -145,13 +145,17 @@ void main() {
     await tester.pumpWidget(createWidgetUnderTest());
     await tester.pumpAndSettle();
 
+    // Tap "Edit Details" to enter edit mode first
+    await tester.tap(find.text('Edit Details'));
+    await tester.pumpAndSettle();
+
     // Tap "Add additional phone number"
     final addPhoneBtn = find.text('Add additional phone number');
     expect(addPhoneBtn, findsOneWidget);
     await tester.tap(addPhoneBtn);
     await tester.pumpAndSettle();
 
-    // Verify it entered edit mode and additional phone field is present
+    // Verify additional phone field is present
     expect(find.text('Additional phone 1'), findsOneWidget);
 
     // Enter phone number

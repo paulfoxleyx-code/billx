@@ -9,7 +9,6 @@ import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/widgets/common_app_bar.dart';
 import '../../../../core/widgets/responsive_bottom_bar.dart';
 import '../../../../core/widgets/tablet_constrained_body.dart';
-import '../../../../core/widgets/unsaved_changes_dialog.dart';
 import '../../domain/entities/country_regions_catalog.dart';
 import '../../domain/entities/country_tax_config.dart';
 import '../../domain/entities/onboarding_preferences.dart';
@@ -21,15 +20,13 @@ import '../widgets/region_picker_bottom_sheet.dart';
 
 typedef BusinessDetailsPage = MyDetailsPage;
 
+enum UnsavedChangesAction { discard, save }
+
 class MyDetailsPage extends StatefulWidget {
   final UserProfile profile;
   final OnboardingPreferences? preferences;
 
-  const MyDetailsPage({
-    super.key,
-    required this.profile,
-    this.preferences,
-  });
+  const MyDetailsPage({super.key, required this.profile, this.preferences});
 
   @override
   State<MyDetailsPage> createState() => _MyDetailsPageState();
@@ -40,7 +37,7 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
   late final TextEditingController _domainController;
   late final TextEditingController _emailController;
   late final TextEditingController _phoneController;
-  late final List<TextEditingController> _additionalPhoneControllers;
+  late List<TextEditingController> _additionalPhoneControllers;
   late final TextEditingController _cityController;
   late final TextEditingController _stateController;
   late final TextEditingController _taxIdController;
@@ -52,7 +49,7 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
   late final FocusNode _domainFocusNode;
   late final FocusNode _emailFocusNode;
   late final FocusNode _phoneFocusNode;
-  late final List<FocusNode> _additionalPhoneFocusNodes;
+  late List<FocusNode> _additionalPhoneFocusNodes;
   late final FocusNode _cityFocusNode;
   late final FocusNode _stateFocusNode;
   late final FocusNode _taxIdFocusNode;
@@ -122,7 +119,8 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
   void initState() {
     super.initState();
 
-    OnboardingPreferences prefs = widget.preferences ?? const OnboardingPreferences();
+    OnboardingPreferences prefs =
+        widget.preferences ?? const OnboardingPreferences();
     if (widget.preferences == null) {
       try {
         final bloc = context.read<AccountBloc>();
@@ -141,14 +139,16 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
     _selectedCategory = prefs.businessCategory.isNotEmpty
         ? prefs.businessCategory
         : (_selectedBusinessType == BusinessType.services
-            ? _serviceCategories.first
-            : _vendorCategories.first);
+              ? _serviceCategories.first
+              : _vendorCategories.first);
 
     _initialBusinessName = widget.profile.storeName;
     _initialDomain = widget.profile.domain;
     _initialEmail = widget.profile.email;
     _initialPhone = widget.profile.phoneNumber;
-    _initialAdditionalPhones = List<String>.from(widget.profile.additionalPhoneNumbers);
+    _initialAdditionalPhones = List<String>.from(
+      widget.profile.additionalPhoneNumbers,
+    );
     _initialBusinessType = _selectedBusinessType;
     _initialCategory = _selectedCategory;
     _initialCountryConfig = _selectedCountryConfig;
@@ -157,7 +157,9 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
     _initialTaxRegistration = prefs.taxRegistration.isNotEmpty
         ? prefs.taxRegistration
         : _selectedCountryConfig.defaultTaxRegistration;
-    _initialTaxId = widget.profile.gstin.isNotEmpty ? widget.profile.gstin : prefs.taxId;
+    _initialTaxId = widget.profile.gstin.isNotEmpty
+        ? widget.profile.gstin
+        : prefs.taxId;
 
     _businessNameController = TextEditingController(text: _initialBusinessName);
     _domainController = TextEditingController(text: _initialDomain);
@@ -175,7 +177,9 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
     _taxIdController = TextEditingController(text: _initialTaxId);
 
     final addrParts = widget.profile.address.split(',');
-    _initialStreet = addrParts.isNotEmpty && addrParts[0].trim().isNotEmpty ? addrParts[0].trim() : '';
+    _initialStreet = addrParts.isNotEmpty && addrParts[0].trim().isNotEmpty
+        ? addrParts[0].trim()
+        : '';
     final pinMatch = RegExp(r'\b\d{5,6}\b').firstMatch(widget.profile.address);
     _initialPinCode = pinMatch != null ? pinMatch.group(0)! : '';
     _initialPrintAddressOnInvoices = prefs.printAddressOnInvoice;
@@ -221,8 +225,11 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
 
   bool get _hasChanges {
     if (_isSaving) return false;
-    final currentAdditionalPhones = _additionalPhoneControllers.map((c) => c.text.trim()).toList();
-    final additionalChanged = currentAdditionalPhones.length != _initialAdditionalPhones.length ||
+    final currentAdditionalPhones = _additionalPhoneControllers
+        .map((c) => c.text.trim())
+        .toList();
+    final additionalChanged =
+        currentAdditionalPhones.length != _initialAdditionalPhones.length ||
         !_listEquals(currentAdditionalPhones, _initialAdditionalPhones);
 
     return _businessNameController.text.trim() != _initialBusinessName ||
@@ -279,6 +286,11 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
     _stateController.text = _initialState;
     _taxRegistration = _initialTaxRegistration;
     _taxIdController.text = _initialTaxId;
+    _streetController.text = _initialStreet;
+    _pinCodeController.text = _initialPinCode;
+    _printAddressOnInvoices = _initialPrintAddressOnInvoices;
+    _printPhoneOnInvoices = _initialPrintPhoneOnInvoices;
+    _printEmailOnInvoices = _initialPrintEmailOnInvoices;
     _isManualStateInput = false;
     _isManualCityInput = false;
   }
@@ -324,7 +336,10 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
         _stateController.text = newCountry.defaultState.isNotEmpty
             ? newCountry.defaultState
             : states.first.name;
-        final cities = CountryRegionsCatalog.getCitiesForState(newCountry.name, _stateController.text);
+        final cities = CountryRegionsCatalog.getCitiesForState(
+          newCountry.name,
+          _stateController.text,
+        );
         _cityController.text = newCountry.defaultCity.isNotEmpty
             ? newCountry.defaultCity
             : (cities.isNotEmpty ? cities.first : '');
@@ -375,7 +390,9 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
                     const SizedBox(height: 16),
                     Text(
                       'Select business model',
-                      style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 18),
+                      style: AppTextStyles.sectionHeaderTitle.copyWith(
+                        fontSize: 18,
+                      ),
                     ),
                     const SizedBox(height: 6),
                     Text(
@@ -409,7 +426,8 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
                       badge: 'Billed Services',
                       description: 'Professionals, repair, agencies, salons, or service providers',
                       icon: Icons.handyman_outlined,
-                      isSelected: _selectedBusinessType == BusinessType.services,
+                      isSelected:
+                          _selectedBusinessType == BusinessType.services,
                       onTap: () {
                         setState(() {
                           _selectedBusinessType = BusinessType.services;
@@ -469,7 +487,9 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
                   const SizedBox(height: 16),
                   Text(
                     'Select business category',
-                    style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 18),
+                    style: AppTextStyles.sectionHeaderTitle.copyWith(
+                      fontSize: 18,
+                    ),
                   ),
                   const SizedBox(height: 6),
                   Text(
@@ -492,7 +512,10 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
                             borderRadius: BorderRadius.circular(10),
                             child: AnimatedContainer(
                               duration: const Duration(milliseconds: 150),
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 10,
+                              ),
                               decoration: BoxDecoration(
                                 color: isSelected
                                     ? AppColors.primaryBlueLight
@@ -520,7 +543,9 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
                                     cat,
                                     style: AppTextStyles.cardSubtitle.copyWith(
                                       fontSize: 13.5,
-                                      fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                                      fontWeight: isSelected
+                                          ? FontWeight.w700
+                                          : FontWeight.w500,
                                       color: isSelected
                                           ? AppColors.primaryBlueDark
                                           : AppColors.textPrimary,
@@ -545,7 +570,15 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
 
   void _save() {
     final businessName = _businessNameController.text.trim();
-    if (businessName.isEmpty) return;
+    if (businessName.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Business name cannot be empty'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
 
     _isSaving = true;
     _initialBusinessName = businessName;
@@ -619,15 +652,97 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
     );
   }
 
+  Future<UnsavedChangesAction?> _showDiscardOrSaveDialog() {
+    return showDialog<UnsavedChangesAction>(
+      context: context,
+      barrierDismissible: true,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.background,
+        shape: RoundedRectangleBorder(
+          borderRadius: AppDimensions.borderRadiusLarge,
+        ),
+        titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
+        contentPadding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        title: Text(
+          'Discard or Save Changes?',
+          style: AppTextStyles.cardTitle.copyWith(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            color: AppColors.textPrimary,
+          ),
+        ),
+        content: Text(
+          'You have unsaved changes. Do you want to save your edits or discard them?',
+          style: AppTextStyles.cardSubtitle.copyWith(
+            fontSize: 14,
+            height: 1.45,
+            color: AppColors.textSecondary,
+          ),
+        ),
+        actions: [
+          OutlinedButton(
+            onPressed: () =>
+                Navigator.of(ctx).pop(UnsavedChangesAction.discard),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.statusOverdueText,
+              side: const BorderSide(color: AppColors.statusOverdueText),
+              shape: RoundedRectangleBorder(
+                borderRadius: AppDimensions.borderRadiusMedium,
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            ),
+            child: Text(
+              'Discard',
+              style: AppTextStyles.actionButtonText.copyWith(
+                fontSize: 14,
+                color: AppColors.statusOverdueText,
+              ),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(UnsavedChangesAction.save),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primaryBlue,
+              foregroundColor: Colors.white,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: AppDimensions.borderRadiusMedium,
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            ),
+            child: Text(
+              'Save',
+              style: AppTextStyles.actionButtonText.copyWith(
+                fontSize: 14,
+                color: Colors.white,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _handleCancel() async {
-    if (_hasChanges) {
-      final discard = await UnsavedChangesDialog.show(context);
-      if (!discard) return;
+    if (!_hasChanges) {
+      setState(() {
+        _isEditing = false;
+      });
+      return;
     }
-    setState(() {
-      _resetToInitial();
-      _isEditing = false;
-    });
+
+    final action = await _showDiscardOrSaveDialog();
+    if (action == null) return;
+
+    if (action == UnsavedChangesAction.save) {
+      _save();
+    } else if (action == UnsavedChangesAction.discard) {
+      setState(() {
+        _resetToInitial();
+        _isEditing = false;
+      });
+    }
   }
 
   @override
@@ -651,7 +766,10 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
             _save();
           }
         },
-        const SingleActivator(LogicalKeyboardKey.numpadEnter, control: true): () {
+        const SingleActivator(
+          LogicalKeyboardKey.numpadEnter,
+          control: true,
+        ): () {
           if (_isEditing) {
             _save();
           }
@@ -668,10 +786,20 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
           canPop: !_hasChanges,
           onPopInvokedWithResult: (didPop, result) async {
             if (didPop || _isSaving) return;
-            final discard = await UnsavedChangesDialog.show(context);
-            if (discard && context.mounted) {
+            final action = await _showDiscardOrSaveDialog();
+            if (!context.mounted || action == null) return;
+
+            if (action == UnsavedChangesAction.save) {
+              _save();
+              if (context.mounted) {
+                Navigator.of(context).pop();
+              }
+            } else if (action == UnsavedChangesAction.discard) {
               _isSaving = true;
-              Navigator.of(context).pop();
+              _resetToInitial();
+              if (context.mounted) {
+                Navigator.of(context).pop();
+              }
             }
           },
           child: Scaffold(
@@ -686,8 +814,10 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
               top: false,
               child: ResponsiveLayout(
                 mobile: (context) => _buildMobile(context),
-                tablet: (context) => _buildConstrained(context, isDesktop: false),
-                desktop: (context) => _buildConstrained(context, isDesktop: true),
+                tablet: (context) =>
+                    _buildConstrained(context, isDesktop: false),
+                desktop: (context) =>
+                    _buildConstrained(context, isDesktop: true),
               ),
             ),
             bottomNavigationBar: _buildBottomBar(),
@@ -807,7 +937,9 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
     final typeName = _selectedBusinessType.displayName;
     final isVendor = _selectedBusinessType == BusinessType.vendor;
     final typeBadge = isVendor ? 'Products & Inventory' : 'Billed Services';
-    final typeIcon = isVendor ? Icons.storefront_outlined : Icons.handyman_outlined;
+    final typeIcon = isVendor
+        ? Icons.storefront_outlined
+        : Icons.handyman_outlined;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -902,36 +1034,41 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
         ],
         const SizedBox(height: 8),
         InkWell(
-          onTap: () {
-            final ctrl = TextEditingController();
-            ctrl.addListener(_onFieldChanged);
-            final node = FocusNode();
-            setState(() {
-              _isEditing = true;
-              _additionalPhoneControllers.add(ctrl);
-              _additionalPhoneFocusNodes.add(node);
-            });
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              node.requestFocus();
-            });
-          },
+          onTap: _isEditing
+              ? () {
+                  final ctrl = TextEditingController();
+                  ctrl.addListener(_onFieldChanged);
+                  final node = FocusNode();
+                  setState(() {
+                    _additionalPhoneControllers.add(ctrl);
+                    _additionalPhoneFocusNodes.add(node);
+                  });
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    node.requestFocus();
+                  });
+                }
+              : null,
           borderRadius: BorderRadius.circular(8),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
+                Icon(
                   Icons.add_circle_outline,
                   size: 18,
-                  color: AppColors.primaryBlue,
+                  color: _isEditing
+                      ? AppColors.primaryBlue
+                      : AppColors.textSecondary.withValues(alpha: 0.4),
                 ),
                 const SizedBox(width: 6),
                 Flexible(
                   child: Text(
                     'Add additional phone number',
                     style: AppTextStyles.cardSubtitle.copyWith(
-                      color: AppColors.primaryBlue,
+                      color: _isEditing
+                          ? AppColors.primaryBlue
+                          : AppColors.textSecondary.withValues(alpha: 0.4),
                       fontWeight: FontWeight.w600,
                       fontSize: 13.5,
                     ),
@@ -984,11 +1121,19 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
-          color: isEditing ? AppColors.searchBarBg : AppColors.cardBorder.withValues(alpha: 0.15),
+          color: isEditing
+              ? AppColors.searchBarBg
+              : AppColors.cardBorder.withValues(alpha: 0.15),
           borderRadius: AppDimensions.borderRadiusLarge,
           border: isEditing
-              ? Border.all(color: AppColors.primaryBlue.withValues(alpha: 0.3), width: 1.2)
-              : Border.all(color: AppColors.cardBorder.withValues(alpha: 0.4), width: 1),
+              ? Border.all(
+                  color: AppColors.primaryBlue.withValues(alpha: 0.3),
+                  width: 1.2,
+                )
+              : Border.all(
+                  color: AppColors.cardBorder.withValues(alpha: 0.4),
+                  width: 1,
+                ),
         ),
         child: Row(
           children: [
@@ -1076,7 +1221,9 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.primaryBlueLight : AppColors.searchBarBg,
+          color: isSelected
+              ? AppColors.primaryBlueLight
+              : AppColors.searchBarBg,
           borderRadius: AppDimensions.borderRadiusLarge,
           border: Border.all(
             color: isSelected ? AppColors.primaryBlue : AppColors.cardBorder,
@@ -1090,7 +1237,9 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
               width: 38,
               height: 38,
               decoration: BoxDecoration(
-                color: isSelected ? AppColors.primaryBlue : AppColors.cardBorder.withValues(alpha: 0.3),
+                color: isSelected
+                    ? AppColors.primaryBlue
+                    : AppColors.cardBorder.withValues(alpha: 0.3),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Icon(
@@ -1112,13 +1261,18 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
                           style: AppTextStyles.cardTitle.copyWith(
                             fontSize: 14.5,
                             fontWeight: FontWeight.w700,
-                            color: isSelected ? AppColors.primaryBlueDark : AppColors.textPrimary,
+                            color: isSelected
+                                ? AppColors.primaryBlueDark
+                                : AppColors.textPrimary,
                           ),
                         ),
                       ),
                       const SizedBox(width: 6),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
                           color: isSelected
                               ? AppColors.primaryBlue.withValues(alpha: 0.12)
@@ -1130,7 +1284,9 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
                           style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w700,
-                            color: isSelected ? AppColors.primaryBlueDark : AppColors.textSecondary,
+                            color: isSelected
+                                ? AppColors.primaryBlueDark
+                                : AppColors.textSecondary,
                           ),
                         ),
                       ),
@@ -1174,13 +1330,9 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              child: _buildStateSelector(context),
-            ),
+            Expanded(child: _buildStateSelector(context)),
             const SizedBox(width: 12),
-            Expanded(
-              child: _buildCitySelector(context),
-            ),
+            Expanded(child: _buildCitySelector(context)),
           ],
         ),
         const SizedBox(height: 16),
@@ -1208,19 +1360,24 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
 
   void _showStatePicker(BuildContext context) {
     if (!_isEditing) return;
-    final states = CountryRegionsCatalog.getStatesForCountry(_selectedCountryConfig.name);
+    final states = CountryRegionsCatalog.getStatesForCountry(
+      _selectedCountryConfig.name,
+    );
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => RegionPickerBottomSheet(
         title: 'Select ${_selectedCountryConfig.stateLabel}',
-        searchHint: 'Search ${_selectedCountryConfig.stateLabel.toLowerCase()}...',
+        searchHint:
+            'Search ${_selectedCountryConfig.stateLabel.toLowerCase()}...',
         items: states
-            .map((s) => PickerItem(
-                  label: s.name,
-                  badge: s.gstCode != null ? 'GST: ${s.gstCode}' : null,
-                ))
+            .map(
+              (s) => PickerItem(
+                label: s.name,
+                badge: s.gstCode != null ? 'GST: ${s.gstCode}' : null,
+              ),
+            )
             .toList(),
         selectedItem: _stateController.text,
         onSelected: (selectedLabel) {
@@ -1256,7 +1413,8 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
       backgroundColor: Colors.transparent,
       builder: (ctx) => RegionPickerBottomSheet(
         title: 'Select ${_selectedCountryConfig.cityLabel}',
-        searchHint: 'Search ${_selectedCountryConfig.cityLabel.toLowerCase()}...',
+        searchHint:
+            'Search ${_selectedCountryConfig.cityLabel.toLowerCase()}...',
         items: cities.map((c) => PickerItem(label: c)).toList(),
         selectedItem: _cityController.text,
         onSelected: (selectedCity) {
@@ -1379,9 +1537,13 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
                     stateVal.isNotEmpty ? stateVal : 'Select $label',
                     style: AppTextStyles.cardSubtitle.copyWith(
                       fontSize: 15,
-                      fontWeight: stateVal.isNotEmpty ? FontWeight.w500 : FontWeight.w400,
+                      fontWeight: stateVal.isNotEmpty
+                          ? FontWeight.w500
+                          : FontWeight.w400,
                       color: _isEditing
-                          ? (stateVal.isNotEmpty ? AppColors.textPrimary : const Color(0xFF94A3B8))
+                          ? (stateVal.isNotEmpty
+                                ? AppColors.textPrimary
+                                : const Color(0xFF94A3B8))
                           : AppColors.textSecondary,
                     ),
                     maxLines: 1,
@@ -1404,7 +1566,9 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
                 ],
                 Icon(
                   Icons.keyboard_arrow_down,
-                  color: _isEditing ? const Color(0xFF0F3E99) : const Color(0xFF94A3B8),
+                  color: _isEditing
+                      ? const Color(0xFF0F3E99)
+                      : const Color(0xFF94A3B8),
                   size: 20,
                 ),
               ],
@@ -1500,9 +1664,13 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
                     cityVal.isNotEmpty ? cityVal : 'Select $label',
                     style: AppTextStyles.cardSubtitle.copyWith(
                       fontSize: 15,
-                      fontWeight: cityVal.isNotEmpty ? FontWeight.w500 : FontWeight.w400,
+                      fontWeight: cityVal.isNotEmpty
+                          ? FontWeight.w500
+                          : FontWeight.w400,
                       color: _isEditing
-                          ? (cityVal.isNotEmpty ? AppColors.textPrimary : const Color(0xFF94A3B8))
+                          ? (cityVal.isNotEmpty
+                                ? AppColors.textPrimary
+                                : const Color(0xFF94A3B8))
                           : AppColors.textSecondary,
                     ),
                     maxLines: 1,
@@ -1525,7 +1693,9 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
                 ],
                 Icon(
                   Icons.keyboard_arrow_down,
-                  color: _isEditing ? const Color(0xFF0F3E99) : const Color(0xFF94A3B8),
+                  color: _isEditing
+                      ? const Color(0xFF0F3E99)
+                      : const Color(0xFF94A3B8),
                   size: 20,
                 ),
               ],
@@ -1540,7 +1710,9 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
       decoration: BoxDecoration(
-        color: _isEditing ? AppColors.searchBarBg : AppColors.cardBorder.withValues(alpha: 0.15),
+        color: _isEditing
+            ? AppColors.searchBarBg
+            : AppColors.cardBorder.withValues(alpha: 0.15),
         borderRadius: AppDimensions.borderRadiusLarge,
       ),
       child: DropdownButtonHideUnderline(
@@ -1549,7 +1721,10 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
           isExpanded: true,
           disabledHint: Row(
             children: [
-              Text(_selectedCountryConfig.flag, style: const TextStyle(fontSize: 18)),
+              Text(
+                _selectedCountryConfig.flag,
+                style: const TextStyle(fontSize: 18),
+              ),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
@@ -1568,7 +1743,9 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
           ),
           icon: Icon(
             Icons.arrow_drop_down,
-            color: _isEditing ? const Color(0xFF0F3E99) : AppColors.textSecondary,
+            color: _isEditing
+                ? const Color(0xFF0F3E99)
+                : AppColors.textSecondary,
           ),
           onChanged: _isEditing
               ? (CountryTaxConfig? newCountry) {
@@ -1577,7 +1754,9 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
                   }
                 }
               : null,
-          items: CountryTaxConfig.supportedCountries.map((CountryTaxConfig country) {
+          items: CountryTaxConfig.supportedCountries.map((
+            CountryTaxConfig country,
+          ) {
             return DropdownMenuItem<CountryTaxConfig>(
               value: country,
               child: Row(
@@ -1610,7 +1789,9 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
-        color: country.hasGst ? const Color(0xFFDCFCE7) : const Color(0xFFE2EBF8),
+        color: country.hasGst
+            ? const Color(0xFFDCFCE7)
+            : const Color(0xFFE2EBF8),
         borderRadius: BorderRadius.circular(4),
       ),
       child: Text(
@@ -1618,7 +1799,9 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
         style: TextStyle(
           fontSize: 10,
           fontWeight: FontWeight.bold,
-          color: country.hasGst ? const Color(0xFF15803D) : const Color(0xFF0F3E99),
+          color: country.hasGst
+              ? const Color(0xFF15803D)
+              : const Color(0xFF0F3E99),
         ),
       ),
     );
@@ -1636,11 +1819,7 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
       ),
       child: Row(
         children: [
-          const Icon(
-            Icons.policy_outlined,
-            size: 16,
-            color: Color(0xFF0F3E99),
-          ),
+          const Icon(Icons.policy_outlined, size: 16, color: Color(0xFF0F3E99)),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -1719,16 +1898,22 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
                 }
               : null,
           selectedColor: const Color(0xFFE2EBF8),
-          backgroundColor: _isEditing ? AppColors.background : AppColors.cardBorder.withValues(alpha: 0.1),
+          backgroundColor: _isEditing
+              ? AppColors.background
+              : AppColors.cardBorder.withValues(alpha: 0.1),
           labelStyle: TextStyle(
             fontSize: 13,
             fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-            color: isSelected ? const Color(0xFF0F3E99) : const Color(0xFF334155),
+            color: isSelected
+                ? const Color(0xFF0F3E99)
+                : const Color(0xFF334155),
           ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(8),
             side: BorderSide(
-              color: isSelected ? const Color(0xFF0F3E99) : const Color(0xFFCBD5E1),
+              color: isSelected
+                  ? const Color(0xFF0F3E99)
+                  : const Color(0xFFCBD5E1),
               width: isSelected ? 1.5 : 1.0,
             ),
           ),
@@ -1764,14 +1949,19 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
             hintText: hint,
             hintStyle: const TextStyle(fontSize: 14, color: Color(0xFF94A3B8)),
             filled: true,
-            fillColor: _isEditing ? AppColors.searchBarBg : AppColors.cardBorder.withValues(alpha: 0.15),
+            fillColor: _isEditing
+                ? AppColors.searchBarBg
+                : AppColors.cardBorder.withValues(alpha: 0.15),
             border: OutlineInputBorder(
               borderRadius: AppDimensions.borderRadiusLarge,
               borderSide: BorderSide.none,
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: AppDimensions.borderRadiusLarge,
-              borderSide: const BorderSide(color: AppColors.primaryBlue, width: 1.5),
+              borderSide: const BorderSide(
+                color: AppColors.primaryBlue,
+                width: 1.5,
+              ),
             ),
             suffixIcon: suffixIcon,
             contentPadding: const EdgeInsets.symmetric(
@@ -1826,7 +2016,10 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
                       onPressed: _handleCancel,
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppColors.textPrimary,
-                        side: const BorderSide(color: AppColors.cardBorder, width: 1.5),
+                        side: const BorderSide(
+                          color: AppColors.cardBorder,
+                          width: 1.5,
+                        ),
                         shape: RoundedRectangleBorder(
                           borderRadius: AppDimensions.borderRadiusLarge,
                         ),
@@ -1849,8 +2042,10 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primaryBlue,
                         foregroundColor: Colors.white,
-                        disabledBackgroundColor: AppColors.cardBorder.withValues(alpha: 0.5),
-                        disabledForegroundColor: AppColors.textSecondary.withValues(alpha: 0.6),
+                        disabledBackgroundColor: AppColors.cardBorder
+                            .withValues(alpha: 0.5),
+                        disabledForegroundColor: AppColors.textSecondary
+                            .withValues(alpha: 0.6),
                         elevation: 0,
                         shape: RoundedRectangleBorder(
                           borderRadius: AppDimensions.borderRadiusLarge,
@@ -1859,7 +2054,10 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
                       ),
                       child: Text(
                         'Save Changes',
-                        style: AppTextStyles.actionButtonText.copyWith(fontSize: 16, color: Colors.white),
+                        style: AppTextStyles.actionButtonText.copyWith(
+                          fontSize: 16,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
                   ),
@@ -1887,21 +2085,27 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
           title: 'Print address on invoices',
           subtitle: 'Include store physical address on printed bills',
           value: _printAddressOnInvoices,
-          onChanged: _isEditing ? (val) => setState(() => _printAddressOnInvoices = val) : null,
+          onChanged: _isEditing
+              ? (val) => setState(() => _printAddressOnInvoices = val)
+              : null,
         ),
         const SizedBox(height: 10),
         _buildSwitchTile(
           title: 'Print phone number on invoices',
           subtitle: 'Include store mobile / phone on printed bills',
           value: _printPhoneOnInvoices,
-          onChanged: _isEditing ? (val) => setState(() => _printPhoneOnInvoices = val) : null,
+          onChanged: _isEditing
+              ? (val) => setState(() => _printPhoneOnInvoices = val)
+              : null,
         ),
         const SizedBox(height: 10),
         _buildSwitchTile(
           title: 'Print email on invoices',
           subtitle: 'Include company email on printed bills',
           value: _printEmailOnInvoices,
-          onChanged: _isEditing ? (val) => setState(() => _printEmailOnInvoices = val) : null,
+          onChanged: _isEditing
+              ? (val) => setState(() => _printEmailOnInvoices = val)
+              : null,
         ),
       ],
     );
@@ -1913,37 +2117,61 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
     required bool value,
     required ValueChanged<bool>? onChanged,
   }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: _isEditing ? AppColors.searchBarBg : AppColors.cardBorder.withValues(alpha: 0.15),
-        borderRadius: AppDimensions.borderRadiusLarge,
-        border: Border.all(color: AppColors.cardBorder.withValues(alpha: 0.4)),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: AppTextStyles.cardTitle.copyWith(fontSize: 14, fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  style: AppTextStyles.cardSubtitle.copyWith(fontSize: 12),
-                ),
-              ],
+    return InkWell(
+      onTap: _isEditing && onChanged != null ? () => onChanged(!value) : null,
+      borderRadius: AppDimensions.borderRadiusLarge,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: _isEditing
+              ? AppColors.searchBarBg
+              : AppColors.cardBorder.withValues(alpha: 0.15),
+          borderRadius: AppDimensions.borderRadiusLarge,
+          border: Border.all(
+            color: AppColors.cardBorder.withValues(alpha: 0.4),
+          ),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: AppTextStyles.cardTitle.copyWith(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: _isEditing
+                          ? AppColors.textPrimary
+                          : AppColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: AppTextStyles.cardSubtitle.copyWith(
+                      fontSize: 12,
+                      color: _isEditing
+                          ? AppColors.textSecondary
+                          : AppColors.textSecondary.withValues(alpha: 0.6),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-          Switch.adaptive(
-            value: value,
-            activeTrackColor: AppColors.primaryBlue,
-            onChanged: onChanged,
-          ),
-        ],
+            Switch.adaptive(
+              value: value,
+              activeTrackColor: _isEditing
+                  ? AppColors.primaryBlue
+                  : AppColors.primaryBlue.withValues(alpha: 0.35),
+              inactiveTrackColor: _isEditing
+                  ? null
+                  : AppColors.cardBorder.withValues(alpha: 0.3),
+              onChanged: onChanged,
+            ),
+          ],
+        ),
       ),
     );
   }

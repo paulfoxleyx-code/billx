@@ -257,7 +257,8 @@ void main() {
 
     expect(find.text('Quote Generation'), findsOneWidget);
     expect(find.text('Create, share & convert quotations'), findsOneWidget);
-    expect(find.text('No quotations found'), findsOneWidget);
+    expect(find.text('No quotes yet'), findsOneWidget);
+    expect(find.text('Search quotations'), findsNothing);
     expect(find.text('New Quote'), findsOneWidget);
 
     await tester.tap(find.text('New Quote'));

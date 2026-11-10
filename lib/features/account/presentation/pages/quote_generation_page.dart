@@ -85,6 +85,7 @@ class _QuoteGenerationPageState extends State<QuoteGenerationPage> {
   }
 
   Widget _buildContent() {
+    final hasQuotes = _quotes.isNotEmpty;
     final quotes = _filteredQuotes;
     final totalOpenValue = _quotes.fold<double>(0.0, (acc, q) => acc + q.totalValue);
     final count = _quotes.length;
@@ -99,28 +100,68 @@ class _QuoteGenerationPageState extends State<QuoteGenerationPage> {
         const SizedBox(height: 2),
         Text('Open quote value · $count quotations', style: AppTextStyles.cardSubtitle),
         const SizedBox(height: 22),
-        Text('Search quotations', style: AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w500)),
-        const SizedBox(height: 7),
-        TextField(
-          controller: _searchController,
-          textInputAction: TextInputAction.search,
-          onSubmitted: (value) => setState(() => _query = value),
-          onChanged: (value) => setState(() => _query = value),
-          decoration: InputDecoration(
-            hintText: 'Search client or quote number',
-            hintStyle: AppTextStyles.cardSubtitle,
-            suffixIcon: const Icon(Icons.keyboard_arrow_down, color: AppColors.textPrimary),
-            filled: true,
-            fillColor: AppColors.searchBarBg,
-            border: OutlineInputBorder(
-              borderRadius: AppDimensions.borderRadiusLarge,
-              borderSide: BorderSide.none,
+        if (hasQuotes) ...[
+          Text('Search quotations', style: AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w500)),
+          const SizedBox(height: 7),
+          TextField(
+            controller: _searchController,
+            textInputAction: TextInputAction.search,
+            onSubmitted: (value) => setState(() => _query = value),
+            onChanged: (value) => setState(() => _query = value),
+            decoration: InputDecoration(
+              hintText: 'Search client or quote number',
+              hintStyle: AppTextStyles.cardSubtitle,
+              suffixIcon: const Icon(Icons.keyboard_arrow_down, color: AppColors.textPrimary),
+              filled: true,
+              fillColor: AppColors.searchBarBg,
+              border: OutlineInputBorder(
+                borderRadius: AppDimensions.borderRadiusLarge,
+                borderSide: BorderSide.none,
+              ),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
             ),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
           ),
-        ),
-        const SizedBox(height: 18),
-        if (quotes.isEmpty)
+          const SizedBox(height: 18),
+        ],
+        if (!hasQuotes)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 40),
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 56,
+                    height: 56,
+                    decoration: const BoxDecoration(
+                      color: AppColors.primaryBlueLight,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.request_quote_outlined,
+                      size: 28,
+                      color: AppColors.primaryBlue,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    'No quotes yet',
+                    style: AppTextStyles.cardTitle.copyWith(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Create your first quotation to get started',
+                    style: AppTextStyles.cardSubtitle.copyWith(fontSize: 13),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
+            ),
+          )
+        else if (quotes.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 32),
             child: Center(child: Text('No quotations found', style: AppTextStyles.cardSubtitle)),
