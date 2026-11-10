@@ -14,6 +14,7 @@ import '../../../parties/presentation/pages/add_party_page.dart';
 import '../bloc/account_bloc.dart';
 import '../bloc/account_event.dart';
 import '../bloc/account_state.dart';
+import '../../domain/entities/onboarding_preferences.dart';
 import 'account_page.dart';
 
 /// Screen displaying the Setup Complete view (Screen 21)
@@ -21,6 +22,8 @@ import 'account_page.dart';
 class SetupCompletePage extends StatelessWidget {
   final String ownerName;
   final String businessName;
+  final BusinessType? businessType;
+  final String? businessCategory;
   final VoidCallback? onAddProducts;
   final VoidCallback? onAddClient;
   final VoidCallback? onCreateFirstBill;
@@ -31,6 +34,8 @@ class SetupCompletePage extends StatelessWidget {
     super.key,
     this.ownerName = '',
     this.businessName = '',
+    this.businessType,
+    this.businessCategory,
     this.onAddProducts,
     this.onAddClient,
     this.onCreateFirstBill,
@@ -102,6 +107,23 @@ class SetupCompletePage extends StatelessWidget {
   }
 
   Widget _buildMainColumn(BuildContext context) {
+    BusinessType resolvedBusinessType = businessType ?? BusinessType.vendor;
+    String resolvedCategory = businessCategory ?? '';
+
+    try {
+      final accountState = context.watch<AccountBloc>().state;
+      if (accountState is AccountLoadedState) {
+        resolvedBusinessType =
+            businessType ?? accountState.preferences.businessType;
+        resolvedCategory =
+            businessCategory ?? accountState.preferences.businessCategory;
+      }
+    } catch (_) {
+      // In standalone tests where AccountBloc may not be in tree
+    }
+
+    final isServices = resolvedBusinessType == BusinessType.services;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -110,17 +132,32 @@ class SetupCompletePage extends StatelessWidget {
         _buildWelcomeHeading(),
         const SizedBox(height: 28),
         _buildStepItem(
-          title: '1. Add your products',
-          subtitle: 'Save prices, units and stock',
+          title: isServices ? '1. Add your services' : '1. Add your products',
+          subtitle: isServices
+              ? 'Save service rates, duration and staff'
+              : 'Save prices, units and stock',
           onTap: onAddProducts ??
               () async {
                 final product = await Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const AddProductPage()),
+                  MaterialPageRoute(
+                    builder: (_) => AddProductPage(
+                      businessType: resolvedBusinessType,
+                      category: resolvedCategory.isNotEmpty
+                          ? resolvedCategory
+                          : null,
+                    ),
+                  ),
                 );
                 if (product != null && context.mounted) {
                   Navigator.of(context).push(
                     MaterialPageRoute(
-                      builder: (_) => const AddProductsPage(showBackButton: true),
+                      builder: (_) => AddProductsPage(
+                        showBackButton: true,
+                        initialBusinessType: resolvedBusinessType,
+                        initialCategory: resolvedCategory.isNotEmpty
+                            ? resolvedCategory
+                            : null,
+                      ),
                     ),
                   );
                 }
@@ -148,7 +185,15 @@ class SetupCompletePage extends StatelessWidget {
           onTap: onCreateFirstBill ??
               () {
                 Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const AddProductsPage(showBackButton: true)),
+                  MaterialPageRoute(
+                    builder: (_) => AddProductsPage(
+                      showBackButton: true,
+                      initialBusinessType: resolvedBusinessType,
+                      initialCategory: resolvedCategory.isNotEmpty
+                          ? resolvedCategory
+                          : null,
+                    ),
+                  ),
                 );
               },
         ),

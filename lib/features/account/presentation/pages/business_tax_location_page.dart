@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -325,6 +325,8 @@ class _BusinessTaxLocationPageState extends State<BusinessTaxLocationPage> {
           builder: (_) => SetupCompletePage(
             ownerName: widget.ownerName.split(' ').first,
             businessName: widget.businessName,
+            businessType: widget.selectedBusinessType,
+            businessCategory: widget.businessCategory,
           ),
         ),
       );

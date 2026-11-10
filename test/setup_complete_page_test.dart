@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:billx/core/di/injection_container.dart';
+import 'package:billx/features/account/domain/entities/onboarding_preferences.dart';
 import 'package:billx/features/account/presentation/pages/business_tax_location_page.dart';
 import 'package:billx/features/account/presentation/pages/setup_complete_page.dart';
 
@@ -13,6 +14,8 @@ void main() {
   Widget buildTestWidget({
     String ownerName = 'Ananya',
     String businessName = 'Ananya Stores',
+    BusinessType? businessType,
+    String? businessCategory,
     VoidCallback? onAddProducts,
     VoidCallback? onAddClient,
     VoidCallback? onCreateFirstBill,
@@ -23,6 +26,8 @@ void main() {
       home: SetupCompletePage(
         ownerName: ownerName,
         businessName: businessName,
+        businessType: businessType,
+        businessCategory: businessCategory,
         onAddProducts: onAddProducts,
         onAddClient: onAddClient,
         onCreateFirstBill: onCreateFirstBill,
@@ -149,5 +154,23 @@ void main() {
     expect(find.text('Setup Complete'), findsOneWidget);
     expect(find.text('Welcome, Ananya'), findsOneWidget);
     expect(find.text('Ananya Stores is ready for its first invoice.'), findsOneWidget);
+  });
+
+  testWidgets('SetupCompletePage dynamically displays Services labels when businessType is Services', (WidgetTester tester) async {
+    await tester.pumpWidget(
+      buildTestWidget(
+        businessType: BusinessType.services,
+        businessCategory: 'IT, Creative, Freelance & Web',
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Verify services-specific title and subtitle
+    expect(find.text('1. Add your services'), findsOneWidget);
+    expect(find.text('Save service rates, duration and staff'), findsOneWidget);
+
+    // Products label should not be displayed
+    expect(find.text('1. Add your products'), findsNothing);
+    expect(find.text('Save prices, units and stock'), findsNothing);
   });
 }
