@@ -333,32 +333,166 @@ class _AddProductsPageState extends State<AddProductsPage> {
     final emoji = _getCategoryEmoji(_activeCategory);
     final label = _getCategoryBadgeLabel(_activeCategory);
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: isServices ? const Color(0xFFF3E8FF) : const Color(0xFFEFF6FF),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: isServices ? const Color(0xFFDDD6FE) : const Color(0xFFDBEAFE),
+    return InkWell(
+      onTap: () => _showCategoryPickerSheet(context),
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: isServices ? const Color(0xFFF3E8FF) : const Color(0xFFEFF6FF),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: isServices ? const Color(0xFFDDD6FE) : const Color(0xFFDBEAFE),
+          ),
         ),
-      ),
-      child: Wrap(
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 6,
-        children: [
-          Text(emoji, style: const TextStyle(fontSize: 13)),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
+        child: Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 6,
+          children: [
+            Text(emoji, style: const TextStyle(fontSize: 13)),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: isServices
+                    ? const Color(0xFF6B21A8)
+                    : const Color(0xFF1D4ED8),
+              ),
+            ),
+            Icon(
+              Icons.keyboard_arrow_down_rounded,
+              size: 14,
               color: isServices
                   ? const Color(0xFF6B21A8)
                   : const Color(0xFF1D4ED8),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
+    );
+  }
+
+  void _showCategoryPickerSheet(BuildContext context) {
+    final isServices = _activeBusinessType == BusinessType.services;
+    final categories = isServices
+        ? const [
+            'IT, Creative, Freelance & Web',
+            'Salon, Spa & Personal Care',
+            'Repair & Maintenance (Auto/Home)',
+            'Accounting, Legal & Consulting',
+            'Education, Tuition & Coaching',
+            'Healthcare, Clinic & Diagnostics',
+            'Logistics, Transport & Delivery',
+            'Cleaning & Facility Services',
+            'Other',
+          ]
+        : const [
+            'Grocery & Supermarket',
+            'Mobile, Electronics & Computers',
+            'Clothing, Apparel & Footwear',
+            'Hardware, Electrical & Sanitary',
+            'Pharmacy & Medical Store',
+            'Restaurant, Bakery & Cafe',
+            'Wholesale Distributor & FMCG',
+            'Books & Stationery Store',
+            'Other',
+          ];
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          isServices
+                              ? 'Select Service Category'
+                              : 'Select Category',
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF0F172A),
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.close, size: 20),
+                        onPressed: () => Navigator.pop(ctx),
+                      ),
+                    ],
+                  ),
+                ),
+                const Divider(height: 1),
+                Flexible(
+                  child: ListView.builder(
+                    shrinkWrap: true,
+                    itemCount: categories.length,
+                    itemBuilder: (ctx, index) {
+                      final cat = categories[index];
+                      final isSelected =
+                          cat.toLowerCase() == _activeCategory.toLowerCase();
+                      final emoji = _getCategoryEmoji(cat);
+
+                      return ListTile(
+                        leading: Text(emoji, style: const TextStyle(fontSize: 20)),
+                        title: Text(
+                          _getCategoryBadgeLabel(cat),
+                          style: TextStyle(
+                            fontWeight:
+                                isSelected ? FontWeight.w700 : FontWeight.w500,
+                            color: isSelected
+                                ? (isServices
+                                    ? const Color(0xFF6B21A8)
+                                    : const Color(0xFF1D4ED8))
+                                : const Color(0xFF1E293B),
+                          ),
+                        ),
+                        trailing: isSelected
+                            ? Icon(
+                                Icons.check_circle_rounded,
+                                color: isServices
+                                    ? const Color(0xFF6B21A8)
+                                    : const Color(0xFF1D4ED8),
+                              )
+                            : null,
+                        onTap: () {
+                          Navigator.pop(ctx);
+                          if (!isSelected) {
+                            setState(() {
+                              _activeCategory = cat;
+                            });
+                            context.read<ProductsBloc>().add(
+                              LoadProductsEvent(
+                                businessType: _activeBusinessType,
+                                category: cat,
+                              ),
+                            );
+                          }
+                        },
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -438,7 +572,6 @@ class _AddProductsPageState extends State<AddProductsPage> {
   }
 
   Widget _buildEmptyProductsState(BuildContext context, bool isServices) {
-    final label = isServices ? 'Add Service' : 'Add Product';
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 36),
@@ -478,28 +611,13 @@ class _AddProductsPageState extends State<AddProductsPage> {
           const SizedBox(height: 6),
           Text(
             isServices
-                ? 'Only services you add will appear here. Tap below to create your service catalogue.'
-                : 'Only products you add will appear here. Tap below to create your product catalogue.',
+                ? 'Only services you add will appear here. Use "+ Add Service" above to create your service catalogue.'
+                : 'Only products you add will appear here. Use "+ Add Product" above to create your product catalogue.',
             textAlign: TextAlign.center,
             style: const TextStyle(
               fontSize: 13,
               color: Color(0xFF64748B),
               height: 1.4,
-            ),
-          ),
-          const SizedBox(height: 18),
-          ElevatedButton.icon(
-            onPressed: () => _openAddProductPage(),
-            icon: const Icon(Icons.add_rounded, size: 18),
-            label: Text(label),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF0F3E99),
-              foregroundColor: Colors.white,
-              elevation: 0,
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
             ),
           ),
         ],
@@ -593,91 +711,20 @@ class _AddProductsPageState extends State<AddProductsPage> {
     );
   }
 
-  /// Carousel of featured store banners matching Image 3
+  /// Carousel of featured store / service banners
   Widget _buildShopByStoreCarousel(BuildContext context) {
     final isServices = _activeBusinessType == BusinessType.services;
-    final isElectronics = _activeCategory == 'Mobile, Electronics & Computers';
-    final stores = isServices
-        ? [
-            {
-              'title': 'Hair & Scalp\nSpecialist',
-              'emoji': '✂️',
-              'colors': [const Color(0xFF3B82F6), const Color(0xFF1D4ED8)],
-              'category': 'serv_men_style',
-            },
-            {
-              'title': 'Glow & Bridal\nFacials',
-              'emoji': '🌟',
-              'colors': [const Color(0xFFF59E0B), const Color(0xFFD97706)],
-              'category': 'serv_facial',
-            },
-            {
-              'title': 'Full Body\nRelax Spa',
-              'emoji': '🌿',
-              'colors': [const Color(0xFF10B981), const Color(0xFF047857)],
-              'category': 'serv_massage',
-            },
-          ]
-        : isElectronics
-            ? [
-                {
-                  'title': 'Mobile Hub &\nFlagships',
-                  'emoji': '📱',
-                  'colors': [const Color(0xFF2563EB), const Color(0xFF1D4ED8)],
-                  'category': 'elec_mobiles',
-                },
-                {
-                  'title': 'Audio &\nWearables',
-                  'emoji': '🎧',
-                  'colors': [const Color(0xFF8B5CF6), const Color(0xFF6D28D9)],
-                  'category': 'elec_audio',
-                },
-                {
-                  'title': 'Power &\nCables',
-                  'emoji': '🔌',
-                  'colors': [const Color(0xFFF59E0B), const Color(0xFFD97706)],
-                  'category': 'elec_chargers',
-                },
-                {
-                  'title': 'PC, Laptops\n& Drives',
-                  'emoji': '💻',
-                  'colors': [const Color(0xFF10B981), const Color(0xFF047857)],
-                  'category': 'elec_laptop_acc',
-                },
-              ]
-            : [
-                {
-                  'title': 'Fresh Wednesday\nBazaar',
-                  'emoji': '🥬',
-                  'colors': [const Color(0xFF10B981), const Color(0xFF047857)],
-                  'category': 'fresh_veg',
-                },
-                {
-                  'title': 'The Daily\nStore',
-                  'emoji': '🌾',
-                  'colors': [const Color(0xFFF59E0B), const Color(0xFFD97706)],
-                  'category': 'atta_rice',
-                },
-                {
-                  'title': 'Dairy, Breads\n& Breakfast',
-                  'emoji': '🥛',
-                  'colors': [const Color(0xFF3B82F6), const Color(0xFF1D4ED8)],
-                  'category': 'dairy_eggs',
-                },
-                {
-                  'title': 'Snacks &\nBeverage Bar',
-                  'emoji': '🍪',
-                  'colors': [const Color(0xFF8B5CF6), const Color(0xFF6D28D9)],
-                  'category': 'biscuits',
-                },
-              ];
+    final banners = QuickBillCategoriesData.getBannersForCategory(
+      _activeCategory,
+      _activeBusinessType,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Shop by Store',
-          style: TextStyle(
+        Text(
+          isServices ? 'Featured Services' : 'Shop by Store',
+          style: const TextStyle(
             fontSize: 17,
             fontWeight: FontWeight.w800,
             color: Color(0xFF0F172A),
@@ -690,11 +737,11 @@ class _AddProductsPageState extends State<AddProductsPage> {
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             physics: const BouncingScrollPhysics(),
-            itemCount: stores.length,
+            itemCount: banners.length,
             separatorBuilder: (_, _) => const SizedBox(width: 12),
             itemBuilder: (context, index) {
-              final store = stores[index];
-              final colors = store['colors'] as List<Color>;
+              final banner = banners[index];
+              final colors = banner.colors;
               return InkWell(
                 onTap: () {
                   final sections =
@@ -705,7 +752,7 @@ class _AddProductsPageState extends State<AddProductsPage> {
                   final item = sections
                       .expand((s) => s.items)
                       .firstWhere(
-                        (i) => i.id == store['category'],
+                        (i) => i.id == banner.targetItemId,
                         orElse: () => sections.first.items.first,
                       );
                   _openCategoryProductsPage(context, item);
@@ -737,12 +784,12 @@ class _AddProductsPageState extends State<AddProductsPage> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        store['emoji'] as String,
+                        banner.emoji,
                         style: const TextStyle(fontSize: 24),
                       ),
                       Flexible(
                         child: Text(
-                          store['title'] as String,
+                          banner.title,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(

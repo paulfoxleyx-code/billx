@@ -58,7 +58,7 @@ void main() {
 
     expect(find.text('Add Products'), findsOneWidget);
     expect(find.text('Voice'), findsNothing);
-    expect(find.text('Add Product'), findsWidgets);
+    expect(find.text('Add Product'), findsOneWidget);
     expect(find.text('Scan'), findsNothing);
     expect(find.text('Selected items'), findsOneWidget);
   });
