@@ -1692,18 +1692,6 @@ class _AddProductsPageState extends State<AddProductsPage> {
         }
 
         final draft = billState.draft;
-        final activeProducts = draft.products
-            .where((p) => p.quantity > 0)
-            .toList();
-        final selectedCount = activeProducts.fold<int>(
-          0,
-          (total, p) => total + p.quantity,
-        );
-        final totalAmount = activeProducts.fold<double>(
-          0.0,
-          (total, p) => total + p.lineTotal,
-        );
-        final previewText = activeProducts.map((p) => p.name).join(', ');
         final isServiceMode = _activeBusinessType == BusinessType.services;
 
         return Scaffold(
@@ -1719,28 +1707,45 @@ class _AddProductsPageState extends State<AddProductsPage> {
                     ),
                   );
                 }
-                return ResponsiveLayout(
-                  mobile: (ctx) =>
-                      _buildMobileView(ctx, billState, productsState),
-                  tablet: (ctx) =>
-                      _buildTabletView(ctx, billState, productsState),
-                  desktop: (ctx) =>
-                      _buildDesktopView(ctx, billState, productsState),
+
+                final currentActive = draft.products
+                    .where((p) => p.quantity > 0)
+                    .toList();
+                final currentCount = currentActive.fold<int>(
+                  0,
+                  (total, p) => total + p.quantity,
+                );
+                final currentTotal = currentActive.fold<double>(
+                  0.0,
+                  (total, p) => total + p.lineTotal,
+                );
+                final currentPreview = currentActive.map((p) => p.name).join(', ');
+
+                return Scaffold(
+                  backgroundColor: AppColors.scaffoldBackground,
+                  body: ResponsiveLayout(
+                    mobile: (ctx) =>
+                        _buildMobileView(ctx, billState, productsState),
+                    tablet: (ctx) =>
+                        _buildTabletView(ctx, billState, productsState),
+                    desktop: (ctx) =>
+                        _buildDesktopView(ctx, billState, productsState),
+                  ),
+                  bottomNavigationBar: currentCount > 0
+                      ? SafeArea(
+                          child: _buildQuickBillBottomBar(
+                            context,
+                            currentCount,
+                            currentTotal,
+                            currentPreview,
+                            isServiceMode,
+                          ),
+                        )
+                      : null,
                 );
               },
             ),
           ),
-          bottomNavigationBar: selectedCount > 0
-              ? SafeArea(
-                  child: _buildQuickBillBottomBar(
-                    context,
-                    selectedCount,
-                    totalAmount,
-                    previewText,
-                    isServiceMode,
-                  ),
-                )
-              : null,
         );
       },
     );

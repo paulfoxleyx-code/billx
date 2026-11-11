@@ -63,6 +63,16 @@ class _ProductsPageState extends State<ProductsPage> {
     return false;
   }
 
+  String? _businessCategory(BuildContext context) {
+    try {
+      final accState = context.read<AccountBloc>().state;
+      if (accState is AccountLoadedState && accState.preferences.businessCategory.isNotEmpty) {
+        return accState.preferences.businessCategory;
+      }
+    } catch (_) {}
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -126,6 +136,7 @@ class _ProductsPageState extends State<ProductsPage> {
                           value: context.read<ProductsBloc>(),
                           child: AddProductPage(
                             businessType: isServices ? BusinessType.services : BusinessType.vendor,
+                            category: _businessCategory(context),
                           ),
                         ),
                       ),
@@ -182,8 +193,11 @@ class _ProductsPageState extends State<ProductsPage> {
             const SizedBox(height: 8),
           ],
 
-          // Stock Value Hero
-          ProductsValuationHero(summary: state.summary),
+          // Stock Value / Services Count Hero
+          ProductsValuationHero(
+            summary: state.summary,
+            isServices: _isServices(context),
+          ),
           const SizedBox(height: 18),
 
           // + Add Product / Service CTA Button
@@ -197,6 +211,7 @@ class _ProductsPageState extends State<ProductsPage> {
                     value: context.read<ProductsBloc>(),
                     child: AddProductPage(
                       businessType: isServices ? BusinessType.services : BusinessType.vendor,
+                      category: _businessCategory(context),
                     ),
                   ),
                 ),
@@ -316,7 +331,10 @@ class _ProductsPageState extends State<ProductsPage> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              ProductsValuationHero(summary: state.summary),
+                              ProductsValuationHero(
+                                summary: state.summary,
+                                isServices: _isServices(context),
+                              ),
                               const SizedBox(height: 18),
                               AddProductButton(
                                 label: _isServices(context) ? 'Add Service' : 'Add Product',
@@ -328,6 +346,7 @@ class _ProductsPageState extends State<ProductsPage> {
                                         value: context.read<ProductsBloc>(),
                                         child: AddProductPage(
                                           businessType: isServices ? BusinessType.services : BusinessType.vendor,
+                                          category: _businessCategory(context),
                                         ),
                                       ),
                                     ),

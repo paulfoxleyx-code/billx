@@ -6,19 +6,25 @@ import '../../domain/entities/products_summary.dart';
 /// Hero metric banner showing total stock valuation and count.
 class ProductsValuationHero extends StatelessWidget {
   final ProductsSummary summary;
+  final bool isServices;
 
   const ProductsValuationHero({
     super.key,
     required this.summary,
+    this.isServices = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    final count = summary.totalProductsCount;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '₹${_formatCurrency(summary.totalStockValue)}',
+          isServices
+              ? '$count'
+              : '₹${_formatCurrency(summary.totalStockValue)}',
           style: AppTextStyles.salesHeroAmount.copyWith(
             fontSize: 38,
             fontWeight: FontWeight.w900,
@@ -28,7 +34,9 @@ class ProductsValuationHero extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(
-          'Stock value · ${summary.totalProductsCount} products',
+          isServices
+              ? '${count == 1 ? "Service" : "Services"} in catalogue · Ready for billing'
+              : 'Stock value · $count products',
           style: AppTextStyles.cardSubtitle.copyWith(
             fontSize: 14,
             fontWeight: FontWeight.w500,

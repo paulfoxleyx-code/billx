@@ -141,7 +141,7 @@ class ProductsBloc extends Bloc<ProductsEvent, ProductsState> {
         // Recalculate summary
         final newStockValue = updatedAll.fold<double>(
           0.0,
-          (sum, p) => sum + (p.price * p.stockQuantity),
+          (sum, p) => p.isService ? sum : sum + (p.price * p.stockQuantity),
         );
 
         final updatedSummary = ProductsSummary(
@@ -182,7 +182,7 @@ class ProductsBloc extends Bloc<ProductsEvent, ProductsState> {
 
         final newStockValue = updatedAll.fold<double>(
           0.0,
-          (sum, p) => sum + (p.price * p.stockQuantity),
+          (sum, p) => p.isService ? sum : sum + (p.price * p.stockQuantity),
         );
 
         final updatedCounts = Map<String, int>.from(current.summary.categoryCounts);
@@ -234,7 +234,7 @@ class ProductsBloc extends Bloc<ProductsEvent, ProductsState> {
         // Recalculate summary stock valuation
         final newStockValue = updatedAll.fold<double>(
           0.0,
-          (sum, p) => sum + (p.price * p.stockQuantity),
+          (sum, p) => p.isService ? sum : sum + (p.price * p.stockQuantity),
         );
 
         final updatedSummary = ProductsSummary(

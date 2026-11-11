@@ -666,6 +666,17 @@ class ProductsMockDataSource implements ProductsDataSource {
       _categoryProductsMap[catKey] = List<ProductItemModel>.from(loaded);
     }
 
+    final matchingUserProducts = _products.where((p) =>
+      p.category.toLowerCase().trim() == catKey.toLowerCase().trim() ||
+      (p.subCategory?.toLowerCase().trim() == catKey.toLowerCase().trim()) ||
+      (businessType == BusinessType.services && p.isService)
+    ).toList();
+    for (final up in matchingUserProducts) {
+      if (!_categoryProductsMap[catKey]!.any((p) => p.id == up.id)) {
+        _categoryProductsMap[catKey]!.insert(0, up);
+      }
+    }
+
     return List.unmodifiable(_categoryProductsMap[catKey]!);
   }
 
@@ -680,7 +691,9 @@ class ProductsMockDataSource implements ProductsDataSource {
     final Map<String, int> counts = {'All': items.length};
 
     for (final p in items) {
-      totalStock += p.price * p.stockQuantity;
+      if (!p.isService) {
+        totalStock += p.price * p.stockQuantity;
+      }
       final sub = p.subCategory ?? p.category;
       if (sub.isNotEmpty) {
         counts[sub] = (counts[sub] ?? 0) + 1;

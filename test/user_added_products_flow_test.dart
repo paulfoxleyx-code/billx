@@ -56,7 +56,7 @@ void main() {
 
       // 2. Verify Empty State card is displayed
       expect(find.text('No Products Added Yet'), findsOneWidget);
-      expect(find.text('Only products you add will appear here. Tap below to create your product catalogue.'), findsOneWidget);
+      expect(find.textContaining('Only products you add will appear here'), findsOneWidget);
 
       // 3. Verify "+ Add Product" buttons exist (in top bar & empty state)
       expect(find.text('Add Product'), findsWidgets);

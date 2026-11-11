@@ -74,7 +74,9 @@ class ProductListTile extends StatelessWidget {
                       ),
                       Expanded(
                         child: Text(
-                          ' / ${product.unit}  ·  ${_formatStock(product.stockQuantity, product.unit)}',
+                          product.isService
+                              ? ' / ${product.unit}'
+                              : ' / ${product.unit}  ·  ${_formatStock(product.stockQuantity, product.unit)}',
                           style: AppTextStyles.cardSubtitle.copyWith(fontSize: 13, color: AppColors.textSecondary),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,

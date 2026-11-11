@@ -258,7 +258,7 @@ class _AddProductPageState extends State<AddProductPage> {
     final stockText = _stockController.text.trim();
     final stock = pattern.hasStock
         ? (stockText.isEmpty ? 0 : int.tryParse(stockText))
-        : 999;
+        : 0;
 
     if (name.isEmpty) {
       setState(() => _errorMessage = 'Please enter ${pattern.nameLabel.toLowerCase()}');

@@ -10,6 +10,8 @@ import '../../../../core/widgets/responsive_bottom_bar.dart';
 import '../../domain/entities/product_item.dart';
 import '../bloc/products_bloc.dart';
 import '../bloc/products_event.dart';
+import '../../../quick_bill/presentation/bloc/quick_bill_bloc.dart';
+import '../../../quick_bill/presentation/bloc/quick_bill_event.dart';
 
 class DeleteProductPage extends StatelessWidget {
   final ProductItem product;
@@ -22,12 +24,13 @@ class DeleteProductPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDesktopTablet = !context.isMobile;
+    final itemType = product.isService ? 'Service' : 'Product';
 
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: isDesktopTablet
-          ? const CommonAppBar(
-              title: 'Delete Product',
+          ? CommonAppBar(
+              title: 'Delete $itemType',
               subtitle: 'Confirm catalogue removal',
               showBackButton: true,
               backgroundColor: AppColors.background,
@@ -46,6 +49,7 @@ class DeleteProductPage extends StatelessWidget {
   }
 
   Widget _buildContent(BuildContext context, {required bool isDesktop, required bool isMobile}) {
+    final itemType = product.isService ? 'Service' : 'Product';
     final content = SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
         isDesktop ? 32 : 20,
@@ -63,11 +67,14 @@ class DeleteProductPage extends StatelessWidget {
           Text('Delete ${product.name}?', style: AppTextStyles.cardTitle.copyWith(fontSize: 17, fontWeight: FontWeight.w700)),
           const SizedBox(height: 20),
           Text(
-            'This product will no longer appear when adding new bill items. Existing invoices keep their original item details.',
+            'This ${itemType.toLowerCase()} will no longer appear when adding new bill items. Existing invoices keep their original item details.',
             style: AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w400, height: 1.45),
           ),
           const SizedBox(height: 24),
-          _detailRow('Current stock', '${product.stockQuantity} packs'),
+          if (product.isService)
+            _detailRow('Category', product.category)
+          else
+            _detailRow('Current stock', '${product.stockQuantity} ${product.unit.toLowerCase() == 'pack' ? 'packs' : product.unit}'),
           const SizedBox(height: 10),
           _buildNotice(),
         ],
@@ -87,6 +94,7 @@ class DeleteProductPage extends StatelessWidget {
   }
 
   Widget _buildHeader(BuildContext context) {
+    final itemType = product.isService ? 'Service' : 'Product';
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -102,7 +110,7 @@ class DeleteProductPage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Delete Product', style: AppTextStyles.storeTitle.copyWith(fontSize: 26)),
+              Text('Delete $itemType', style: AppTextStyles.storeTitle.copyWith(fontSize: 26)),
               const SizedBox(height: 2),
               Text('Confirm catalogue change', style: AppTextStyles.greetingSubtitle),
             ],
@@ -122,15 +130,17 @@ class DeleteProductPage extends StatelessWidget {
   }
 
   Widget _buildNotice() {
+    final itemType = product.isService ? 'service' : 'product';
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
       decoration: BoxDecoration(color: AppColors.searchBarBg, borderRadius: AppDimensions.borderRadiusLarge),
-      child: Text('You can cancel and keep this product in your catalogue.', style: AppTextStyles.cardSubtitle.copyWith(fontSize: 13)),
+      child: Text('You can cancel and keep this $itemType in your catalogue.', style: AppTextStyles.cardSubtitle.copyWith(fontSize: 13)),
     );
   }
 
   Widget _buildBottomBar(BuildContext context) {
+    final itemType = product.isService ? 'Service' : 'Product';
     return ResponsiveBottomBar(
       child: SizedBox(
         height: 56,
@@ -145,7 +155,7 @@ class DeleteProductPage extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
                 ),
-                child: Text('Keep Product', style: AppTextStyles.actionButtonText.copyWith(color: AppColors.primaryBlue)),
+                child: Text('Keep $itemType', style: AppTextStyles.actionButtonText.copyWith(color: AppColors.primaryBlue)),
               ),
             ),
             const SizedBox(width: 12),
@@ -153,6 +163,15 @@ class DeleteProductPage extends StatelessWidget {
               child: ElevatedButton(
                 onPressed: () {
                   context.read<ProductsBloc>().add(DeleteProductEvent(product.id));
+                  try {
+                    context.read<QuickBillBloc>().add(ChangeProductQuantityEvent(
+                      productId: product.id,
+                      quantity: 0,
+                      productName: product.name,
+                      unitPrice: product.price,
+                      isService: product.isService,
+                    ));
+                  } catch (_) {}
                   Navigator.of(context).pop();
                 },
                 style: ElevatedButton.styleFrom(
@@ -162,7 +181,7 @@ class DeleteProductPage extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 15),
                   shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
                 ),
-                child: Text('Delete Product', style: AppTextStyles.actionButtonText.copyWith(color: Colors.white)),
+                child: Text('Delete $itemType', style: AppTextStyles.actionButtonText.copyWith(color: Colors.white)),
               ),
             ),
           ],

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:billx/core/di/injection_container.dart';
+import 'package:billx/core/services/thermal_printer_service.dart';
 import 'package:billx/features/account/domain/entities/onboarding_preferences.dart';
 import 'package:billx/features/account/presentation/bloc/account_bloc.dart';
 import 'package:billx/features/invoice_preview/presentation/bloc/invoice_preview_bloc.dart';
@@ -12,8 +14,14 @@ import 'package:billx/features/quick_bill/domain/entities/quick_bill_draft.dart'
 import 'package:billx/features/quick_bill/presentation/pages/payment_collected_page.dart';
 
 void main() {
-  setUp(() {
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
     InjectionContainer.init();
+    ThermalPrinterService.instance.stopAutoReconnectWatcher();
+  });
+
+  tearDown(() {
+    ThermalPrinterService.instance.stopAutoReconnectWatcher();
   });
 
   final testDraft = QuickBillDraft(

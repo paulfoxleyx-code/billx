@@ -113,20 +113,27 @@ class QuickBillMockDataSource implements QuickBillDataSource {
     List<BillProductItemModel> updatedProducts;
 
     if (existingIndex != -1) {
-      updatedProducts = _draft.products.map((p) {
-        if (p.id == productId) {
-          return BillProductItemModel(
-            id: p.id,
-            name: name ?? p.name,
-            quantity: quantity,
-            unitPrice: unitPrice ?? p.unitPrice,
-            isService: isService ?? p.isService,
-            durationMinutes: durationMinutes ?? p.durationMinutes,
-            unit: unit ?? p.unit,
-          );
-        }
-        return p as BillProductItemModel;
-      }).toList();
+      if (quantity <= 0) {
+        updatedProducts = _draft.products
+            .where((p) => p.id != productId)
+            .map((p) => p as BillProductItemModel)
+            .toList();
+      } else {
+        updatedProducts = _draft.products.map((p) {
+          if (p.id == productId) {
+            return BillProductItemModel(
+              id: p.id,
+              name: name ?? p.name,
+              quantity: quantity,
+              unitPrice: unitPrice ?? p.unitPrice,
+              isService: isService ?? p.isService,
+              durationMinutes: durationMinutes ?? p.durationMinutes,
+              unit: unit ?? p.unit,
+            );
+          }
+          return p as BillProductItemModel;
+        }).toList();
+      }
     } else {
       updatedProducts = List<BillProductItemModel>.from(_draft.products);
       if (quantity > 0) {
