@@ -8,6 +8,7 @@ import 'package:billx/features/parties/presentation/pages/select_party_page.dart
 import 'package:billx/features/quick_bill/domain/entities/customer_selection.dart';
 import 'package:billx/features/quick_bill/presentation/bloc/quick_bill_bloc.dart';
 import 'package:billx/features/quick_bill/presentation/pages/quick_counter_bill_page.dart';
+import 'package:billx/features/quick_bill/presentation/widgets/customer_selection_card.dart';
 
 void main() {
   setUp(() {
@@ -246,5 +247,70 @@ void main() {
 
     // Returned to QuickCounterBillPage with updated customer!
     expect(find.text('Kavya Traders'), findsOneWidget);
+  });
+
+  testWidgets('SelectPartyPage when no parties exist hides search and recent customers', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(820, 1180);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+
+    PartiesMockDataSource.enableDemoParties = false;
+    InjectionContainer.init();
+
+    await tester.pumpWidget(
+      BlocProvider<PartiesBloc>(
+        create: (_) => InjectionContainer.createPartiesBloc(),
+        child: const MaterialApp(
+          home: SelectPartyPage(),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Select Party'), findsOneWidget);
+    expect(find.text('Choose who you are billing'), findsOneWidget);
+
+    // Search bar and Recent Customers should NOT be visible when there are no saved parties
+    expect(find.text('Search name or phone'), findsNothing);
+    expect(find.text('Recent Customers'), findsNothing);
+    expect(find.text('No matching customers found'), findsNothing);
+
+    // Only Quick Sale (Walk-in Customer) and Add new party should be visible
+    expect(find.text('Quick Sale'), findsOneWidget);
+    expect(find.text('Walk-in Customer'), findsOneWidget);
+    expect(find.text('Add new party'), findsOneWidget);
+  });
+
+  testWidgets('CustomerSelectionCard renders Change header link and swap icon button', (WidgetTester tester) async {
+    bool tapped = false;
+    const customer = CustomerSelection(
+      id: 'walk_in',
+      name: 'Walk-in Customer',
+      description: 'No party selected • Cash sale',
+      isWalkIn: true,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: CustomerSelectionCard(
+            customer: customer,
+            onTap: () => tapped = true,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Customer'), findsOneWidget);
+    expect(find.text('Walk-in Customer'), findsOneWidget);
+    expect(find.text('No party selected • Cash sale'), findsOneWidget);
+    expect(find.text('Change'), findsNWidgets(2)); // Header action link + Trailing pill
+    expect(find.byIcon(Icons.swap_horiz_rounded), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.swap_horiz_rounded));
+    await tester.pumpAndSettle();
+    expect(tapped, isTrue);
   });
 }

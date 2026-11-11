@@ -5,6 +5,10 @@ import 'package:billx/core/di/injection_container.dart';
 import 'package:billx/features/account/presentation/pages/account_page.dart';
 import 'package:billx/features/quick_bill/data/datasources/quick_bill_mock_datasource.dart';
 import 'package:billx/features/quick_bill/data/models/bill_product_item_model.dart';
+import 'package:billx/features/quick_bill/domain/entities/bill_product_item.dart';
+import 'package:billx/features/quick_bill/domain/entities/customer_selection.dart';
+import 'package:billx/features/quick_bill/domain/entities/quick_bill_draft.dart';
+import 'package:billx/features/quick_bill/presentation/widgets/quick_bill_preview_dialog.dart';
 
 void main() {
   setUp(() {
@@ -331,5 +335,81 @@ void main() {
 
     // The bottom floating cart bar must NOT be visible
     expect(find.text('View Bill'), findsNothing);
+  });
+
+  testWidgets('QuickBillPreviewDialog renders detailed receipt preview and triggers onProceedToPay',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(820, 1180);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+
+    bool proceedPaid = false;
+
+    final draft = QuickBillDraft(
+      invoiceNumber: 'INV-2026-099',
+      date: DateTime(2026, 11, 11, 15, 30),
+      customer: const CustomerSelection(
+        id: 'c1',
+        name: 'Alpha Traders',
+        description: '+91 99999 88888',
+        isWalkIn: false,
+      ),
+      products: const [
+        BillProductItem(
+          id: 'p1',
+          name: 'Office Chair Deluxe',
+          quantity: 2,
+          unitPrice: 3500.0,
+          unit: 'piece',
+        ),
+      ],
+      paymentMethod: PaymentMethodType.upi,
+      discount: 500.0,
+      gstPercentage: 18.0,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: QuickBillPreviewDialog(
+            draft: draft,
+            storeName: 'Elite Furniture Store',
+            onProceedToPay: () => proceedPaid = true,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Verify Header
+    expect(find.text('Preview: INV-2026-099'), findsOneWidget);
+    expect(find.textContaining('Elite Furniture Store'), findsOneWidget);
+
+    // Verify Customer & Payment
+    expect(find.text('Alpha Traders'), findsOneWidget);
+    expect(find.text('+91 99999 88888'), findsOneWidget);
+    expect(find.text('UPI'), findsOneWidget);
+
+    // Verify Items
+    expect(find.text('Office Chair Deluxe'), findsOneWidget);
+    expect(find.textContaining('₹3500.00 × 2 piece'), findsOneWidget);
+    expect(find.text('₹7000.00'), findsNWidgets(2)); // Item line total & Subtotal
+
+    // Verify Calculations
+    expect(find.text('Subtotal'), findsOneWidget);
+    expect(find.text('Discount'), findsOneWidget);
+    expect(find.text('-₹500.00'), findsOneWidget);
+    expect(find.text('GST (18%)'), findsOneWidget);
+    expect(find.text('Grand Total'), findsOneWidget);
+
+    // Buttons
+    expect(find.text('Close'), findsOneWidget);
+    expect(find.text('Collect Payment'), findsOneWidget);
+
+    // Tap Collect Payment
+    await tester.tap(find.text('Collect Payment'));
+    await tester.pumpAndSettle();
+
+    expect(proceedPaid, isTrue);
   });
 }

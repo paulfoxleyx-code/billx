@@ -57,6 +57,11 @@ class _PaymentCollectedPageState extends State<PaymentCollectedPage> {
     _currentBillingType = widget.billingType ?? BillingType.both;
     _currentInvoiceLayout = 'Classic';
     ThermalPrinterService.instance.isConnected();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).clearSnackBars();
+      }
+    });
   }
 
   BillingType _resolveBillingType(BuildContext context) {

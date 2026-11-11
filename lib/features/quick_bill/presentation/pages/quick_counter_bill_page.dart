@@ -16,6 +16,7 @@ import '../widgets/payment_method_selector.dart';
 import '../widgets/products_section_card.dart';
 import '../widgets/quick_bill_bottom_bar.dart';
 import '../widgets/quick_bill_header.dart';
+import '../widgets/quick_bill_preview_dialog.dart';
 import '../../../account/domain/entities/onboarding_preferences.dart';
 import '../../../account/presentation/bloc/account_bloc.dart';
 import '../../../account/presentation/bloc/account_state.dart';
@@ -94,17 +95,7 @@ class QuickCounterBillPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocConsumer<QuickBillBloc, QuickBillState>(
       listener: (context, state) {
-        if (state is QuickBillLoadedState && state.isSavedSuccessfully) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'Bill saved & shared successfully!',
-              ),
-              backgroundColor: AppColors.statusPaidText,
-              behavior: SnackBarBehavior.floating,
-            ),
-          );
-        } else if (state is QuickBillErrorState) {
+        if (state is QuickBillErrorState) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text('Error: ${state.message}'),
@@ -435,32 +426,20 @@ class QuickCounterBillPage extends StatelessWidget {
   }
 
   void _showPreviewDialog(BuildContext context, QuickBillLoadedState state) {
+    String? storeName;
+    try {
+      final accountState = context.read<AccountBloc>().state;
+      if (accountState is AccountLoadedState) {
+        storeName = accountState.profile.storeName;
+      }
+    } catch (_) {}
+
     showDialog(
       context: context,
-      builder: (dialogCtx) => AlertDialog(
-        title: Text('Preview: ${state.draft.invoiceNumber}'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Customer: ${state.draft.customer.name}'),
-            const SizedBox(height: 8),
-            Text('Items: ${state.draft.products.length}'),
-            const SizedBox(height: 8),
-            Text('Payment: ${state.draft.paymentMethod.name.toUpperCase()}'),
-            const SizedBox(height: 8),
-            Text(
-              'Grand Total: ₹${state.draft.grandTotal.toStringAsFixed(2)}',
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogCtx).pop(),
-            child: const Text('Close'),
-          ),
-        ],
+      builder: (dialogCtx) => QuickBillPreviewDialog(
+        draft: state.draft,
+        storeName: storeName,
+        onProceedToPay: () => _navigateToPaymentCollected(context, state),
       ),
     );
   }

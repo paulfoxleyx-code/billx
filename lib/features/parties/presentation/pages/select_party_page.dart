@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
@@ -361,6 +361,8 @@ class _SelectPartyPageState extends State<SelectPartyPage> {
   }
 
   Widget _buildContent(BuildContext context, List<PartyItem> parties, {bool showHeader = true}) {
+    final hasParties = parties.isNotEmpty;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -369,12 +371,16 @@ class _SelectPartyPageState extends State<SelectPartyPage> {
           _buildHeader(context),
           const SizedBox(height: 20),
         ],
-        _buildSearchBar(),
-        const SizedBox(height: 24),
+        if (hasParties) ...[
+          _buildSearchBar(),
+          const SizedBox(height: 24),
+        ],
         _buildQuickSaleSection(),
         const SizedBox(height: 24),
-        _buildRecentCustomersSection(parties),
-        const SizedBox(height: 24),
+        if (hasParties) ...[
+          _buildRecentCustomersSection(parties),
+          const SizedBox(height: 24),
+        ],
         _buildAddNewPartyButton(),
         const SizedBox(height: 32),
       ],
