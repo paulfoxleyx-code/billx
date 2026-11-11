@@ -1111,63 +1111,155 @@ class _PaymentCollectedPageState extends State<PaymentCollectedPage> {
             ),
           ),
           // Real-time live Bluetooth Connection Status indicator
-          ValueListenableBuilder<bool>(
-            valueListenable: ThermalPrinterService.instance.connectionNotifier,
-            builder: (context, isConnected, _) {
-              final printerName = ThermalPrinterService.instance.connectedPrinterName;
-              return Container(
-                margin: const EdgeInsets.only(top: 8),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                decoration: BoxDecoration(
-                  color: isConnected ? const Color(0xFFF0FDF4) : Colors.white,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: isConnected ? const Color(0xFF86EFAC) : const Color(0xFFE2E8F0),
-                    width: 1,
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 8,
-                      height: 8,
+          AnimatedBuilder(
+            animation: Listenable.merge([
+              ThermalPrinterService.instance.connectionNotifier,
+              ThermalPrinterService.instance.isBluetoothEnabledNotifier,
+              ThermalPrinterService.instance.isAutoConnectingNotifier,
+            ]),
+            builder: (context, _) {
+              return FutureBuilder<PrinterConnectionState>(
+                future: ThermalPrinterService.instance.getDetailedConnectionState(),
+                builder: (context, snapshot) {
+                  final isConnected = ThermalPrinterService.instance.connectionNotifier.value;
+                  final isBtOn = ThermalPrinterService.instance.isBluetoothEnabledNotifier.value;
+                  final isConnecting = ThermalPrinterService.instance.isAutoConnectingNotifier.value;
+                  final state = snapshot.data ??
+                      (!isBtOn
+                          ? PrinterConnectionState.bluetoothOff
+                          : (isConnected
+                              ? PrinterConnectionState.connected
+                              : (isConnecting
+                                  ? PrinterConnectionState.connecting
+                                  : PrinterConnectionState.disconnected)));
+
+                  final printerName = ThermalPrinterService.instance.connectedPrinterName;
+
+                  Color dotColor;
+                  String text;
+                  String badgeText;
+                  Color badgeBg;
+                  Color badgeTextColor;
+                  Color cardBg;
+                  Color cardBorder;
+
+                  switch (state) {
+                    case PrinterConnectionState.bluetoothOff:
+                      dotColor = const Color(0xFFDC2626);
+                      text = 'Bluetooth is OFF · Turn on Bluetooth to print';
+                      badgeText = 'BLUETOOTH OFF';
+                      badgeBg = const Color(0xFFFEE2E2);
+                      badgeTextColor = const Color(0xFF991B1B);
+                      cardBg = const Color(0xFFFEF2F2);
+                      cardBorder = const Color(0xFFFECACA);
+                      break;
+                    case PrinterConnectionState.permissionDenied:
+                      dotColor = const Color(0xFFD97706);
+                      text = 'Bluetooth permissions required to print';
+                      badgeText = 'PERMISSION';
+                      badgeBg = const Color(0xFFFEF3C7);
+                      badgeTextColor = const Color(0xFF92400E);
+                      cardBg = Colors.white;
+                      cardBorder = const Color(0xFFFDE68A);
+                      break;
+                    case PrinterConnectionState.noPrinterConfigured:
+                      dotColor = const Color(0xFFD97706);
+                      text = 'No printer paired · Tap Settings to pair first';
+                      badgeText = 'NOT PAIRED';
+                      badgeBg = const Color(0xFFFEF3C7);
+                      badgeTextColor = const Color(0xFF92400E);
+                      cardBg = Colors.white;
+                      cardBorder = const Color(0xFFFDE68A);
+                      break;
+                    case PrinterConnectionState.connecting:
+                      dotColor = const Color(0xFF2563EB);
+                      text = 'Connecting to thermal printer...';
+                      badgeText = 'CONNECTING';
+                      badgeBg = const Color(0xFFDBEAFE);
+                      badgeTextColor = const Color(0xFF1E40AF);
+                      cardBg = const Color(0xFFEFF6FF);
+                      cardBorder = const Color(0xFFBFDBFE);
+                      break;
+                    case PrinterConnectionState.connected:
+                      dotColor = const Color(0xFF16A34A);
+                      text = 'Connected: ${printerName ?? 'Thermal POS Printer'}';
+                      badgeText = 'ONLINE';
+                      badgeBg = const Color(0xFFDCFCE7);
+                      badgeTextColor = const Color(0xFF166534);
+                      cardBg = const Color(0xFFF0FDF4);
+                      cardBorder = const Color(0xFF86EFAC);
+                      break;
+                    case PrinterConnectionState.disconnected:
+                      dotColor = const Color(0xFF94A3B8);
+                      text = 'Device not connected · Ready on print';
+                      badgeText = 'DISCONNECTED';
+                      badgeBg = const Color(0xFFF1F5F9);
+                      badgeTextColor = const Color(0xFF475569);
+                      cardBg = Colors.white;
+                      cardBorder = const Color(0xFFE2E8F0);
+                      break;
+                  }
+
+                  return InkWell(
+                    onTap: () => _openThermalPrinterSettings(context),
+                    borderRadius: BorderRadius.circular(10),
+                    child: Container(
+                      margin: const EdgeInsets.only(top: 8),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                       decoration: BoxDecoration(
-                        color: isConnected ? const Color(0xFF16A34A) : const Color(0xFF94A3B8),
-                        shape: BoxShape.circle,
+                        color: cardBg,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: cardBorder, width: 1),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              color: dotColor,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              text,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: state == PrinterConnectionState.connected
+                                    ? FontWeight.w600
+                                    : FontWeight.w500,
+                                color: state == PrinterConnectionState.bluetoothOff
+                                    ? const Color(0xFFDC2626)
+                                    : (state == PrinterConnectionState.connected
+                                        ? const Color(0xFF166534)
+                                        : const Color(0xFF64748B)),
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: badgeBg,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Text(
+                              badgeText,
+                              style: TextStyle(
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w800,
+                                color: badgeTextColor,
+                                letterSpacing: 0.5,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        isConnected
-                            ? 'Connected: ${printerName ?? 'Thermal POS Printer'}'
-                            : 'Printer Standby · Ready for 1-tap auto-print',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: isConnected ? FontWeight.w600 : FontWeight.w500,
-                          color: isConnected ? const Color(0xFF166534) : const Color(0xFF64748B),
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: isConnected ? const Color(0xFFDCFCE7) : const Color(0xFFF1F5F9),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        isConnected ? 'ONLINE' : 'STANDBY',
-                        style: TextStyle(
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w800,
-                          color: isConnected ? const Color(0xFF166534) : const Color(0xFF475569),
-                          letterSpacing: 0.5,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+                  );
+                },
               );
             },
           ),
@@ -1367,53 +1459,68 @@ class _PaymentCollectedPageState extends State<PaymentCollectedPage> {
 
       final dateStr = DateFormat('dd-MM-yyyy HH:mm').format(widget.draft.date);
 
-      // Check if real Bluetooth printer is connected with a short timeout
-      bool isConnected = false;
-      try {
-        isConnected = await ThermalPrinterService.instance
-            .isConnected()
-            .timeout(const Duration(milliseconds: 500), onTimeout: () => false);
-      } catch (_) {
-        isConnected = false;
-      }
+      // Verify thermal printer readiness with comprehensive checks
+      final readiness = await ThermalPrinterService.instance.ensureReadyForPrinting();
 
-      // If disconnected, attempt auto-connecting to saved default printer
-      if (!isConnected) {
-        try {
-          isConnected = await ThermalPrinterService.instance
-              .autoConnect()
-              .timeout(const Duration(milliseconds: 1500), onTimeout: () => false);
-        } catch (_) {
-          isConnected = false;
-        }
-      }
-
-      if (isConnected) {
-        final paperSize = paperSizeStr.contains('80') ? PaperSize.mm80 : PaperSize.mm58;
-
-        // Generate formatted thermal receipt bytes
-        final bytes = await ThermalPrinterService.instance.generateInvoiceReceiptBytes(
-          storeName: storeName,
-          gstin: gstin,
-          invoiceNo: widget.draft.invoiceNumber,
-          date: dateStr,
-          customerName: widget.draft.customer.name,
-          items: items,
-          subtotal: widget.draft.subtotal,
-          taxAmount: widget.draft.gstAmount,
-          grandTotal: widget.draft.grandTotal,
-          upiId: upiId,
-          paperSize: paperSize,
-          layout: layout,
-          receiptFooter: footer,
-          printGstBreakdown: printGstBreakdown,
-        );
-
-        for (int i = 0; i < copies; i++) {
-          await ThermalPrinterService.instance.printBytes(bytes);
-        }
-
+      if (!readiness.success) {
         if (mounted) {
+          scaffoldMessenger.hideCurrentSnackBar();
+          scaffoldMessenger.showSnackBar(
+            SnackBar(
+              content: Text(readiness.message),
+              backgroundColor: readiness.state == PrinterConnectionState.bluetoothOff
+                  ? const Color(0xFFDC2626)
+                  : AppColors.statusOverdueText,
+              behavior: SnackBarBehavior.floating,
+              duration: const Duration(seconds: 4),
+              action: (readiness.state == PrinterConnectionState.noPrinterConfigured ||
+                      readiness.state == PrinterConnectionState.disconnected ||
+                      readiness.state == PrinterConnectionState.permissionDenied)
+                  ? SnackBarAction(
+                      label: 'Settings',
+                      textColor: Colors.white,
+                      onPressed: () => _openThermalPrinterSettings(this.context),
+                    )
+                  : null,
+            ),
+          );
+        }
+
+        // Show simulated receipt modal as digital preview fallback
+        if (!mounted) return;
+        _showThermalReceiptPreview(this.context, dateStr, items);
+        return;
+      }
+
+      final paperSize = paperSizeStr.contains('80') ? PaperSize.mm80 : PaperSize.mm58;
+
+      // Generate formatted thermal receipt bytes
+      final bytes = await ThermalPrinterService.instance.generateInvoiceReceiptBytes(
+        storeName: storeName,
+        gstin: gstin,
+        invoiceNo: widget.draft.invoiceNumber,
+        date: dateStr,
+        customerName: widget.draft.customer.name,
+        items: items,
+        subtotal: widget.draft.subtotal,
+        taxAmount: widget.draft.gstAmount,
+        grandTotal: widget.draft.grandTotal,
+        upiId: upiId,
+        paperSize: paperSize,
+        layout: layout,
+        receiptFooter: footer,
+        printGstBreakdown: printGstBreakdown,
+      );
+
+      bool printSuccess = true;
+      for (int i = 0; i < copies; i++) {
+        final res = await ThermalPrinterService.instance.printBytes(bytes);
+        if (!res) printSuccess = false;
+      }
+
+      if (mounted) {
+        if (printSuccess) {
+          scaffoldMessenger.hideCurrentSnackBar();
           scaffoldMessenger.showSnackBar(
             SnackBar(
               content: Text(
@@ -1425,11 +1532,23 @@ class _PaymentCollectedPageState extends State<PaymentCollectedPage> {
               behavior: SnackBarBehavior.floating,
             ),
           );
+        } else {
+          scaffoldMessenger.hideCurrentSnackBar();
+          scaffoldMessenger.showSnackBar(
+            SnackBar(
+              content: const Text('Device not connected. Printer failed to print receipt.'),
+              backgroundColor: AppColors.statusOverdueText,
+              behavior: SnackBarBehavior.floating,
+              duration: const Duration(seconds: 4),
+              action: SnackBarAction(
+                label: 'Settings',
+                textColor: Colors.white,
+                onPressed: () => _openThermalPrinterSettings(this.context),
+              ),
+            ),
+          );
+          _showThermalReceiptPreview(this.context, dateStr, items);
         }
-      } else {
-        // Show simulated receipt modal with real receipt layout
-        if (!mounted) return;
-        _showThermalReceiptPreview(this.context, dateStr, items);
       }
     } catch (e) {
       if (mounted) {

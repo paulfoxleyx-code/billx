@@ -34,6 +34,29 @@ class ThermalPrinterDevice {
   });
 }
 
+/// Detailed states of printer availability and Bluetooth readiness.
+enum PrinterConnectionState {
+  bluetoothOff,
+  permissionDenied,
+  noPrinterConfigured,
+  connecting,
+  disconnected,
+  connected,
+}
+
+/// Comprehensive result model returned when verifying or connecting to a thermal printer.
+class PrinterConnectResult {
+  final bool success;
+  final String message;
+  final PrinterConnectionState state;
+
+  const PrinterConnectResult({
+    required this.success,
+    required this.message,
+    required this.state,
+  });
+}
+
 /// Service class to handle Bluetooth thermal POS printer connectivity,
 /// pairing state management, auto-reconnection, and ESC/POS receipt generation for BillX.
 class ThermalPrinterService with WidgetsBindingObserver {
@@ -49,6 +72,9 @@ class ThermalPrinterService with WidgetsBindingObserver {
 
   /// Real-time ValueNotifier indicating whether a printer is actively connected.
   final ValueNotifier<bool> connectionNotifier = ValueNotifier<bool>(false);
+
+  /// Real-time ValueNotifier indicating whether Bluetooth radio is turned ON on this device.
+  final ValueNotifier<bool> isBluetoothEnabledNotifier = ValueNotifier<bool>(true);
 
   /// Real-time ValueNotifier indicating whether an auto-reconnect attempt is in progress.
   final ValueNotifier<bool> isAutoConnectingNotifier = ValueNotifier<bool>(false);
@@ -72,6 +98,10 @@ class ThermalPrinterService with WidgetsBindingObserver {
     try {
       WidgetsBinding.instance.addObserver(this);
     } catch (_) {}
+
+    isBluetoothEnabled().then((bt) {
+      isBluetoothEnabledNotifier.value = bt;
+    });
 
     _loadAutoReconnectPreference().then((_) {
       if (_isAutoReconnectEnabled) {
@@ -103,6 +133,9 @@ class ThermalPrinterService with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      isBluetoothEnabled().then((bt) {
+        isBluetoothEnabledNotifier.value = bt;
+      });
       if (_isAutoReconnectEnabled && !_isExplicitlyDisconnected) {
         startAutoReconnectWatcher();
         checkAndAutoReconnect();
@@ -115,8 +148,16 @@ class ThermalPrinterService with WidgetsBindingObserver {
   /// Start background watchdog timer to automatically detect when the saved printer powers on.
   void startAutoReconnectWatcher() {
     _watchdogTimer?.cancel();
-    _watchdogTimer = Timer.periodic(const Duration(seconds: 6), (_) {
-      checkAndAutoReconnect();
+    _watchdogTimer = Timer.periodic(const Duration(seconds: 6), (_) async {
+      final bt = await isBluetoothEnabled();
+      isBluetoothEnabledNotifier.value = bt;
+      if (bt) {
+        checkAndAutoReconnect();
+      } else {
+        if (connectionNotifier.value) {
+          connectionNotifier.value = false;
+        }
+      }
     });
   }
 
@@ -137,7 +178,9 @@ class ThermalPrinterService with WidgetsBindingObserver {
   /// Check whether Bluetooth is turned ON on the device.
   Future<bool> isBluetoothEnabled() async {
     try {
-      return await PrintBluetoothThermal.bluetoothEnabled;
+      final bool enabled = await PrintBluetoothThermal.bluetoothEnabled;
+      isBluetoothEnabledNotifier.value = enabled;
+      return enabled;
     } catch (_) {
       return false;
     }
@@ -298,6 +341,93 @@ class ThermalPrinterService with WidgetsBindingObserver {
   Future<bool> autoConnect() async {
     _isExplicitlyDisconnected = false;
     return await checkAndAutoReconnect();
+  }
+
+  /// Evaluates the complete Bluetooth, permission, and printer pairing state.
+  Future<PrinterConnectionState> getDetailedConnectionState() async {
+    final bool btOn = await isBluetoothEnabled();
+    if (!btOn) return PrinterConnectionState.bluetoothOff;
+
+    final bool perm = await isPermissionGranted();
+    if (!perm) return PrinterConnectionState.permissionDenied;
+
+    final bool connected = await isConnected();
+    if (connected) return PrinterConnectionState.connected;
+
+    if (_isAutoConnecting) return PrinterConnectionState.connecting;
+
+    final savedMac = await getSavedPrinterMac();
+    if (savedMac == null || savedMac.isEmpty) {
+      return PrinterConnectionState.noPrinterConfigured;
+    }
+
+    return PrinterConnectionState.disconnected;
+  }
+
+  /// Verifies prerequisites (Bluetooth ON, permissions, printer paired/connected)
+  /// and automatically attempts connection to the saved default printer if not yet connected.
+  /// Returns a [PrinterConnectResult] with an end-user actionable message.
+  Future<PrinterConnectResult> ensureReadyForPrinting() async {
+    final bool btOn = await isBluetoothEnabled();
+    if (!btOn) {
+      return const PrinterConnectResult(
+        success: false,
+        message: 'Bluetooth is turned off. Please turn on Bluetooth on your device to print.',
+        state: PrinterConnectionState.bluetoothOff,
+      );
+    }
+
+    final bool perm = await isPermissionGranted();
+    if (!perm) {
+      return const PrinterConnectResult(
+        success: false,
+        message: 'Bluetooth permissions are required to connect to the printer. Please enable nearby devices permission in App Settings.',
+        state: PrinterConnectionState.permissionDenied,
+      );
+    }
+
+    final bool alreadyConnected = await isConnected();
+    if (alreadyConnected) {
+      return PrinterConnectResult(
+        success: true,
+        message: 'Connected to ${_connectedName ?? "thermal printer"}',
+        state: PrinterConnectionState.connected,
+      );
+    }
+
+    final savedMac = await getSavedPrinterMac();
+    final savedName = await getSavedPrinterName();
+    if (savedMac == null || savedMac.isEmpty) {
+      return const PrinterConnectResult(
+        success: false,
+        message: 'No thermal printer configured. Please pair and connect your printer first.',
+        state: PrinterConnectionState.noPrinterConfigured,
+      );
+    }
+
+    // Try auto-connecting to the saved printer
+    try {
+      _isAutoConnecting = true;
+      isAutoConnectingNotifier.value = true;
+      final bool connected = await connect(savedMac, name: savedName);
+      if (connected) {
+        return PrinterConnectResult(
+          success: true,
+          message: 'Connected to ${savedName ?? "thermal printer"}',
+          state: PrinterConnectionState.connected,
+        );
+      }
+    } catch (_) {
+    } finally {
+      _isAutoConnecting = false;
+      isAutoConnectingNotifier.value = false;
+    }
+
+    return PrinterConnectResult(
+      success: false,
+      message: 'Device not connected. Could not connect to "${savedName ?? "printer"}". Ensure printer is powered ON and in Bluetooth range.',
+      state: PrinterConnectionState.disconnected,
+    );
   }
 
   /// Send raw ESC/POS bytes to the connected printer.

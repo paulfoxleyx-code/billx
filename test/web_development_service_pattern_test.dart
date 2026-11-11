@@ -36,32 +36,39 @@ void main() {
     return MultiBlocProvider(
       providers: [
         BlocProvider<AccountBloc>.value(value: accountBloc),
-        BlocProvider<ProductsBloc>(create: (_) => InjectionContainer.createProductsBloc()),
-        BlocProvider<QuickBillBloc>(create: (_) => InjectionContainer.createQuickBillBloc()),
+        BlocProvider<ProductsBloc>(
+          create: (_) => InjectionContainer.createProductsBloc(),
+        ),
+        BlocProvider<QuickBillBloc>(
+          create: (_) => InjectionContainer.createQuickBillBloc(),
+        ),
       ],
       child: MaterialApp(home: child),
     );
   }
 
   group('CatalogJsonLoader pattern resolution', () {
-    test('resolves Web Development under services as Service Pattern', () async {
-      final pattern = await CatalogJsonLoader.getPatternFor(
-        businessType: BusinessType.services,
-        category: 'Web Development',
-      );
+    test(
+      'resolves Web Development under services as Service Pattern',
+      () async {
+        final pattern = await CatalogJsonLoader.getPatternFor(
+          businessType: BusinessType.services,
+          category: 'Web Development',
+        );
 
-      expect(pattern.isService, isTrue);
-      expect(pattern.icon, '💻');
-      expect(pattern.nameLabel, 'Project / Deliverable name');
-      expect(pattern.priceLabel, 'Project / Hourly rate (₹)');
-      expect(pattern.hasStock, isFalse);
-      expect(pattern.hasMrp, isFalse);
-      expect(pattern.hasItemCode, isFalse);
-      expect(pattern.hasSpecialist, isTrue);
-      expect(pattern.specialistLabel, 'Role / Lead');
-      expect(pattern.hasDuration, isTrue);
-      expect(pattern.units, contains('project'));
-    });
+        expect(pattern.isService, isTrue);
+        expect(pattern.icon, '💻');
+        expect(pattern.nameLabel, 'Project / Deliverable name');
+        expect(pattern.priceLabel, 'Project / Hourly rate (₹)');
+        expect(pattern.hasStock, isFalse);
+        expect(pattern.hasMrp, isFalse);
+        expect(pattern.hasItemCode, isFalse);
+        expect(pattern.hasSpecialist, isTrue);
+        expect(pattern.specialistLabel, 'Role / Lead');
+        expect(pattern.hasDuration, isTrue);
+        expect(pattern.units, contains('project'));
+      },
+    );
   });
 
   group('AddProductPage for Web Development', () {
@@ -84,7 +91,10 @@ void main() {
       // Mobile header
       expect(find.text('Add Service'), findsOneWidget);
       expect(find.text('Adding to 💻 Web Development'), findsOneWidget);
-      expect(find.text('Tailored service configuration for Web Development'), findsOneWidget);
+      expect(
+        find.text('Tailored service configuration for Web Development'),
+        findsOneWidget,
+      );
 
       // Service labels
       expect(find.text('Project / Deliverable name'), findsOneWidget);
@@ -94,7 +104,10 @@ void main() {
       // Stock and barcode hidden
       expect(find.text('Opening stock'), findsNothing);
       expect(find.text('Scan barcode to fill name and unit'), findsNothing);
-      expect(find.text('Auto-fill with AI Vision (Photo / Prompt)'), findsNothing);
+      expect(
+        find.text('Auto-fill with AI Vision (Photo / Prompt)'),
+        findsNothing,
+      );
     });
 
     testWidgets('renders Add Service on tablet (820x1180)', (tester) async {
@@ -115,7 +128,10 @@ void main() {
 
       // Tablet AppBar & form
       expect(find.text('Add Service'), findsOneWidget);
-      expect(find.text('Tailored service configuration for Web Development'), findsOneWidget);
+      expect(
+        find.text('Tailored service configuration for Web Development'),
+        findsOneWidget,
+      );
       expect(find.text('Project / Deliverable name'), findsOneWidget);
       expect(find.text('Project / Hourly rate (₹)'), findsOneWidget);
 
@@ -123,69 +139,76 @@ void main() {
       expect(find.text('Opening stock'), findsNothing);
     });
 
-    testWidgets('resolves Service Pattern even when businessType is omitted if AccountBloc is services', (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
+    testWidgets(
+      'resolves Service Pattern even when businessType is omitted if AccountBloc is services',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
 
-      await tester.pumpWidget(
-        buildAppWithAccount(
-          businessType: BusinessType.services,
-          category: 'IT, Creative, Freelance & Web',
-          child: const AddProductPage(
-            category: 'Web Development',
+        await tester.pumpWidget(
+          buildAppWithAccount(
+            businessType: BusinessType.services,
+            category: 'IT, Creative, Freelance & Web',
+            child: const AddProductPage(category: 'Web Development'),
           ),
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.pumpAndSettle();
+        );
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Add Service'), findsOneWidget);
-      expect(find.text('Project / Deliverable name'), findsOneWidget);
-      expect(find.text('Opening stock'), findsNothing);
-    });
+        expect(find.text('Add Service'), findsOneWidget);
+        expect(find.text('Project / Deliverable name'), findsOneWidget);
+        expect(find.text('Opening stock'), findsNothing);
+      },
+    );
   });
 
   group('CategoryProductsPage for Services', () {
-    testWidgets('shows Add Service tooltip, empty state, and navigates to Add Service', (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
+    testWidgets(
+      'shows Add Service tooltip, empty state, and navigates to Add Service',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
 
-      const category = QuickBillCategoryItem(
-        id: 'it_web',
-        title: 'Web Development',
-        iconEmoji: '💻',
-        backgroundColor: Color(0xFFEFF6FF),
-        filterKey: 'Web Development',
-        subCategories: ['All', 'Frontend', 'Backend'],
-      );
+        const category = QuickBillCategoryItem(
+          id: 'it_web',
+          title: 'Web Development',
+          iconEmoji: '💻',
+          backgroundColor: Color(0xFFEFF6FF),
+          filterKey: 'Web Development',
+          subCategories: ['All', 'Frontend', 'Backend'],
+        );
 
-      await tester.pumpWidget(
-        buildAppWithAccount(
-          businessType: BusinessType.services,
-          child: const CategoryProductsPage(
-            category: category,
+        await tester.pumpWidget(
+          buildAppWithAccount(
             businessType: BusinessType.services,
+            child: const CategoryProductsPage(
+              category: category,
+              businessType: BusinessType.services,
+            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      // Empty state mentions service
-      expect(find.text('No services in this category yet'), findsOneWidget);
-      expect(find.text('Only services you add will be shown here.'), findsOneWidget);
-      expect(find.text('Add Service to this Category'), findsOneWidget);
+        // Empty state mentions service
+        expect(find.text('No services in this category yet'), findsOneWidget);
+        expect(
+          find.text('Only services you add will be shown here.'),
+          findsOneWidget,
+        );
+        expect(find.text('Add Service to this Category'), findsOneWidget);
 
-      // Tap Add Service button to navigate
-      await tester.tap(find.text('Add Service to this Category'));
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.pumpAndSettle();
+        // Tap Add Service button to navigate
+        await tester.tap(find.text('Add Service to this Category'));
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pumpAndSettle();
 
-      // AddProductPage opens in Service mode!
-      expect(find.byType(AddProductPage), findsOneWidget);
-      expect(find.text('Add Service'), findsOneWidget);
-      expect(find.text('Project / Deliverable name'), findsOneWidget);
-    });
+        // AddProductPage opens in Service mode!
+        expect(find.byType(AddProductPage), findsOneWidget);
+        expect(find.text('Add Service'), findsOneWidget);
+        expect(find.text('Project / Deliverable name'), findsOneWidget);
+      },
+    );
   });
 }

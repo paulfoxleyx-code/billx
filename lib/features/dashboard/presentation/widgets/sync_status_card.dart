@@ -83,10 +83,10 @@ class SyncStatusCard extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 6.0),
                 decoration: BoxDecoration(
-                  color: syncStatus.isPending ? AppColors.statusPendingBg : AppColors.statusPaidBg,
+                  color: syncStatus.isPending ? AppColors.statusPendingBg : const Color(0xFFF0FDF4),
                   borderRadius: AppDimensions.borderRadiusPill,
                   border: Border.all(
-                    color: syncStatus.isPending ? AppColors.statusPendingBorder : AppColors.statusPaidBorder,
+                    color: syncStatus.isPending ? AppColors.statusPendingBorder : const Color(0xFF86EFAC),
                     width: 1.2,
                   ),
                 ),
@@ -97,7 +97,7 @@ class SyncStatusCard extends StatelessWidget {
                       width: 7,
                       height: 7,
                       decoration: BoxDecoration(
-                        color: syncStatus.isPending ? AppColors.statusPendingDot : AppColors.statusPaidDot,
+                        color: syncStatus.isPending ? AppColors.statusPendingDot : const Color(0xFF16A34A),
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -106,7 +106,7 @@ class SyncStatusCard extends StatelessWidget {
                       child: Text(
                         syncStatus.isPending ? 'Pending' : 'Synced',
                         style: AppTextStyles.pillBadgeText.copyWith(
-                          color: syncStatus.isPending ? AppColors.statusPendingText : AppColors.statusPaidText,
+                          color: syncStatus.isPending ? AppColors.statusPendingText : const Color(0xFF15803D),
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,

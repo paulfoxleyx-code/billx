@@ -82,6 +82,7 @@ class _ThermalPrinterSettingsPageState
   bool _initializedFromBloc = false;
 
   bool _isConnected = false;
+  bool _isBluetoothOn = true;
   String? _connectedName;
   String? _connectedMac;
   String? _savedName;
@@ -107,11 +108,13 @@ class _ThermalPrinterSettingsPageState
       final connected = await ThermalPrinterService.instance.isConnected();
       final savedMac = await ThermalPrinterService.instance.getSavedPrinterMac();
       final savedName = await ThermalPrinterService.instance.getSavedPrinterName();
+      final isBtOn = await ThermalPrinterService.instance.isBluetoothEnabled();
       if (mounted) {
         setState(() {
           _isConnected = connected;
           _savedMac = savedMac;
           _savedName = savedName;
+          _isBluetoothOn = isBtOn;
           if (connected) {
             _connectedMac = ThermalPrinterService.instance.connectedPrinterMac ?? savedMac;
             _connectedName = ThermalPrinterService.instance.connectedPrinterName ?? savedName ?? 'Bluetooth Thermal Printer';
@@ -126,6 +129,20 @@ class _ThermalPrinterSettingsPageState
 
   Future<void> _connectToPrinter(String macAddress, String name) async {
     final messenger = ScaffoldMessenger.of(context);
+    final isBtOn = await ThermalPrinterService.instance.isBluetoothEnabled();
+    if (!isBtOn) {
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Bluetooth is turned off. Please turn on Bluetooth on your device to connect.'),
+          backgroundColor: Color(0xFFDC2626),
+          behavior: SnackBarBehavior.floating,
+          duration: Duration(seconds: 4),
+        ),
+      );
+      return;
+    }
+
     setState(() => _isConnecting = true);
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(
@@ -150,10 +167,10 @@ class _ThermalPrinterSettingsPageState
           content: Text(
             success
                 ? 'Successfully connected to $name!'
-                : 'Failed to connect to $name. Please check printer power.',
+                : 'Device not connected. Could not connect to $name. Please check printer power and range.',
           ),
           backgroundColor: success ? const Color(0xFF16A34A) : AppColors.statusOverdueText,
-          duration: const Duration(seconds: 3),
+          duration: const Duration(seconds: 4),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -162,7 +179,8 @@ class _ThermalPrinterSettingsPageState
       setState(() => _isConnecting = false);
       messenger.showSnackBar(
         SnackBar(
-          content: Text('Connection error: $e'),
+          content: Text('Device not connected: $e'),
+          backgroundColor: AppColors.statusOverdueText,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -229,6 +247,22 @@ class _ThermalPrinterSettingsPageState
 
   Future<void> _handleTestPrint() async {
     final messenger = ScaffoldMessenger.of(context);
+    final readiness = await ThermalPrinterService.instance.ensureReadyForPrinting();
+    if (!readiness.success) {
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(readiness.message),
+          backgroundColor: readiness.state == PrinterConnectionState.bluetoothOff
+              ? const Color(0xFFDC2626)
+              : AppColors.statusOverdueText,
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 4),
+        ),
+      );
+      return;
+    }
+
     setState(() => _isTestingPrint = true);
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(
@@ -255,11 +289,11 @@ class _ThermalPrinterSettingsPageState
           content: Text(
             success
                 ? 'Test receipt printed successfully!'
-                : 'Could not send print job. Ensure printer is connected.',
+                : 'Device not connected. Could not send print job to printer.',
           ),
           backgroundColor: success ? const Color(0xFF16A34A) : AppColors.statusOverdueText,
           behavior: SnackBarBehavior.floating,
-          duration: const Duration(seconds: 3),
+          duration: const Duration(seconds: 4),
         ),
       );
     } catch (e) {
@@ -267,7 +301,8 @@ class _ThermalPrinterSettingsPageState
       setState(() => _isTestingPrint = false);
       messenger.showSnackBar(
         SnackBar(
-          content: Text('Print error: $e'),
+          content: Text('Device not connected: $e'),
+          backgroundColor: AppColors.statusOverdueText,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -358,8 +393,15 @@ class _ThermalPrinterSettingsPageState
                   ),
                   const SizedBox(height: 16),
                   Expanded(
-                    child: FutureBuilder<List<BluetoothInfo>>(
-                      future: ThermalPrinterService.instance.getPairedPrinters(),
+                    child: FutureBuilder<Map<String, dynamic>>(
+                      future: () async {
+                        final isBtOn = await ThermalPrinterService.instance.isBluetoothEnabled();
+                        if (!isBtOn) {
+                          return {'isBtOn': false, 'devices': <BluetoothInfo>[]};
+                        }
+                        final devices = await ThermalPrinterService.instance.getPairedPrinters();
+                        return {'isBtOn': true, 'devices': devices};
+                      }(),
                       builder: (ctx, snapshot) {
                         if (snapshot.connectionState == ConnectionState.waiting) {
                           return const Center(
@@ -377,40 +419,152 @@ class _ThermalPrinterSettingsPageState
                           );
                         }
 
-                        final devices = snapshot.data ?? [];
-                        if (devices.isEmpty) {
+                        final data = snapshot.data;
+                        final isBtOn = (data?['isBtOn'] as bool?) ?? true;
+                        final devices = (data?['devices'] as List<BluetoothInfo>?) ?? [];
+
+                        if (!isBtOn) {
                           return Center(
                             child: Padding(
                               padding: const EdgeInsets.all(20),
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(Icons.print_disabled_outlined, size: 48, color: Color(0xFF94A3B8)),
-                                  const SizedBox(height: 12),
-                                  const Text(
-                                    'No Paired Bluetooth Devices Found',
-                                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
-                                  ),
-                                  const SizedBox(height: 6),
-                                  const Text(
-                                    'Open your phone\'s Bluetooth Settings, pair your thermal printer, and then tap Refresh.',
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                                  Container(
+                                    padding: const EdgeInsets.all(16),
+                                    decoration: const BoxDecoration(
+                                      color: Color(0xFFFEE2E2),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Icon(
+                                      Icons.bluetooth_disabled_rounded,
+                                      size: 44,
+                                      color: Color(0xFFDC2626),
+                                    ),
                                   ),
                                   const SizedBox(height: 16),
-                                  OutlinedButton.icon(
+                                  const Text(
+                                    'Bluetooth is Turned Off',
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold,
+                                      color: Color(0xFF0F172A),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  const Text(
+                                    'Turn on Bluetooth on your device to discover and connect to nearby thermal POS printers.',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(fontSize: 13, color: Color(0xFF64748B), height: 1.4),
+                                  ),
+                                  const SizedBox(height: 20),
+                                  ElevatedButton.icon(
                                     onPressed: () {
                                       setSheetState(() {});
                                     },
                                     icon: const Icon(Icons.refresh_rounded, size: 16),
-                                    label: const Text('Refresh'),
-                                    style: OutlinedButton.styleFrom(
-                                      foregroundColor: AppColors.primaryBlue,
-                                      side: const BorderSide(color: AppColors.primaryBlue),
+                                    label: const Text('Check Again'),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: AppColors.primaryBlue,
+                                      foregroundColor: Colors.white,
+                                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                                     ),
                                   ),
                                 ],
                               ),
+                            ),
+                          );
+                        }
+
+                        if (devices.isEmpty) {
+                          return SingleChildScrollView(
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: const BoxDecoration(
+                                    color: Color(0xFFEFF6FF),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(
+                                    Icons.bluetooth_searching_rounded,
+                                    size: 34,
+                                    color: Color(0xFF1D4ED8),
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                const Text(
+                                  'First-Time Printer Pairing Guide',
+                                  style: TextStyle(
+                                    fontSize: 15.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: Color(0xFF0F172A),
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                const Text(
+                                  'Bluetooth thermal printers must be paired in your phone or tablet\'s system settings before BillX can connect.',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(fontSize: 12, color: Color(0xFF64748B), height: 1.35),
+                                ),
+                                const SizedBox(height: 14),
+                                Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF8FAFC),
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                                  ),
+                                  child: Column(
+                                    children: [
+                                      _buildSetupStep(
+                                        number: '1',
+                                        title: 'Turn on thermal printer',
+                                        description: 'Power ON printer and ensure paper roll is inserted.',
+                                      ),
+                                      const Divider(height: 14, color: Color(0xFFE2E8F0)),
+                                      _buildSetupStep(
+                                        number: '2',
+                                        title: 'Open device Bluetooth settings',
+                                        description: 'Open device Settings → Bluetooth / Connected devices.',
+                                      ),
+                                      const Divider(height: 14, color: Color(0xFFE2E8F0)),
+                                      _buildSetupStep(
+                                        number: '3',
+                                        title: 'Pair printer (PIN: 0000 or 1234)',
+                                        description: 'Select printer (POS-58, POS-80, MPT-II) and enter PIN.',
+                                      ),
+                                      const Divider(height: 14, color: Color(0xFFE2E8F0)),
+                                      _buildSetupStep(
+                                        number: '4',
+                                        title: 'Return to BillX & Refresh',
+                                        description: 'Once paired, tap Refresh below to connect.',
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 14),
+                                SizedBox(
+                                  width: double.infinity,
+                                  child: ElevatedButton.icon(
+                                    onPressed: () {
+                                      setSheetState(() {});
+                                    },
+                                    icon: const Icon(Icons.refresh_rounded, size: 16),
+                                    label: const Text('Refresh Paired Printers', style: TextStyle(fontWeight: FontWeight.w700)),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: AppColors.primaryBlue,
+                                      foregroundColor: Colors.white,
+                                      padding: const EdgeInsets.symmetric(vertical: 11),
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           );
                         }
@@ -513,6 +667,60 @@ class _ThermalPrinterSettingsPageState
           },
         );
       },
+    );
+  }
+
+  Widget _buildSetupStep({
+    required String number,
+    required String title,
+    required String description,
+  }) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 20,
+          height: 20,
+          alignment: Alignment.center,
+          decoration: const BoxDecoration(
+            color: Color(0xFFDBEAFE),
+            shape: BoxShape.circle,
+          ),
+          child: Text(
+            number,
+            style: const TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFF1D4ED8),
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF0F172A),
+                ),
+              ),
+              const SizedBox(height: 1.5),
+              Text(
+                description,
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  color: Color(0xFF64748B),
+                  height: 1.3,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -1074,10 +1282,14 @@ class _ThermalPrinterSettingsPageState
           width: double.infinity,
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: _isConnected ? const Color(0xFFF0FDF4) : const Color(0xFFF8FAFC),
+            color: !_isBluetoothOn
+                ? const Color(0xFFFEF2F2)
+                : (_isConnected ? const Color(0xFFF0FDF4) : const Color(0xFFF8FAFC)),
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: _isConnected ? const Color(0xFF86EFAC) : const Color(0xFFE2E8F0),
+              color: !_isBluetoothOn
+                  ? const Color(0xFFFECACA)
+                  : (_isConnected ? const Color(0xFF86EFAC) : const Color(0xFFE2E8F0)),
               width: 1.2,
             ),
           ),
@@ -1089,12 +1301,18 @@ class _ThermalPrinterSettingsPageState
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: _isConnected ? const Color(0xFFDCFCE7) : const Color(0xFFEFF6FF),
+                      color: !_isBluetoothOn
+                          ? const Color(0xFFFEE2E2)
+                          : (_isConnected ? const Color(0xFFDCFCE7) : const Color(0xFFEFF6FF)),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Icon(
-                      _isConnected ? Icons.bluetooth_connected_rounded : Icons.bluetooth_rounded,
-                      color: _isConnected ? const Color(0xFF16A34A) : const Color(0xFF0F3E99),
+                      !_isBluetoothOn
+                          ? Icons.bluetooth_disabled_rounded
+                          : (_isConnected ? Icons.bluetooth_connected_rounded : Icons.bluetooth_rounded),
+                      color: !_isBluetoothOn
+                          ? const Color(0xFFDC2626)
+                          : (_isConnected ? const Color(0xFF16A34A) : const Color(0xFF0F3E99)),
                       size: 22,
                     ),
                   ),
@@ -1104,9 +1322,11 @@ class _ThermalPrinterSettingsPageState
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          _isConnected
-                              ? (_connectedName ?? 'Bluetooth Thermal Printer')
-                              : (_savedName != null ? 'Saved: $_savedName' : 'Bluetooth ESC/POS POS-58/80 Ready'),
+                          !_isBluetoothOn
+                              ? 'Bluetooth is Turned Off'
+                              : (_isConnected
+                                  ? (_connectedName ?? 'Bluetooth Thermal Printer')
+                                  : (_savedName != null ? 'Saved: $_savedName' : 'No Printer Paired')),
                           style: const TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
@@ -1116,17 +1336,21 @@ class _ThermalPrinterSettingsPageState
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          _isConnected
-                              ? 'Connected (${_connectedMac ?? 'Active'})'
-                              : (_savedMac != null
-                                  ? (isAutoEnabled
-                                      ? 'Standby · Auto-connects when in range ($_savedMac)'
-                                      : 'Offline / Disconnected ($_savedMac)')
-                                  : 'Auto-connects on bill completion for 1-tap printing'),
+                          !_isBluetoothOn
+                              ? 'Turn on Bluetooth on your device to connect to thermal printer.'
+                              : (_isConnected
+                                  ? 'Connected (${_connectedMac ?? 'Active'})'
+                                  : (_savedMac != null
+                                      ? (isAutoEnabled
+                                          ? 'Device not connected · Auto-connects in range ($_savedMac)'
+                                          : 'Offline / Disconnected ($_savedMac)')
+                                      : 'Tap "Pair / Discover Printers" below to connect your printer')),
                           style: TextStyle(
                             fontSize: 12,
-                            color: _isConnected ? const Color(0xFF16A34A) : const Color(0xFF64748B),
-                            fontWeight: _isConnected ? FontWeight.w600 : FontWeight.w400,
+                            color: !_isBluetoothOn
+                                ? const Color(0xFFDC2626)
+                                : (_isConnected ? const Color(0xFF16A34A) : const Color(0xFF64748B)),
+                            fontWeight: (_isConnected || !_isBluetoothOn) ? FontWeight.w600 : FontWeight.w400,
                           ),
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -1137,15 +1361,25 @@ class _ThermalPrinterSettingsPageState
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
-                      color: _isConnected ? const Color(0xFFDCFCE7) : const Color(0xFFFEF3C7),
+                      color: !_isBluetoothOn
+                          ? const Color(0xFFFEE2E2)
+                          : (_isConnected
+                              ? const Color(0xFFDCFCE7)
+                              : (_savedMac != null ? const Color(0xFFF1F5F9) : const Color(0xFFFEF3C7))),
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
-                      _isConnected ? 'ONLINE' : (_savedMac != null ? 'PAIRED' : 'NOT PAIRED'),
+                      !_isBluetoothOn
+                          ? 'BLUETOOTH OFF'
+                          : (_isConnected ? 'ONLINE' : (_savedMac != null ? 'DISCONNECTED' : 'NOT PAIRED')),
                       style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w800,
-                        color: _isConnected ? const Color(0xFF166534) : const Color(0xFF92400E),
+                        color: !_isBluetoothOn
+                            ? const Color(0xFF991B1B)
+                            : (_isConnected
+                                ? const Color(0xFF166534)
+                                : (_savedMac != null ? const Color(0xFF475569) : const Color(0xFF92400E))),
                         letterSpacing: 0.5,
                       ),
                     ),
@@ -1153,13 +1387,37 @@ class _ThermalPrinterSettingsPageState
                 ],
               ),
               const SizedBox(height: 14),
-              const Divider(color: Color(0xFFE2E8F0), height: 1),
+              Divider(
+                color: !_isBluetoothOn ? const Color(0xFFFECACA) : const Color(0xFFE2E8F0),
+                height: 1,
+              ),
               const SizedBox(height: 12),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  if (_isConnected) ...[
+                  if (!_isBluetoothOn) ...[
+                    OutlinedButton.icon(
+                      onPressed: _refreshConnectionStatus,
+                      icon: const Icon(Icons.refresh_rounded, size: 16),
+                      label: const Text('Refresh Bluetooth Status', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFFDC2626),
+                        side: const BorderSide(color: Color(0xFFFCA5A5)),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      ),
+                    ),
+                    TextButton.icon(
+                      onPressed: _showPrinterDiscoverySheet,
+                      icon: const Icon(Icons.search_rounded, size: 16),
+                      label: const Text('Pair / Discover Printers', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.primaryBlue,
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      ),
+                    ),
+                  ] else if (_isConnected) ...[
                     OutlinedButton.icon(
                       onPressed: _isTestingPrint ? null : _handleTestPrint,
                       icon: _isTestingPrint
@@ -1232,15 +1490,19 @@ class _ThermalPrinterSettingsPageState
                       ),
                     ),
                   ],
-                  TextButton.icon(
-                    onPressed: _showPrinterDiscoverySheet,
-                    icon: const Icon(Icons.search_rounded, size: 16),
-                    label: const Text('Pair New', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
-                    style: TextButton.styleFrom(
-                      foregroundColor: AppColors.primaryBlue,
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  if (_isBluetoothOn)
+                    TextButton.icon(
+                      onPressed: _showPrinterDiscoverySheet,
+                      icon: const Icon(Icons.search_rounded, size: 16),
+                      label: Text(
+                        _savedMac != null ? 'Pair New' : 'Pair / Discover Printers',
+                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                      ),
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.primaryBlue,
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      ),
                     ),
-                  ),
                 ],
               ),
             ],

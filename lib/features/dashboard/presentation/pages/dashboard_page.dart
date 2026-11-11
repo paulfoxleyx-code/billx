@@ -15,6 +15,7 @@ import '../widgets/language_card.dart';
 import '../widgets/quick_action_buttons.dart';
 import '../widgets/recent_billing_section.dart';
 import '../widgets/sync_status_card.dart';
+import '../widgets/device_status_card.dart';
 import '../widgets/total_sales_card.dart';
 import '../widgets/ai_assistant_banner_card.dart';
 import '../../../ai_assistant/presentation/pages/ai_vision_prompt_page.dart';
@@ -24,6 +25,7 @@ import '../../../account/presentation/bloc/account_bloc.dart';
 import '../../../account/presentation/bloc/account_state.dart';
 import '../../../account/presentation/pages/account_page.dart';
 import '../../../account/presentation/pages/language_region_page.dart';
+import '../../../account/presentation/pages/thermal_printer_settings_page.dart';
 import '../../../quick_bill/presentation/bloc/quick_bill_bloc.dart';
 import '../../../quick_bill/presentation/bloc/quick_bill_event.dart';
 import '../../../quick_bill/presentation/pages/quick_counter_bill_page.dart';
@@ -467,30 +469,9 @@ class _DashboardPageState extends State<DashboardPage>
                           ),
                         ),
                       ],
-                      const SizedBox(height: 24),
-                      // Additional quick stats container for Desktop
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(20),
-                        decoration: BoxDecoration(
-                          color: AppColors.background,
-                          borderRadius: AppDimensions.borderRadiusLarge,
-                          border: Border.all(color: AppColors.cardBorder),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Device Status',
-                              style: AppTextStyles.cardTitle,
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              'Running on Desktop Viewport • Connected to local POS printer',
-                              style: AppTextStyles.cardSubtitle,
-                            ),
-                          ],
-                        ),
+                      const SizedBox(height: 16),
+                      DeviceStatusCard(
+                        onTap: () => _navigateToThermalPrinterSettings(context),
                       ),
                     ],
                   ),
@@ -500,6 +481,23 @@ class _DashboardPageState extends State<DashboardPage>
             const SizedBox(height: 36),
           ],
         ),
+      ),
+    );
+  }
+
+  void _navigateToThermalPrinterSettings(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) {
+          try {
+            return BlocProvider.value(
+              value: context.read<AccountBloc>(),
+              child: const ThermalPrinterSettingsPage(),
+            );
+          } catch (_) {
+            return const ThermalPrinterSettingsPage();
+          }
+        },
       ),
     );
   }
