@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -8,6 +10,7 @@ import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/di/injection_container.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/screen_size.dart';
+import '../../../../core/services/image_picker_service.dart';
 import '../../../../core/widgets/common_app_bar.dart';
 import '../../../../core/widgets/responsive_bottom_bar.dart';
 import '../../../account/domain/entities/onboarding_preferences.dart';
@@ -64,6 +67,8 @@ class _AddProductPageState extends State<AddProductPage> {
   late String _selectedIcon;
   int _selectedDuration = 30;
   String? _errorMessage;
+  String? _selectedImagePath;
+  String _mediaMode = 'photo';
 
   @override
   void initState() {
@@ -88,6 +93,7 @@ class _AddProductPageState extends State<AddProductPage> {
 
     _selectedUnit = 'piece';
     _selectedIcon = '🏬';
+    _mediaMode = 'photo';
   }
 
   @override
@@ -139,6 +145,7 @@ class _AddProductPageState extends State<AddProductPage> {
                 ? pattern.subcategories.first
                 : null);
         _selectedIcon = pattern.icon;
+        _mediaMode = pattern.isService ? 'icon' : 'photo';
         if (pattern.durationOptions.isNotEmpty) {
           _selectedDuration = pattern.durationOptions.first;
         }
@@ -182,6 +189,48 @@ class _AddProductPageState extends State<AddProductPage> {
         behavior: SnackBarBehavior.floating,
       ),
     );
+  }
+
+  Future<void> _takePhoto() async {
+    try {
+      final file = await ImagePickerService.takePhotoWithCamera(context);
+      if (file != null && mounted) {
+        setState(() {
+          _selectedImagePath = file.path;
+          _mediaMode = 'photo';
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Could not open camera: $e'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _pickFromGallery() async {
+    try {
+      final file = await ImagePickerService.pickImageFromGallery(context);
+      if (file != null && mounted) {
+        setState(() {
+          _selectedImagePath = file.path;
+          _mediaMode = 'photo';
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Could not open gallery: $e'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
   }
 
   void _save({required bool addAnother}) {
@@ -240,6 +289,7 @@ class _AddProductPageState extends State<AddProductPage> {
       specialist: pattern.hasSpecialist ? _specialistController.text.trim() : null,
       itemCode: pattern.hasItemCode ? _itemCodeController.text.trim() : null,
       iconEmoji: _selectedIcon,
+      imagePath: _selectedImagePath,
       description: _descriptionController.text.trim().isNotEmpty
           ? _descriptionController.text.trim()
           : null,
@@ -267,7 +317,10 @@ class _AddProductPageState extends State<AddProductPage> {
       _itemCodeController.clear();
       _specialistController.clear();
       _descriptionController.clear();
-      setState(() => _errorMessage = null);
+      setState(() {
+        _selectedImagePath = null;
+        _errorMessage = null;
+      });
     } else {
       Navigator.of(context).maybePop();
     }
@@ -735,42 +788,8 @@ class _AddProductPageState extends State<AddProductPage> {
                 const SizedBox(height: 16),
               ],
 
-              // Icon Emoji selection
-              if (pattern.suggestedIcons.isNotEmpty) ...[
-                Text('Choose icon', style: AppTextStyles.cardTitle),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: pattern.suggestedIcons.map((emoji) {
-                    final isSel = _selectedIcon == emoji;
-                    return InkWell(
-                      onTap: () => setState(() => _selectedIcon = emoji),
-                      borderRadius: BorderRadius.circular(8),
-                      child: Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: isSel
-                              ? const Color(0xFFE2EBF8)
-                              : AppColors.searchBarBg,
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
-                            color: isSel
-                                ? const Color(0xFF0F3E99)
-                                : Colors.transparent,
-                            width: 1.5,
-                          ),
-                        ),
-                        child: Text(
-                          emoji,
-                          style: const TextStyle(fontSize: 22),
-                        ),
-                      ),
-                    );
-                  }).toList(),
-                ),
-                const SizedBox(height: 16),
-              ],
+              // Visual Media selection (Photo / Live Camera / Icon Badge)
+              _buildVisualMediaSection(pattern),
 
               // Item Code (if applicable)
               if (pattern.hasItemCode) ...[
@@ -798,6 +817,377 @@ class _AddProductPageState extends State<AddProductPage> {
           ),
         ),
         const SizedBox(height: 28),
+      ],
+    );
+  }
+
+  Widget _buildVisualMediaSection(CategoryPattern pattern) {
+    final hasImage = _selectedImagePath != null && File(_selectedImagePath!).existsSync();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              child: Text(
+                pattern.isService ? 'Service Visual (Icon / Photo)' : 'Product Visual (Photo / Icon)',
+                style: AppTextStyles.cardTitle,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            if (hasImage)
+              InkWell(
+                onTap: () => setState(() => _selectedImagePath = null),
+                borderRadius: BorderRadius.circular(6),
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  child: Text(
+                    'Remove Photo',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.statusOverdueText,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+
+        // 2-Option Segmented Tab [ 📷 Photo ]  [ 🎨 Icon ]
+        Container(
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF1F5F9),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: InkWell(
+                  onTap: () => setState(() => _mediaMode = 'photo'),
+                  borderRadius: BorderRadius.circular(8),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    decoration: BoxDecoration(
+                      color: _mediaMode == 'photo' ? Colors.white : Colors.transparent,
+                      borderRadius: BorderRadius.circular(8),
+                      boxShadow: _mediaMode == 'photo'
+                          ? const [BoxShadow(color: Color(0x0D000000), blurRadius: 4, offset: Offset(0, 1))]
+                          : null,
+                    ),
+                    alignment: Alignment.center,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.camera_alt_outlined,
+                          size: 16,
+                          color: _mediaMode == 'photo' ? AppColors.primaryBlue : const Color(0xFF64748B),
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            'Photo',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: _mediaMode == 'photo' ? FontWeight.w700 : FontWeight.w500,
+                              color: _mediaMode == 'photo' ? AppColors.primaryBlue : const Color(0xFF64748B),
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        if (hasImage) ...[
+                          const SizedBox(width: 4),
+                          Container(
+                            width: 6,
+                            height: 6,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFF16A34A),
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: InkWell(
+                  onTap: () => setState(() => _mediaMode = 'icon'),
+                  borderRadius: BorderRadius.circular(8),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    decoration: BoxDecoration(
+                      color: _mediaMode == 'icon' ? Colors.white : Colors.transparent,
+                      borderRadius: BorderRadius.circular(8),
+                      boxShadow: _mediaMode == 'icon'
+                          ? const [BoxShadow(color: Color(0x0D000000), blurRadius: 4, offset: Offset(0, 1))]
+                          : null,
+                    ),
+                    alignment: Alignment.center,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.category_outlined,
+                          size: 16,
+                          color: _mediaMode == 'icon' ? AppColors.primaryBlue : const Color(0xFF64748B),
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            'Icon',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: _mediaMode == 'icon' ? FontWeight.w700 : FontWeight.w500,
+                              color: _mediaMode == 'icon' ? AppColors.primaryBlue : const Color(0xFF64748B),
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        // Photo Mode Body
+        if (_mediaMode == 'photo') ...[
+          if (hasImage) ...[
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: Row(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Image.file(
+                      File(_selectedImagePath!),
+                      width: 72,
+                      height: 72,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Photo Attached',
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF0F172A),
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        const Text(
+                          'Will be displayed on bill receipts and catalog items.',
+                          style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          children: [
+                            OutlinedButton.icon(
+                              onPressed: _takePhoto,
+                              icon: const Icon(Icons.camera_alt_outlined, size: 14),
+                              label: const Text('Retake', style: TextStyle(fontSize: 12)),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: AppColors.primaryBlue,
+                                side: const BorderSide(color: AppColors.primaryBlue),
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                            ),
+                            OutlinedButton.icon(
+                              onPressed: _pickFromGallery,
+                              icon: const Icon(Icons.photo_library_outlined, size: 14),
+                              label: const Text('Gallery', style: TextStyle(fontSize: 12)),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: const Color(0xFF475569),
+                                side: const BorderSide(color: Color(0xFFCBD5E1)),
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ] else ...[
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: const Color(0xFFCBD5E1),
+                ),
+              ),
+              child: Column(
+                children: [
+                  const Icon(Icons.add_a_photo_outlined, size: 36, color: Color(0xFF94A3B8)),
+                  const SizedBox(height: 8),
+                  Text(
+                    pattern.isService ? 'Upload Service Mockup / Portfolio Photo' : 'Upload Product or Furniture Photo',
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF334155),
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  const Text(
+                    'Clear photos help customers easily identify items in billing and receipts.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    alignment: WrapAlignment.center,
+                    children: [
+                      ElevatedButton.icon(
+                        onPressed: _takePhoto,
+                        icon: const Icon(Icons.camera_alt_rounded, size: 16),
+                        label: const Text('Take Live Photo', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primaryBlue,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        ),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: _pickFromGallery,
+                        icon: const Icon(Icons.photo_library_outlined, size: 16),
+                        label: const Text('Gallery', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: const Color(0xFF334155),
+                          side: const BorderSide(color: Color(0xFFCBD5E1)),
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+
+        // Icon Mode Body
+        if (_mediaMode == 'icon') ...[
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEFF6FF),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: const Color(0xFFBFDBFE)),
+                      ),
+                      child: Text(_selectedIcon, style: const TextStyle(fontSize: 24)),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Active Selected Icon',
+                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            pattern.isService
+                                ? 'Pick a service badge from below to identify this deliverable.'
+                                : 'Pick an item emoji/badge to represent this product.',
+                            style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: (pattern.suggestedIcons.isNotEmpty
+                          ? pattern.suggestedIcons
+                          : (pattern.isService
+                              ? const ['💻', '🌐', '📱', '🎨', '🚀', '🔒', '⚙️', '📊']
+                              : const ['🛋️', '🪑', '🚪', '🏬', '📦', '🏷️', '🛒', '🧾']))
+                      .map((emoji) {
+                    final isSel = _selectedIcon == emoji;
+                    return InkWell(
+                      onTap: () => setState(() => _selectedIcon = emoji),
+                      borderRadius: BorderRadius.circular(8),
+                      child: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: isSel ? const Color(0xFFE2EBF8) : AppColors.searchBarBg,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: isSel ? const Color(0xFF0F3E99) : Colors.transparent,
+                            width: 1.5,
+                          ),
+                        ),
+                        child: Text(
+                          emoji,
+                          style: const TextStyle(fontSize: 22),
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ],
+            ),
+          ),
+        ],
+        const SizedBox(height: 16),
       ],
     );
   }

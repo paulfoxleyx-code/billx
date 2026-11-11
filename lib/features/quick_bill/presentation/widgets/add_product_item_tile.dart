@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
@@ -54,6 +56,39 @@ class AddProductItemTile extends StatelessWidget {
     );
   }
 
+  Widget _buildThumbnail({
+    double size = 48,
+    double fontSize = 24,
+    double radius = 12,
+    Color bgColor = const Color(0xFFEEF4FF),
+    String fallbackEmoji = '📦',
+  }) {
+    final hasImg = product.imagePath != null && File(product.imagePath!).existsSync();
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(radius),
+      ),
+      alignment: Alignment.center,
+      child: hasImg
+          ? ClipRRect(
+              borderRadius: BorderRadius.circular(radius),
+              child: Image.file(
+                File(product.imagePath!),
+                width: size,
+                height: size,
+                fit: BoxFit.cover,
+              ),
+            )
+          : Text(
+              product.iconEmoji ?? fallbackEmoji,
+              style: TextStyle(fontSize: fontSize),
+            ),
+    );
+  }
+
   // ─── Format 1: Service layout (Salon, Spa, Personal Care) ────────────────
   Widget _buildServiceLayout(BuildContext context) {
     final priceStr = product.price % 1 == 0
@@ -66,19 +101,13 @@ class AddProductItemTile extends StatelessWidget {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Service Icon Avatar
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: const Color(0xFFF3E8FF),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                product.iconEmoji ?? '✂️',
-                style: const TextStyle(fontSize: 24),
-              ),
+            // Service Icon Avatar / Photo
+            _buildThumbnail(
+              size: 48,
+              fontSize: 24,
+              radius: 12,
+              bgColor: const Color(0xFFF3E8FF),
+              fallbackEmoji: '✂️',
             ),
             const SizedBox(width: 12),
 
@@ -204,19 +233,13 @@ class AddProductItemTile extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Product Emoji / Thumbnail
-        Container(
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(
-            color: const Color(0xFFEEF4FF),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            product.iconEmoji ?? '📦',
-            style: const TextStyle(fontSize: 24),
-          ),
+        // Product Emoji / Photo Thumbnail
+        _buildThumbnail(
+          size: 48,
+          fontSize: 24,
+          radius: 12,
+          bgColor: const Color(0xFFEEF4FF),
+          fallbackEmoji: '📦',
         ),
         const SizedBox(width: 12),
 
@@ -492,18 +515,12 @@ class AddProductItemTile extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: const Color(0xFFEEF4FF),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                product.iconEmoji ?? '📦',
-                style: const TextStyle(fontSize: 22),
-              ),
+            _buildThumbnail(
+              size: 44,
+              fontSize: 22,
+              radius: 10,
+              bgColor: const Color(0xFFEEF4FF),
+              fallbackEmoji: '📦',
             ),
             if (hasMrpDiscount)
               Flexible(

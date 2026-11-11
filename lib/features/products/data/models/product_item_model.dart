@@ -17,6 +17,7 @@ class ProductItemModel extends ProductItem {
     super.description,
     super.itemCode,
     super.iconEmoji,
+    super.imagePath,
   });
 
   factory ProductItemModel.fromJson(Map<String, dynamic> json) {
@@ -36,6 +37,7 @@ class ProductItemModel extends ProductItem {
       description: json['description'] as String?,
       itemCode: json['itemCode'] as String?,
       iconEmoji: json['iconEmoji'] as String?,
+      imagePath: json['imagePath'] as String?,
     );
   }
 
@@ -56,6 +58,7 @@ class ProductItemModel extends ProductItem {
       description: entity.description,
       itemCode: entity.itemCode,
       iconEmoji: entity.iconEmoji,
+      imagePath: entity.imagePath,
     );
   }
 
@@ -76,6 +79,7 @@ class ProductItemModel extends ProductItem {
       'description': description,
       'itemCode': itemCode,
       'iconEmoji': iconEmoji,
+      'imagePath': imagePath,
     };
   }
 }

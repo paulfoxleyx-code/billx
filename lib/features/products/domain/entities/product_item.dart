@@ -17,6 +17,7 @@ class ProductItem extends Equatable {
   final String? description;
   final String? itemCode; // e.g. 'GRO-101', 'SAL-101'
   final String? iconEmoji; // e.g. '🌾', '🥛', '✂️', '🧖‍♀️'
+  final String? imagePath; // Local photo / image file path or URI
 
   const ProductItem({
     required this.id,
@@ -34,6 +35,7 @@ class ProductItem extends Equatable {
     this.description,
     this.itemCode,
     this.iconEmoji,
+    this.imagePath,
   });
 
   ProductItem copyWith({
@@ -52,6 +54,7 @@ class ProductItem extends Equatable {
     String? description,
     String? itemCode,
     String? iconEmoji,
+    String? imagePath,
   }) {
     return ProductItem(
       id: id ?? this.id,
@@ -69,6 +72,7 @@ class ProductItem extends Equatable {
       description: description ?? this.description,
       itemCode: itemCode ?? this.itemCode,
       iconEmoji: iconEmoji ?? this.iconEmoji,
+      imagePath: imagePath ?? this.imagePath,
     );
   }
 
@@ -89,5 +93,6 @@ class ProductItem extends Equatable {
         description,
         itemCode,
         iconEmoji,
+        imagePath,
       ];
 }

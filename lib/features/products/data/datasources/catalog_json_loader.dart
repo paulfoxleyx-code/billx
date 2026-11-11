@@ -89,12 +89,15 @@ class CategoryPattern {
   /// Default fallback pattern for custom/other categories
   factory CategoryPattern.fallback({String? categoryName, bool isService = false}) {
     final name = categoryName ?? (isService ? 'Services' : 'Products');
+    final isFurniture = name.toLowerCase().contains('furniture');
     return CategoryPattern(
       categoryName: name,
-      icon: isService ? '💼' : '🏬',
+      icon: isService ? '💼' : (isFurniture ? '🛋️' : '🏬'),
       isService: isService,
       nameLabel: isService ? 'Service name' : 'Product name',
-      namePlaceholder: isService ? 'e.g. Consultation, Repair, Styling' : 'e.g. Item name, Pack size',
+      namePlaceholder: isService
+          ? 'e.g. Consultation, Repair, Styling'
+          : (isFurniture ? 'e.g. 3-Seater Sofa, Teak Dining Table' : 'e.g. Item name, Pack size'),
       priceLabel: isService ? 'Service fee (₹)' : 'Selling price (₹)',
       pricePlaceholder: '0.00',
       hasMrp: !isService,
@@ -109,11 +112,23 @@ class CategoryPattern {
       hasSpecialist: isService,
       specialistLabel: 'Specialist / Role',
       specialistPlaceholder: 'e.g. Provider, Technician',
-      units: isService ? const ['session', 'service', 'hr'] : const ['piece', 'pack', 'box', 'kg', 'unit'],
+      units: isService
+          ? const ['session', 'service', 'hr']
+          : (isFurniture ? const ['piece', 'set', 'unit'] : const ['piece', 'pack', 'box', 'kg', 'unit']),
       defaultUnit: isService ? 'session' : 'piece',
-      subcategories: isService ? const ['General Service', 'Standard'] : const ['General Items', 'Standard'],
-      suggestedIcons: isService ? const ['💼', '🛠️', '✨', '✂️', '🧑‍🔧'] : const ['🏬', '📦', '🏷️', '🛒', '🧾'],
-      descriptionPlaceholder: 'Enter description and details',
+      subcategories: isService
+          ? const ['General Service', 'Standard']
+          : (isFurniture
+              ? const ['Living Room', 'Bedroom', 'Office Furniture', 'Dining & Kitchen']
+              : const ['General Items', 'Standard']),
+      suggestedIcons: isService
+          ? const ['💼', '🛠️', '✨', '✂️', '🧑‍🔧']
+          : (isFurniture
+              ? const ['🛋️', '🪑', '🛏️', '🚪', '🪵', '📦']
+              : const ['🏬', '📦', '🏷️', '🛒', '🧾']),
+      descriptionPlaceholder: isFurniture
+          ? 'e.g. Solid teak wood, dimensions (WxDxH), upholstery fabric'
+          : 'Enter description and details',
     );
   }
 }
