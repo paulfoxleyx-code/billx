@@ -472,6 +472,8 @@ class _InvoiceSettingsPageState extends State<InvoiceSettingsPage> {
           focusNode: focusNode,
           keyboardType: keyboardType,
           readOnly: !_isEditing,
+          canRequestFocus: _isEditing,
+          mouseCursor: _isEditing ? null : SystemMouseCursors.basic,
           textInputAction: textInputAction ?? TextInputAction.next,
           onSubmitted: onSubmitted ?? (_) => FocusScope.of(context).nextFocus(),
           decoration: InputDecoration(
@@ -489,9 +491,18 @@ class _InvoiceSettingsPageState extends State<InvoiceSettingsPage> {
               borderRadius: AppDimensions.borderRadiusLarge,
               borderSide: _isEditing ? BorderSide.none : const BorderSide(color: AppColors.cardBorder, width: 1),
             ),
-            focusedBorder: OutlineInputBorder(
+            focusedBorder: _isEditing
+                ? OutlineInputBorder(
+                    borderRadius: AppDimensions.borderRadiusLarge,
+                    borderSide: const BorderSide(color: AppColors.primaryBlue, width: 1.5),
+                  )
+                : OutlineInputBorder(
+                    borderRadius: AppDimensions.borderRadiusLarge,
+                    borderSide: const BorderSide(color: AppColors.cardBorder, width: 1),
+                  ),
+            disabledBorder: OutlineInputBorder(
               borderRadius: AppDimensions.borderRadiusLarge,
-              borderSide: const BorderSide(color: AppColors.primaryBlue, width: 1.5),
+              borderSide: const BorderSide(color: AppColors.cardBorder, width: 1),
             ),
             contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
           ),

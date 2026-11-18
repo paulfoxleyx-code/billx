@@ -7,6 +7,7 @@ import '../../../../core/constants/app_text_styles.dart';
 class AiBottomActionBar extends StatelessWidget {
   final bool isDesktopTablet;
   final bool isProcessing;
+  final bool hasPhoto;
   final VoidCallback onProcess;
   final VoidCallback onResetOrChange;
 
@@ -14,6 +15,7 @@ class AiBottomActionBar extends StatelessWidget {
     super.key,
     required this.isDesktopTablet,
     required this.isProcessing,
+    this.hasPhoto = false,
     required this.onProcess,
     required this.onResetOrChange,
   });
@@ -29,23 +31,28 @@ class AiBottomActionBar extends StatelessWidget {
               flex: 4,
               child: SizedBox(
                 height: 50,
-                child: OutlinedButton(
+                child: OutlinedButton.icon(
                   onPressed: onResetOrChange,
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    side: const BorderSide(color: AppColors.cardBorder, width: 1.2),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
+                  icon: Icon(
+                    hasPhoto ? Icons.refresh : Icons.file_upload_outlined,
+                    size: 18,
+                    color: AppColors.textPrimary,
                   ),
-                  child: Text(
-                    'Upload Different Image',
+                  label: Text(
+                    hasPhoto ? 'Upload Different Image' : 'Upload Image',
                     style: AppTextStyles.actionButtonText.copyWith(
                       color: AppColors.textPrimary,
                       fontSize: 13,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    side: const BorderSide(color: AppColors.cardBorder, width: 1.2),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
                   ),
                 ),
               ),
@@ -70,6 +77,17 @@ class AiBottomActionBar extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      if (isProcessing) ...[
+                        const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
                       Flexible(
                         child: Text(
                           isProcessing ? 'Processing...' : 'Process with AI',
@@ -81,8 +99,10 @@ class AiBottomActionBar extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                      const SizedBox(width: 6),
-                      const Icon(Icons.arrow_forward, size: 16),
+                      if (!isProcessing) ...[
+                        const SizedBox(width: 6),
+                        const Icon(Icons.arrow_forward, size: 16),
+                      ],
                     ],
                   ),
                 ),
@@ -121,6 +141,17 @@ class AiBottomActionBar extends StatelessWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
+                    if (isProcessing) ...[
+                      const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                    ],
                     Text(
                       isProcessing ? 'Processing with AI...' : 'Process with AI',
                       style: AppTextStyles.actionButtonText.copyWith(
@@ -128,8 +159,10 @@ class AiBottomActionBar extends StatelessWidget {
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    const Icon(Icons.arrow_forward, size: 20),
+                    if (!isProcessing) ...[
+                      const SizedBox(width: 8),
+                      const Icon(Icons.arrow_forward, size: 20),
+                    ],
                   ],
                 ),
               ),
@@ -138,7 +171,9 @@ class AiBottomActionBar extends StatelessWidget {
             TextButton(
               onPressed: onResetOrChange,
               child: Text(
-                'Take another photo or change prompt',
+                hasPhoto
+                    ? 'Take another photo or change prompt'
+                    : 'Choose a photo to analyze',
                 style: AppTextStyles.cardSubtitle.copyWith(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,

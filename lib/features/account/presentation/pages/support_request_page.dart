@@ -169,6 +169,8 @@ class _SupportRequestPageState extends State<SupportRequestPage> {
       child: TextField(
         controller: controller,
         readOnly: readOnly,
+        canRequestFocus: !readOnly,
+        mouseCursor: readOnly ? SystemMouseCursors.basic : null,
         textInputAction: textInputAction ?? (readOnly ? null : TextInputAction.next),
         onSubmitted: onSubmitted ?? (readOnly ? null : (_) => FocusScope.of(context).nextFocus()),
         maxLines: hintText?.contains('Describe') == true ? 2 : 1,
@@ -178,6 +180,14 @@ class _SupportRequestPageState extends State<SupportRequestPage> {
           filled: true,
           fillColor: AppColors.searchBarBg,
           border: OutlineInputBorder(borderRadius: AppDimensions.borderRadiusLarge, borderSide: BorderSide.none),
+          enabledBorder: OutlineInputBorder(borderRadius: AppDimensions.borderRadiusLarge, borderSide: BorderSide.none),
+          focusedBorder: !readOnly
+              ? OutlineInputBorder(
+                  borderRadius: AppDimensions.borderRadiusLarge,
+                  borderSide: const BorderSide(color: AppColors.primaryBlue, width: 1.5),
+                )
+              : OutlineInputBorder(borderRadius: AppDimensions.borderRadiusLarge, borderSide: BorderSide.none),
+          disabledBorder: OutlineInputBorder(borderRadius: AppDimensions.borderRadiusLarge, borderSide: BorderSide.none),
           contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
         ),
         style: AppTextStyles.cardSubtitle.copyWith(fontSize: 15),

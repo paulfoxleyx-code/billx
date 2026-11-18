@@ -1,5 +1,4 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../domain/entities/ai_vision_models.dart';
 import '../../domain/repositories/ai_vision_repository.dart';
 import 'ai_vision_event.dart';
 import 'ai_vision_state.dart';
@@ -131,8 +130,8 @@ class AiVisionBloc extends Bloc<AiVisionEvent, AiVisionState> {
   void _onResetSession(ResetSessionEvent event, Emitter<AiVisionState> emit) {
     emit(
       const AiVisionState(
-        status: AiVisionStatus.imageLoaded,
-        selectedPhoto: AiPhotoAsset.defaultSample,
+        status: AiVisionStatus.initial,
+        selectedPhoto: null,
         promptText: '',
       ),
     );

@@ -13,8 +13,8 @@ class AiVisionState extends Equatable {
   final String? toastMessage;
 
   const AiVisionState({
-    this.status = AiVisionStatus.imageLoaded,
-    this.selectedPhoto = AiPhotoAsset.defaultSample,
+    this.status = AiVisionStatus.initial,
+    this.selectedPhoto,
     this.promptText = '',
     this.activePreset,
     this.result,

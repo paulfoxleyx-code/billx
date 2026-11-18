@@ -1942,6 +1942,8 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
           controller: controller,
           focusNode: focusNode,
           readOnly: !_isEditing,
+          canRequestFocus: _isEditing,
+          mouseCursor: _isEditing ? null : SystemMouseCursors.basic,
           keyboardType: keyboardType,
           textInputAction: textInputAction ?? TextInputAction.next,
           onSubmitted: onSubmitted ?? (_) => FocusScope.of(context).nextFocus(),
@@ -1956,12 +1958,25 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
               borderRadius: AppDimensions.borderRadiusLarge,
               borderSide: BorderSide.none,
             ),
-            focusedBorder: OutlineInputBorder(
+            enabledBorder: OutlineInputBorder(
               borderRadius: AppDimensions.borderRadiusLarge,
-              borderSide: const BorderSide(
-                color: AppColors.primaryBlue,
-                width: 1.5,
-              ),
+              borderSide: BorderSide.none,
+            ),
+            focusedBorder: _isEditing
+                ? OutlineInputBorder(
+                    borderRadius: AppDimensions.borderRadiusLarge,
+                    borderSide: const BorderSide(
+                      color: AppColors.primaryBlue,
+                      width: 1.5,
+                    ),
+                  )
+                : OutlineInputBorder(
+                    borderRadius: AppDimensions.borderRadiusLarge,
+                    borderSide: BorderSide.none,
+                  ),
+            disabledBorder: OutlineInputBorder(
+              borderRadius: AppDimensions.borderRadiusLarge,
+              borderSide: BorderSide.none,
             ),
             suffixIcon: suffixIcon,
             contentPadding: const EdgeInsets.symmetric(

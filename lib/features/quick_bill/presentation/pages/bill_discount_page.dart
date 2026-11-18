@@ -167,6 +167,8 @@ class _BillDiscountPageState extends State<BillDiscountPage> {
       child: TextField(
         controller: controller,
         readOnly: readOnly,
+        canRequestFocus: !readOnly,
+        mouseCursor: readOnly ? SystemMouseCursors.basic : null,
         textInputAction: textInputAction ?? (readOnly ? null : TextInputAction.done),
         onSubmitted: onSubmitted,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -176,6 +178,14 @@ class _BillDiscountPageState extends State<BillDiscountPage> {
           filled: true,
           fillColor: AppColors.searchBarBg,
           border: OutlineInputBorder(borderRadius: AppDimensions.borderRadiusLarge, borderSide: BorderSide.none),
+          enabledBorder: OutlineInputBorder(borderRadius: AppDimensions.borderRadiusLarge, borderSide: BorderSide.none),
+          focusedBorder: !readOnly
+              ? OutlineInputBorder(
+                  borderRadius: AppDimensions.borderRadiusLarge,
+                  borderSide: const BorderSide(color: AppColors.primaryBlue, width: 1.5),
+                )
+              : OutlineInputBorder(borderRadius: AppDimensions.borderRadiusLarge, borderSide: BorderSide.none),
+          disabledBorder: OutlineInputBorder(borderRadius: AppDimensions.borderRadiusLarge, borderSide: BorderSide.none),
           contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
         ),
         style: AppTextStyles.cardSubtitle.copyWith(fontSize: 15),

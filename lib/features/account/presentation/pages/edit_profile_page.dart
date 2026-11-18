@@ -421,6 +421,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
           controller: controller,
           focusNode: focusNode,
           readOnly: isFieldReadOnly,
+          canRequestFocus: !isFieldReadOnly,
+          mouseCursor: isFieldReadOnly ? SystemMouseCursors.basic : null,
           keyboardType: keyboardType,
           textInputAction:
               textInputAction ??
@@ -446,6 +448,26 @@ class _EditProfilePageState extends State<EditProfilePage> {
                 ? AppColors.cardBorder.withValues(alpha: 0.15)
                 : AppColors.searchBarBg,
             border: OutlineInputBorder(
+              borderRadius: AppDimensions.borderRadiusLarge,
+              borderSide: BorderSide.none,
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: AppDimensions.borderRadiusLarge,
+              borderSide: BorderSide.none,
+            ),
+            focusedBorder: !isFieldReadOnly
+                ? OutlineInputBorder(
+                    borderRadius: AppDimensions.borderRadiusLarge,
+                    borderSide: const BorderSide(
+                      color: AppColors.primaryBlue,
+                      width: 1.5,
+                    ),
+                  )
+                : OutlineInputBorder(
+                    borderRadius: AppDimensions.borderRadiusLarge,
+                    borderSide: BorderSide.none,
+                  ),
+            disabledBorder: OutlineInputBorder(
               borderRadius: AppDimensions.borderRadiusLarge,
               borderSide: BorderSide.none,
             ),

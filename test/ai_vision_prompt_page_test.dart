@@ -4,7 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:billx/core/di/injection_container.dart';
 import 'package:billx/features/account/presentation/bloc/account_bloc.dart';
 import 'package:billx/features/account/presentation/pages/app_settings_page.dart';
+import 'package:billx/features/ai_assistant/domain/entities/ai_vision_models.dart';
 import 'package:billx/features/ai_assistant/presentation/bloc/ai_vision_bloc.dart';
+import 'package:billx/features/ai_assistant/presentation/bloc/ai_vision_event.dart';
 import 'package:billx/features/ai_assistant/presentation/pages/ai_vision_prompt_page.dart';
 import 'package:billx/features/dashboard/presentation/bloc/dashboard_bloc.dart';
 import 'package:billx/features/dashboard/presentation/pages/dashboard_page.dart';
@@ -50,17 +52,13 @@ void main() {
     expect(find.text('Upload photo or instruct AI'), findsOneWidget);
     expect(find.text('AI ACTIVE'), findsOneWidget);
 
-    // Verify Upload Card
+    // Verify Initial Empty State (no dummy model preloaded)
+    expect(find.text('0 of 1 slot used'), findsOneWidget);
     expect(find.text('Upload or snap a photo'), findsOneWidget);
     expect(find.text('Take Photo'), findsOneWidget);
     expect(find.text('Upload Image'), findsOneWidget);
-
-    // Verify Selected Photo Card
-    expect(find.text('SELECTED PHOTO'), findsOneWidget);
-    expect(find.text('Image Ready'), findsOneWidget);
-    expect(find.text('sunset_landscape.jpg'), findsOneWidget);
-    expect(find.text('Replace'), findsOneWidget);
-    expect(find.text('Remove'), findsOneWidget);
+    expect(find.text('SELECTED PHOTO'), findsNothing);
+    expect(find.text('sunset_landscape.jpg'), findsNothing);
 
     // Verify Prompt Card
     expect(find.text('AI PROMPT & INSTRUCTIONS'), findsOneWidget);
@@ -73,6 +71,25 @@ void main() {
 
     // Verify Bottom Action Bar
     expect(find.text('Process with AI'), findsOneWidget);
+    expect(find.text('Choose a photo to analyze'), findsOneWidget);
+
+    // Select a photo and verify Selected Photo Card appears in place of upload card
+    final bloc = tester
+        .element(find.byType(AiVisionPromptPage))
+        .read<AiVisionBloc>();
+    bloc.add(const SelectPhotoEvent(AiPhotoAsset(
+      fileName: 'user_uploaded_item.jpg',
+      fileSizeBytes: 2048576,
+    )));
+    await tester.pumpAndSettle();
+
+    expect(find.text('1 of 1 slot used'), findsOneWidget);
+    expect(find.text('SELECTED PHOTO'), findsOneWidget);
+    expect(find.text('Image Ready'), findsOneWidget);
+    expect(find.text('user_uploaded_item.jpg'), findsOneWidget);
+    expect(find.text('Replace'), findsOneWidget);
+    expect(find.text('Remove'), findsOneWidget);
+    expect(find.text('Upload or snap a photo'), findsNothing);
     expect(
         find.text('Take another photo or change prompt'), findsOneWidget);
   });
@@ -90,18 +107,35 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
     await tester.pumpAndSettle();
 
-    // Left Column header
+    // Left Column header in initial state
     expect(find.text('MEDIA INPUT & ASSETS'), findsOneWidget);
-    expect(find.text('1 of 1 slot used'), findsOneWidget);
+    expect(find.text('0 of 1 slot used'), findsOneWidget);
 
-    // Left Column cards
+    // Left Column cards: Upload card shown, selected photo card hidden
     expect(find.text('Upload or snap a photo'), findsOneWidget);
-    expect(find.text('SELECTED PHOTO'), findsOneWidget);
+    expect(find.text('Take Photo'), findsOneWidget);
+    expect(find.text('SELECTED PHOTO'), findsNothing);
 
     // Right Column cards
     expect(find.text('AI PROMPT & INSTRUCTIONS'), findsOneWidget);
-    expect(find.text('Upload Different Image'), findsOneWidget);
     expect(find.text('Process with AI'), findsOneWidget);
+
+    // Select a photo in landscape mode
+    final bloc = tester
+        .element(find.byType(AiVisionPromptPage))
+        .read<AiVisionBloc>();
+    bloc.add(const SelectPhotoEvent(AiPhotoAsset(
+      fileName: 'camera_capture.jpg',
+      fileSizeBytes: 2048576,
+    )));
+    await tester.pumpAndSettle();
+
+    // Verify 1 of 1 slot used, selected photo card appears and upload card is replaced
+    expect(find.text('1 of 1 slot used'), findsOneWidget);
+    expect(find.text('SELECTED PHOTO'), findsOneWidget);
+    expect(find.text('camera_capture.jpg'), findsOneWidget);
+    expect(find.text('Upload Different Image'), findsOneWidget);
+    expect(find.text('Upload or snap a photo'), findsNothing);
   });
 
   testWidgets(
@@ -113,6 +147,16 @@ void main() {
 
     await tester.pumpWidget(buildAiVisionTestWidget());
     await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpAndSettle();
+
+    // Select a photo so Process with AI succeeds
+    final bloc = tester
+        .element(find.byType(AiVisionPromptPage))
+        .read<AiVisionBloc>();
+    bloc.add(const SelectPhotoEvent(AiPhotoAsset(
+      fileName: 'product_sample.jpg',
+      fileSizeBytes: 2048576,
+    )));
     await tester.pumpAndSettle();
 
     // Scroll and tap preset "Describe image"

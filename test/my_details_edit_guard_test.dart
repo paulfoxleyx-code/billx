@@ -53,9 +53,16 @@ void main() {
       expect(find.text('Save Changes'), findsNothing);
       expect(find.text('Cancel'), findsNothing);
 
-      // Verify business name is readOnly
-      final nameField = tester.widget<TextField>(find.widgetWithText(TextField, 'Acme Stationery').first);
+      // Verify business name is readOnly and cannot request focus
+      final nameFinder = find.widgetWithText(TextField, 'Acme Stationery').first;
+      final nameField = tester.widget<TextField>(nameFinder);
       expect(nameField.readOnly, isTrue);
+      expect(nameField.canRequestFocus, isFalse);
+
+      // Tapping on text field in view mode does not gain focus or show border
+      await tester.tap(nameFinder);
+      await tester.pumpAndSettle();
+      expect(nameField.focusNode?.hasFocus ?? false, isFalse);
 
       // Verify "Add additional phone number" tap does not add fields and does not enter edit mode
       final addPhoneFinder = find.text('Add additional phone number');

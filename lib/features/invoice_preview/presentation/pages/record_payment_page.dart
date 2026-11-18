@@ -205,6 +205,8 @@ class _RecordPaymentPageState extends State<RecordPaymentPage> {
     return TextField(
       controller: controller,
       readOnly: isReadOnly,
+      canRequestFocus: !isReadOnly,
+      mouseCursor: isReadOnly ? SystemMouseCursors.basic : null,
       keyboardType: keyboardType,
       textInputAction: textInputAction ?? (isReadOnly ? null : TextInputAction.next),
       onSubmitted: onSubmitted ?? (isReadOnly ? null : (_) => FocusScope.of(context).nextFocus()),
@@ -214,6 +216,23 @@ class _RecordPaymentPageState extends State<RecordPaymentPage> {
         filled: true,
         fillColor: hasBackground ? AppColors.searchBarBg : AppColors.background,
         border: OutlineInputBorder(
+          borderRadius: AppDimensions.borderRadiusLarge,
+          borderSide: BorderSide.none,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: AppDimensions.borderRadiusLarge,
+          borderSide: BorderSide.none,
+        ),
+        focusedBorder: !isReadOnly
+            ? OutlineInputBorder(
+                borderRadius: AppDimensions.borderRadiusLarge,
+                borderSide: const BorderSide(color: AppColors.primaryBlue, width: 1.5),
+              )
+            : OutlineInputBorder(
+                borderRadius: AppDimensions.borderRadiusLarge,
+                borderSide: BorderSide.none,
+              ),
+        disabledBorder: OutlineInputBorder(
           borderRadius: AppDimensions.borderRadiusLarge,
           borderSide: BorderSide.none,
         ),

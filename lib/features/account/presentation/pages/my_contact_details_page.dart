@@ -648,6 +648,8 @@ class _MyContactDetailsPageState extends State<MyContactDetailsPage> {
         TextField(
           controller: controller,
           readOnly: !_isEditing,
+          canRequestFocus: _isEditing,
+          mouseCursor: _isEditing ? null : SystemMouseCursors.basic,
           keyboardType: keyboardType,
           textInputAction: TextInputAction.next,
           decoration: InputDecoration(
@@ -663,6 +665,26 @@ class _MyContactDetailsPageState extends State<MyContactDetailsPage> {
             filled: true,
             fillColor: _isEditing ? AppColors.searchBarBg : AppColors.cardBorder.withValues(alpha: 0.15),
             border: OutlineInputBorder(
+              borderRadius: AppDimensions.borderRadiusLarge,
+              borderSide: BorderSide.none,
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: AppDimensions.borderRadiusLarge,
+              borderSide: BorderSide.none,
+            ),
+            focusedBorder: _isEditing
+                ? OutlineInputBorder(
+                    borderRadius: AppDimensions.borderRadiusLarge,
+                    borderSide: const BorderSide(
+                      color: AppColors.primaryBlue,
+                      width: 1.5,
+                    ),
+                  )
+                : OutlineInputBorder(
+                    borderRadius: AppDimensions.borderRadiusLarge,
+                    borderSide: BorderSide.none,
+                  ),
+            disabledBorder: OutlineInputBorder(
               borderRadius: AppDimensions.borderRadiusLarge,
               borderSide: BorderSide.none,
             ),
