@@ -19,15 +19,15 @@ class UserProfileModel extends UserProfile {
 
   factory UserProfileModel.fromJson(Map<String, dynamic> json) {
     return UserProfileModel(
-      id: json['id'] as String,
-      name: json['name'] as String,
-      storeName: json['storeName'] as String,
-      initials: json['initials'] as String,
-      phoneNumber: json['phoneNumber'] as String,
-      email: json['email'] as String,
-      gstin: json['gstin'] as String,
-      address: json['address'] as String,
-      upiId: json['upiId'] as String,
+      id: (json['id'] as String?) ?? '',
+      name: (json['name'] as String?) ?? 'Your Store',
+      storeName: (json['storeName'] as String?) ?? 'Your Store',
+      initials: (json['initials'] as String?) ?? 'YS',
+      phoneNumber: (json['phoneNumber'] as String?) ?? '',
+      email: (json['email'] as String?) ?? '',
+      gstin: (json['gstin'] as String?) ?? '',
+      address: (json['address'] as String?) ?? '',
+      upiId: (json['upiId'] as String?) ?? '',
       photoPath: json['photoPath'] as String?,
       domain: (json['domain'] as String?) ?? '',
       role: (json['role'] as String?) ?? 'Business Owner',
@@ -71,6 +71,39 @@ class UserProfileModel extends UserProfile {
       domain: entity.domain,
       role: entity.role,
       additionalPhoneNumbers: entity.additionalPhoneNumbers,
+    );
+  }
+
+  @override
+  UserProfileModel copyWith({
+    String? id,
+    String? name,
+    String? storeName,
+    String? initials,
+    String? phoneNumber,
+    String? email,
+    String? gstin,
+    String? address,
+    String? upiId,
+    String? photoPath,
+    String? domain,
+    String? role,
+    List<String>? additionalPhoneNumbers,
+  }) {
+    return UserProfileModel(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      storeName: storeName ?? this.storeName,
+      initials: initials ?? this.initials,
+      phoneNumber: phoneNumber ?? this.phoneNumber,
+      email: email ?? this.email,
+      gstin: gstin ?? this.gstin,
+      address: address ?? this.address,
+      upiId: upiId ?? this.upiId,
+      photoPath: photoPath ?? this.photoPath,
+      domain: domain ?? this.domain,
+      role: role ?? this.role,
+      additionalPhoneNumbers: additionalPhoneNumbers ?? this.additionalPhoneNumbers,
     );
   }
 }

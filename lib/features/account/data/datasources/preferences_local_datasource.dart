@@ -6,14 +6,24 @@ abstract class PreferencesLocalDataSource {
   Future<void> savePreferences(OnboardingPreferences preferences);
   Future<bool> isAuthenticated();
   Future<void> setAuthenticated(bool value);
+  Future<String?> getAuthToken();
+  Future<void> saveAuthToken(String token);
+  Future<void> clearAuthToken();
+  Future<String?> getOnboardingStep();
+  Future<void> setOnboardingStep(String step);
 }
 
 class PreferencesMockDataSource implements PreferencesLocalDataSource {
   OnboardingPreferences _preferences;
   bool _isAuthenticated = false;
+  String? _onboardingStep;
 
-  PreferencesMockDataSource([OnboardingPreferences? initial])
-      : _preferences = initial ?? const OnboardingPreferences();
+  PreferencesMockDataSource([OnboardingPreferences? initial, bool? authenticated])
+      : _preferences = initial ??
+            OnboardingPreferences(
+              isOnboardingCompleted: authenticated ?? false,
+            ),
+        _isAuthenticated = authenticated ?? (initial?.isOnboardingCompleted ?? false);
 
   @override
   Future<OnboardingPreferences> getPreferences() async => _preferences;
@@ -30,7 +40,35 @@ class PreferencesMockDataSource implements PreferencesLocalDataSource {
   @override
   Future<void> setAuthenticated(bool value) async {
     _isAuthenticated = value;
-    _preferences = _preferences.copyWith(isOnboardingCompleted: value);
+    if (!value) {
+      _preferences = _preferences.copyWith(isOnboardingCompleted: false);
+      _onboardingStep = null;
+    } else {
+      _preferences = _preferences.copyWith(isOnboardingCompleted: true);
+    }
+  }
+
+  String? _token;
+
+  @override
+  Future<String?> getAuthToken() async => _token;
+
+  @override
+  Future<void> saveAuthToken(String token) async {
+    _token = token;
+  }
+
+  @override
+  Future<void> clearAuthToken() async {
+    _token = null;
+  }
+
+  @override
+  Future<String?> getOnboardingStep() async => _onboardingStep;
+
+  @override
+  Future<void> setOnboardingStep(String step) async {
+    _onboardingStep = step;
   }
 }
 
@@ -54,6 +92,8 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
   static const String _keyLogoShowOnInvoice = 'billx_pref_logo_show_on_invoice';
   static const String _keyLogoShowOnThermal = 'billx_pref_logo_show_on_thermal';
   static const String _keyLogoPath = 'billx_pref_logo_path';
+  static const String _keyAuthToken = 'billx_auth_jwt_token';
+  static const String _keyOnboardingStep = 'billx_pref_onboarding_step';
 
   final SharedPreferences? _prefs;
   OnboardingPreferences _memoryCache = const OnboardingPreferences();
@@ -197,8 +237,40 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
       await prefs.setBool(_keyIsAuthenticated, value);
       if (!value) {
         await prefs.setBool(_keyOnboardingDone, false);
+        await prefs.remove(_keyOnboardingStep);
+        _memoryCache = _memoryCache.copyWith(isOnboardingCompleted: false);
       }
     }
-    _memoryCache = _memoryCache.copyWith(isOnboardingCompleted: value);
+  }
+
+  @override
+  Future<String?> getAuthToken() async {
+    final prefs = await _getPrefs();
+    return prefs?.getString(_keyAuthToken);
+  }
+
+  @override
+  Future<void> saveAuthToken(String token) async {
+    final prefs = await _getPrefs();
+    await prefs?.setString(_keyAuthToken, token);
+  }
+
+  @override
+  Future<void> clearAuthToken() async {
+    final prefs = await _getPrefs();
+    await prefs?.remove(_keyAuthToken);
+    await prefs?.remove(_keyOnboardingStep);
+  }
+
+  @override
+  Future<String?> getOnboardingStep() async {
+    final prefs = await _getPrefs();
+    return prefs?.getString(_keyOnboardingStep);
+  }
+
+  @override
+  Future<void> setOnboardingStep(String step) async {
+    final prefs = await _getPrefs();
+    await prefs?.setString(_keyOnboardingStep, step);
   }
 }

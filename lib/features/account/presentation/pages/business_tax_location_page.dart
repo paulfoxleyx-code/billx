@@ -4,8 +4,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/di/injection_container.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/responsive_scaler.dart';
+import '../../data/datasources/account_remote_datasource.dart';
+import '../../data/models/update_location_tax_request_model.dart';
 import '../../domain/entities/onboarding_preferences.dart';
 import '../../domain/entities/user_profile.dart';
 import '../bloc/account_bloc.dart';
@@ -292,7 +295,7 @@ class _BusinessTaxLocationPageState extends State<BusinessTaxLocationPage> {
         businessType: widget.selectedBusinessType,
         businessCategory: widget.businessCategory,
         isCustomCategory: widget.isCustomCategory,
-        isOnboardingCompleted: true,
+        isOnboardingCompleted: false,
         country: currentCountry,
         state: currentState,
         city: currentCity,
@@ -316,6 +319,27 @@ class _BusinessTaxLocationPageState extends State<BusinessTaxLocationPage> {
     } catch (_) {
       // In standalone tests where AccountBloc may not be in tree
     }
+
+    // Persist to Backend API: PUT /api/v1/account/location-tax
+    try {
+      final dataSource = InjectionContainer.accountDataSource;
+      if (dataSource is AccountRemoteDataSource) {
+        dataSource.updateLocationTax(
+          UpdateLocationTaxRequestModel(
+            country: currentCountry,
+            state: currentState,
+            city: currentCity,
+            taxRegistration: currentTaxReg,
+            taxId: currentTaxId,
+            address: '$currentCity, $currentState, $currentCountry',
+          ),
+        );
+      }
+    } catch (_) {}
+
+    try {
+      InjectionContainer.preferencesLocalDataSource.setOnboardingStep('setup_complete');
+    } catch (_) {}
 
     if (widget.onSaveAndContinue != null) {
       widget.onSaveAndContinue!();

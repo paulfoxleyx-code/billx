@@ -1,11 +1,14 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/di/injection_container.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/responsive_scaler.dart';
+import '../../data/datasources/account_remote_datasource.dart';
+import '../../data/models/update_business_setup_request_model.dart';
 import '../../domain/entities/onboarding_preferences.dart';
 import '../../domain/entities/user_profile.dart';
 import '../bloc/account_bloc.dart';
@@ -291,6 +294,37 @@ class _BusinessSetupPageState extends State<BusinessSetupPage> {
     } catch (_) {
       // In standalone widget tests where AccountBloc may not be in tree
     }
+
+    // Persist to Backend API: PUT /api/v1/account/business-setup
+    try {
+      final dataSource = InjectionContainer.accountDataSource;
+      if (dataSource is AccountRemoteDataSource) {
+        dataSource.updateBusinessSetup(
+          UpdateBusinessSetupRequestModel(
+            businessName: _businessNameController.text.trim(),
+            ownerName: _ownerNameController.text.trim(),
+            businessCategory: finalCategory,
+            country: preferences.country,
+            state: _stateController.text.trim().isNotEmpty
+                ? _stateController.text.trim()
+                : widget.initialState,
+            city: _cityController.text.trim().isNotEmpty
+                ? _cityController.text.trim()
+                : widget.initialCity,
+            taxRegistration: _gstRegistrationController.text.trim().isNotEmpty
+                ? _gstRegistrationController.text.trim()
+                : widget.initialGstRegistration,
+            taxId: _gstinController.text.trim().isNotEmpty
+                ? _gstinController.text.trim()
+                : widget.initialGstin,
+          ),
+        );
+      }
+    } catch (_) {}
+
+    try {
+      InjectionContainer.preferencesLocalDataSource.setOnboardingStep('location_tax');
+    } catch (_) {}
 
     if (widget.nextScreenBuilder != null) {
       Navigator.of(context).push(

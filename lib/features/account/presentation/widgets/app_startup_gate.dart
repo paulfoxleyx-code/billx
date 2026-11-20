@@ -3,11 +3,17 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/di/injection_container.dart';
 import '../../../dashboard/presentation/pages/main_navigation_shell.dart';
 import '../bloc/account_bloc.dart';
 import '../bloc/account_event.dart';
 import '../bloc/account_state.dart';
 import '../pages/welcome_page.dart';
+import '../pages/select_business_type_page.dart';
+import '../pages/select_printing_mode_page.dart';
+import '../pages/business_setup_page.dart';
+import '../pages/business_tax_location_page.dart';
+import '../pages/setup_complete_page.dart';
 
 /// Startup Gatekeeper widget that dynamically determines whether to open
 /// the onboarding flow ([WelcomePage]) for new/unauthenticated users or
@@ -25,10 +31,24 @@ class AppStartupGate extends StatefulWidget {
 }
 
 class _AppStartupGateState extends State<AppStartupGate> {
+  String? _persistedOnboardingStep;
+
   @override
   void initState() {
     super.initState();
     if (widget.isAuthenticated == null) {
+      try {
+        InjectionContainer.preferencesLocalDataSource
+            .getOnboardingStep()
+            .then((step) {
+          if (mounted && step != null) {
+            setState(() {
+              _persistedOnboardingStep = step;
+            });
+          }
+        });
+      } catch (_) {}
+
       WidgetsBinding.instance.addPostFrameCallback((_) {
         final bloc = context.read<AccountBloc>();
         if (bloc.state is AccountInitialState) {
@@ -49,7 +69,12 @@ class _AppStartupGateState extends State<AppStartupGate> {
     return BlocBuilder<AccountBloc, AccountState>(
       builder: (context, state) {
         if (state is AccountLoadedState) {
-          return const MainNavigationShell();
+          // If merchant has fully completed onboarding (clicked "Open Home"), open Home Dashboard
+          if (state.preferences.isOnboardingCompleted) {
+            return const MainNavigationShell();
+          }
+          // Otherwise, resume at whichever onboarding screen was in progress!
+          return _resolveOnboardingStep(state);
         } else if (state is AccountUnauthenticatedState ||
             state is AccountLoggedOutState) {
           return const WelcomePage();
@@ -62,6 +87,70 @@ class _AppStartupGateState extends State<AppStartupGate> {
         return _buildSplashScreen();
       },
     );
+  }
+
+  Widget _resolveOnboardingStep(AccountLoadedState state) {
+    final prefs = state.preferences;
+    final profile = state.profile;
+    final step = _persistedOnboardingStep;
+
+    if (step == 'setup_complete' ||
+        (prefs.country.isNotEmpty &&
+            prefs.state.isNotEmpty &&
+            prefs.city.isNotEmpty &&
+            profile.storeName.isNotEmpty)) {
+      return SetupCompletePage(
+        ownerName: profile.name.isNotEmpty
+            ? profile.name.split(' ').first
+            : 'there',
+        businessName:
+            profile.storeName.isNotEmpty ? profile.storeName : 'Your Store',
+        businessType: prefs.businessType,
+        businessCategory: prefs.businessCategory,
+      );
+    }
+
+    if (step == 'location_tax' ||
+        (profile.storeName.isNotEmpty && profile.name.isNotEmpty)) {
+      return BusinessTaxLocationPage(
+        businessName: profile.storeName,
+        ownerName: profile.name,
+        businessCategory: prefs.businessCategory,
+        initialCountry: prefs.country.isNotEmpty ? prefs.country : 'India',
+        initialState: prefs.state,
+        initialCity: prefs.city,
+        initialTaxRegistration: prefs.taxRegistration.isNotEmpty
+            ? prefs.taxRegistration
+            : 'Registered',
+        initialTaxId: prefs.taxId.isNotEmpty ? prefs.taxId : profile.gstin,
+        selectedBillingType: prefs.billingType,
+        selectedBusinessType: prefs.businessType,
+        isCustomCategory: prefs.isCustomCategory,
+      );
+    }
+
+    if (step == 'business_setup') {
+      return BusinessSetupPage(
+        initialBillingType: prefs.billingType,
+        initialBusinessType: prefs.businessType,
+        initialBusinessCategory: prefs.businessCategory,
+      );
+    }
+
+    if (step == 'printing_mode' ||
+        (prefs.businessCategory.isNotEmpty &&
+            prefs.businessCategory != 'Grocery & Supermarket')) {
+      return SelectPrintingModePage(
+        businessType: prefs.businessType,
+        businessCategory: prefs.businessCategory,
+        isCustomCategory: prefs.isCustomCategory,
+        initialBillingType: prefs.billingType,
+        initialPaperSize: prefs.paperSize,
+        initialInvoiceLayout: prefs.invoiceLayout,
+      );
+    }
+
+    return const SelectBusinessTypePage();
   }
 
   Widget _buildSplashScreen() {

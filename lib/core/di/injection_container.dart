@@ -1,5 +1,6 @@
 import '../database/app_database.dart';
 import '../../features/billing/data/datasources/billing_mock_datasource.dart';
+import '../../features/billing/data/datasources/billing_remote_datasource.dart';
 import '../../features/billing/data/repositories/billing_repository_impl.dart';
 import '../../features/billing/domain/repositories/billing_repository.dart';
 import '../../features/billing/domain/usecases/get_billing_summary_usecase.dart';
@@ -32,6 +33,7 @@ import '../../features/invoice_preview/domain/usecases/share_invoice_usecase.dar
 import '../../features/invoice_preview/presentation/bloc/invoice_preview_bloc.dart';
 import '../../features/invoice_preview/presentation/bloc/invoice_preview_event.dart';
 import '../../features/products/data/datasources/products_mock_datasource.dart';
+import '../../features/products/data/datasources/products_remote_datasource.dart';
 import '../../features/products/data/repositories/products_repository_impl.dart';
 import '../../features/products/domain/repositories/products_repository.dart';
 import '../../features/products/domain/usecases/add_product_usecase.dart';
@@ -42,6 +44,7 @@ import '../../features/products/domain/usecases/update_product_usecase.dart';
 import '../../features/products/presentation/bloc/products_bloc.dart';
 import '../../features/products/presentation/bloc/products_event.dart';
 import '../../features/parties/data/datasources/parties_mock_datasource.dart';
+import '../../features/parties/data/datasources/parties_remote_datasource.dart';
 import '../../features/parties/data/repositories/parties_repository_impl.dart';
 import '../../features/parties/domain/repositories/parties_repository.dart';
 import '../../features/parties/domain/usecases/add_party_usecase.dart';
@@ -54,6 +57,8 @@ import '../../features/account/data/datasources/preferences_local_datasource.dar
 import '../../features/account/domain/usecases/get_onboarding_preferences_usecase.dart';
 import '../../features/account/domain/usecases/save_onboarding_preferences_usecase.dart';
 import '../../features/account/data/datasources/account_mock_datasource.dart';
+import '../../features/account/data/datasources/account_remote_datasource.dart';
+import '../network/dio_client.dart';
 import '../../features/account/data/repositories/account_repository_impl.dart';
 import '../../features/account/domain/repositories/account_repository.dart';
 import '../../features/account/domain/usecases/check_auth_status_usecase.dart';
@@ -188,8 +193,19 @@ class InjectionContainer {
     getDashboardDataUseCase = GetDashboardDataUseCase(dashboardRepository);
     triggerSyncUseCase = TriggerSyncUseCase(dashboardRepository);
 
+    // Account & Network Setup
+    preferencesLocalDataSource =
+        preferencesDataSource ?? PreferencesMockDataSource(null, isAuthenticated);
+    final dioClient = DioClient(preferencesDataSource: preferencesLocalDataSource);
+    final fallbackMock = AccountMockDataSource(isAuthenticated: isAuthenticated);
+
     // Billing Data Sources & Repositories
-    billingDataSource = billingDataSourceParam ?? BillingMockDataSource();
+    final billingFallbackMock = BillingMockDataSource();
+    billingDataSource = billingDataSourceParam ??
+        BillingRemoteDataSource(
+          dioClient: dioClient,
+          fallbackMock: billingFallbackMock,
+        );
     billingRepository = BillingRepositoryImpl(dataSource: billingDataSource);
     getBillingSummaryUseCase = GetBillingSummaryUseCase(billingRepository);
     getInvoicesUseCase = GetInvoicesUseCase(billingRepository);
@@ -211,7 +227,12 @@ class InjectionContainer {
     shareInvoiceUseCase = ShareInvoiceUseCase(invoicePreviewRepository);
 
     // Products Data Sources & Repositories
-    productsDataSource = productsDataSourceParam ?? ProductsMockDataSource();
+    final productsFallbackMock = ProductsMockDataSource();
+    productsDataSource = productsDataSourceParam ??
+        ProductsRemoteDataSource(
+          dioClient: dioClient,
+          fallbackMock: productsFallbackMock,
+        );
     productsRepository = ProductsRepositoryImpl(dataSource: productsDataSource);
     getProductsUseCase = GetProductsUseCase(productsRepository);
     getProductsSummaryUseCase = GetProductsSummaryUseCase(productsRepository);
@@ -220,7 +241,12 @@ class InjectionContainer {
     addProductUseCase = AddProductUseCase(productsRepository);
 
     // Parties Data Sources & Repositories
-    partiesDataSource = partiesDataSourceParam ?? PartiesMockDataSource();
+    final partiesFallbackMock = PartiesMockDataSource();
+    partiesDataSource = partiesDataSourceParam ??
+        PartiesRemoteDataSource(
+          dioClient: dioClient,
+          fallbackMock: partiesFallbackMock,
+        );
     partiesRepository = PartiesRepositoryImpl(dataSource: partiesDataSource);
     getPartiesUseCase = GetPartiesUseCase(partiesRepository);
     getPartiesSummaryUseCase = GetPartiesSummaryUseCase(partiesRepository);
@@ -228,8 +254,12 @@ class InjectionContainer {
     deletePartyUseCase = DeletePartyUseCase(partiesRepository);
 
     // Account Data Sources & Repositories
-    preferencesLocalDataSource = preferencesDataSource ?? PreferencesMockDataSource();
-    accountDataSource = accountDataSourceParam ?? AccountMockDataSource(isAuthenticated: isAuthenticated);
+    accountDataSource = accountDataSourceParam ??
+        AccountRemoteDataSource(
+          dioClient: dioClient,
+          preferencesDataSource: preferencesLocalDataSource,
+          fallbackMock: fallbackMock,
+        );
     accountRepository = AccountRepositoryImpl(
       dataSource: accountDataSource,
       preferencesDataSource: preferencesLocalDataSource,

@@ -1,12 +1,15 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/di/injection_container.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/responsive_scaler.dart';
+import '../../data/datasources/account_remote_datasource.dart';
+import '../../data/models/update_business_type_request_model.dart';
 import '../../domain/entities/onboarding_preferences.dart';
 import '../bloc/account_bloc.dart';
 import '../bloc/account_event.dart';
@@ -448,6 +451,25 @@ class _SelectBusinessTypePageState extends State<SelectBusinessTypePage> {
     } catch (_) {
       // In standalone tests where AccountBloc may not be in tree
     }
+
+    // Persist to Backend API: PUT /api/v1/account/business-type
+    try {
+      final dataSource = InjectionContainer.accountDataSource;
+      if (dataSource is AccountRemoteDataSource) {
+        final apiType = _selectedBusinessType == BusinessType.services ? 'services' : 'vendor';
+        dataSource.updateBusinessType(
+          UpdateBusinessTypeRequestModel(
+            businessType: apiType,
+            businessCategory: finalCategory,
+            isCustomCategory: isOther,
+          ),
+        );
+      }
+    } catch (_) {}
+
+    try {
+      InjectionContainer.preferencesLocalDataSource.setOnboardingStep('printing_mode');
+    } catch (_) {}
 
     if (widget.onContinue != null) {
       widget.onContinue!();

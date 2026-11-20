@@ -7,12 +7,14 @@ class VerifyOtpState extends Equatable {
   final String phoneNumber;
   final String otpCode;
   final String? errorMessage;
+  final String? successMessage;
 
   const VerifyOtpState({
     this.status = VerifyOtpStatus.initial,
     this.phoneNumber = '',
     this.otpCode = '',
     this.errorMessage,
+    this.successMessage,
   });
 
   bool get isLoading => status == VerifyOtpStatus.loading;
@@ -24,6 +26,7 @@ class VerifyOtpState extends Equatable {
     String? phoneNumber,
     String? otpCode,
     String? errorMessage,
+    String? successMessage,
     bool clearError = false,
   }) {
     return VerifyOtpState(
@@ -31,9 +34,10 @@ class VerifyOtpState extends Equatable {
       phoneNumber: phoneNumber ?? this.phoneNumber,
       otpCode: otpCode ?? this.otpCode,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+      successMessage: successMessage ?? this.successMessage,
     );
   }
 
   @override
-  List<Object?> get props => [status, phoneNumber, otpCode, errorMessage];
+  List<Object?> get props => [status, phoneNumber, otpCode, errorMessage, successMessage];
 }
