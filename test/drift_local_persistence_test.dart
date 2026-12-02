@@ -5,6 +5,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:billx/core/database/app_database.dart';
 import 'package:billx/core/di/injection_container.dart';
 import 'package:billx/core/utils/invoice_number_formatter.dart';
+import 'package:billx/core/utils/money.dart';
+import 'package:billx/features/quick_bill/presentation/bloc/quick_bill_event.dart';
+import 'package:billx/features/quick_bill/presentation/bloc/quick_bill_state.dart';
 import 'package:billx/features/account/data/datasources/account_local_datasource.dart';
 import 'package:billx/features/account/data/datasources/preferences_local_datasource.dart';
 import 'package:billx/features/account/domain/entities/user_profile.dart';
@@ -407,5 +410,166 @@ void main() {
       expect(await PartiesMockDataSource().getParties(), isEmpty);
       expect(await ProductsMockDataSource().getProducts(), isEmpty);
     });
+
+    test(
+      'Double tap on SaveAndShareBillEvent with real AppDatabase creates only ONE invoice, stock deduction & party balance update',
+      () async {
+        InjectionContainer.initProduction(
+          isAuthenticated: true,
+          sharedPreferences: prefs,
+          db: db,
+        );
+
+        await InjectionContainer.partiesDataSource.addParty(
+          const PartyItemModel(
+            id: 'party_dbl',
+            name: 'Meera Stores',
+            phoneNumber: '+91 90000 22222',
+            initials: 'MS',
+            balance: 0.0,
+            status: PartyStatus.settled,
+          ),
+        );
+        await InjectionContainer.productsDataSource.addProduct(
+          const ProductItemModel(
+            id: 'prod_dbl',
+            name: 'Note Book',
+            price: 100.0,
+            unit: 'pcs',
+            stockQuantity: 10,
+            category: 'Stationery',
+            gstRate: 0.0,
+          ),
+        );
+
+        final bloc = InjectionContainer.createQuickBillBloc();
+        addTearDown(bloc.close);
+        await bloc.stream.firstWhere((s) => s is QuickBillLoadedState);
+
+        final loaded = bloc.state as QuickBillLoadedState;
+        bloc.add(
+          SetBillDraftEvent(
+            loaded.draft.copyWith(
+              customer: const CustomerSelectionModel(
+                id: 'party_dbl',
+                name: 'Meera Stores',
+                description: '+91 90000 22222',
+                isWalkIn: false,
+              ),
+              products: const [
+                BillProductItemModel(
+                  id: 'prod_dbl',
+                  name: 'Note Book',
+                  quantity: 2,
+                  unitPrice: 100.0,
+                ),
+              ],
+              paymentMethod: PaymentMethodType.credit,
+              gstPercentage: 0.0,
+            ),
+          ),
+        );
+        await bloc.stream.firstWhere(
+          (s) => s is QuickBillLoadedState && s.draft.products.isNotEmpty,
+        );
+
+        // Simulate rapid double tap
+        bloc.add(const SaveAndShareBillEvent());
+        bloc.add(const SaveAndShareBillEvent());
+
+        await bloc.stream.firstWhere(
+          (s) => s is QuickBillLoadedState && s.isSavedSuccessfully,
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+
+        final invoices = await db.getAllInvoices();
+        expect(invoices, hasLength(1));
+
+        final product = (await db.getProductById('prod_dbl'))!;
+        expect(product.stockQuantity, 8); // Deducted once (10 - 2)
+
+        final movements = await db.getStockMovementsForProduct('prod_dbl');
+        expect(movements, hasLength(1));
+        expect(movements.single.delta, -2);
+
+        final party = (await db.getPartyById('party_dbl'))!;
+        expect(party.balanceMinor, Money.fromMajor(200.0).minorUnits);
+      },
+    );
+
+    test(
+      'BillingLocalDataSource & PartiesLocalDataSource compute OVERDUE at query time and update across payments',
+      () async {
+        InjectionContainer.initProduction(
+          isAuthenticated: true,
+          sharedPreferences: prefs,
+          db: db,
+        );
+
+        await InjectionContainer.partiesDataSource.addParty(
+          const PartyItemModel(
+            id: 'party_od',
+            name: 'Past Due Traders',
+            phoneNumber: '+91 91234 56789',
+            initials: 'PD',
+            balance: 0.0,
+            status: PartyStatus.settled,
+          ),
+        );
+
+        final inv = await db.createBillTransaction(
+          CreateBillRequest(
+            series: 'INV',
+            partyId: 'party_od',
+            clientName: 'Past Due Traders',
+            invoiceDate: DateTime.now().subtract(const Duration(days: 10)),
+            dueDate: DateTime.now().subtract(const Duration(days: 2)),
+            subtotalMinor: 100000,
+            totalMinor: 100000,
+            amountPaidMinor: 0,
+            paymentMethod: 'CREDIT',
+            items: const [],
+          ),
+        );
+
+        // Stored DB status stays PENDING, but query-time datasources report OVERDUE
+        expect(inv.status, 'PENDING');
+        final invoices = await InjectionContainer.billingDataSource.getInvoices();
+        expect(invoices.single.status, InvoiceStatus.overdue);
+
+        final billingSummary =
+            await InjectionContainer.billingDataSource.getBillingSummary();
+        expect(billingSummary.overdueCount, 1);
+
+        final parties = await InjectionContainer.partiesDataSource.getParties();
+        expect(parties.single.status, PartyStatus.overdue);
+        expect(parties.single.balance, 1000.0);
+
+        // Partial payment -> stored PARTIALLY_PAID; still past due so query computes OVERDUE
+        final partial = await db.recordPaymentTransaction(
+          invoiceId: inv.id,
+          amountMinor: 40000,
+          method: 'UPI',
+        );
+        expect(partial.status, 'PARTIALLY_PAID');
+
+        // Final payment settles invoice & party balance cleanly
+        final settled = await db.recordPaymentTransaction(
+          invoiceId: inv.id,
+          amountMinor: 60000,
+          method: 'CASH',
+        );
+        expect(settled.status, 'PAID');
+
+        final invoicesAfter =
+            await InjectionContainer.billingDataSource.getInvoices();
+        expect(invoicesAfter.single.status, InvoiceStatus.paid);
+
+        final partiesAfter =
+            await InjectionContainer.partiesDataSource.getParties();
+        expect(partiesAfter.single.status, PartyStatus.settled);
+        expect(partiesAfter.single.balance, 0.0);
+      },
+    );
   });
 }

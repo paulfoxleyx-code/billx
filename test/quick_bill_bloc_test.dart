@@ -259,5 +259,61 @@ void main() {
 
       bloc.close();
     });
+
+    test('Double tap on SaveAndShareBillEvent saves only once until draft is modified', () async {
+      final bloc = QuickBillBloc(
+        getQuickBillDraftUseCase: InjectionContainer.getQuickBillDraftUseCase,
+        updatePaymentMethodUseCase: InjectionContainer.updatePaymentMethodUseCase,
+        updateProductQuantityUseCase: InjectionContainer.updateProductQuantityUseCase,
+        saveBillDraftUseCase: InjectionContainer.saveBillDraftUseCase,
+      );
+
+      bloc.add(const LoadQuickBillEvent());
+      await bloc.stream.firstWhere((s) => s is QuickBillLoadedState);
+
+      bloc.add(const ChangeProductQuantityEvent(
+        productId: 'prod_orange',
+        quantity: 2,
+        productName: 'Nagpur Sweet Orange',
+        unitPrice: 80.0,
+      ));
+      await bloc.stream.firstWhere(
+        (s) => s is QuickBillLoadedState && s.draft.products.isNotEmpty,
+      );
+
+      final emitted = <QuickBillLoadedState>[];
+      final sub = bloc.stream.listen((s) {
+        if (s is QuickBillLoadedState) emitted.add(s);
+      });
+
+      // Double tap SaveAndShareBillEvent back-to-back
+      bloc.add(const SaveAndShareBillEvent());
+      bloc.add(const SaveAndShareBillEvent());
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+
+      expect(emitted.where((s) => s.isSaving).length, 1);
+      expect(emitted.where((s) => s.isSavedSuccessfully).length, 1);
+
+      // Adding another product unlocks saving for the next bill
+      bloc.add(const ChangeProductQuantityEvent(
+        productId: 'prod_orange',
+        quantity: 1,
+        productName: 'Nagpur Sweet Orange',
+        unitPrice: 80.0,
+      ));
+      await bloc.stream.firstWhere(
+        (s) => s is QuickBillLoadedState && !s.isSavedSuccessfully,
+      );
+
+      bloc.add(const SaveAndShareBillEvent());
+      await bloc.stream.firstWhere(
+        (s) => s is QuickBillLoadedState && s.isSavedSuccessfully,
+      );
+
+      expect(emitted.where((s) => s.isSaving).length, 2);
+
+      await sub.cancel();
+      await bloc.close();
+    });
   });
 }

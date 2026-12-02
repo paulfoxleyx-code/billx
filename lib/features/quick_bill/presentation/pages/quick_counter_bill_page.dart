@@ -369,6 +369,7 @@ class QuickCounterBillPage extends StatelessWidget {
     BuildContext context,
     QuickBillLoadedState state,
   ) {
+    if (state.isSaving || state.isSavedSuccessfully) return;
     context.read<QuickBillBloc>().add(const SaveAndShareBillEvent());
 
     // Save transaction to Recent Client Billing

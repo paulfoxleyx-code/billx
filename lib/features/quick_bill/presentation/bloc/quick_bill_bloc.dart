@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../domain/usecases/get_quick_bill_draft_usecase.dart';
 import '../../domain/usecases/repeat_last_sale_usecase.dart';
@@ -6,6 +7,59 @@ import '../../domain/usecases/update_payment_method_usecase.dart';
 import '../../domain/usecases/update_product_quantity_usecase.dart';
 import 'quick_bill_event.dart';
 import 'quick_bill_state.dart';
+
+EventTransformer<E> _droppable<E>() {
+  return (events, mapper) {
+    return events.transform(
+      StreamTransformer.fromBind((stream) {
+        late final StreamController<E> controller;
+        var busy = false;
+        StreamSubscription<E>? outerSub;
+        StreamSubscription<E>? innerSub;
+
+        controller = StreamController<E>(
+          sync: true,
+          onCancel: () async {
+            await innerSub?.cancel();
+            await outerSub?.cancel();
+          },
+        );
+
+        outerSub = stream.listen(
+          (event) {
+            if (busy) return;
+            busy = true;
+            innerSub = mapper(event).listen(
+              controller.add,
+              onError: controller.addError,
+              onDone: () {
+                busy = false;
+              },
+            );
+          },
+          onError: controller.addError,
+          onDone: () {
+            if (!busy && !controller.isClosed) {
+              controller.close();
+            } else {
+              // Close once active inner stream completes.
+              Future<void>.microtask(() async {
+                while (busy) {
+                  await Future<void>.delayed(const Duration(milliseconds: 1));
+                }
+                if (!controller.isClosed) {
+                  await controller.close();
+                }
+              });
+            }
+          },
+        );
+
+        return controller.stream;
+      }),
+    );
+  };
+}
 
 class QuickBillBloc extends Bloc<QuickBillEvent, QuickBillState> {
   final GetQuickBillDraftUseCase getQuickBillDraftUseCase;
@@ -26,7 +80,10 @@ class QuickBillBloc extends Bloc<QuickBillEvent, QuickBillState> {
     on<SelectCustomerEvent>(_onSelectCustomer);
     on<UpdateBillDiscountEvent>(_onUpdateBillDiscount);
     on<ChangeProductQuantityEvent>(_onChangeProductQuantity);
-    on<SaveAndShareBillEvent>(_onSaveAndShareBill);
+    on<SaveAndShareBillEvent>(
+      _onSaveAndShareBill,
+      transformer: _droppable<SaveAndShareBillEvent>(),
+    );
     on<RepeatLastSaleEvent>(_onRepeatLastSale);
     on<SetBillDraftEvent>(_onSetBillDraft);
     on<ResetQuickBillEvent>(_onResetQuickBill);
@@ -39,7 +96,10 @@ class QuickBillBloc extends Bloc<QuickBillEvent, QuickBillState> {
     if (state is QuickBillLoadedState) {
       final current = state as QuickBillLoadedState;
       final updatedDraft = current.draft.copyWith(customer: event.customer);
-      emit(current.copyWith(draft: updatedDraft));
+      emit(current.copyWith(
+        draft: updatedDraft,
+        isSavedSuccessfully: false,
+      ));
     }
   }
 
@@ -49,7 +109,10 @@ class QuickBillBloc extends Bloc<QuickBillEvent, QuickBillState> {
   ) {
     if (state is QuickBillLoadedState) {
       final current = state as QuickBillLoadedState;
-      emit(current.copyWith(draft: current.draft.copyWith(discount: event.discount)));
+      emit(current.copyWith(
+        draft: current.draft.copyWith(discount: event.discount),
+        isSavedSuccessfully: false,
+      ));
     }
   }
 
@@ -74,7 +137,10 @@ class QuickBillBloc extends Bloc<QuickBillEvent, QuickBillState> {
       final current = state as QuickBillLoadedState;
       try {
         final updated = await updatePaymentMethodUseCase(event.method);
-        emit(current.copyWith(draft: updated));
+        emit(current.copyWith(
+          draft: updated,
+          isSavedSuccessfully: false,
+        ));
       } catch (e) {
         emit(QuickBillErrorState(e.toString()));
       }
@@ -97,7 +163,10 @@ class QuickBillBloc extends Bloc<QuickBillEvent, QuickBillState> {
           durationMinutes: event.durationMinutes,
           unit: event.unit,
         );
-        emit(current.copyWith(draft: updated));
+        emit(current.copyWith(
+          draft: updated,
+          isSavedSuccessfully: false,
+        ));
       } catch (e) {
         emit(QuickBillErrorState(e.toString()));
       }
@@ -108,20 +177,21 @@ class QuickBillBloc extends Bloc<QuickBillEvent, QuickBillState> {
     SaveAndShareBillEvent event,
     Emitter<QuickBillState> emit,
   ) async {
-    if (state is QuickBillLoadedState) {
-      final current = state as QuickBillLoadedState;
-      emit(current.copyWith(isSaving: true));
-      try {
-        await saveBillDraftUseCase(current.draft);
-        final emptyDraft = await getQuickBillDraftUseCase();
-        emit(current.copyWith(
-          draft: emptyDraft,
-          isSaving: false,
-          isSavedSuccessfully: true,
-        ));
-      } catch (e) {
-        emit(current.copyWith(isSaving: false));
-      }
+    if (state is! QuickBillLoadedState) return;
+    final current = state as QuickBillLoadedState;
+    if (current.isSaving || current.isSavedSuccessfully) return;
+
+    emit(current.copyWith(isSaving: true));
+    try {
+      await saveBillDraftUseCase(current.draft);
+      final emptyDraft = await getQuickBillDraftUseCase();
+      emit(current.copyWith(
+        draft: emptyDraft,
+        isSaving: false,
+        isSavedSuccessfully: true,
+      ));
+    } catch (e) {
+      emit(current.copyWith(isSaving: false));
     }
   }
 
@@ -130,7 +200,8 @@ class QuickBillBloc extends Bloc<QuickBillEvent, QuickBillState> {
     Emitter<QuickBillState> emit,
   ) async {
     try {
-      await saveBillDraftUseCase.repository.resetDraft(invoiceNumber: event.invoiceNumber);
+      await saveBillDraftUseCase.repository
+          .resetDraft(invoiceNumber: event.invoiceNumber);
       final draft = await getQuickBillDraftUseCase();
       emit(QuickBillLoadedState(draft: draft));
     } catch (e) {
