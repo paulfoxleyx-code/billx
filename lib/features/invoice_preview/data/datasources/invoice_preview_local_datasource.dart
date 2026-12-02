@@ -1,16 +1,18 @@
-import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/database/app_database.dart';
+import '../../../../core/utils/money.dart';
 import '../../../account/data/datasources/account_mock_datasource.dart';
-import '../../../quick_bill/data/datasources/quick_bill_local_datasource.dart';
+import '../../../account/domain/entities/user_profile.dart';
 import '../models/business_entity_model.dart';
 import '../models/client_address_model.dart';
 import '../models/invoice_detail_model.dart';
+import '../models/invoice_line_item_model.dart';
 import '../services/invoice_pdf_service.dart';
 import 'invoice_preview_mock_datasource.dart';
 
-/// Durable local [InvoicePreviewDataSource] reading persisted invoice snapshots
-/// from [SharedPreferences] and Drift [AppDatabase], backed by [InvoicePdfService].
+/// Durable local [InvoicePreviewDataSource] reading immutable invoice snapshots
+/// and line items directly from Drift v2 ([Invoices] + [InvoiceItems]),
+/// backed by [InvoicePdfService].
 class InvoicePreviewLocalDataSource implements InvoicePreviewDataSource {
   final AppDatabase database;
   final AccountDataSource accountDataSource;
@@ -37,24 +39,6 @@ class InvoicePreviewLocalDataSource implements InvoicePreviewDataSource {
   @override
   Future<InvoiceDetailModel> getInvoiceDetail(String invoiceNumber) async {
     final normalized = _normalizeNumber(invoiceNumber);
-    final prefs = await _getPrefs();
-
-    if (prefs != null) {
-      final raw = prefs.getString(QuickBillLocalDataSource.keyInvoiceDetailsMap);
-      if (raw != null && raw.isNotEmpty) {
-        try {
-          final map = jsonDecode(raw) as Map<String, dynamic>;
-          final entry = normalized.isNotEmpty
-              ? map[normalized]
-              : (map.isNotEmpty ? map.values.last : null);
-          if (entry is Map<String, dynamic>) {
-            return InvoiceDetailModel.fromJson(entry);
-          }
-        } catch (_) {}
-      }
-    }
-
-    // Fallback to matching Drift invoice header combined with current store profile
     final rows = await database.getAllInvoices();
     final matched = rows.where((r) {
       if (normalized.isEmpty) return true;
@@ -63,39 +47,90 @@ class InvoicePreviewLocalDataSource implements InvoicePreviewDataSource {
     }).toList();
 
     final profile = await accountDataSource.getUserProfile();
-    final issuer = BusinessEntityModel(
-      name: profile.storeName.isNotEmpty ? profile.storeName : 'Your Store',
-      initials: profile.initials.isNotEmpty ? profile.initials : 'YS',
-      gstin: profile.gstin,
-      address: profile.address,
-    );
 
     if (matched.isNotEmpty) {
       final row = matched.last;
+      final itemRows = await database.getInvoiceItemsForInvoice(row.id);
+
+      final storeName = row.businessNameSnapshot.trim().isNotEmpty
+          ? row.businessNameSnapshot
+          : (profile.storeName.isNotEmpty ? profile.storeName : 'Your Store');
+      final storeTaxId = row.businessTaxIdSnapshot.trim().isNotEmpty
+          ? row.businessTaxIdSnapshot
+          : profile.gstin;
+      final storeAddress = row.businessAddressSnapshot.trim().isNotEmpty
+          ? row.businessAddressSnapshot
+          : profile.address;
+
+      final items = itemRows
+          .map(
+            (i) => InvoiceLineItemModel(
+              name: i.descriptionSnapshot,
+              quantity: i.quantity,
+              rate: Money.fromMinor(i.unitPriceMinor, currency: row.currency)
+                  .majorUnits,
+              amount: Money.fromMinor(i.lineTotalMinor, currency: row.currency)
+                  .majorUnits,
+            ),
+          )
+          .toList();
+
+      final gstPct = itemRows.isNotEmpty
+          ? itemRows.first.gstRate
+          : ((row.subtotalMinor - row.discountTotalMinor) > 0 &&
+                  row.taxTotalMinor > 0
+              ? double.parse(
+                  ((row.taxTotalMinor /
+                              (row.subtotalMinor - row.discountTotalMinor)) *
+                          100.0)
+                      .toStringAsFixed(2),
+                )
+              : 0.0);
+
+      final isPaid = AppDatabase.deriveEffectiveStatus(row) == 'PAID';
+
       return InvoiceDetailModel(
         invoiceNumber: row.invoiceNumber,
-        issuer: issuer,
+        issuer: BusinessEntityModel(
+          name: storeName,
+          initials: UserProfile.computeInitials(storeName),
+          gstin: storeTaxId,
+          address: storeAddress,
+        ),
         client: ClientAddressModel(
-          clientName: row.clientName,
-          address: '',
+          clientName: row.customerNameSnapshot.trim().isNotEmpty
+              ? row.customerNameSnapshot
+              : row.clientName,
+          address: row.customerAddressSnapshot,
           invoiceDate: row.invoiceDate,
         ),
-        items: const [],
-        subtotal: row.amount,
-        discount: 0.0,
-        gstPercentage: 0.0,
-        gstAmount: 0.0,
-        total: row.amount,
-        isPaid: row.status.toLowerCase() == 'paid',
-        paymentMethod: 'CASH',
+        items: items,
+        subtotal: Money.fromMinor(row.subtotalMinor, currency: row.currency)
+            .majorUnits,
+        discount: Money.fromMinor(row.discountTotalMinor, currency: row.currency)
+            .majorUnits,
+        gstPercentage: gstPct,
+        gstAmount: Money.fromMinor(row.taxTotalMinor, currency: row.currency)
+            .majorUnits,
+        total:
+            Money.fromMinor(row.totalMinor, currency: row.currency).majorUnits,
+        isPaid: isPaid,
+        paymentMethod: row.paymentMethod,
         paymentDate: row.invoiceDate,
-        note: 'Thank you for your business.',
+        note: row.notes ?? 'Thank you for your business.',
       );
     }
 
+    final issuerName =
+        profile.storeName.isNotEmpty ? profile.storeName : 'Your Store';
     return InvoiceDetailModel(
       invoiceNumber: invoiceNumber.isEmpty ? 'INV-0001' : invoiceNumber,
-      issuer: issuer,
+      issuer: BusinessEntityModel(
+        name: issuerName,
+        initials: UserProfile.computeInitials(issuerName),
+        gstin: profile.gstin,
+        address: profile.address,
+      ),
       client: ClientAddressModel(
         clientName: 'Walk-in Customer',
         address: '',

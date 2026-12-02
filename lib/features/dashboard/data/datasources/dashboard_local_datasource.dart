@@ -1,14 +1,16 @@
 import 'dart:async';
 import 'package:drift/drift.dart' as drift;
 import '../../../../core/database/app_database.dart';
+import '../../../../core/utils/invoice_number_formatter.dart';
+import '../../../../core/utils/money.dart';
 import '../../domain/entities/recent_bill.dart';
 import '../models/recent_bill_model.dart';
 import '../models/sales_metrics_model.dart';
 import '../models/sync_status_model.dart';
 import 'dashboard_mock_datasource.dart';
 
-/// Drift SQLite-backed [DashboardDataSource] computing live metrics and
-/// recent billing activity from persisted [Invoices].
+/// Drift SQLite v2-backed [DashboardDataSource] computing live minor-unit metrics
+/// and recent billing activity from persisted [Invoices].
 class DashboardLocalDataSource implements DashboardDataSource {
   static const List<String> _monthNames = [
     'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
@@ -66,8 +68,8 @@ class DashboardLocalDataSource implements DashboardDataSource {
     final prevMonth = targetMonth == 1 ? 12 : targetMonth - 1;
     final prevYear = targetMonth == 1 ? latestYear - 1 : latestYear;
 
-    double currentTotal = 0.0;
-    double prevTotal = 0.0;
+    int currentTotalMinor = 0;
+    int prevTotalMinor = 0;
     final List<double> currentMonthAmounts = [];
 
     final sortedRows = List<InvoiceEntry>.from(rows)
@@ -76,21 +78,23 @@ class DashboardLocalDataSource implements DashboardDataSource {
     for (final row in sortedRows) {
       if (row.invoiceDate.year == latestYear &&
           row.invoiceDate.month == targetMonth) {
-        currentTotal += row.amount;
-        currentMonthAmounts.add(row.amount);
+        currentTotalMinor += row.totalMinor;
+        currentMonthAmounts.add(
+          Money.fromMinor(row.totalMinor, currency: row.currency).majorUnits,
+        );
       } else if (row.invoiceDate.year == prevYear &&
           row.invoiceDate.month == prevMonth) {
-        prevTotal += row.amount;
+        prevTotalMinor += row.totalMinor;
       }
     }
 
-    final growth = prevTotal > 0
-        ? ((currentTotal - prevTotal) / prevTotal) * 100.0
+    final growth = prevTotalMinor > 0
+        ? ((currentTotalMinor - prevTotalMinor) / prevTotalMinor) * 100.0
         : 0.0;
 
     return SalesMetricsModel(
-      currentMonthTotal: currentTotal,
-      previousMonthTotal: prevTotal,
+      currentMonthTotal: Money.fromMinor(currentTotalMinor).majorUnits,
+      previousMonthTotal: Money.fromMinor(prevTotalMinor).majorUnits,
       growthPercentage: double.parse(growth.toStringAsFixed(1)),
       selectedMonth: selectedLabel,
       sparklineTrend: currentMonthAmounts,
@@ -111,15 +115,14 @@ class DashboardLocalDataSource implements DashboardDataSource {
     final sorted = List<InvoiceEntry>.from(rows)
       ..sort((a, b) => b.invoiceDate.compareTo(a.invoiceDate));
     final bills = sorted.take(10).map((row) {
+      final isPaid = AppDatabase.deriveEffectiveStatus(row) == 'PAID';
       return RecentBillModel(
         id: row.id,
         clientName: row.clientName,
         invoiceNumber: row.invoiceNumber,
         date: row.invoiceDate,
-        amount: row.amount,
-        status: row.status.toLowerCase() == 'pending'
-            ? BillPaymentStatus.pending
-            : BillPaymentStatus.paid,
+        amount: Money.fromMinor(row.totalMinor, currency: row.currency).majorUnits,
+        status: isPaid ? BillPaymentStatus.paid : BillPaymentStatus.pending,
       );
     }).toList();
     return List.unmodifiable(bills);
@@ -132,20 +135,41 @@ class DashboardLocalDataSource implements DashboardDataSource {
 
   Future<void> _persistRecentBill(RecentBillModel bill) async {
     try {
-      await database.insertInvoice(
-        InvoicesCompanion(
-          id: drift.Value(bill.id),
-          clientName: drift.Value(bill.clientName),
-          invoiceNumber: drift.Value(bill.invoiceNumber),
-          invoiceDate: drift.Value(bill.date),
-          amount: drift.Value(bill.amount),
-          status: drift.Value(
-            bill.status == BillPaymentStatus.paid ? 'paid' : 'pending',
+      await database.transaction(() async {
+        final existingById = await database.getInvoiceById(bill.id);
+        if (existingById != null) return;
+
+        final cleanNumber = bill.invoiceNumber.replaceFirst(RegExp(r'^#'), '');
+        final all = await database.getAllInvoices();
+        final alreadyExists = all.any(
+          (inv) =>
+              inv.invoiceNumber == bill.invoiceNumber ||
+              inv.invoiceNumber == cleanNumber,
+        );
+        if (alreadyExists) return;
+
+        final totalMinor = Money.fromMajor(bill.amount).minorUnits;
+        final isPaid = bill.status == BillPaymentStatus.paid;
+        final fy = InvoiceNumberFormatter.indiaFinancialYear(bill.date);
+
+        await database.insertInvoice(
+          InvoicesCompanion(
+            id: drift.Value(bill.id),
+            series: const drift.Value('INV'),
+            financialYear: drift.Value(fy),
+            invoiceNumber: drift.Value(cleanNumber),
+            clientName: drift.Value(bill.clientName),
+            invoiceDate: drift.Value(bill.date),
+            subtotalMinor: drift.Value(totalMinor),
+            totalMinor: drift.Value(totalMinor),
+            amountPaidMinor: drift.Value(isPaid ? totalMinor : 0),
+            status: drift.Value(isPaid ? 'PAID' : 'PENDING'),
+            customerNameSnapshot: drift.Value(bill.clientName),
           ),
-        ),
-      );
+        );
+      });
     } catch (_) {
-      // Ignore if database was closed during teardown.
+      // Ignore if database was closed during teardown or duplicate unique number.
     }
   }
 

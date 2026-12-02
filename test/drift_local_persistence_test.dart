@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:billx/core/database/app_database.dart';
 import 'package:billx/core/di/injection_container.dart';
+import 'package:billx/core/utils/invoice_number_formatter.dart';
 import 'package:billx/features/account/data/datasources/account_local_datasource.dart';
 import 'package:billx/features/account/data/datasources/preferences_local_datasource.dart';
 import 'package:billx/features/account/domain/entities/user_profile.dart';
@@ -194,7 +195,10 @@ void main() {
         balance: 1450.0,
         status: PartyStatus.owesYou,
         businessAddress: 'MG Road, Kochi',
-        gstin: '32AABCV1234F1Z5',
+        taxId: '32AABCV1234F1Z5',
+        taxIdType: 'GSTIN',
+        countryCode: 'IN',
+        stateCode: 'KL',
         email: 'vikram@mart.in',
         pinCode: '682016',
         paymentTerms: 'Net 15',
@@ -213,7 +217,12 @@ void main() {
       final parties = await InjectionContainer.partiesDataSource.getParties();
       expect(parties, hasLength(1));
       expect(parties.first.name, 'Vikram Singh');
+      expect(parties.first.initials, 'VS');
       expect(parties.first.businessName, 'Vikram Stationery Mart');
+      expect(parties.first.taxId, '32AABCV1234F1Z5');
+      expect(parties.first.taxIdType, 'GSTIN');
+      expect(parties.first.countryCode, 'IN');
+      expect(parties.first.stateCode, 'KL');
       expect(parties.first.gstin, '32AABCV1234F1Z5');
       expect(parties.first.balance, 1450.0);
       expect(parties.first.status, PartyStatus.owesYou);
@@ -262,9 +271,21 @@ void main() {
           ),
         );
 
-        final billDate = DateTime(2026, 9, 20, 14, 30);
+        final billDate = DateTime.now();
+        final fy = InvoiceNumberFormatter.indiaFinancialYear(billDate);
+        final expectedBillNumber = InvoiceNumberFormatter.formatInvoiceNumber(
+          series: 'INV',
+          financialYear: fy,
+          sequence: 1,
+        );
+        final expectedNextNumber = InvoiceNumberFormatter.formatInvoiceNumber(
+          series: 'INV',
+          financialYear: fy,
+          sequence: 2,
+        );
+
         final draftToSave = QuickBillDraftModel(
-          invoiceNumber: 'INV-2026-049',
+          invoiceNumber: expectedBillNumber,
           date: billDate,
           customer: const CustomerSelectionModel(
             id: 'cust_rohan',
@@ -296,7 +317,7 @@ void main() {
         );
         final loadedDraft =
             await InjectionContainer.quickBillDataSource.getDraftBill();
-        expect(loadedDraft.invoiceNumber, 'INV-2026-049');
+        expect(loadedDraft.invoiceNumber, expectedBillNumber);
         expect(loadedDraft.customer.name, 'Rohan Enterprises');
         expect(loadedDraft.products, hasLength(1));
         expect(loadedDraft.discount, 100.0);
@@ -320,17 +341,17 @@ void main() {
         // 2. QuickBill advanced next sequential invoice number and retained last sale
         final nextDraft =
             await InjectionContainer.quickBillDataSource.getDraftBill();
-        expect(nextDraft.invoiceNumber, 'INV-2026-050');
+        expect(nextDraft.invoiceNumber, expectedNextNumber);
         expect(nextDraft.products, isEmpty);
         final lastSale =
             InjectionContainer.quickBillDataSource.getLastCompletedSale();
-        expect(lastSale.invoiceNumber, 'INV-2026-049');
+        expect(lastSale.invoiceNumber, expectedBillNumber);
         expect(lastSale.grandTotal, 1210.0); // (1200 - 100) * 1.10
 
         // 3. Billing reflects real Drift invoice
         final invoices = await InjectionContainer.billingDataSource.getInvoices();
         expect(invoices, hasLength(1));
-        expect(invoices.single.invoiceNumber, 'INV-2026-049');
+        expect(invoices.single.invoiceNumber, expectedBillNumber);
         expect(invoices.single.clientName, 'Rohan Enterprises');
         expect(invoices.single.amount, 1210.0);
         expect(invoices.single.status, InvoiceStatus.paid);
@@ -360,7 +381,7 @@ void main() {
 
         // 5. InvoicePreview renders actual saved issuer, customer, and items
         final detail = await InjectionContainer.invoicePreviewDataSource
-            .getInvoiceDetail('INV-2026-049');
+            .getInvoiceDetail(expectedBillNumber);
         expect(detail.issuer.name, 'Paul General Store');
         expect(detail.issuer.gstin, '32ABCDE1234F1Z9');
         expect(detail.client.clientName, 'Rohan Enterprises');

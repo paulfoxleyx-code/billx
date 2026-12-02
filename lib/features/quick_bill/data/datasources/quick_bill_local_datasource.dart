@@ -1,12 +1,9 @@
 import 'dart:convert';
-import 'package:drift/drift.dart' as drift;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/database/app_database.dart';
+import '../../../../core/utils/invoice_number_formatter.dart';
+import '../../../../core/utils/money.dart';
 import '../../../account/data/datasources/account_mock_datasource.dart';
-import '../../../invoice_preview/data/models/business_entity_model.dart';
-import '../../../invoice_preview/data/models/client_address_model.dart';
-import '../../../invoice_preview/data/models/invoice_detail_model.dart';
-import '../../../invoice_preview/data/models/invoice_line_item_model.dart';
 import '../../domain/entities/customer_selection.dart';
 import '../../domain/entities/quick_bill_draft.dart';
 import '../models/bill_product_item_model.dart';
@@ -14,16 +11,15 @@ import '../models/customer_selection_model.dart';
 import '../models/quick_bill_draft_model.dart';
 import 'quick_bill_mock_datasource.dart';
 
-/// Durable local [QuickBillDataSource] backed by [AppDatabase] and [SharedPreferences].
+/// Durable Drift v2-backed [QuickBillDataSource].
 ///
-/// Persists the active POS draft, last completed sale, sequential invoice number,
-/// completed invoice header in Drift `Invoices`, stock quantity deduction in Drift
-/// `Products`, and rich line-item snapshot for [InvoicePreviewLocalDataSource].
+/// Persists completed bills in a single SQLite transaction via
+/// [AppDatabase.createBillTransaction] (invoice + line items + stock deduction +
+/// stock movement audit + payment + party balance + atomic FY document series).
+/// Active unsaved drafts remain in [SharedPreferences].
 class QuickBillLocalDataSource implements QuickBillDataSource {
   static const String _keyDraft = 'billx_quick_bill_draft_v1';
   static const String _keyLastSale = 'billx_quick_bill_last_sale_v1';
-  static const String _keyNextInvoiceNum = 'billx_quick_bill_next_invoice_num_v1';
-  static const String keyInvoiceDetailsMap = 'billx_invoice_details_map_v1';
 
   final AppDatabase database;
   final AccountDataSource accountDataSource;
@@ -36,8 +32,17 @@ class QuickBillLocalDataSource implements QuickBillDataSource {
     required this.database,
     required this.accountDataSource,
     this.sharedPreferences,
-  }) : _draft = _createInitialDraft('INV-2026-049') {
+  }) : _draft = _createInitialDraft(_fallbackPreviewNumber(DateTime.now())) {
     _hydrateSync();
+  }
+
+  static String _fallbackPreviewNumber(DateTime date) {
+    final fy = InvoiceNumberFormatter.indiaFinancialYear(date);
+    return InvoiceNumberFormatter.formatInvoiceNumber(
+      series: 'INV',
+      financialYear: fy,
+      sequence: 1,
+    );
   }
 
   static QuickBillDraftModel _createInitialDraft(String invoiceNumber) {
@@ -68,11 +73,6 @@ class QuickBillLocalDataSource implements QuickBillDataSource {
           jsonDecode(savedDraft) as Map<String, dynamic>,
         );
       } catch (_) {}
-    } else {
-      final savedNum = prefs.getString(_keyNextInvoiceNum);
-      if (savedNum != null && savedNum.isNotEmpty) {
-        _draft = _createInitialDraft(savedNum);
-      }
     }
 
     final savedLast = prefs.getString(_keyLastSale);
@@ -98,12 +98,25 @@ class QuickBillLocalDataSource implements QuickBillDataSource {
     final prefs = await _getPrefs();
     if (prefs == null) return;
     await prefs.setString(_keyDraft, jsonEncode(_draft.toJson()));
-    await prefs.setString(_keyNextInvoiceNum, _draft.invoiceNumber);
+  }
+
+  Future<String> _previewNextInvoiceNumber(DateTime forDate) async {
+    final fy = InvoiceNumberFormatter.indiaFinancialYear(forDate);
+    final nextSeq = await database.previewNextSeriesNumber(
+      series: 'INV',
+      financialYear: fy,
+    );
+    return InvoiceNumberFormatter.formatInvoiceNumber(
+      series: 'INV',
+      financialYear: fy,
+      sequence: nextSeq,
+    );
   }
 
   @override
   Future<QuickBillDraftModel> getDraftBill() async {
     final prefs = await _getPrefs();
+    bool hasPersistedDraft = false;
     if (prefs != null) {
       final savedDraft = prefs.getString(_keyDraft);
       if (savedDraft != null && savedDraft.isNotEmpty) {
@@ -111,6 +124,7 @@ class QuickBillLocalDataSource implements QuickBillDataSource {
           _draft = QuickBillDraftModel.fromJson(
             jsonDecode(savedDraft) as Map<String, dynamic>,
           );
+          hasPersistedDraft = true;
         } catch (_) {}
       }
       final savedLast = prefs.getString(_keyLastSale);
@@ -122,37 +136,62 @@ class QuickBillLocalDataSource implements QuickBillDataSource {
         } catch (_) {}
       }
     }
+
+    if (!hasPersistedDraft || _draft.products.isEmpty) {
+      final nextNumber = await _previewNextInvoiceNumber(DateTime.now());
+      if (_draft.invoiceNumber != nextNumber && _draft.products.isEmpty) {
+        _draft = _createInitialDraft(nextNumber);
+      }
+    }
     return _draft;
   }
 
-  @override
-  Future<QuickBillDraftModel> updatePaymentMethod(PaymentMethodType method) async {
-    _draft = QuickBillDraftModel(
-      invoiceNumber: _draft.invoiceNumber,
-      date: _draft.date,
-      customer: CustomerSelectionModel(
-        id: _draft.customer.id,
-        name: _draft.customer.name,
-        description: _draft.customer.description,
-        isWalkIn: _draft.customer.isWalkIn,
-      ),
-      products: _draft.products
-          .map((p) => p is BillProductItemModel
-              ? p
-              : BillProductItemModel(
-                  id: p.id,
-                  name: p.name,
-                  quantity: p.quantity,
-                  unitPrice: p.unitPrice,
-                  isService: p.isService,
-                  durationMinutes: p.durationMinutes,
-                  unit: p.unit,
-                ))
-          .toList(),
-      paymentMethod: method,
-      discount: _draft.discount,
-      gstPercentage: _draft.gstPercentage,
+  QuickBillDraftModel _cloneWith({
+    String? invoiceNumber,
+    DateTime? date,
+    CustomerSelectionModel? customer,
+    List<BillProductItemModel>? products,
+    PaymentMethodType? paymentMethod,
+    double? discount,
+    double? gstPercentage,
+  }) {
+    return QuickBillDraftModel(
+      invoiceNumber: invoiceNumber ?? _draft.invoiceNumber,
+      date: date ?? _draft.date,
+      customer: customer ??
+          CustomerSelectionModel(
+            id: _draft.customer.id,
+            name: _draft.customer.name,
+            description: _draft.customer.description,
+            isWalkIn: _draft.customer.isWalkIn,
+          ),
+      products: products ??
+          _draft.products
+              .map(
+                (p) => p is BillProductItemModel
+                    ? p
+                    : BillProductItemModel(
+                        id: p.id,
+                        name: p.name,
+                        quantity: p.quantity,
+                        unitPrice: p.unitPrice,
+                        isService: p.isService,
+                        durationMinutes: p.durationMinutes,
+                        unit: p.unit,
+                      ),
+              )
+              .toList(),
+      paymentMethod: paymentMethod ?? _draft.paymentMethod,
+      discount: discount ?? _draft.discount,
+      gstPercentage: gstPercentage ?? _draft.gstPercentage,
     );
+  }
+
+  @override
+  Future<QuickBillDraftModel> updatePaymentMethod(
+    PaymentMethodType method,
+  ) async {
+    _draft = _cloneWith(paymentMethod: method);
     await _persistDraft();
     return _draft;
   }
@@ -174,17 +213,19 @@ class QuickBillLocalDataSource implements QuickBillDataSource {
       if (quantity <= 0) {
         updatedProducts = _draft.products
             .where((p) => p.id != productId)
-            .map((p) => p is BillProductItemModel
-                ? p
-                : BillProductItemModel(
-                    id: p.id,
-                    name: p.name,
-                    quantity: p.quantity,
-                    unitPrice: p.unitPrice,
-                    isService: p.isService,
-                    durationMinutes: p.durationMinutes,
-                    unit: p.unit,
-                  ))
+            .map(
+              (p) => p is BillProductItemModel
+                  ? p
+                  : BillProductItemModel(
+                      id: p.id,
+                      name: p.name,
+                      quantity: p.quantity,
+                      unitPrice: p.unitPrice,
+                      isService: p.isService,
+                      durationMinutes: p.durationMinutes,
+                      unit: p.unit,
+                    ),
+            )
             .toList();
       } else {
         updatedProducts = _draft.products.map((p) {
@@ -212,9 +253,10 @@ class QuickBillLocalDataSource implements QuickBillDataSource {
                 );
         }).toList();
       }
-    } else {
-      updatedProducts = _draft.products
-          .map((p) => p is BillProductItemModel
+    } else if (quantity > 0) {
+      updatedProducts = [
+        ..._draft.products.map(
+          (p) => p is BillProductItemModel
               ? p
               : BillProductItemModel(
                   id: p.id,
@@ -224,68 +266,36 @@ class QuickBillLocalDataSource implements QuickBillDataSource {
                   isService: p.isService,
                   durationMinutes: p.durationMinutes,
                   unit: p.unit,
-                ))
-          .toList();
-      if (quantity > 0) {
-        updatedProducts.add(
-          BillProductItemModel(
-            id: productId,
-            name: name ?? 'Item $productId',
-            quantity: quantity,
-            unitPrice: unitPrice ?? 0.0,
-            isService: isService ?? false,
-            durationMinutes: durationMinutes,
-            unit: unit,
-          ),
-        );
-      }
+                ),
+        ),
+        BillProductItemModel(
+          id: productId,
+          name: name ?? 'Item',
+          quantity: quantity,
+          unitPrice: unitPrice ?? 0.0,
+          isService: isService ?? false,
+          durationMinutes: durationMinutes,
+          unit: unit ?? 'pcs',
+        ),
+      ];
+    } else {
+      updatedProducts = _cloneWith().products.cast<BillProductItemModel>();
     }
 
-    _draft = QuickBillDraftModel(
-      invoiceNumber: _draft.invoiceNumber,
-      date: _draft.date,
-      customer: CustomerSelectionModel(
-        id: _draft.customer.id,
-        name: _draft.customer.name,
-        description: _draft.customer.description,
-        isWalkIn: _draft.customer.isWalkIn,
-      ),
-      products: updatedProducts,
-      paymentMethod: _draft.paymentMethod,
-      discount: _draft.discount,
-      gstPercentage: _draft.gstPercentage,
-    );
+    _draft = _cloneWith(products: updatedProducts);
     await _persistDraft();
     return _draft;
   }
 
   @override
   Future<QuickBillDraftModel> updateCustomer(CustomerSelection customer) async {
-    _draft = QuickBillDraftModel(
-      invoiceNumber: _draft.invoiceNumber,
-      date: _draft.date,
+    _draft = _cloneWith(
       customer: CustomerSelectionModel(
         id: customer.id,
         name: customer.name,
         description: customer.description,
         isWalkIn: customer.isWalkIn,
       ),
-      products: _draft.products
-          .map((p) => p is BillProductItemModel
-              ? p
-              : BillProductItemModel(
-                  id: p.id,
-                  name: p.name,
-                  quantity: p.quantity,
-                  unitPrice: p.unitPrice,
-                  isService: p.isService,
-                  durationMinutes: p.durationMinutes,
-                  unit: p.unit,
-                ))
-          .toList(),
-      paymentMethod: _draft.paymentMethod,
-      discount: _draft.discount,
-      gstPercentage: _draft.gstPercentage,
     );
     await _persistDraft();
     return _draft;
@@ -293,32 +303,7 @@ class QuickBillLocalDataSource implements QuickBillDataSource {
 
   @override
   Future<QuickBillDraftModel> updateDiscount(double discount) async {
-    _draft = QuickBillDraftModel(
-      invoiceNumber: _draft.invoiceNumber,
-      date: _draft.date,
-      customer: CustomerSelectionModel(
-        id: _draft.customer.id,
-        name: _draft.customer.name,
-        description: _draft.customer.description,
-        isWalkIn: _draft.customer.isWalkIn,
-      ),
-      products: _draft.products
-          .map((p) => p is BillProductItemModel
-              ? p
-              : BillProductItemModel(
-                  id: p.id,
-                  name: p.name,
-                  quantity: p.quantity,
-                  unitPrice: p.unitPrice,
-                  isService: p.isService,
-                  durationMinutes: p.durationMinutes,
-                  unit: p.unit,
-                ))
-          .toList(),
-      paymentMethod: _draft.paymentMethod,
-      discount: discount,
-      gstPercentage: _draft.gstPercentage,
-    );
+    _draft = _cloneWith(discount: discount);
     await _persistDraft();
     return _draft;
   }
@@ -364,113 +349,97 @@ class QuickBillLocalDataSource implements QuickBillDataSource {
     );
   }
 
-  String _generateNextInvoiceNumber(String currentNumber) {
-    final match = RegExp(r'^(.*?)(\d+)$').firstMatch(currentNumber);
-    if (match != null) {
-      final prefix = match.group(1)!;
-      final numStr = match.group(2)!;
-      final nextNum = int.parse(numStr) + 1;
-      return '$prefix${nextNum.toString().padLeft(numStr.length, '0')}';
-    }
-    return 'INV-${DateTime.now().year}-${DateTime.now().millisecondsSinceEpoch.toString().substring(8)}';
-  }
-
   @override
   Future<void> saveBill(QuickBillDraft bill) async {
-    final billModel = _toModel(bill);
-    _lastCompletedSale = billModel;
+    final profile = await accountDataSource.getUserProfile();
+    final partyId = bill.customer.isWalkIn ? null : bill.customer.id;
+    final partyRow =
+        partyId != null ? await database.getPartyById(partyId) : null;
 
-    final isCredit = bill.paymentMethod == PaymentMethodType.credit;
-    final statusStr = isCredit ? 'pending' : 'paid';
-    final displayInvoiceNo = bill.invoiceNumber.startsWith('#')
-        ? bill.invoiceNumber
-        : bill.invoiceNumber;
-
-    await database.transaction(() async {
-      await database.insertInvoice(
-        InvoicesCompanion(
-          id: drift.Value(bill.invoiceNumber),
-          clientName: drift.Value(
-            bill.customer.name.trim().isEmpty
-                ? 'Walk-in Customer'
-                : bill.customer.name.trim(),
-          ),
-          invoiceNumber: drift.Value(displayInvoiceNo),
-          invoiceDate: drift.Value(bill.date),
-          amount: drift.Value(bill.grandTotal),
-          status: drift.Value(statusStr),
+    int subtotalMinor = 0;
+    final List<BillLineInput> lineInputs = [];
+    for (final p in bill.products) {
+      final unitMoney = Money.fromMajor(p.unitPrice);
+      final lineMoney = unitMoney.multiply(p.quantity);
+      subtotalMinor += lineMoney.minorUnits;
+      lineInputs.add(
+        BillLineInput(
+          productId: p.id,
+          description: p.name,
+          unit: p.unit ?? 'pcs',
+          quantity: p.quantity,
+          isService: p.isService,
+          unitPriceMinor: unitMoney.minorUnits,
+          gstRate: bill.gstPercentage,
+          lineTotalMinor: lineMoney.minorUnits,
         ),
       );
+    }
 
-      for (final item in bill.products) {
-        if (item.isService) continue;
-        final existing = await database.getProductById(item.id);
-        if (existing != null) {
-          final updatedQty =
-              (existing.stockQuantity - item.quantity).clamp(0, 9999999);
-          await database.updateProduct(
-            existing.copyWith(stockQuantity: updatedQty),
-          );
-        }
-      }
-    });
+    final discountMinor = Money.fromMajor(bill.discount)
+        .minorUnits
+        .clamp(0, subtotalMinor);
+    final taxableMinor = subtotalMinor - discountMinor;
+    final taxTotalMinor =
+        Money.fromMinor(taxableMinor).percentage(bill.gstPercentage).minorUnits;
+    final totalMinor = taxableMinor + taxTotalMinor;
+
+    final isCredit = bill.paymentMethod == PaymentMethodType.credit;
+    final amountPaidMinor = isCredit ? 0 : totalMinor;
+    final dueDate = isCredit ? bill.date.add(const Duration(days: 30)) : null;
+
+    final savedInvoice = await database.createBillTransaction(
+      CreateBillRequest(
+        series: 'INV',
+        useAtomicSeriesNumber: true,
+        partyId: partyRow?.id,
+        clientName: bill.customer.name.trim().isEmpty
+            ? 'Walk-in Customer'
+            : bill.customer.name.trim(),
+        invoiceDate: bill.date,
+        dueDate: dueDate,
+        subtotalMinor: subtotalMinor,
+        discountTotalMinor: discountMinor,
+        taxTotalMinor: taxTotalMinor,
+        totalMinor: totalMinor,
+        amountPaidMinor: amountPaidMinor,
+        currency: 'INR',
+        paymentMethod: bill.paymentMethod.name.toUpperCase(),
+        notes: 'Thank you for your business.',
+        businessNameSnapshot:
+            profile.storeName.isNotEmpty ? profile.storeName : 'Your Store',
+        businessTaxIdSnapshot: profile.gstin,
+        businessAddressSnapshot: profile.address,
+        businessPhoneSnapshot: profile.phoneNumber,
+        customerNameSnapshot: bill.customer.name.trim().isNotEmpty
+            ? bill.customer.name.trim()
+            : 'Walk-in Customer',
+        customerPhoneSnapshot: partyRow?.phoneNumber ?? '',
+        customerAddressSnapshot:
+            partyRow?.businessAddress ?? bill.customer.description,
+        customerTaxIdSnapshot: partyRow?.taxId ?? '',
+        items: lineInputs,
+      ),
+    );
+
+    final completed = QuickBillDraftModel(
+      invoiceNumber: savedInvoice.invoiceNumber,
+      date: bill.date,
+      customer: _toModel(bill).customer,
+      products: _toModel(bill).products,
+      paymentMethod: bill.paymentMethod,
+      discount: bill.discount,
+      gstPercentage: bill.gstPercentage,
+    );
+    _lastCompletedSale = completed;
 
     final prefs = await _getPrefs();
     if (prefs != null) {
-      await prefs.setString(_keyLastSale, jsonEncode(billModel.toJson()));
-
-      // Persist rich invoice preview snapshot so preview renders actual items & issuer
-      final profile = await accountDataSource.getUserProfile();
-      final detailModel = InvoiceDetailModel(
-        invoiceNumber: bill.invoiceNumber,
-        issuer: BusinessEntityModel(
-          name: profile.storeName.isNotEmpty ? profile.storeName : 'Your Store',
-          initials: profile.initials.isNotEmpty ? profile.initials : 'YS',
-          gstin: profile.gstin,
-          address: profile.address,
-        ),
-        client: ClientAddressModel(
-          clientName: bill.customer.name.trim().isEmpty
-              ? 'Walk-in Customer'
-              : bill.customer.name.trim(),
-          address: bill.customer.description,
-          invoiceDate: bill.date,
-        ),
-        items: bill.products
-            .map(
-              (p) => InvoiceLineItemModel(
-                name: p.name,
-                quantity: p.quantity,
-                rate: p.unitPrice,
-                amount: p.lineTotal,
-              ),
-            )
-            .toList(),
-        subtotal: bill.subtotal,
-        discount: bill.discount,
-        gstPercentage: bill.gstPercentage,
-        gstAmount: bill.gstAmount,
-        total: bill.grandTotal,
-        isPaid: !isCredit,
-        paymentMethod: bill.paymentMethod.name.toUpperCase(),
-        paymentDate: bill.date,
-        note: 'Thank you for your business.',
-      );
-
-      Map<String, dynamic> detailsMap = {};
-      final existingDetailsRaw = prefs.getString(keyInvoiceDetailsMap);
-      if (existingDetailsRaw != null && existingDetailsRaw.isNotEmpty) {
-        try {
-          detailsMap = jsonDecode(existingDetailsRaw) as Map<String, dynamic>;
-        } catch (_) {}
-      }
-      final normalizedKey = bill.invoiceNumber.replaceFirst(RegExp(r'^#'), '');
-      detailsMap[normalizedKey] = detailModel.toJson();
-      await prefs.setString(keyInvoiceDetailsMap, jsonEncode(detailsMap));
+      await prefs.setString(_keyLastSale, jsonEncode(completed.toJson()));
     }
 
-    final nextNumber = _generateNextInvoiceNumber(bill.invoiceNumber);
-    resetDraft(invoiceNumber: nextNumber);
+    final nextPreview = await _previewNextInvoiceNumber(DateTime.now());
+    resetDraft(invoiceNumber: nextPreview);
     await _persistDraft();
   }
 

@@ -1,75 +1,51 @@
-import 'dart:convert';
 import 'package:drift/drift.dart' as drift;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/database/app_database.dart';
+import '../../../../core/utils/money.dart';
+import '../../../account/domain/entities/user_profile.dart';
 import '../../domain/entities/party_item.dart';
 import '../models/parties_summary_model.dart';
 import '../models/party_item_model.dart';
 import 'parties_mock_datasource.dart';
 
-/// Drift SQLite-backed [PartiesDataSource] for durable offline client/vendor storage.
+/// Drift SQLite v2-backed [PartiesDataSource].
 ///
-/// Core columns persist in Drift [Parties] table (`schemaVersion == 1`).
-/// Supplemental v1 `businessName` persists in `SharedPreferences` until Phase 2.
+/// Stores `taxId`, `taxIdType`, `countryCode`, `stateCode`, `businessName`,
+/// and transactionally maintained `balanceMinor` natively in SQLite.
+/// Derived fields (`initials`, `status`) are computed at query time.
 class PartiesLocalDataSource implements PartiesDataSource {
-  static const String _keyExtras = 'billx_parties_extra_v1';
-
   final AppDatabase database;
   final SharedPreferences? sharedPreferences;
 
-  Map<String, String> _memoryBusinessNames = {};
-
-  PartiesLocalDataSource({
+  const PartiesLocalDataSource({
     required this.database,
     this.sharedPreferences,
   });
 
-  Future<SharedPreferences?> _getPrefs() async {
-    if (sharedPreferences != null) return sharedPreferences;
-    try {
-      return await SharedPreferences.getInstance();
-    } catch (_) {
-      return null;
+  PartyStatus _deriveStatus(PartyEntry row, Set<String> overduePartyIds) {
+    if (row.balanceMinor <= 0) {
+      return PartyStatus.settled;
     }
+    if (overduePartyIds.contains(row.id)) {
+      return PartyStatus.overdue;
+    }
+    return PartyStatus.owesYou;
   }
 
-  Future<Map<String, String>> _loadBusinessNames() async {
-    final prefs = await _getPrefs();
-    if (prefs == null) return _memoryBusinessNames;
-    final raw = prefs.getString(_keyExtras);
-    if (raw == null || raw.isEmpty) return _memoryBusinessNames;
-    try {
-      final decoded = jsonDecode(raw) as Map<String, dynamic>;
-      _memoryBusinessNames =
-          decoded.map((k, v) => MapEntry(k, v.toString()));
-    } catch (_) {}
-    return _memoryBusinessNames;
-  }
-
-  Future<void> _saveBusinessNames(Map<String, String> names) async {
-    _memoryBusinessNames = names;
-    final prefs = await _getPrefs();
-    await prefs?.setString(_keyExtras, jsonEncode(names));
-  }
-
-  PartyStatus _parseStatus(String raw) {
-    return PartyStatus.values.firstWhere(
-      (s) => s.name == raw,
-      orElse: () => PartyStatus.settled,
-    );
-  }
-
-  PartyItemModel _rowToModel(PartyEntry row, String? businessName) {
+  PartyItemModel _rowToModel(PartyEntry row, Set<String> overduePartyIds) {
     return PartyItemModel(
       id: row.id,
       name: row.name,
-      businessName: businessName,
+      businessName: row.businessName,
       phoneNumber: row.phoneNumber,
-      initials: row.initials,
-      balance: row.balance,
-      status: _parseStatus(row.status),
+      initials: UserProfile.computeInitials(row.name),
+      balance: Money.fromMinor(row.balanceMinor).majorUnits,
+      status: _deriveStatus(row, overduePartyIds),
       businessAddress: row.businessAddress,
-      gstin: row.gstin,
+      taxId: row.taxId,
+      taxIdType: row.taxIdType,
+      countryCode: row.countryCode,
+      stateCode: row.stateCode,
       email: row.email,
       pinCode: row.pinCode,
       paymentTerms: row.paymentTerms,
@@ -79,24 +55,26 @@ class PartiesLocalDataSource implements PartiesDataSource {
   @override
   Future<List<PartyItemModel>> getParties() async {
     final rows = await database.getAllParties();
-    final names = await _loadBusinessNames();
-    final models = rows
-        .map((r) => _rowToModel(r, names[r.id]))
-        .toList();
+    final overdueIds = await database.getOverduePartyIds();
+    final models = rows.map((r) => _rowToModel(r, overdueIds)).toList();
     return List.unmodifiable(models);
   }
 
   @override
   Future<PartiesSummaryModel> getPartiesSummary() async {
     final parties = await getParties();
-    final totalOutstanding = parties.fold<double>(
-      0.0,
-      (sum, p) => sum + (p.balance > 0 ? p.balance : 0.0),
-    );
-    final unpaidInvoicesCount = parties.where((p) => p.balance > 0).length;
+    int totalOutstandingMinor = 0;
+    int unpaidInvoicesCount = 0;
+
+    for (final p in parties) {
+      if (p.balance > 0) {
+        totalOutstandingMinor += Money.fromMajor(p.balance).minorUnits;
+        unpaidInvoicesCount++;
+      }
+    }
 
     return PartiesSummaryModel(
-      totalOutstanding: totalOutstanding,
+      totalOutstanding: Money.fromMinor(totalOutstandingMinor).majorUnits,
       unpaidInvoicesCount: unpaidInvoicesCount,
       totalPartiesCount: parties.length,
     );
@@ -104,37 +82,29 @@ class PartiesLocalDataSource implements PartiesDataSource {
 
   @override
   Future<void> addParty(PartyItemModel party) async {
+    final now = DateTime.now();
     await database.insertParty(
       PartiesCompanion(
         id: drift.Value(party.id),
         name: drift.Value(party.name),
+        businessName: drift.Value(party.businessName),
         phoneNumber: drift.Value(party.phoneNumber),
-        initials: drift.Value(party.initials),
-        balance: drift.Value(party.balance),
-        status: drift.Value(party.status.name),
+        balanceMinor: drift.Value(Money.fromMajor(party.balance).minorUnits),
         businessAddress: drift.Value(party.businessAddress),
-        gstin: drift.Value(party.gstin),
+        taxId: drift.Value(party.taxId),
+        taxIdType: drift.Value(party.taxIdType),
+        countryCode: drift.Value(party.countryCode),
+        stateCode: drift.Value(party.stateCode),
         email: drift.Value(party.email),
         pinCode: drift.Value(party.pinCode),
         paymentTerms: drift.Value(party.paymentTerms),
+        updatedAt: drift.Value(now),
       ),
     );
-
-    final names = await _loadBusinessNames();
-    if (party.businessName != null && party.businessName!.isNotEmpty) {
-      names[party.id] = party.businessName!;
-    } else {
-      names.remove(party.id);
-    }
-    await _saveBusinessNames(names);
   }
 
   @override
   Future<void> deleteParty(String partyId) async {
     await database.deletePartyById(partyId);
-    final names = await _loadBusinessNames();
-    if (names.remove(partyId) != null) {
-      await _saveBusinessNames(names);
-    }
   }
 }

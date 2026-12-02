@@ -1,36 +1,46 @@
 import 'package:intl/intl.dart';
 import '../../../../core/database/app_database.dart';
+import '../../../../core/utils/money.dart';
 import '../../domain/entities/invoice_item.dart';
 import '../models/billing_summary_model.dart';
 import '../models/invoice_item_model.dart';
 import 'billing_mock_datasource.dart';
 
-/// Drift SQLite-backed [BillingDataSource] querying persisted [Invoices].
+/// Drift SQLite v2-backed [BillingDataSource] querying persisted [Invoices].
+///
+/// Stored statuses (`PENDING`, `PARTIALLY_PAID`, `PAID`) are evaluated at query
+/// time so unpaid past-[dueDate] invoices are dynamically surfaced as [InvoiceStatus.overdue].
 class BillingLocalDataSource implements BillingDataSource {
   final AppDatabase database;
 
   const BillingLocalDataSource({required this.database});
 
-  InvoiceStatus _parseStatus(String raw) {
-    switch (raw.toLowerCase().trim()) {
-      case 'pending':
-        return InvoiceStatus.pending;
-      case 'overdue':
-        return InvoiceStatus.overdue;
-      case 'paid':
-      default:
+  InvoiceStatus _resolveQueryTimeStatus(InvoiceEntry row, DateTime now) {
+    final effective = AppDatabase.deriveEffectiveStatus(row, now: now);
+    switch (effective) {
+      case 'PAID':
         return InvoiceStatus.paid;
+      case 'OVERDUE':
+        return InvoiceStatus.overdue;
+      case 'PARTIALLY_PAID':
+        return InvoiceStatus.partiallyPaid;
+      case 'PENDING':
+      default:
+        return InvoiceStatus.pending;
     }
   }
 
-  InvoiceItemModel _rowToModel(InvoiceEntry row) {
+  InvoiceItemModel _rowToModel(InvoiceEntry row, DateTime now) {
     return InvoiceItemModel(
       id: row.id,
       clientName: row.clientName,
       invoiceNumber: row.invoiceNumber,
       dateTime: row.invoiceDate,
-      amount: row.amount,
-      status: _parseStatus(row.status),
+      amount: Money.fromMinor(row.totalMinor, currency: row.currency).majorUnits,
+      status: _resolveQueryTimeStatus(row, now),
+      dueDate: row.dueDate,
+      amountPaid:
+          Money.fromMinor(row.amountPaidMinor, currency: row.currency).majorUnits,
     );
   }
 
@@ -44,24 +54,29 @@ class BillingLocalDataSource implements BillingDataSource {
         periodLabel: 'This Month',
         paidCount: 0,
         pendingCount: 0,
+        partiallyPaidCount: 0,
         overdueCount: 0,
       );
     }
 
-    double total = 0.0;
+    final now = DateTime.now();
+    int totalMinor = 0;
     int paidCount = 0;
     int pendingCount = 0;
+    int partiallyPaidCount = 0;
     int overdueCount = 0;
 
     for (final row in rows) {
-      total += row.amount;
-      switch (_parseStatus(row.status)) {
+      totalMinor += row.totalMinor;
+      switch (_resolveQueryTimeStatus(row, now)) {
         case InvoiceStatus.paid:
           paidCount++;
           break;
         case InvoiceStatus.pending:
-        case InvoiceStatus.partiallyPaid:
           pendingCount++;
+          break;
+        case InvoiceStatus.partiallyPaid:
+          partiallyPaidCount++;
           break;
         case InvoiceStatus.overdue:
           overdueCount++;
@@ -74,11 +89,12 @@ class BillingLocalDataSource implements BillingDataSource {
         .reduce((a, b) => a.isAfter(b) ? a : b);
 
     return BillingSummaryModel(
-      totalAmount: total,
+      totalAmount: Money.fromMinor(totalMinor).majorUnits,
       totalInvoices: rows.length,
       periodLabel: DateFormat('MMMM yyyy').format(latest),
       paidCount: paidCount,
       pendingCount: pendingCount,
+      partiallyPaidCount: partiallyPaidCount,
       overdueCount: overdueCount,
     );
   }
@@ -89,8 +105,9 @@ class BillingLocalDataSource implements BillingDataSource {
     InvoiceStatus? statusFilter,
     InvoiceSortOption sortOption = InvoiceSortOption.newest,
   }) async {
+    final now = DateTime.now();
     final rows = await database.getAllInvoices();
-    var items = rows.map(_rowToModel).toList();
+    var items = rows.map((r) => _rowToModel(r, now)).toList();
 
     if (searchQuery != null && searchQuery.trim().isNotEmpty) {
       final query = searchQuery.trim().toLowerCase();
