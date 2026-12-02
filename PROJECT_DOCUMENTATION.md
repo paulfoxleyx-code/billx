@@ -26,6 +26,7 @@
 10. [Platform & Firebase Configuration](#10-platform--firebase-configuration)
 11. [Dependencies (`pubspec.yaml` & `package.json`)](#11-dependencies-pubspecyaml--packagejson)
 12. [Testing, Analysis & Developer Commands](#12-testing-analysis--developer-commands)
+13. [Barcode Generation & Label Printing](#13-barcode-generation--label-printing)
 
 ---
 
@@ -174,7 +175,7 @@ flowchart TD
 ### 1. `account` (82 files)
 - **Onboarding & Auth Pages:** `WelcomePage`, `SignInPage`, `VerifyOtpPage`, `SelectBusinessTypePage`, `SelectPrintingModePage`, `BusinessSetupPage`, `BusinessTaxLocationPage`, `SetupCompletePage`.
 - **Settings & Management:** `AccountPage`, `EditProfilePage`, `ChooseImagePage`, `MyLogoPage`, `LogoPreviewPage`, `RemoveLogoPage`, `LogoRemovedPage`, `MyDetailsPage`, `MyContactDetailsPage`.
-- **Financial & Printer Settings:** `PaymentDetailsPage`, `BankAccountPage`, `UpiDetailsPage`, `InvoiceSettingsPage`, `SelectInvoiceLayoutPage`, `InvoiceLayoutPage`, `CustomizeDesignPage`, `ThermalPrinterSettingsPage`.
+- **Financial & Printer Settings:** `PaymentDetailsPage`, `BankAccountPage`, `UpiDetailsPage`, `InvoiceSettingsPage`, `SelectInvoiceLayoutPage`, `InvoiceLayoutPage`, `CustomizeDesignPage`, `ThermalPrinterSettingsPage`, `BarcodeSettingsPage`.
 - **Quotations, Security, Data & Support:** `CreateQuotePage`, `QuoteGenerationPage`, `QuotePreviewPage`, `BackupAndExportPage`, `ExportDataPage`, `ExportPreparedPage`, `SecurityPage`, `ChangePinPage`, `LanguageRegionPage`, `NotificationsPage`, `HelpSupportPage`, `HelpArticlePage`, `SupportRequestPage`, `SupportRequestSubmittedPage`, `ConfirmLogoutPage`.
 
 ### 2. `dashboard` (31 files)
@@ -195,8 +196,8 @@ flowchart TD
 - **Dispatch & Settlements:** `InvoicePreviewPage`, `InvoiceDetailsPage`, `DiscountedInvoicePreviewPage`, `PendingInvoicePreviewPage`, `OverdueInvoiceDetailsPage`, `PartiallyPaidInvoiceDetailsPage`, `RecordPaymentPage`, `RemainingPaymentPage`, `OverduePaymentPage`, `PaymentReceivedPage`, `InvoicePaidPage`, `SettledPaymentReceivedPage`, `SendReminderPage`, `OverdueReminderPage`, `ShareDocumentPage`, `DownloadDocumentPage` (WhatsApp via `whatsapp_share_plus` / `wa.me`, Email via `flutter_email_sender` / `mailto:`, system share via `share_plus`).
 
 ### 6. `products` (33 files)
-- **Pages:** `ProductsPage`, `EmptyProductsPage`, `AddProductPage`, `EditProductPage`, `ProductDetailsPage`, `ItemDetailsPage`, `AdjustStockPage`, `StockUpdatedPage`, `DeleteProductPage`.
-- **Capabilities:** Supports both physical stock items (`mrp`, `stockQuantity`, `itemCode`) and service items (`isService`, `durationMinutes`, `specialist`) dynamically driven by `CatalogJsonLoader`.
+- **Pages:** `ProductsPage`, `EmptyProductsPage`, `AddProductPage`, `EditProductPage`, `ProductDetailsPage`, `BarcodeLabelsPage`, `ItemDetailsPage`, `AdjustStockPage`, `StockUpdatedPage`, `DeleteProductPage`.
+- **Capabilities:** Supports both physical stock items (`mrp`, `stockQuantity`, `itemCode`, `barcode`, `barcodeType`) and service items (`isService`, `durationMinutes`, `specialist`) dynamically driven by `CatalogJsonLoader`, plus in-house barcode validation/generation and PDF/thermal label printing.
 
 ### 7. `parties` (29 files)
 - **Pages:** `PartiesPage`, `EmptyPartiesPage`, `AddPartyPage`, `EditPartyPage`, `PartyDetailsPage`, `SelectPartyPage`, `DeletePartyPage`.
@@ -225,7 +226,8 @@ All BLoCs extend `Bloc<Event, State>` with `Equatable` states:
 | `BillingBloc` | `LoadBillingDataEvent`, `SearchInvoicesEvent`, `FilterByStatusEvent`, `ChangeSortOptionEvent` | `BillingInitialState`, `BillingLoadingState`, `BillingLoadedState`, `BillingErrorState` |
 | `QuickBillBloc` | `LoadQuickBillEvent`, `SelectPaymentMethodEvent`, `SelectCustomerEvent`, `UpdateBillDiscountEvent`, `ChangeProductQuantityEvent`, `SaveAndShareBillEvent`, `RepeatLastSaleEvent`, `SetBillDraftEvent`, `ResetQuickBillEvent` | `QuickBillInitialState`, `QuickBillLoadingState`, `QuickBillLoadedState`, `QuickBillErrorState` |
 | `InvoicePreviewBloc` | `LoadInvoicePreviewEvent`, `DownloadInvoicePdfEvent`, `ShareInvoicePreviewEvent` | `InvoicePreviewInitialState`, `InvoicePreviewLoadingState`, `InvoicePreviewLoadedState`, `InvoicePreviewErrorState` |
-| `ProductsBloc` | `LoadProductsEvent`, `SearchProductsEvent`, `FilterCategoryEvent`, `FilterSubCategoryEvent`, `DeleteProductEvent`, `AddProductEvent`, `UpdateProductEvent` | `ProductsInitialState`, `ProductsLoadingState`, `ProductsLoadedState`, `ProductsErrorState` |
+| `ProductsBloc` | `LoadProductsEvent`, `SearchProductsEvent`, `FilterCategoryEvent`, `FilterSubCategoryEvent`, `DeleteProductEvent`, `AddProductEvent`, `UpdateProductEvent`, `GenerateProductBarcodeEvent` | `ProductsInitialState`, `ProductsLoadingState`, `ProductsLoadedState`, `ProductsErrorState` |
+| `BarcodeLabelsBloc` *(route-scoped)* | `LoadBarcodeLabelsEvent`, `SearchBarcodeLabelsEvent`, `FilterBarcodeLabelsCategoryEvent`, `ToggleBarcodeLabelSelectionEvent`, `SelectAllBarcodeLabelsEvent`, `UpdateBarcodeLabelCopiesEvent`, `GenerateMissingBarcodesEvent`, `PrintBarcodeLabelsEvent`, `ShareBarcodeLabelsPdfEvent` | `BarcodeLabelsInitialState`, `BarcodeLabelsLoadingState`, `BarcodeLabelsLoadedState`, `BarcodeLabelsErrorState` |
 | `PartiesBloc` | `LoadPartiesEvent`, `SearchPartiesEvent`, `FilterPartiesByStatusEvent`, `AddPartyEvent`, `UpdatePartyEvent`, `DeletePartyEvent` | `PartiesInitialState`, `PartiesLoadingState`, `PartiesLoadedState`, `PartiesErrorState` |
 
 ---
@@ -327,7 +329,7 @@ Located in sibling directory `billx backend/`, paired with the frontend's **`fea
 - **State & Equality:** `flutter_bloc: ^9.1.1`, `equatable: ^3.0.0`
 - **Database & Storage:** `drift: ^2.35.0`, `drift_flutter: ^0.3.1`, `sqlite3_flutter_libs: ^0.6.0+eol`, `shared_preferences: ^2.5.5`, `path_provider: ^2.1.6`
 - **Codegen & Linting (Dev):** `drift_dev: ^2.35.0`, `build_runner: ^2.16.1`, `flutter_lints: ^6.0.0`
-- **Printing & PDF/Sharing:** `print_bluetooth_thermal: ^1.2.1`, `esc_pos_utils_plus: ^2.0.4`, `pdf: ^3.13.1`, `share_plus: ^13.3.0`, `whatsapp_share_plus: ^2.0.0`, `flutter_email_sender: ^10.0.1`, `url_launcher: ^6.3.2`
+- **Printing & PDF/Sharing:** `print_bluetooth_thermal: ^1.2.1`, `esc_pos_utils_plus: ^2.0.4`, `pdf: ^3.13.1`, `barcode_widget: ^2.0.4`, `share_plus: ^13.3.0`, `whatsapp_share_plus: ^2.0.0`, `flutter_email_sender: ^10.0.1`, `url_launcher: ^6.3.2`
 - **Firebase & Notifications:** `firebase_core: ^4.15.0`, `firebase_messaging: ^16.7.0`, `flutter_local_notifications: ^22.3.1`
 - **UI, Media & Utilities:** `google_fonts: ^8.2.1`, `intl: ^0.20.3`, `intl_phone_field: ^3.2.0`, `image_picker: ^1.1.2`, `flutter_colorpicker: ^1.1.0`, `permission_handler: ^13.0.2`, `package_info_plus: ^10.2.2`, `cupertino_icons: ^1.0.8`
 
@@ -366,3 +368,33 @@ npm run dev
 # Run production server
 npm start
 ```
+
+---
+
+## 13. Barcode Generation & Label Printing
+
+BillX includes opt-in barcode assignment and label output scoped strictly to non-service product catalogues whose category template sets `has_item_code: true` (`BarcodeVisibilityHelper.shouldShowBarcodeUi`). Invoices keep their existing payment QR setting untouched.
+
+### Settings & Persistence (`BarcodeSettings`)
+- Configured under **Account -> Settings -> Barcode & Labels** (`BarcodeSettingsPage`) and surfaced on `AccountPage` and `AppSettingsPage` only for product/hybrid businesses (`BusinessType.vendor`, `BusinessType.both`). Never shown during onboarding; defaults to `enabled: false` for all installs.
+- Stored inside `OnboardingPreferences` via `PreferencesLocalDataSourceImpl` (`SharedPreferences`), covering `defaultType` (`code128` | `ean13` | `qr`), `autoGenerateOnNewProduct`, `code128Prefix` (1–4 chars `A-Z0-9`, default `'BX'`), `labelSize` (`50x30`, `40x30`, `38x25`, `A4 3x8 sheet`, `custom`), field visibility toggles (`showName`, `showPrice`, `showCodeText`, `showBusinessName`), and `defaultCopies` (`1..99`).
+
+### Symbology Detection, Validation & Counter Generation
+- **`BarcodeValidator` (`lib/features/products/domain/services/barcode_validator.dart`):**
+  - `detectType(value)`: 13 digits -> `EAN-13`, 12 digits -> `UPC-A`, 8 digits -> `EAN-8`, otherwise `Code 128`.
+  - Validates GS1 modulo-10 check digits (EAN-13, UPC-A, EAN-8), printable ASCII length bounds for Code 128, and length/control bounds for QR codes.
+  - Typed manufacturer barcodes on packaged goods are validated and preserved with their detected symbology rather than overwritten.
+- **Transactional Counters (`GenerateBarcodeUseCase` / `GenerateMissingBarcodesUseCase`):**
+  - Allocates sequential numbers inside an atomic SQLite transaction from `DocumentSeries(series: 'barcode', financialYear: '')` with **no financial-year reset**.
+  - **Code 128:** `<prefix><6-digit counter>` capped at `12` characters so codes fit cleanly on 58 mm rolls.
+  - **EAN-13:** `"2" + 11-digit counter + GS1 check digit` inside the GS1 `20-29` in-house range (manufacturer GS1 ranges are never generated).
+  - Automatically skips any candidate already assigned to an active product (`idx_products_barcode_active` partial unique index excludes soft-deleted and archived rows), surfacing `"Already used by <product name>"` (`DuplicateBarcodeException`) on manual duplicates.
+  - **Multi-device sync note:** When multi-device cloud sync is implemented, the single-device `DocumentSeries` `"barcode"` counter will need a per-device prefix or centralized server-assigned counter block to prevent collisions across offline devices.
+
+### Product UI & Label Output
+- **Product Forms & Details:** `AddProductPage` and `EditProductPage` render the shared `ProductBarcodeFieldSection` (value field, detected type badge, **Generate** / **Clear**, inline validation & duplicate checks, and optional auto-generation on save for new products). `ProductDetailsPage` displays `barcode_widget` with an `errorBuilder` fallback plus **Print label** and **Share PDF** actions.
+- **Batch Label Sheet (`BarcodeLabelsPage`):** Opened from the **Products** menu (`"Print barcode labels"`), backed by route-scoped `BarcodeLabelsBloc` (`InjectionContainer.createBarcodeLabelsBloc`). Supports search, category filtering, per-item copy steppers, **Select all**, single-transaction **Generate missing barcodes** (behind confirmation), thermal printing, and PDF export/sharing.
+- **PDF & Thermal Output:**
+  - `BarcodeLabelPdfService` renders sticker and A4 `3x8` grid PDFs using `pw.BarcodeWidget` and bundled Unicode fonts (`assets/fonts/NotoSans-Regular.ttf`, `assets/fonts/NotoSans-Bold.ttf` via `PdfFontLoader`) so the `₹` symbol renders reliably before sharing via `share_plus`.
+  - `ThermalPrinterService.printBarcodeLabels` generates ESC/POS `58mm`/`80mm` jobs using `esc_pos_utils_plus` (`GS k` with `{B` Code-Set B prefix for Code 128, plus `qrcode`) and falls back to monochrome bitmap rasterization (`generator.imageRaster`, `GS v 0`) if a printer ignores native barcode commands.
+  - **Future Work:** Dedicated TSPL/ZPL drivers for specialized industrial label printers (and camera/HID barcode scanning workflows) are deferred to a later release.

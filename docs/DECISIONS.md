@@ -40,3 +40,18 @@ This file records product and architectural defaults chosen during the BillX aud
 ### 8. Double-Tap Idempotency on `SaveAndShareBillEvent`
 - **Decision:** Apply a custom droppable `EventTransformer` on `SaveAndShareBillEvent` combined with `isSaving || isSavedSuccessfully` guards in both `QuickBillBloc` and `QuickCounterBillPage`, resetting `isSavedSuccessfully` whenever the merchant edits or starts a new bill draft.
 - **Rationale:** Blocks duplicate invoice creation on both concurrent taps and rapid sequential re-dispatches without adding external dependencies.
+
+---
+
+## Phase B Decisions — Barcode Generation & Label Printing
+
+### 9. In-House Counter Generation (`DocumentSeries`) & Manufacturer Range Isolation
+- **Decision:** Allocate in-house product barcodes inside a single SQLite transaction from `DocumentSeries(series: 'barcode', financialYear: '')` (no annual financial-year reset), formatting Code 128 as `<prefix><6-digit counter>` (clamped to `<= 12` characters for 58 mm paper) and EAN-13 strictly inside the GS1 `20-29` in-house range (`"2" + 11-digit counter + GS1 check digit`), skipping any code already held by an active non-archived, non-deleted product. Typed manufacturer barcodes (EAN-13, UPC-A, EAN-8, Code 128) are validated and stored with their detected symbology rather than regenerated.
+- **Sync Caveat:** Single-device local counters do not coordinate across multiple offline devices. When multi-device sync is introduced, `barcode` allocation must switch to a device prefix or server-assigned counter range.
+
+### 10. Thermal Printer Label Commands & Future Label Printer Drivers
+- **Decision:** Emit native ESC/POS barcode/QR commands via `esc_pos_utils_plus` (`GS k` with `{B` Code-Set B prefix for Code 128, plus `qrcode`) and transliterate ₹ to `Rs.` for Latin-1 safe thermal headers, with automatic fallback to monochrome `generator.imageRaster` (`GS v 0`) for printers whose firmware ignores native 1D barcode commands.
+- **Future Work:** Dedicated TSPL/ZPL thermal label printer drivers are deferred beyond ESC/POS roll printers.
+
+### 11. Bundled Unicode PDF Fonts (`NotoSans`) & Route-Scoped Label BLoC
+- **Decision:** Bundle static `NotoSans-Regular.ttf` and `NotoSans-Bold.ttf` under `assets/fonts/` (loaded once via `PdfFontLoader`) so `₹` currency prices render cleanly inside sticker and A4 3x8 PDF sheets without remote font fetches. Keep `BarcodeLabelsBloc` factory-provided at the `BarcodeLabelsPage` route level rather than adding it to the global `MultiBlocProvider`.
