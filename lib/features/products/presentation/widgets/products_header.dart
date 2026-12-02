@@ -10,10 +10,14 @@ import '../../../account/presentation/bloc/account_state.dart';
 /// Top header for the Products / Services screen.
 class ProductsHeader extends StatelessWidget {
   final VoidCallback? onAvatarTap;
+  final bool showBarcodeMenu;
+  final VoidCallback? onPrintBarcodeLabelsTap;
 
   const ProductsHeader({
     super.key,
     this.onAvatarTap,
+    this.showBarcodeMenu = false,
+    this.onPrintBarcodeLabelsTap,
   });
 
   @override
@@ -61,6 +65,40 @@ class ProductsHeader extends StatelessWidget {
             ],
           ),
         ),
+
+        if (showBarcodeMenu) ...[
+          PopupMenuButton<String>(
+            key: const ValueKey('products_barcode_menu_btn'),
+            tooltip: 'Product options',
+            icon: const Icon(
+              Icons.more_vert,
+              color: AppColors.textPrimary,
+            ),
+            onSelected: (value) {
+              if (value == 'print_barcode_labels') {
+                onPrintBarcodeLabelsTap?.call();
+              }
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem<String>(
+                value: 'print_barcode_labels',
+                child: Row(
+                  children: [
+                    Icon(Icons.qr_code_2, size: 18),
+                    SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Print barcode labels',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(width: 4),
+        ],
 
         // User Avatar AV badge
         InkWell(

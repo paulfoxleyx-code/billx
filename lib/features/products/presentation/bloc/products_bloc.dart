@@ -171,9 +171,29 @@ class ProductsBloc extends Bloc<ProductsEvent, ProductsState> {
     AddProductEvent event,
     Emitter<ProductsState> emit,
   ) async {
-    if (state is ProductsLoadedState) {
-      final current = state as ProductsLoadedState;
+    if (state is! ProductsLoadedState) {
       try {
+        if (addProductUseCase != null) {
+          await addProductUseCase!(event.product);
+        }
+        final products = await getProductsUseCase();
+        final summary = await getProductsSummaryUseCase();
+        emit(ProductsLoadedState(
+          allProducts: products,
+          filteredProducts: products,
+          summary: summary,
+          userMessage: 'Product "${event.product.name}" added',
+        ));
+      } on DuplicateBarcodeException catch (e) {
+        emit(ProductsErrorState(e.message));
+      } catch (e) {
+        emit(ProductsErrorState('Failed to add product: $e'));
+      }
+      return;
+    }
+
+    final current = state as ProductsLoadedState;
+    try {
         if (addProductUseCase != null) {
           await addProductUseCase!(event.product);
         }
@@ -209,11 +229,10 @@ class ProductsBloc extends Bloc<ProductsEvent, ProductsState> {
           summary: updatedSummary,
           userMessage: 'Product "${event.product.name}" added',
         ));
-      } on DuplicateBarcodeException catch (e) {
-        emit(current.copyWith(userMessage: e.message));
-      } catch (e) {
-        emit(current.copyWith(userMessage: 'Failed to add product: $e'));
-      }
+    } on DuplicateBarcodeException catch (e) {
+      emit(current.copyWith(userMessage: e.message));
+    } catch (e) {
+      emit(current.copyWith(userMessage: 'Failed to add product: $e'));
     }
   }
 
@@ -221,9 +240,29 @@ class ProductsBloc extends Bloc<ProductsEvent, ProductsState> {
     UpdateProductEvent event,
     Emitter<ProductsState> emit,
   ) async {
-    if (state is ProductsLoadedState) {
-      final current = state as ProductsLoadedState;
+    if (state is! ProductsLoadedState) {
       try {
+        if (updateProductUseCase != null) {
+          await updateProductUseCase!(event.product);
+        }
+        final products = await getProductsUseCase();
+        final summary = await getProductsSummaryUseCase();
+        emit(ProductsLoadedState(
+          allProducts: products,
+          filteredProducts: products,
+          summary: summary,
+          userMessage: 'Product "${event.product.name}" updated successfully',
+        ));
+      } on DuplicateBarcodeException catch (e) {
+        emit(ProductsErrorState(e.message));
+      } catch (e) {
+        emit(ProductsErrorState('Failed to update product: $e'));
+      }
+      return;
+    }
+
+    final current = state as ProductsLoadedState;
+    try {
         if (updateProductUseCase != null) {
           await updateProductUseCase!(event.product);
         }
@@ -256,11 +295,10 @@ class ProductsBloc extends Bloc<ProductsEvent, ProductsState> {
           summary: updatedSummary,
           userMessage: 'Product "${event.product.name}" updated successfully',
         ));
-      } on DuplicateBarcodeException catch (e) {
-        emit(current.copyWith(userMessage: e.message));
-      } catch (e) {
-        emit(current.copyWith(userMessage: 'Failed to update product: $e'));
-      }
+    } on DuplicateBarcodeException catch (e) {
+      emit(current.copyWith(userMessage: e.message));
+    } catch (e) {
+      emit(current.copyWith(userMessage: 'Failed to update product: $e'));
     }
   }
 

@@ -1,17 +1,25 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/di/injection_container.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/screen_size.dart';
 import '../../../../core/widgets/common_app_bar.dart';
 import '../../../../core/widgets/unsaved_changes_dialog.dart';
+import '../../../account/domain/entities/onboarding_preferences.dart';
+import '../../../account/presentation/bloc/account_bloc.dart';
+import '../../../account/presentation/bloc/account_state.dart';
+import '../../data/datasources/catalog_json_loader.dart';
 import '../../domain/entities/product_item.dart';
+import '../../domain/services/barcode_validator.dart';
 import '../bloc/products_bloc.dart';
 import '../bloc/products_event.dart';
+import '../bloc/products_state.dart';
 import '../widgets/edit_product_bottom_bar.dart';
 import '../widgets/edit_product_text_field.dart';
+import '../widgets/product_barcode_field_section.dart';
 
 /// Dedicated Edit Product page matching the Figma design screenshot.
 class EditProductPage extends StatefulWidget {
@@ -33,14 +41,23 @@ class _EditProductPageState extends State<EditProductPage> {
   late final TextEditingController _stockController;
   late final TextEditingController _categoryController;
   late final TextEditingController _gstController;
+  late final TextEditingController _barcodeController;
 
   bool _isSaving = false;
+  bool _isSubmitting = false;
+  bool _isGeneratingBarcode = false;
   late String _initialName;
   late String _initialPrice;
   late String _initialUnit;
   late String _initialStock;
   late String _initialCategory;
   late String _initialGst;
+  late String _initialBarcode;
+  late BarcodeType _initialBarcodeType;
+  late BarcodeType _barcodeType;
+  String? _barcodeError;
+  String? _resolvedPatternKey;
+  bool _categoryHasItemCode = true;
 
   late String _heroPriceDisplay;
   String? _errorMessage;
@@ -59,6 +76,14 @@ class _EditProductPageState extends State<EditProductPage> {
     _initialGst = p.gstRate.toStringAsFixed(
       p.gstRate.truncateToDouble() == p.gstRate ? 0 : 1,
     );
+    _initialBarcode = (p.barcode ?? '').trim();
+    _initialBarcodeType =
+        (p.barcodeType != null && p.barcodeType!.isNotEmpty)
+            ? BarcodeType.fromStorage(p.barcodeType)
+            : (_initialBarcode.isNotEmpty
+                ? BarcodeValidator.detectType(_initialBarcode)
+                : BarcodeType.code128);
+    _barcodeType = _initialBarcodeType;
 
     _nameController = TextEditingController(text: _initialName);
     _priceController = TextEditingController(text: _initialPrice);
@@ -66,6 +91,7 @@ class _EditProductPageState extends State<EditProductPage> {
     _stockController = TextEditingController(text: _initialStock);
     _categoryController = TextEditingController(text: _initialCategory);
     _gstController = TextEditingController(text: _initialGst);
+    _barcodeController = TextEditingController(text: _initialBarcode);
 
     for (final c in [
       _nameController,
@@ -74,6 +100,7 @@ class _EditProductPageState extends State<EditProductPage> {
       _stockController,
       _categoryController,
       _gstController,
+      _barcodeController,
     ]) {
       c.addListener(_onFieldChanged);
     }
@@ -85,19 +112,158 @@ class _EditProductPageState extends State<EditProductPage> {
     if (mounted) setState(() {});
   }
 
+  OnboardingPreferences _readPreferences(BuildContext context, {bool listen = false}) {
+    try {
+      final accState = listen
+          ? context.watch<AccountBloc>().state
+          : context.read<AccountBloc>().state;
+      if (accState is AccountLoadedState) {
+        return accState.preferences;
+      }
+    } catch (_) {}
+    return const OnboardingPreferences();
+  }
+
+  void _syncCategoryPattern(OnboardingPreferences prefs) {
+    final cat = _categoryController.text.trim().isNotEmpty
+        ? _categoryController.text.trim()
+        : widget.product.category;
+    final key = '${prefs.businessType.name}::$cat';
+    if (_resolvedPatternKey == key) return;
+    _resolvedPatternKey = key;
+    CatalogJsonLoader.getPatternFor(
+      businessType: prefs.businessType,
+      category: cat,
+    ).then((pattern) {
+      if (!mounted) return;
+      if (_categoryHasItemCode != pattern.hasItemCode) {
+        setState(() => _categoryHasItemCode = pattern.hasItemCode);
+      }
+    });
+  }
+
+  bool _shouldShowBarcodeSection(BuildContext context, {bool listen = true}) {
+    final prefs = _readPreferences(context, listen: listen);
+    _syncCategoryPattern(prefs);
+    return BarcodeVisibilityHelper.shouldShowBarcodeUi(
+      settings: prefs.barcodeSettings,
+      businessType: prefs.businessType,
+      isService: widget.product.isService,
+      categoryHasItemCode: _categoryHasItemCode,
+    );
+  }
+
+  void _onBarcodeChanged(String raw) {
+    final settings = _readPreferences(context).barcodeSettings;
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) {
+      setState(() {
+        _barcodeError = null;
+        _barcodeType = settings.defaultType;
+      });
+      return;
+    }
+    final detected = BarcodeValidator.detectType(trimmed);
+    final BarcodeType nextType =
+        (detected == BarcodeType.ean13 ||
+                detected == BarcodeType.upca ||
+                detected == BarcodeType.ean8)
+            ? detected
+            : (_barcodeType == BarcodeType.qr ? BarcodeType.qr : detected);
+    final validation = BarcodeValidator.validate(
+      trimmed,
+      expectedType: nextType == BarcodeType.qr ? BarcodeType.qr : null,
+    );
+    setState(() {
+      _barcodeType = nextType;
+      _barcodeError = validation.isValid ? null : validation.errorMessage;
+    });
+  }
+
+  Future<void> _onGenerateBarcode() async {
+    if (_isGeneratingBarcode) return;
+    final settings = _readPreferences(context).barcodeSettings;
+    setState(() {
+      _isGeneratingBarcode = true;
+      _barcodeError = null;
+    });
+    try {
+      String generatedValue;
+      BarcodeType generatedType;
+
+      ProductsBloc? bloc;
+      try {
+        bloc = context.read<ProductsBloc>();
+      } catch (_) {}
+
+      if (bloc != null &&
+          bloc.generateBarcodeUseCase != null &&
+          bloc.state is ProductsLoadedState) {
+        final prevNonce =
+            (bloc.state as ProductsLoadedState).barcodeGenerationNonce;
+        bloc.add(
+          GenerateProductBarcodeEvent(
+            productId: widget.product.id,
+            settings: settings,
+            updateProduct: false,
+          ),
+        );
+        final nextState = await bloc.stream.firstWhere(
+          (s) => s is ProductsLoadedState && s.barcodeGenerationNonce > prevNonce,
+        ) as ProductsLoadedState;
+        generatedValue = nextState.generatedBarcodeValue ?? '';
+        generatedType = nextState.generatedBarcodeType ?? settings.defaultType;
+      } else {
+        final res = await InjectionContainer.generateBarcodeUseCase(
+          settings: settings,
+          excludeProductId: widget.product.id,
+        );
+        generatedValue = res.value;
+        generatedType = res.type;
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _barcodeController.text = generatedValue;
+        _barcodeType = generatedType;
+        _barcodeError = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _barcodeError = 'Failed to generate barcode: $e');
+    } finally {
+      if (mounted) {
+        setState(() => _isGeneratingBarcode = false);
+      }
+    }
+  }
+
+  void _onClearBarcode() {
+    final settings = _readPreferences(context).barcodeSettings;
+    setState(() {
+      _barcodeController.clear();
+      _barcodeError = null;
+      _barcodeType = settings.defaultType;
+    });
+  }
+
   bool get _hasChanges {
     if (_isSaving) return false;
     final currentPriceClean = _priceController.text.replaceAll('₹', '').trim();
     final currentGstClean = _gstController.text.replaceAll('%', '').trim();
     final initialPriceClean = _initialPrice.replaceAll('₹', '').trim();
     final initialGstClean = _initialGst.replaceAll('%', '').trim();
+    final currentBarcode = _barcodeController.text.trim();
+    final barcodeChanged = currentBarcode != _initialBarcode ||
+        (currentBarcode.isNotEmpty && _barcodeType != _initialBarcodeType);
 
     return _nameController.text.trim() != _initialName.trim() ||
         currentPriceClean != initialPriceClean ||
         _unitController.text.trim() != _initialUnit.trim() ||
         _stockController.text.trim() != _initialStock.trim() ||
         _categoryController.text.trim() != _initialCategory.trim() ||
-        currentGstClean != initialGstClean;
+        currentGstClean != initialGstClean ||
+        barcodeChanged;
   }
 
   @override
@@ -108,6 +274,7 @@ class _EditProductPageState extends State<EditProductPage> {
     _stockController.dispose();
     _categoryController.dispose();
     _gstController.dispose();
+    _barcodeController.dispose();
     super.dispose();
   }
 
@@ -134,51 +301,104 @@ class _EditProductPageState extends State<EditProductPage> {
     });
   }
 
-  void _onSaveProduct() {
-    final name = _nameController.text.trim();
-    final priceText = _priceController.text.replaceAll('₹', '').trim();
-    final price = double.tryParse(priceText);
-    final unit = _unitController.text.trim();
-    final stockText = _stockController.text.trim();
-    final stock = int.tryParse(stockText);
-    final category = _categoryController.text.trim();
-    final gstText = _gstController.text.replaceAll('%', '').trim();
-    final gstRate = double.tryParse(gstText) ?? 18.0;
+  Future<void> _onSaveProduct() async {
+    if (_isSubmitting) return;
+    _isSubmitting = true;
+    try {
+      final name = _nameController.text.trim();
+      final priceText = _priceController.text.replaceAll('₹', '').trim();
+      final price = double.tryParse(priceText);
+      final unit = _unitController.text.trim();
+      final stockText = _stockController.text.trim();
+      final stock = int.tryParse(stockText);
+      final category = _categoryController.text.trim();
+      final gstText = _gstController.text.replaceAll('%', '').trim();
+      final gstRate = double.tryParse(gstText) ?? 18.0;
 
-    if (name.isEmpty) {
-      setState(() => _errorMessage = 'Please enter product name');
-      return;
+      if (name.isEmpty) {
+        setState(() => _errorMessage = 'Please enter product name');
+        return;
+      }
+
+      if (price == null || price < 0) {
+        setState(() => _errorMessage = 'Please enter a valid selling price');
+        return;
+      }
+
+      if (stock == null || stock < 0) {
+        setState(() => _errorMessage = 'Please enter a valid stock quantity');
+        return;
+      }
+
+      String? resolvedBarcode = widget.product.barcode;
+      String? resolvedBarcodeType = widget.product.barcodeType;
+      bool shouldClearBarcode = false;
+
+      if (_shouldShowBarcodeSection(context, listen: false)) {
+        final typed = _barcodeController.text.trim();
+        if (typed.isEmpty) {
+          resolvedBarcode = null;
+          resolvedBarcodeType = null;
+          shouldClearBarcode = true;
+        } else {
+          final validation = BarcodeValidator.validate(
+            typed,
+            expectedType: _barcodeType == BarcodeType.qr ? BarcodeType.qr : null,
+          );
+          if (!validation.isValid) {
+            setState(() => _barcodeError = validation.errorMessage);
+            return;
+          }
+          final detectedType =
+              validation.detectedType ?? BarcodeValidator.detectType(typed);
+          final conflict = await InjectionContainer.productsRepository
+              .findActiveByBarcode(
+            typed,
+            excludeProductId: widget.product.id,
+          );
+          if (conflict != null) {
+            if (!mounted) return;
+            setState(
+              () => _barcodeError = 'Already used by ${conflict.name}',
+            );
+            return;
+          }
+          resolvedBarcode = typed;
+          resolvedBarcodeType = detectedType.storageKey;
+        }
+      }
+
+      if (!mounted) return;
+
+      _isSaving = true;
+      _initialName = name;
+      _initialPrice = price.toStringAsFixed(2);
+      _initialUnit = unit;
+      _initialStock = stock.toString();
+      _initialCategory = category;
+      _initialGst = gstRate.toString();
+      _initialBarcode = resolvedBarcode ?? '';
+      _initialBarcodeType = resolvedBarcodeType != null
+          ? BarcodeType.fromStorage(resolvedBarcodeType)
+          : _barcodeType;
+
+      final updated = widget.product.copyWith(
+        name: name,
+        price: price,
+        unit: unit.isNotEmpty ? unit.toLowerCase() : widget.product.unit,
+        stockQuantity: stock,
+        category: category.isNotEmpty ? category : widget.product.category,
+        gstRate: gstRate,
+        barcode: resolvedBarcode,
+        barcodeType: resolvedBarcodeType,
+        clearBarcode: shouldClearBarcode,
+      );
+
+      context.read<ProductsBloc>().add(UpdateProductEvent(updated));
+      Navigator.of(context).pop();
+    } finally {
+      _isSubmitting = false;
     }
-
-    if (price == null || price < 0) {
-      setState(() => _errorMessage = 'Please enter a valid selling price');
-      return;
-    }
-
-    if (stock == null || stock < 0) {
-      setState(() => _errorMessage = 'Please enter a valid stock quantity');
-      return;
-    }
-
-    _isSaving = true;
-    _initialName = name;
-    _initialPrice = price.toStringAsFixed(2);
-    _initialUnit = unit;
-    _initialStock = stock.toString();
-    _initialCategory = category;
-    _initialGst = gstRate.toString();
-
-    final updated = widget.product.copyWith(
-      name: name,
-      price: price,
-      unit: unit.isNotEmpty ? unit.toLowerCase() : widget.product.unit,
-      stockQuantity: stock,
-      category: category.isNotEmpty ? category : widget.product.category,
-      gstRate: gstRate,
-    );
-
-    context.read<ProductsBloc>().add(UpdateProductEvent(updated));
-    Navigator.of(context).pop();
   }
 
   @override
@@ -388,6 +608,20 @@ class _EditProductPageState extends State<EditProductPage> {
             if (_errorMessage != null) setState(() => _errorMessage = null);
           },
         ),
+
+        // 7. Barcode section (when enabled for eligible product)
+        if (_shouldShowBarcodeSection(context)) ...[
+          const SizedBox(height: 18),
+          ProductBarcodeFieldSection(
+            controller: _barcodeController,
+            selectedType: _barcodeType,
+            errorText: _barcodeError,
+            isGenerating: _isGeneratingBarcode,
+            onChanged: _onBarcodeChanged,
+            onGenerateTap: _onGenerateBarcode,
+            onClearTap: _onClearBarcode,
+          ),
+        ],
       ],
     );
   }

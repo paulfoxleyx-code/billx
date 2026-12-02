@@ -2,8 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
+import '../../../../core/di/injection_container.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/widgets/tablet_constrained_body.dart';
+import '../../data/datasources/catalog_json_loader.dart';
+import '../../domain/services/barcode_validator.dart';
+import '../bloc/barcode_labels_bloc.dart';
 import '../bloc/products_bloc.dart';
 import '../bloc/products_event.dart';
 import '../bloc/products_state.dart';
@@ -14,6 +18,7 @@ import '../widgets/products_header.dart';
 import '../widgets/products_search_bar.dart';
 import '../widgets/products_valuation_hero.dart';
 import 'add_product_page.dart';
+import 'barcode_labels_page.dart';
 import 'edit_product_page.dart';
 import 'product_details_page.dart';
 import 'delete_product_page.dart';
@@ -40,6 +45,8 @@ class ProductsPage extends StatefulWidget {
 
 class _ProductsPageState extends State<ProductsPage> {
   late final TextEditingController _searchController;
+  String? _resolvedPatternKey;
+  bool _categoryHasItemCode = true;
 
   @override
   void initState() {
@@ -51,6 +58,130 @@ class _ProductsPageState extends State<ProductsPage> {
   void dispose() {
     _searchController.dispose();
     super.dispose();
+  }
+
+  OnboardingPreferences? _readPreferences(BuildContext context, {bool listen = false}) {
+    try {
+      final accState = listen
+          ? context.watch<AccountBloc>().state
+          : context.read<AccountBloc>().state;
+      if (accState is AccountLoadedState) {
+        return accState.preferences;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  void _syncCategoryItemCode(OnboardingPreferences? prefs) {
+    if (prefs == null) return;
+    final key = '${prefs.businessType.name}::${prefs.businessCategory}';
+    if (_resolvedPatternKey == key) return;
+    _resolvedPatternKey = key;
+    CatalogJsonLoader.getPatternFor(
+      businessType: prefs.businessType,
+      category: prefs.businessCategory,
+    ).then((pattern) {
+      if (!mounted) return;
+      if (_categoryHasItemCode != pattern.hasItemCode) {
+        setState(() => _categoryHasItemCode = pattern.hasItemCode);
+      }
+    });
+  }
+
+  bool _canShowBarcodeMenu(BuildContext context, {bool listen = true}) {
+    final prefs = _readPreferences(context, listen: listen);
+    if (prefs == null) return false;
+    _syncCategoryItemCode(prefs);
+    return BarcodeVisibilityHelper.shouldShowBarcodeUi(
+      settings: prefs.barcodeSettings,
+      businessType: prefs.businessType,
+      isService: prefs.businessType == BusinessType.services,
+      categoryHasItemCode: _categoryHasItemCode,
+    );
+  }
+
+  Future<void> _openBarcodeLabelsPage(BuildContext context) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => BlocProvider<BarcodeLabelsBloc>(
+          create: (_) => InjectionContainer.createBarcodeLabelsBloc(),
+          child: const BarcodeLabelsPage(),
+        ),
+      ),
+    );
+    if (context.mounted) {
+      context.read<ProductsBloc>().add(const LoadProductsEvent());
+    }
+  }
+
+  Widget _buildAddWithOptionalBarcodeMenu(
+    BuildContext context, {
+    required bool showInlineMenu,
+  }) {
+    final addButton = AddProductButton(
+      label: _isServices(context) ? 'Add Service' : 'Add Product',
+      onTap: () {
+        final isServices = _isServices(context);
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => BlocProvider.value(
+              value: context.read<ProductsBloc>(),
+              child: AddProductPage(
+                businessType:
+                    isServices ? BusinessType.services : BusinessType.vendor,
+                category: _businessCategory(context),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+
+    if (!showInlineMenu) return addButton;
+
+    return Row(
+      children: [
+        Expanded(child: addButton),
+        const SizedBox(width: 8),
+        Container(
+          decoration: BoxDecoration(
+            color: AppColors.background,
+            borderRadius: AppDimensions.borderRadiusLarge,
+            border: Border.all(color: AppColors.cardBorder),
+          ),
+          child: PopupMenuButton<String>(
+            key: const ValueKey('products_barcode_menu_btn'),
+            tooltip: 'Product options',
+            icon: const Icon(
+              Icons.more_vert,
+              color: AppColors.textPrimary,
+            ),
+            onSelected: (value) {
+              if (value == 'print_barcode_labels') {
+                _openBarcodeLabelsPage(context);
+              }
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem<String>(
+                value: 'print_barcode_labels',
+                child: Row(
+                  children: [
+                    Icon(Icons.qr_code_2, size: 18),
+                    SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Print barcode labels',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 
   bool _isServices(BuildContext context) {
@@ -172,6 +303,7 @@ class _ProductsPageState extends State<ProductsPage> {
 
   // Mobile View matching the Figma screenshot exactly
   Widget _buildMobileView(BuildContext context, ProductsLoadedState state) {
+    final showBarcodeMenu = _canShowBarcodeMenu(context);
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: AppDimensions.screenPaddingMobile,
@@ -182,6 +314,8 @@ class _ProductsPageState extends State<ProductsPage> {
             const SizedBox(height: 6),
             // Top Header
             ProductsHeader(
+              showBarcodeMenu: showBarcodeMenu,
+              onPrintBarcodeLabelsTap: () => _openBarcodeLabelsPage(context),
               onAvatarTap: () {
                 Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const AccountPage()),
@@ -200,23 +334,10 @@ class _ProductsPageState extends State<ProductsPage> {
           ),
           const SizedBox(height: 18),
 
-          // + Add Product / Service CTA Button
-          AddProductButton(
-            label: _isServices(context) ? 'Add Service' : 'Add Product',
-            onTap: () {
-              final isServices = _isServices(context);
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => BlocProvider.value(
-                    value: context.read<ProductsBloc>(),
-                    child: AddProductPage(
-                      businessType: isServices ? BusinessType.services : BusinessType.vendor,
-                      category: _businessCategory(context),
-                    ),
-                  ),
-                ),
-              );
-            },
+          // + Add Product / Service CTA Button (plus optional Barcode Labels menu when embedded)
+          _buildAddWithOptionalBarcodeMenu(
+            context,
+            showInlineMenu: !widget.showHeader && showBarcodeMenu,
           ),
           const SizedBox(height: 16),
 
@@ -297,6 +418,7 @@ class _ProductsPageState extends State<ProductsPage> {
     ProductsLoadedState state, {
     required bool isDesktop,
   }) {
+    final showBarcodeMenu = _canShowBarcodeMenu(context);
     return TabletConstrainedBody(
       maxWidth: isDesktop ? 1040 : 800,
       padding: EdgeInsets.symmetric(
@@ -308,6 +430,8 @@ class _ProductsPageState extends State<ProductsPage> {
         children: [
           if (widget.showHeader) ...[
             ProductsHeader(
+              showBarcodeMenu: showBarcodeMenu,
+              onPrintBarcodeLabelsTap: () => _openBarcodeLabelsPage(context),
               onAvatarTap: () {},
             ),
             const SizedBox(height: 24),
@@ -336,22 +460,10 @@ class _ProductsPageState extends State<ProductsPage> {
                                 isServices: _isServices(context),
                               ),
                               const SizedBox(height: 18),
-                              AddProductButton(
-                                label: _isServices(context) ? 'Add Service' : 'Add Product',
-                                onTap: () {
-                                  final isServices = _isServices(context);
-                                  Navigator.of(context).push(
-                                    MaterialPageRoute(
-                                      builder: (_) => BlocProvider.value(
-                                        value: context.read<ProductsBloc>(),
-                                        child: AddProductPage(
-                                          businessType: isServices ? BusinessType.services : BusinessType.vendor,
-                                          category: _businessCategory(context),
-                                        ),
-                                      ),
-                                    ),
-                                  );
-                                },
+                              _buildAddWithOptionalBarcodeMenu(
+                                context,
+                                showInlineMenu:
+                                    !widget.showHeader && showBarcodeMenu,
                               ),
                             ],
                           ),

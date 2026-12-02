@@ -49,6 +49,8 @@ import '../../features/products/domain/usecases/generate_missing_barcodes_usecas
 import '../../features/products/domain/usecases/get_products_summary_usecase.dart';
 import '../../features/products/domain/usecases/get_products_usecase.dart';
 import '../../features/products/domain/usecases/update_product_usecase.dart';
+import '../../features/products/presentation/bloc/barcode_labels_bloc.dart';
+import '../../features/products/presentation/bloc/barcode_labels_event.dart';
 import '../../features/products/presentation/bloc/products_bloc.dart';
 import '../../features/products/presentation/bloc/products_event.dart';
 import '../../features/parties/data/datasources/parties_local_datasource.dart';
@@ -389,6 +391,22 @@ class InjectionContainer {
       addProductUseCase: addProductUseCase,
       generateBarcodeUseCase: generateBarcodeUseCase,
     )..add(const LoadProductsEvent());
+  }
+
+  /// Route-scoped factory for [BarcodeLabelsPage] (not provided globally).
+  static BarcodeLabelsBloc createBarcodeLabelsBloc({
+    String? preselectedProductId,
+  }) {
+    return BarcodeLabelsBloc(
+      getProductsUseCase: getProductsUseCase,
+      generateMissingBarcodesUseCase: generateMissingBarcodesUseCase,
+      getOnboardingPreferencesUseCase: getOnboardingPreferencesUseCase,
+      getUserProfileUseCase: getUserProfileUseCase,
+    )..add(
+        LoadBarcodeLabelsEvent(
+          preselectedProductId: preselectedProductId,
+        ),
+      );
   }
 
   static PartiesBloc createPartiesBloc() {
