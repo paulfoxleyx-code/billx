@@ -18,6 +18,11 @@ class ProductItem extends Equatable {
   final String? itemCode; // e.g. 'GRO-101', 'SAL-101'
   final String? iconEmoji; // e.g. '🌾', '🥛', '✂️', '🧖‍♀️'
   final String? imagePath; // Local photo / image file path or URI
+  final String? hsnSac; // HSN/SAC tax classification code
+  final int lowStockThreshold;
+  final DateTime? archivedAt;
+  final String? barcode;
+  final String? barcodeType; // 'code128' | 'ean13' | 'ean8' | 'upca' | 'qr'
 
   const ProductItem({
     required this.id,
@@ -36,6 +41,11 @@ class ProductItem extends Equatable {
     this.itemCode,
     this.iconEmoji,
     this.imagePath,
+    this.hsnSac,
+    this.lowStockThreshold = 5,
+    this.archivedAt,
+    this.barcode,
+    this.barcodeType,
   });
 
   ProductItem copyWith({
@@ -55,6 +65,13 @@ class ProductItem extends Equatable {
     String? itemCode,
     String? iconEmoji,
     String? imagePath,
+    String? hsnSac,
+    int? lowStockThreshold,
+    DateTime? archivedAt,
+    bool clearArchivedAt = false,
+    String? barcode,
+    bool clearBarcode = false,
+    String? barcodeType,
   }) {
     return ProductItem(
       id: id ?? this.id,
@@ -73,6 +90,11 @@ class ProductItem extends Equatable {
       itemCode: itemCode ?? this.itemCode,
       iconEmoji: iconEmoji ?? this.iconEmoji,
       imagePath: imagePath ?? this.imagePath,
+      hsnSac: hsnSac ?? this.hsnSac,
+      lowStockThreshold: lowStockThreshold ?? this.lowStockThreshold,
+      archivedAt: clearArchivedAt ? null : (archivedAt ?? this.archivedAt),
+      barcode: clearBarcode ? null : (barcode ?? this.barcode),
+      barcodeType: clearBarcode ? null : (barcodeType ?? this.barcodeType),
     );
   }
 
@@ -94,5 +116,10 @@ class ProductItem extends Equatable {
         itemCode,
         iconEmoji,
         imagePath,
+        hsnSac,
+        lowStockThreshold,
+        archivedAt,
+        barcode,
+        barcodeType,
       ];
 }

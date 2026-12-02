@@ -7,6 +7,7 @@ class BillingSummaryModel extends BillingSummary {
     required super.periodLabel,
     required super.paidCount,
     required super.pendingCount,
+    super.partiallyPaidCount = 0,
     required super.overdueCount,
   });
 
@@ -17,6 +18,7 @@ class BillingSummaryModel extends BillingSummary {
       periodLabel: json['periodLabel'] as String,
       paidCount: json['paidCount'] as int,
       pendingCount: json['pendingCount'] as int,
+      partiallyPaidCount: json['partiallyPaidCount'] as int? ?? 0,
       overdueCount: json['overdueCount'] as int,
     );
   }
@@ -28,6 +30,7 @@ class BillingSummaryModel extends BillingSummary {
       'periodLabel': periodLabel,
       'paidCount': paidCount,
       'pendingCount': pendingCount,
+      'partiallyPaidCount': partiallyPaidCount,
       'overdueCount': overdueCount,
     };
   }

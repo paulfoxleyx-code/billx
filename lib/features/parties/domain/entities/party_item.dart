@@ -27,10 +27,16 @@ class PartyItem extends Equatable {
   final double balance;
   final PartyStatus status;
   final String? businessAddress;
-  final String? gstin;
+  final String? taxId;
+  final String? taxIdType;
+  final String? countryCode;
+  final String? stateCode;
   final String? email;
   final String? pinCode;
   final String? paymentTerms;
+
+  /// Legacy alias for [taxId] retained for backward compatibility.
+  String? get gstin => taxId;
 
   const PartyItem({
     required this.id,
@@ -41,11 +47,15 @@ class PartyItem extends Equatable {
     required this.balance,
     required this.status,
     this.businessAddress,
-    this.gstin,
+    String? taxId,
+    String? gstin,
+    this.taxIdType,
+    this.countryCode,
+    this.stateCode,
     this.email,
     this.pinCode,
     this.paymentTerms,
-  });
+  }) : taxId = taxId ?? gstin;
 
   @override
   List<Object?> get props => [
@@ -57,7 +67,10 @@ class PartyItem extends Equatable {
         balance,
         status,
         businessAddress,
-        gstin,
+        taxId,
+        taxIdType,
+        countryCode,
+        stateCode,
         email,
         pinCode,
         paymentTerms,

@@ -60,6 +60,7 @@ class BillingLocalDataSource implements BillingDataSource {
           paidCount++;
           break;
         case InvoiceStatus.pending:
+        case InvoiceStatus.partiallyPaid:
           pendingCount++;
           break;
         case InvoiceStatus.overdue:

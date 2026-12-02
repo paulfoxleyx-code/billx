@@ -244,6 +244,9 @@ void main() {
     final state = partiesBloc.state as PartiesLoadedState;
     final savedParty = state.allParties.firstWhere((p) => p.name == 'Global Client LLC');
     expect(savedParty.phoneNumber, contains('+1'));
+    expect(savedParty.taxId, '12-3456789');
+    expect(savedParty.taxIdType, 'EIN / State Tax ID');
+    expect(savedParty.countryCode, 'US');
     expect(savedParty.gstin, '12-3456789');
   });
 

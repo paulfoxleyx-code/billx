@@ -168,6 +168,13 @@ class InvoiceGroupList extends StatelessWidget {
         textColor = AppColors.statusPendingText;
         label = 'Pending';
         break;
+      case InvoiceStatus.partiallyPaid:
+        bgColor = AppColors.statusPendingBg;
+        borderColor = AppColors.statusPendingBorder;
+        dotColor = AppColors.statusPendingDot;
+        textColor = AppColors.statusPendingText;
+        label = 'Partially Paid';
+        break;
       case InvoiceStatus.overdue:
         bgColor = AppColors.statusOverdueBg;
         borderColor = AppColors.statusOverdueBorder;

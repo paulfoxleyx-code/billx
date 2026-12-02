@@ -7,6 +7,7 @@ class BillingSummary extends Equatable {
   final String periodLabel;
   final int paidCount;
   final int pendingCount;
+  final int partiallyPaidCount;
   final int overdueCount;
 
   const BillingSummary({
@@ -15,6 +16,7 @@ class BillingSummary extends Equatable {
     required this.periodLabel,
     required this.paidCount,
     required this.pendingCount,
+    this.partiallyPaidCount = 0,
     required this.overdueCount,
   });
 
@@ -25,6 +27,7 @@ class BillingSummary extends Equatable {
         periodLabel,
         paidCount,
         pendingCount,
+        partiallyPaidCount,
         overdueCount,
       ];
 }

@@ -64,7 +64,7 @@ class _EditPartyPageState extends State<EditPartyPage> {
     _initialEmail = party.email ?? '';
     _initialAddress = party.businessAddress ?? '';
     _initialPin = party.pinCode ?? '';
-    _initialGstin = party.gstin ?? '';
+    _initialGstin = party.taxId ?? '';
     _initialTerms = party.paymentTerms ?? '';
 
     // Strip dial code prefix from display text for IntlPhoneField
@@ -384,15 +384,20 @@ class _EditPartyPageState extends State<EditPartyPage> {
     _initialGstin = _gstinController.text.trim();
     _initialTerms = _termsController.text.trim();
 
+    final trimmedTaxId = _gstinController.text.trim();
     context.read<PartiesBloc>().add(UpdatePartyEvent(PartyItem(
       id: widget.party.id,
       name: name,
+      businessName: widget.party.businessName,
       phoneNumber: formattedPhone,
       initials: initials,
       balance: widget.party.balance,
       status: widget.party.status,
       businessAddress: _addressController.text.trim(),
-      gstin: _gstinController.text.trim(),
+      taxId: trimmedTaxId.isNotEmpty ? trimmedTaxId : null,
+      taxIdType: trimmedTaxId.isNotEmpty ? _selectedTaxConfig.taxIdLabel : null,
+      countryCode: _selectedCountryISOCode,
+      stateCode: widget.party.stateCode,
       email: _emailController.text.trim(),
       pinCode: _pinController.text.trim(),
       paymentTerms: _termsController.text.trim(),

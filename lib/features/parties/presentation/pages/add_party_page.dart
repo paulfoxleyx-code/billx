@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl_phone_field/intl_phone_field.dart';
@@ -191,7 +191,9 @@ class _AddPartyPageState extends State<AddPartyPage> {
       balance: balance,
       status: balance == 0.0 ? PartyStatus.settled : PartyStatus.owesYou,
       businessAddress: address.isNotEmpty ? address : null,
-      gstin: gstin.isNotEmpty ? gstin : null,
+      taxId: gstin.isNotEmpty ? gstin : null,
+      taxIdType: gstin.isNotEmpty ? _selectedTaxConfig.taxIdLabel : null,
+      countryCode: _selectedCountryISOCode,
     );
 
     context.read<PartiesBloc>().add(AddPartyEvent(newParty));

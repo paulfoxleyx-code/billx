@@ -3,6 +3,7 @@ import 'package:equatable/equatable.dart';
 enum InvoiceStatus {
   paid,
   pending,
+  partiallyPaid,
   overdue,
 }
 
@@ -20,6 +21,8 @@ class InvoiceItem extends Equatable {
   final DateTime dateTime;
   final double amount;
   final InvoiceStatus status;
+  final DateTime? dueDate;
+  final double? amountPaid;
 
   const InvoiceItem({
     required this.id,
@@ -28,6 +31,8 @@ class InvoiceItem extends Equatable {
     required this.dateTime,
     required this.amount,
     required this.status,
+    this.dueDate,
+    this.amountPaid,
   });
 
   @override
@@ -38,5 +43,7 @@ class InvoiceItem extends Equatable {
         dateTime,
         amount,
         status,
+        dueDate,
+        amountPaid,
       ];
 }

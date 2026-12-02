@@ -18,6 +18,11 @@ class ProductItemModel extends ProductItem {
     super.itemCode,
     super.iconEmoji,
     super.imagePath,
+    super.hsnSac,
+    super.lowStockThreshold = 5,
+    super.archivedAt,
+    super.barcode,
+    super.barcodeType,
   });
 
   factory ProductItemModel.fromJson(Map<String, dynamic> json) {
@@ -38,6 +43,13 @@ class ProductItemModel extends ProductItem {
       itemCode: json['itemCode'] as String?,
       iconEmoji: json['iconEmoji'] as String?,
       imagePath: json['imagePath'] as String?,
+      hsnSac: json['hsnSac'] as String?,
+      lowStockThreshold: json['lowStockThreshold'] as int? ?? 5,
+      archivedAt: json['archivedAt'] != null
+          ? DateTime.tryParse(json['archivedAt'] as String)
+          : null,
+      barcode: json['barcode'] as String?,
+      barcodeType: json['barcodeType'] as String?,
     );
   }
 
@@ -59,6 +71,11 @@ class ProductItemModel extends ProductItem {
       itemCode: entity.itemCode,
       iconEmoji: entity.iconEmoji,
       imagePath: entity.imagePath,
+      hsnSac: entity.hsnSac,
+      lowStockThreshold: entity.lowStockThreshold,
+      archivedAt: entity.archivedAt,
+      barcode: entity.barcode,
+      barcodeType: entity.barcodeType,
     );
   }
 
@@ -80,6 +97,11 @@ class ProductItemModel extends ProductItem {
       'itemCode': itemCode,
       'iconEmoji': iconEmoji,
       'imagePath': imagePath,
+      'hsnSac': hsnSac,
+      'lowStockThreshold': lowStockThreshold,
+      'archivedAt': archivedAt?.toIso8601String(),
+      'barcode': barcode,
+      'barcodeType': barcodeType,
     };
   }
 }

@@ -8,6 +8,8 @@ class InvoiceItemModel extends InvoiceItem {
     required super.dateTime,
     required super.amount,
     required super.status,
+    super.dueDate,
+    super.amountPaid,
   });
 
   factory InvoiceItemModel.fromJson(Map<String, dynamic> json) {
@@ -18,15 +20,22 @@ class InvoiceItemModel extends InvoiceItem {
       dateTime: DateTime.parse(json['dateTime'] as String),
       amount: (json['amount'] as num).toDouble(),
       status: _parseStatus(json['status'] as String),
+      dueDate: json['dueDate'] != null
+          ? DateTime.tryParse(json['dueDate'] as String)
+          : null,
+      amountPaid: (json['amountPaid'] as num?)?.toDouble(),
     );
   }
 
   static InvoiceStatus _parseStatus(String status) {
-    switch (status.toLowerCase()) {
+    switch (status.toLowerCase().trim()) {
       case 'paid':
         return InvoiceStatus.paid;
       case 'pending':
         return InvoiceStatus.pending;
+      case 'partially_paid':
+      case 'partiallypaid':
+        return InvoiceStatus.partiallyPaid;
       case 'overdue':
         return InvoiceStatus.overdue;
       default:
@@ -42,6 +51,8 @@ class InvoiceItemModel extends InvoiceItem {
       'dateTime': dateTime.toIso8601String(),
       'amount': amount,
       'status': status.name,
+      if (dueDate != null) 'dueDate': dueDate!.toIso8601String(),
+      if (amountPaid != null) 'amountPaid': amountPaid,
     };
   }
 }
