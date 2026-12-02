@@ -44,6 +44,8 @@ import '../../features/products/data/repositories/products_repository_impl.dart'
 import '../../features/products/domain/repositories/products_repository.dart';
 import '../../features/products/domain/usecases/add_product_usecase.dart';
 import '../../features/products/domain/usecases/delete_product_usecase.dart';
+import '../../features/products/domain/usecases/generate_barcode_usecase.dart';
+import '../../features/products/domain/usecases/generate_missing_barcodes_usecase.dart';
 import '../../features/products/domain/usecases/get_products_summary_usecase.dart';
 import '../../features/products/domain/usecases/get_products_usecase.dart';
 import '../../features/products/domain/usecases/update_product_usecase.dart';
@@ -135,6 +137,8 @@ class InjectionContainer {
   static late DeleteProductUseCase deleteProductUseCase;
   static late UpdateProductUseCase updateProductUseCase;
   static late AddProductUseCase addProductUseCase;
+  static late GenerateBarcodeUseCase generateBarcodeUseCase;
+  static late GenerateMissingBarcodesUseCase generateMissingBarcodesUseCase;
 
   // Parties & Customers
   static late PartiesDataSource partiesDataSource;
@@ -312,6 +316,9 @@ class InjectionContainer {
     deleteProductUseCase = DeleteProductUseCase(productsRepository);
     updateProductUseCase = UpdateProductUseCase(productsRepository);
     addProductUseCase = AddProductUseCase(productsRepository);
+    generateBarcodeUseCase = GenerateBarcodeUseCase(productsRepository);
+    generateMissingBarcodesUseCase =
+        GenerateMissingBarcodesUseCase(productsRepository);
 
     // Parties Data Sources & Repositories
     partiesDataSource = partiesDataSourceParam;
@@ -380,6 +387,7 @@ class InjectionContainer {
       deleteProductUseCase: deleteProductUseCase,
       updateProductUseCase: updateProductUseCase,
       addProductUseCase: addProductUseCase,
+      generateBarcodeUseCase: generateBarcodeUseCase,
     )..add(const LoadProductsEvent());
   }
 

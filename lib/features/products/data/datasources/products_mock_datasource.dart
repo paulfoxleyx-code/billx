@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../account/domain/entities/onboarding_preferences.dart';
+import '../../domain/services/barcode_validator.dart';
 import '../models/product_item_model.dart';
 import '../models/products_summary_model.dart';
 import 'catalog_json_loader.dart';
@@ -17,6 +18,19 @@ abstract class ProductsDataSource {
   Future<void> deleteProduct(String productId);
   Future<void> addProduct(ProductItemModel product);
   Future<void> updateProduct(ProductItemModel product);
+  Future<ProductItemModel?> findActiveByBarcode(
+    String barcode, {
+    String? excludeProductId,
+  });
+  Future<GeneratedBarcode> generateBarcode({
+    required BarcodeSettings settings,
+    BarcodeType? typeOverride,
+    String? excludeProductId,
+  });
+  Future<BulkBarcodeGenerationResult> generateMissingBarcodes({
+    required BarcodeSettings settings,
+    Set<String>? targetProductIds,
+  });
 }
 
 class ProductsMockDataSource implements ProductsDataSource {
@@ -625,6 +639,7 @@ class ProductsMockDataSource implements ProductsDataSource {
 
   late final List<ProductItemModel> _products;
   final Map<String, List<ProductItemModel>> _categoryProductsMap = {};
+  int _barcodeCounter = 0;
 
   ProductsMockDataSource() {
     _products = enableDemoProducts
@@ -727,6 +742,7 @@ class ProductsMockDataSource implements ProductsDataSource {
   @override
   Future<void> addProduct(ProductItemModel product) async {
     await Future.delayed(const Duration(milliseconds: 50));
+    await _ensureNoActiveDuplicateBarcode(product);
     final catKey = product.category.trim();
     if (_categoryProductsMap.containsKey(catKey)) {
       _categoryProductsMap[catKey]!.insert(0, product);
@@ -742,6 +758,7 @@ class ProductsMockDataSource implements ProductsDataSource {
   @override
   Future<void> updateProduct(ProductItemModel product) async {
     await Future.delayed(const Duration(milliseconds: 50));
+    await _ensureNoActiveDuplicateBarcode(product);
     for (final list in _categoryProductsMap.values) {
       final index = list.indexWhere((p) => p.id == product.id);
       if (index != -1) {
@@ -752,5 +769,110 @@ class ProductsMockDataSource implements ProductsDataSource {
     if (index != -1) {
       _products[index] = product;
     }
+  }
+
+  Future<void> _ensureNoActiveDuplicateBarcode(ProductItemModel product) async {
+    final code = product.barcode?.trim() ?? '';
+    if (code.isEmpty) return;
+    final conflict = await findActiveByBarcode(
+      code,
+      excludeProductId: product.id,
+    );
+    if (conflict != null) {
+      throw DuplicateBarcodeException(
+        barcode: code,
+        existingProductId: conflict.id,
+        existingProductName: conflict.name,
+      );
+    }
+  }
+
+  Map<String, ProductItemModel> _activeProductsById() {
+    final byId = <String, ProductItemModel>{};
+    for (final p in _products) {
+      if (p.archivedAt == null) byId[p.id] = p;
+    }
+    for (final list in _categoryProductsMap.values) {
+      for (final p in list) {
+        if (p.archivedAt == null) byId.putIfAbsent(p.id, () => p);
+      }
+    }
+    return byId;
+  }
+
+  @override
+  Future<ProductItemModel?> findActiveByBarcode(
+    String barcode, {
+    String? excludeProductId,
+  }) async {
+    final trimmed = barcode.trim();
+    if (trimmed.isEmpty) return null;
+    for (final p in _activeProductsById().values) {
+      if (excludeProductId != null && p.id == excludeProductId) continue;
+      if (p.barcode?.trim() == trimmed) {
+        return p;
+      }
+    }
+    return null;
+  }
+
+  @override
+  Future<GeneratedBarcode> generateBarcode({
+    required BarcodeSettings settings,
+    BarcodeType? typeOverride,
+    String? excludeProductId,
+  }) async {
+    final resolvedType = BarcodeValidator.resolveGeneratableType(
+      typeOverride ?? settings.defaultType,
+    );
+    while (true) {
+      _barcodeCounter++;
+      final candidate = BarcodeValidator.buildGeneratedCode(
+        type: resolvedType,
+        code128Prefix: settings.code128Prefix,
+        sequence: _barcodeCounter,
+      );
+      final conflict = await findActiveByBarcode(
+        candidate,
+        excludeProductId: excludeProductId,
+      );
+      if (conflict == null) {
+        return GeneratedBarcode(value: candidate, type: resolvedType);
+      }
+    }
+  }
+
+  @override
+  Future<BulkBarcodeGenerationResult> generateMissingBarcodes({
+    required BarcodeSettings settings,
+    Set<String>? targetProductIds,
+  }) async {
+    final active = _activeProductsById().values.toList();
+    final updated = <ProductItemModel>[];
+    for (final p in active) {
+      if (p.isService) continue;
+      if (p.barcode != null && p.barcode!.trim().isNotEmpty) continue;
+      if (targetProductIds != null && !targetProductIds.contains(p.id)) {
+        continue;
+      }
+      final generated = await generateBarcode(settings: settings);
+      final updatedModel = ProductItemModel.fromEntity(
+        p.copyWith(
+          barcode: generated.value,
+          barcodeType: generated.type.storageKey,
+        ),
+      );
+      for (final list in _categoryProductsMap.values) {
+        final idx = list.indexWhere((item) => item.id == p.id);
+        if (idx != -1) list[idx] = updatedModel;
+      }
+      final idx = _products.indexWhere((item) => item.id == p.id);
+      if (idx != -1) _products[idx] = updatedModel;
+      updated.add(updatedModel);
+    }
+    return BulkBarcodeGenerationResult(
+      updatedCount: updated.length,
+      updatedProducts: updated,
+    );
   }
 }

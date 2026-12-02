@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/utils/money.dart';
 import '../../../account/domain/entities/onboarding_preferences.dart';
+import '../../domain/services/barcode_validator.dart';
 import '../models/product_item_model.dart';
 import '../models/products_summary_model.dart';
 import 'products_mock_datasource.dart';
@@ -73,7 +74,11 @@ class ProductsLocalDataSource implements ProductsDataSource {
             ? p.barcode!.trim()
             : null,
       ),
-      barcodeType: drift.Value(p.barcodeType),
+      barcodeType: drift.Value(
+        p.barcode != null && p.barcode!.trim().isNotEmpty
+            ? p.barcodeType
+            : null,
+      ),
       updatedAt: drift.Value(now),
     );
   }
@@ -143,16 +148,138 @@ class ProductsLocalDataSource implements ProductsDataSource {
 
   @override
   Future<void> addProduct(ProductItemModel product) async {
-    await database.insertProduct(_modelToCompanion(product));
+    await database.transaction(() async {
+      await _ensureNoActiveDuplicateBarcode(product);
+      await database.insertProduct(_modelToCompanion(product));
+    });
   }
 
   @override
   Future<void> updateProduct(ProductItemModel product) async {
-    await database.insertProduct(_modelToCompanion(product));
+    await database.transaction(() async {
+      await _ensureNoActiveDuplicateBarcode(product);
+      await database.insertProduct(_modelToCompanion(product));
+    });
   }
 
   @override
   Future<void> deleteProduct(String productId) async {
     await database.deleteProductById(productId);
+  }
+
+  @override
+  Future<ProductItemModel?> findActiveByBarcode(
+    String barcode, {
+    String? excludeProductId,
+  }) async {
+    final row = await database.findActiveProductByBarcode(
+      barcode,
+      excludeProductId: excludeProductId,
+    );
+    return row != null ? _rowToModel(row) : null;
+  }
+
+  @override
+  Future<GeneratedBarcode> generateBarcode({
+    required BarcodeSettings settings,
+    BarcodeType? typeOverride,
+    String? excludeProductId,
+  }) {
+    return database.transaction(
+      () => _generateUniqueInTx(
+        settings: settings,
+        typeOverride: typeOverride,
+        excludeProductId: excludeProductId,
+      ),
+    );
+  }
+
+  @override
+  Future<BulkBarcodeGenerationResult> generateMissingBarcodes({
+    required BarcodeSettings settings,
+    Set<String>? targetProductIds,
+  }) {
+    return database.transaction(() async {
+      final activeRows = await database.getAllProducts();
+      final updated = <ProductItemModel>[];
+
+      for (final row in activeRows) {
+        if (row.isService) continue;
+        if (row.barcode != null && row.barcode!.trim().isNotEmpty) continue;
+        if (targetProductIds != null && !targetProductIds.contains(row.id)) {
+          continue;
+        }
+
+        final generated = await _generateUniqueInTx(settings: settings);
+        await (database.update(database.products)
+              ..where((tbl) => tbl.id.equals(row.id)))
+            .write(
+          ProductsCompanion(
+            barcode: drift.Value(generated.value),
+            barcodeType: drift.Value(generated.type.storageKey),
+            updatedAt: drift.Value(DateTime.now()),
+          ),
+        );
+
+        final baseModel = _rowToModel(row);
+        updated.add(
+          ProductItemModel.fromEntity(
+            baseModel.copyWith(
+              barcode: generated.value,
+              barcodeType: generated.type.storageKey,
+            ),
+          ),
+        );
+      }
+
+      return BulkBarcodeGenerationResult(
+        updatedCount: updated.length,
+        updatedProducts: updated,
+      );
+    });
+  }
+
+  Future<void> _ensureNoActiveDuplicateBarcode(ProductItemModel product) async {
+    final code = product.barcode?.trim() ?? '';
+    if (code.isEmpty) return;
+    final conflict = await database.findActiveProductByBarcode(
+      code,
+      excludeProductId: product.id,
+    );
+    if (conflict != null) {
+      throw DuplicateBarcodeException(
+        barcode: code,
+        existingProductId: conflict.id,
+        existingProductName: conflict.name,
+      );
+    }
+  }
+
+  Future<GeneratedBarcode> _generateUniqueInTx({
+    required BarcodeSettings settings,
+    BarcodeType? typeOverride,
+    String? excludeProductId,
+  }) async {
+    final targetType = BarcodeValidator.resolveGeneratableType(
+      typeOverride ?? settings.defaultType,
+    );
+    while (true) {
+      final seq = await database.allocateNextSeriesNumber(
+        series: 'barcode',
+        financialYear: '',
+      );
+      final candidate = BarcodeValidator.buildGeneratedCode(
+        type: targetType,
+        code128Prefix: settings.code128Prefix,
+        sequence: seq,
+      );
+      final conflict = await database.findActiveProductByBarcode(
+        candidate,
+        excludeProductId: excludeProductId,
+      );
+      if (conflict == null) {
+        return GeneratedBarcode(value: candidate, type: targetType);
+      }
+    }
   }
 }

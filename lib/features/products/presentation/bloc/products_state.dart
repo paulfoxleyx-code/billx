@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import '../../../account/domain/entities/barcode_settings.dart';
 import '../../domain/entities/product_item.dart';
 import '../../domain/entities/products_summary.dart';
 
@@ -26,6 +27,9 @@ class ProductsLoadedState extends ProductsState {
   final String searchQuery;
   final bool isActionLoading;
   final String? userMessage;
+  final String? generatedBarcodeValue;
+  final BarcodeType? generatedBarcodeType;
+  final int barcodeGenerationNonce;
 
   const ProductsLoadedState({
     required this.allProducts,
@@ -36,6 +40,9 @@ class ProductsLoadedState extends ProductsState {
     this.searchQuery = '',
     this.isActionLoading = false,
     this.userMessage,
+    this.generatedBarcodeValue,
+    this.generatedBarcodeType,
+    this.barcodeGenerationNonce = 0,
   });
 
   ProductsLoadedState copyWith({
@@ -47,6 +54,9 @@ class ProductsLoadedState extends ProductsState {
     String? searchQuery,
     bool? isActionLoading,
     String? userMessage,
+    String? generatedBarcodeValue,
+    BarcodeType? generatedBarcodeType,
+    int? barcodeGenerationNonce,
   }) {
     return ProductsLoadedState(
       allProducts: allProducts ?? this.allProducts,
@@ -57,6 +67,12 @@ class ProductsLoadedState extends ProductsState {
       searchQuery: searchQuery ?? this.searchQuery,
       isActionLoading: isActionLoading ?? this.isActionLoading,
       userMessage: userMessage,
+      generatedBarcodeValue:
+          generatedBarcodeValue ?? this.generatedBarcodeValue,
+      generatedBarcodeType:
+          generatedBarcodeType ?? this.generatedBarcodeType,
+      barcodeGenerationNonce:
+          barcodeGenerationNonce ?? this.barcodeGenerationNonce,
     );
   }
 
@@ -70,6 +86,9 @@ class ProductsLoadedState extends ProductsState {
         searchQuery,
         isActionLoading,
         userMessage,
+        generatedBarcodeValue,
+        generatedBarcodeType,
+        barcodeGenerationNonce,
       ];
 }
 

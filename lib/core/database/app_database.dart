@@ -530,6 +530,29 @@ class AppDatabase extends _$AppDatabase {
         ..where((tbl) => tbl.id.equals(id) & tbl.deletedAt.isNull()))
       .getSingleOrNull();
 
+  /// Finds an active (non-deleted, non-archived) product currently using
+  /// [barcode]. Optionally excludes [excludeProductId] during product edits.
+  Future<ProductEntry?> findActiveProductByBarcode(
+    String barcode, {
+    String? excludeProductId,
+  }) {
+    final trimmed = barcode.trim();
+    if (trimmed.isEmpty) return Future.value(null);
+    return (select(products)
+          ..where((tbl) {
+            Expression<bool> condition = tbl.barcode.equals(trimmed) &
+                tbl.deletedAt.isNull() &
+                tbl.archivedAt.isNull();
+            if (excludeProductId != null &&
+                excludeProductId.trim().isNotEmpty) {
+              condition =
+                  condition & tbl.id.equals(excludeProductId.trim()).not();
+            }
+            return condition;
+          }))
+        .getSingleOrNull();
+  }
+
   Future<int> insertProduct(ProductsCompanion entry) => into(products).insert(
         entry,
         onConflict: DoUpdate(

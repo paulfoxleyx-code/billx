@@ -76,3 +76,26 @@ class UpdateProductEvent extends ProductsEvent {
   List<Object?> get props => [product];
 }
 
+/// Allocates a unique in-house barcode and optionally saves it to [productId].
+class GenerateProductBarcodeEvent extends ProductsEvent {
+  final String? productId;
+  final BarcodeSettings settings;
+  final BarcodeType? typeOverride;
+  final bool updateProduct;
+
+  const GenerateProductBarcodeEvent({
+    this.productId,
+    required this.settings,
+    this.typeOverride,
+    this.updateProduct = false,
+  });
+
+  @override
+  List<Object?> get props => [
+        productId,
+        settings,
+        typeOverride,
+        updateProduct,
+      ];
+}
+

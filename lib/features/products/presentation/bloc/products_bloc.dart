@@ -1,8 +1,10 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../domain/entities/product_item.dart';
 import '../../domain/entities/products_summary.dart';
+import '../../domain/services/barcode_validator.dart';
 import '../../domain/usecases/add_product_usecase.dart';
 import '../../domain/usecases/delete_product_usecase.dart';
+import '../../domain/usecases/generate_barcode_usecase.dart';
 import '../../domain/usecases/get_products_summary_usecase.dart';
 import '../../domain/usecases/get_products_usecase.dart';
 import '../../domain/usecases/update_product_usecase.dart';
@@ -15,6 +17,7 @@ class ProductsBloc extends Bloc<ProductsEvent, ProductsState> {
   final DeleteProductUseCase deleteProductUseCase;
   final UpdateProductUseCase? updateProductUseCase;
   final AddProductUseCase? addProductUseCase;
+  final GenerateBarcodeUseCase? generateBarcodeUseCase;
 
   ProductsBloc({
     required this.getProductsUseCase,
@@ -22,6 +25,7 @@ class ProductsBloc extends Bloc<ProductsEvent, ProductsState> {
     required this.deleteProductUseCase,
     this.updateProductUseCase,
     this.addProductUseCase,
+    this.generateBarcodeUseCase,
   }) : super(const ProductsInitialState()) {
     on<LoadProductsEvent>(_onLoadProducts);
     on<SearchProductsEvent>(_onSearchProducts);
@@ -30,6 +34,7 @@ class ProductsBloc extends Bloc<ProductsEvent, ProductsState> {
     on<DeleteProductEvent>(_onDeleteProduct);
     on<AddProductEvent>(_onAddProduct);
     on<UpdateProductEvent>(_onUpdateProduct);
+    on<GenerateProductBarcodeEvent>(_onGenerateProductBarcode);
   }
 
   Future<void> _onLoadProducts(
@@ -204,6 +209,8 @@ class ProductsBloc extends Bloc<ProductsEvent, ProductsState> {
           summary: updatedSummary,
           userMessage: 'Product "${event.product.name}" added',
         ));
+      } on DuplicateBarcodeException catch (e) {
+        emit(current.copyWith(userMessage: e.message));
       } catch (e) {
         emit(current.copyWith(userMessage: 'Failed to add product: $e'));
       }
@@ -249,9 +256,69 @@ class ProductsBloc extends Bloc<ProductsEvent, ProductsState> {
           summary: updatedSummary,
           userMessage: 'Product "${event.product.name}" updated successfully',
         ));
+      } on DuplicateBarcodeException catch (e) {
+        emit(current.copyWith(userMessage: e.message));
       } catch (e) {
         emit(current.copyWith(userMessage: 'Failed to update product: $e'));
       }
+    }
+  }
+
+  Future<void> _onGenerateProductBarcode(
+    GenerateProductBarcodeEvent event,
+    Emitter<ProductsState> emit,
+  ) async {
+    if (state is! ProductsLoadedState) return;
+    final current = state as ProductsLoadedState;
+    if (generateBarcodeUseCase == null) {
+      emit(current.copyWith(userMessage: 'Barcode generator is unavailable'));
+      return;
+    }
+    try {
+      final generated = await generateBarcodeUseCase!(
+        settings: event.settings,
+        typeOverride: event.typeOverride,
+        excludeProductId: event.productId,
+      );
+
+      var updatedAll = current.allProducts;
+      var updatedFiltered = current.filteredProducts;
+
+      if (event.updateProduct &&
+          event.productId != null &&
+          event.productId!.trim().isNotEmpty) {
+        final targetIdx =
+            updatedAll.indexWhere((p) => p.id == event.productId!.trim());
+        if (targetIdx != -1) {
+          final updatedProduct = updatedAll[targetIdx].copyWith(
+            barcode: generated.value,
+            barcodeType: generated.type.storageKey,
+          );
+          if (updateProductUseCase != null) {
+            await updateProductUseCase!(updatedProduct);
+          }
+          updatedAll = updatedAll
+              .map((p) => p.id == updatedProduct.id ? updatedProduct : p)
+              .toList();
+          updatedFiltered = _applyFilters(
+            allProducts: updatedAll,
+            category: current.selectedCategory,
+            subCategory: current.selectedSubCategory,
+            query: current.searchQuery.toLowerCase().trim(),
+          );
+        }
+      }
+
+      emit(current.copyWith(
+        allProducts: updatedAll,
+        filteredProducts: updatedFiltered,
+        generatedBarcodeValue: generated.value,
+        generatedBarcodeType: generated.type,
+        barcodeGenerationNonce: current.barcodeGenerationNonce + 1,
+        userMessage: event.updateProduct ? 'Barcode generated' : null,
+      ));
+    } catch (e) {
+      emit(current.copyWith(userMessage: 'Failed to generate barcode: $e'));
     }
   }
 
