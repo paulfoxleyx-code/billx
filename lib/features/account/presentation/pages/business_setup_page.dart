@@ -1,9 +1,10 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/di/injection_container.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/responsive_scaler.dart';
 import '../../domain/entities/onboarding_preferences.dart';
@@ -291,6 +292,10 @@ class _BusinessSetupPageState extends State<BusinessSetupPage> {
     } catch (_) {
       // In standalone widget tests where AccountBloc may not be in tree
     }
+
+    try {
+      InjectionContainer.preferencesLocalDataSource.setOnboardingStep('location_tax');
+    } catch (_) {}
 
     if (widget.nextScreenBuilder != null) {
       Navigator.of(context).push(

@@ -131,7 +131,10 @@ class _SignInPageState extends State<SignInPage> {
             } else {
               Navigator.of(context).push(
                 MaterialPageRoute(
-                  builder: (_) => VerifyOtpPage(phoneNumber: targetPhone),
+                  builder: (_) => VerifyOtpPage(
+                    phoneNumber: targetPhone,
+                    initialCode: '123456',
+                  ),
                 ),
               );
             }

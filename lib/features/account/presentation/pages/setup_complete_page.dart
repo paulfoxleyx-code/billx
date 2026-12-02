@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/di/injection_container.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/responsive_scaler.dart';
 import '../../../quick_bill/presentation/pages/add_products_page.dart';
@@ -15,7 +16,6 @@ import '../bloc/account_bloc.dart';
 import '../bloc/account_event.dart';
 import '../bloc/account_state.dart';
 import '../../domain/entities/onboarding_preferences.dart';
-import 'account_page.dart';
 
 /// Screen displaying the Setup Complete view (Screen 21)
 /// with full responsive support for Mobile, Tablet, and Desktop.
@@ -27,7 +27,6 @@ class SetupCompletePage extends StatelessWidget {
   final VoidCallback? onAddProducts;
   final VoidCallback? onAddClient;
   final VoidCallback? onCreateFirstBill;
-  final VoidCallback? onFinishSettings;
   final VoidCallback? onOpenHome;
 
   const SetupCompletePage({
@@ -39,7 +38,6 @@ class SetupCompletePage extends StatelessWidget {
     this.onAddProducts,
     this.onAddClient,
     this.onCreateFirstBill,
-    this.onFinishSettings,
     this.onOpenHome,
   });
 
@@ -197,11 +195,7 @@ class SetupCompletePage extends StatelessWidget {
                 );
               },
         ),
-        const SizedBox(height: 16),
-        const Divider(height: 1, thickness: 1, color: Color(0xFFF1F5F9)),
         const SizedBox(height: 24),
-        _buildFinishSettingsButton(context),
-        const SizedBox(height: 20),
       ],
     );
   }
@@ -309,58 +303,6 @@ class SetupCompletePage extends StatelessWidget {
     );
   }
 
-  Widget _buildFinishSettingsButton(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      height: 50,
-      child: OutlinedButton(
-        onPressed: onFinishSettings ??
-            () {
-              // Mark user as authenticated and onboarding complete so AccountBloc is in AccountLoadedState
-              try {
-                final bloc = context.read<AccountBloc>();
-                bloc.add(const SetAuthStatusEvent(true));
-                final accountState = bloc.state;
-                if (accountState is AccountLoadedState) {
-                  bloc.add(
-                    SavePreferencesEvent(
-                      accountState.preferences.copyWith(
-                        isOnboardingCompleted: true,
-                      ),
-                    ),
-                  );
-                }
-              } catch (_) {
-                // In case AccountBloc is not in scope during tests
-              }
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (ctx) => BlocProvider.value(
-                    value: context.read<AccountBloc>(),
-                    child: const AccountPage(),
-                  ),
-                ),
-              );
-            },
-        style: OutlinedButton.styleFrom(
-          foregroundColor: const Color(0xFF0F3E99),
-          side: const BorderSide(color: Color(0xFF0F3E99), width: 1.5),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(25),
-          ),
-        ),
-        child: Text(
-          'Finish account settings',
-          style: AppTextStyles.actionButtonText.copyWith(
-            color: const Color(0xFF0F3E99),
-            fontWeight: FontWeight.w700,
-            fontSize: 15,
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _buildBottomBar(BuildContext context) {
     return Container(
       decoration: const BoxDecoration(
@@ -380,6 +322,10 @@ class SetupCompletePage extends StatelessWidget {
               onPressed: onOpenHome ??
                   () {
                     try {
+                      InjectionContainer.preferencesLocalDataSource
+                          .setOnboardingStep('completed');
+                    } catch (_) {}
+                    try {
                       final bloc = context.read<AccountBloc>();
                       bloc.add(const SetAuthStatusEvent(true));
                       final accountState = bloc.state;
@@ -391,6 +337,16 @@ class SetupCompletePage extends StatelessWidget {
                             ),
                           ),
                         );
+                      } else {
+                        InjectionContainer.preferencesLocalDataSource
+                            .getPreferences()
+                            .then((prefs) {
+                          bloc.add(
+                            SavePreferencesEvent(
+                              prefs.copyWith(isOnboardingCompleted: true),
+                            ),
+                          );
+                        });
                       }
                     } catch (_) {
                       // In case AccountBloc is not in scope during tests

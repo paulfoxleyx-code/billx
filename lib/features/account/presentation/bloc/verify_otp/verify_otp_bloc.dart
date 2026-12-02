@@ -88,7 +88,12 @@ class VerifyOtpBloc extends Bloc<VerifyOtpEvent, VerifyOtpState> {
       );
 
       if (isValid) {
-        emit(state.copyWith(status: VerifyOtpStatus.success));
+        emit(
+          state.copyWith(
+            status: VerifyOtpStatus.success,
+            successMessage: 'Login successful',
+          ),
+        );
       } else {
         emit(
           state.copyWith(

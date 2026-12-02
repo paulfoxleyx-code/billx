@@ -6,14 +6,21 @@ abstract class PreferencesLocalDataSource {
   Future<void> savePreferences(OnboardingPreferences preferences);
   Future<bool> isAuthenticated();
   Future<void> setAuthenticated(bool value);
+  Future<String?> getOnboardingStep();
+  Future<void> setOnboardingStep(String step);
 }
 
 class PreferencesMockDataSource implements PreferencesLocalDataSource {
   OnboardingPreferences _preferences;
   bool _isAuthenticated = false;
+  String? _onboardingStep;
 
-  PreferencesMockDataSource([OnboardingPreferences? initial])
-      : _preferences = initial ?? const OnboardingPreferences();
+  PreferencesMockDataSource([OnboardingPreferences? initial, bool? authenticated])
+      : _preferences = initial ??
+            OnboardingPreferences(
+              isOnboardingCompleted: authenticated ?? false,
+            ),
+        _isAuthenticated = authenticated ?? (initial?.isOnboardingCompleted ?? false);
 
   @override
   Future<OnboardingPreferences> getPreferences() async => _preferences;
@@ -30,7 +37,18 @@ class PreferencesMockDataSource implements PreferencesLocalDataSource {
   @override
   Future<void> setAuthenticated(bool value) async {
     _isAuthenticated = value;
-    _preferences = _preferences.copyWith(isOnboardingCompleted: value);
+    if (!value) {
+      _preferences = _preferences.copyWith(isOnboardingCompleted: false);
+      _onboardingStep = null;
+    }
+  }
+
+  @override
+  Future<String?> getOnboardingStep() async => _onboardingStep;
+
+  @override
+  Future<void> setOnboardingStep(String step) async {
+    _onboardingStep = step;
   }
 }
 
@@ -54,9 +72,11 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
   static const String _keyLogoShowOnInvoice = 'billx_pref_logo_show_on_invoice';
   static const String _keyLogoShowOnThermal = 'billx_pref_logo_show_on_thermal';
   static const String _keyLogoPath = 'billx_pref_logo_path';
+  static const String _keyOnboardingStep = 'billx_pref_onboarding_step';
 
   final SharedPreferences? _prefs;
   OnboardingPreferences _memoryCache = const OnboardingPreferences();
+  String? _memoryOnboardingStep;
 
   PreferencesLocalDataSourceImpl([this._prefs]);
 
@@ -197,8 +217,27 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
       await prefs.setBool(_keyIsAuthenticated, value);
       if (!value) {
         await prefs.setBool(_keyOnboardingDone, false);
+        await prefs.remove(_keyOnboardingStep);
+        _memoryOnboardingStep = null;
+        _memoryCache = _memoryCache.copyWith(isOnboardingCompleted: false);
       }
+    } else if (!value) {
+      _memoryOnboardingStep = null;
+      _memoryCache = _memoryCache.copyWith(isOnboardingCompleted: false);
     }
-    _memoryCache = _memoryCache.copyWith(isOnboardingCompleted: value);
+  }
+
+  @override
+  Future<String?> getOnboardingStep() async {
+    final prefs = await _getPrefs();
+    if (prefs == null) return _memoryOnboardingStep;
+    return prefs.getString(_keyOnboardingStep) ?? _memoryOnboardingStep;
+  }
+
+  @override
+  Future<void> setOnboardingStep(String step) async {
+    _memoryOnboardingStep = step;
+    final prefs = await _getPrefs();
+    await prefs?.setString(_keyOnboardingStep, step);
   }
 }

@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/di/injection_container.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/responsive_scaler.dart';
 import '../../domain/entities/onboarding_preferences.dart';
@@ -411,6 +412,10 @@ class _SelectPrintingModePageState extends State<SelectPrintingModePage> {
     } catch (_) {
       // In standalone tests where AccountBloc may not be in tree
     }
+
+    try {
+      InjectionContainer.preferencesLocalDataSource.setOnboardingStep('business_setup');
+    } catch (_) {}
 
     if (widget.onContinue != null) {
       widget.onContinue!();

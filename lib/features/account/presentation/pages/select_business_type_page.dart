@@ -1,10 +1,11 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/di/injection_container.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/responsive_scaler.dart';
 import '../../domain/entities/onboarding_preferences.dart';
@@ -448,6 +449,10 @@ class _SelectBusinessTypePageState extends State<SelectBusinessTypePage> {
     } catch (_) {
       // In standalone tests where AccountBloc may not be in tree
     }
+
+    try {
+      InjectionContainer.preferencesLocalDataSource.setOnboardingStep('printing_mode');
+    } catch (_) {}
 
     if (widget.onContinue != null) {
       widget.onContinue!();

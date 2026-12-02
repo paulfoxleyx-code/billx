@@ -19,7 +19,6 @@ void main() {
     VoidCallback? onAddProducts,
     VoidCallback? onAddClient,
     VoidCallback? onCreateFirstBill,
-    VoidCallback? onFinishSettings,
     VoidCallback? onOpenHome,
   }) {
     return MaterialApp(
@@ -31,7 +30,6 @@ void main() {
         onAddProducts: onAddProducts,
         onAddClient: onAddClient,
         onCreateFirstBill: onCreateFirstBill,
-        onFinishSettings: onFinishSettings,
         onOpenHome: onOpenHome,
       ),
     );
@@ -65,10 +63,7 @@ void main() {
     expect(find.text('3. Create your first bill'), findsOneWidget);
     expect(find.text('Choose items, review and share'), findsOneWidget);
 
-    // 4. Secondary button
-    expect(find.text('Finish account settings'), findsOneWidget);
-
-    // 5. Bottom action button
+    // 4. Bottom action button
     expect(find.text('Open Home'), findsOneWidget);
   });
 
@@ -89,7 +84,6 @@ void main() {
     bool addProductsTapped = false;
     bool addClientTapped = false;
     bool createBillTapped = false;
-    bool finishSettingsTapped = false;
     bool openHomeTapped = false;
 
     await tester.pumpWidget(
@@ -97,7 +91,6 @@ void main() {
         onAddProducts: () => addProductsTapped = true,
         onAddClient: () => addClientTapped = true,
         onCreateFirstBill: () => createBillTapped = true,
-        onFinishSettings: () => finishSettingsTapped = true,
         onOpenHome: () => openHomeTapped = true,
       ),
     );
@@ -114,10 +107,6 @@ void main() {
     await tester.tap(find.text('3. Create your first bill'));
     await tester.pumpAndSettle();
     expect(createBillTapped, isTrue);
-
-    await tester.tap(find.text('Finish account settings'));
-    await tester.pumpAndSettle();
-    expect(finishSettingsTapped, isTrue);
 
     await tester.tap(find.text('Open Home'));
     await tester.pumpAndSettle();

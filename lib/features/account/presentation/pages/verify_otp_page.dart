@@ -33,7 +33,7 @@ class VerifyOtpPage extends StatefulWidget {
   const VerifyOtpPage({
     super.key,
     this.phoneNumber = '',
-    this.initialCode = '',
+    this.initialCode = '123456',
     this.onVerify,
     this.onChangeMobileNumber,
     this.onResendOtp,
@@ -160,6 +160,39 @@ class _VerifyOtpPageState extends State<VerifyOtpPage> {
       child: BlocConsumer<VerifyOtpBloc, VerifyOtpState>(
         listener: (context, state) {
           if (state.isSuccess) {
+            final message = state.successMessage ?? 'Login successful';
+            ScaffoldMessenger.of(context).hideCurrentSnackBar();
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Row(
+                  children: [
+                    const Icon(
+                      Icons.check_circle_rounded,
+                      color: Colors.white,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        message,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                backgroundColor: const Color(0xFF10B981),
+                behavior: SnackBarBehavior.floating,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                duration: const Duration(seconds: 2),
+              ),
+            );
+
             final code = state.otpCode.isNotEmpty
                 ? state.otpCode
                 : _codeController.text;
@@ -178,6 +211,11 @@ class _VerifyOtpPageState extends State<VerifyOtpPage> {
               }
             } catch (_) {}
 
+            try {
+              InjectionContainer.preferencesLocalDataSource.setAuthenticated(true);
+              InjectionContainer.preferencesLocalDataSource.setOnboardingStep('business_type');
+            } catch (_) {}
+
             if (widget.onVerify != null) {
               widget.onVerify!(code);
             } else if (widget.nextScreenBuilder != null) {
@@ -193,6 +231,38 @@ class _VerifyOtpPageState extends State<VerifyOtpPage> {
                 ),
               );
             }
+          } else if (state.isFailure && state.errorMessage != null) {
+            ScaffoldMessenger.of(context).hideCurrentSnackBar();
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Row(
+                  children: [
+                    const Icon(
+                      Icons.error_outline,
+                      color: Colors.white,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        state.errorMessage!,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                backgroundColor: Colors.redAccent,
+                behavior: SnackBarBehavior.floating,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                duration: const Duration(seconds: 3),
+              ),
+            );
           }
         },
         builder: (context, state) {
@@ -396,6 +466,34 @@ class _VerifyOtpPageState extends State<VerifyOtpPage> {
               ),
               border: InputBorder.none,
               isDense: true,
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            color: const Color(0xFFEFF6FF),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: const Color(0xFFBFDBFE), width: 1),
+          ),
+          child: const FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.info_outline, size: 14, color: Color(0xFF2563EB)),
+                SizedBox(width: 6),
+                Text(
+                  'Demo OTP pre-filled: 123456',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF1E40AF),
+                  ),
+                ),
+              ],
             ),
           ),
         ),

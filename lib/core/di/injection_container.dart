@@ -228,7 +228,8 @@ class InjectionContainer {
     deletePartyUseCase = DeletePartyUseCase(partiesRepository);
 
     // Account Data Sources & Repositories
-    preferencesLocalDataSource = preferencesDataSource ?? PreferencesMockDataSource();
+    preferencesLocalDataSource =
+        preferencesDataSource ?? PreferencesMockDataSource(null, isAuthenticated);
     accountDataSource = accountDataSourceParam ?? AccountMockDataSource(isAuthenticated: isAuthenticated);
     accountRepository = AccountRepositoryImpl(
       dataSource: accountDataSource,
