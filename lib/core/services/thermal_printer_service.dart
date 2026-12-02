@@ -1,8 +1,14 @@
 import 'dart:async';
-import 'package:esc_pos_utils_plus/esc_pos_utils_plus.dart';
+import 'package:barcode_widget/barcode_widget.dart' as bw;
+import 'package:esc_pos_utils_plus/esc_pos_utils_plus.dart' as esc;
 import 'package:flutter/widgets.dart';
+// ignore: depend_on_referenced_packages
+import 'package:image/image.dart' as img;
 import 'package:print_bluetooth_thermal/print_bluetooth_thermal.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../features/account/domain/entities/onboarding_preferences.dart';
+import '../../features/products/domain/entities/barcode_label_item.dart';
 
 export 'package:esc_pos_utils_plus/esc_pos_utils_plus.dart' show PaperSize;
 
@@ -444,7 +450,7 @@ class ThermalPrinterService with WidgetsBindingObserver {
   Future<bool> printTestReceipt({
     String? storeName,
     String? gstin,
-    PaperSize paperSize = PaperSize.mm58,
+    esc.PaperSize paperSize = esc.PaperSize.mm58,
   }) async {
     try {
       final now = DateTime.now();
@@ -482,6 +488,322 @@ class ThermalPrinterService with WidgetsBindingObserver {
     }
   }
 
+  /// Strips or transliterates characters outside Latin-1 so ESC/POS text
+  /// encoders never throw on symbols like `₹` or emojis.
+  static String sanitizeThermalText(String input) {
+    final replaced = input
+        .replaceAll('\u20B9', 'Rs.')
+        .replaceAll('×', 'x')
+        .replaceAll('—', '-')
+        .replaceAll('–', '-');
+    final buf = StringBuffer();
+    for (final unit in replaced.codeUnits) {
+      if (unit >= 0x20 && unit <= 0xFF) {
+        buf.writeCharCode(unit);
+      }
+    }
+    return buf.toString().trim();
+  }
+
+  static String formatThermalPrice(double price) {
+    if (price == price.roundToDouble()) {
+      return 'Rs. ${price.toInt()}';
+    }
+    return 'Rs. ${price.toStringAsFixed(2)}';
+  }
+
+  Future<esc.CapabilityProfile?> _loadCapabilityProfile() async {
+    try {
+      return await esc.CapabilityProfile.load();
+    } catch (_) {
+      try {
+        return await esc.CapabilityProfile.load(name: 'default');
+      } catch (_) {
+        return null;
+      }
+    }
+  }
+
+  /// Generates ESC/POS bytes for one or more product barcode labels on 58 mm
+  /// or 80 mm roll paper. Prefers native ESC/POS barcode/QR commands (`GS k`
+  /// with `{B` Code-Set B for Code 128) and falls back to `generator.imageRaster`
+  /// (`GS v 0`) if native generation fails or [useBitmapFallback] is requested.
+  Future<List<int>> generateBarcodeLabelBytes({
+    required List<BarcodeLabelItem> items,
+    required BarcodeSettings settings,
+    esc.PaperSize paperSize = esc.PaperSize.mm58,
+    String businessName = '',
+    bool useBitmapFallback = false,
+    esc.CapabilityProfile? capabilityProfileOverride,
+  }) async {
+    final expanded = <BarcodeLabelItem>[];
+    for (final item in items) {
+      if (item.barcodeValue.trim().isEmpty) continue;
+      final copies = item.copies.clamp(1, 99);
+      for (var i = 0; i < copies; i++) {
+        expanded.add(item);
+      }
+    }
+    if (expanded.isEmpty) return const [];
+
+    final profile = capabilityProfileOverride ?? await _loadCapabilityProfile();
+    if (profile == null) {
+      return [0x1B, 0x40, 0x1B, 0x64, 0x02];
+    }
+
+    final generator = esc.Generator(paperSize, profile);
+    final divider = paperSize == esc.PaperSize.mm80
+        ? '------------------------------------------------'
+        : '--------------------------------';
+    final safeBusiness = sanitizeThermalText(businessName);
+    final bytes = <int>[];
+
+    for (var i = 0; i < expanded.length; i++) {
+      final item = expanded[i];
+      if (settings.showBusinessName && safeBusiness.isNotEmpty) {
+        bytes.addAll(
+          generator.text(
+            safeBusiness,
+            styles: const esc.PosStyles(
+              align: esc.PosAlign.center,
+              bold: true,
+            ),
+          ),
+        );
+      }
+      if (settings.showName) {
+        final safeName = sanitizeThermalText(item.productName);
+        if (safeName.isNotEmpty) {
+          bytes.addAll(
+            generator.text(
+              safeName,
+              styles: const esc.PosStyles(
+                align: esc.PosAlign.center,
+                bold: true,
+              ),
+            ),
+          );
+        }
+      }
+      if (settings.showPrice) {
+        bytes.addAll(
+          generator.text(
+            formatThermalPrice(item.price),
+            styles: const esc.PosStyles(
+              align: esc.PosAlign.center,
+              bold: true,
+            ),
+          ),
+        );
+      }
+
+      if (useBitmapFallback) {
+        bytes.addAll(
+          _buildRasterBarcodeBytes(
+            generator,
+            item: item,
+            paperSize: paperSize,
+            showCodeText: settings.showCodeText,
+          ),
+        );
+      } else {
+        try {
+          bytes.addAll(
+            _buildNativeBarcodeBytes(
+              generator,
+              item: item,
+              showCodeText: settings.showCodeText,
+            ),
+          );
+        } catch (_) {
+          bytes.addAll(
+            _buildRasterBarcodeBytes(
+              generator,
+              item: item,
+              paperSize: paperSize,
+              showCodeText: settings.showCodeText,
+            ),
+          );
+        }
+      }
+
+      if (i < expanded.length - 1) {
+        bytes.addAll(
+          generator.text(
+            divider,
+            styles: const esc.PosStyles(align: esc.PosAlign.center),
+          ),
+        );
+      } else {
+        bytes.addAll(generator.feed(2));
+        bytes.addAll(generator.cut());
+      }
+    }
+
+    return bytes;
+  }
+
+  List<int> _buildNativeBarcodeBytes(
+    esc.Generator generator, {
+    required BarcodeLabelItem item,
+    required bool showCodeText,
+  }) {
+    final code = item.barcodeValue.trim();
+    final bytes = <int>[];
+    final textPos = showCodeText
+        ? esc.BarcodeText.below
+        : esc.BarcodeText.none;
+
+    switch (item.barcodeType) {
+      case BarcodeType.qr:
+        bytes.addAll(
+          generator.qrcode(
+            code,
+            align: esc.PosAlign.center,
+            size: esc.QRSize.size5,
+          ),
+        );
+        if (showCodeText) {
+          bytes.addAll(
+            generator.text(
+              sanitizeThermalText(code),
+              styles: const esc.PosStyles(align: esc.PosAlign.center),
+            ),
+          );
+        }
+        break;
+      case BarcodeType.code128:
+        bytes.addAll(
+          generator.barcode(
+            esc.Barcode.code128('{B$code'.split('')),
+            height: 64,
+            textPos: textPos,
+            align: esc.PosAlign.center,
+          ),
+        );
+        break;
+      case BarcodeType.ean13:
+        bytes.addAll(
+          generator.barcode(
+            esc.Barcode.ean13(code.split('')),
+            height: 64,
+            textPos: textPos,
+            align: esc.PosAlign.center,
+          ),
+        );
+        break;
+      case BarcodeType.ean8:
+        bytes.addAll(
+          generator.barcode(
+            esc.Barcode.ean8(code.split('')),
+            height: 64,
+            textPos: textPos,
+            align: esc.PosAlign.center,
+          ),
+        );
+        break;
+      case BarcodeType.upca:
+        bytes.addAll(
+          generator.barcode(
+            esc.Barcode.upcA(code.split('')),
+            height: 64,
+            textPos: textPos,
+            align: esc.PosAlign.center,
+          ),
+        );
+        break;
+    }
+
+    return bytes;
+  }
+
+  List<int> _buildRasterBarcodeBytes(
+    esc.Generator generator, {
+    required BarcodeLabelItem item,
+    required esc.PaperSize paperSize,
+    required bool showCodeText,
+  }) {
+    final isQr = item.barcodeType == BarcodeType.qr;
+    // Widths must be exact multiples of 8 for GS v 0 raster packing.
+    final int widthPx = isQr
+        ? 192
+        : (paperSize == esc.PaperSize.mm80 ? 480 : 320);
+    final int heightPx = isQr ? 192 : 96;
+
+    final bw.Barcode symbology = switch (item.barcodeType) {
+      BarcodeType.ean13 => bw.Barcode.ean13(),
+      BarcodeType.ean8 => bw.Barcode.ean8(),
+      BarcodeType.upca => bw.Barcode.upcA(),
+      BarcodeType.qr => bw.Barcode.qrCode(),
+      BarcodeType.code128 => bw.Barcode.code128(),
+    };
+
+    final image = img.Image(width: widthPx, height: heightPx);
+    img.fill(image, color: img.ColorRgb8(255, 255, 255));
+    final ops = symbology.make(
+      item.barcodeValue.trim(),
+      width: widthPx.toDouble(),
+      height: heightPx.toDouble(),
+      drawText: false,
+    );
+    for (final op in ops) {
+      if (op is bw.BarcodeBar && op.black) {
+        final x1 = op.left.floor().clamp(0, widthPx - 1);
+        final y1 = op.top.floor().clamp(0, heightPx - 1);
+        final x2 = (op.left + op.width).ceil().clamp(x1 + 1, widthPx) - 1;
+        final y2 = (op.top + op.height).ceil().clamp(y1 + 1, heightPx) - 1;
+        img.fillRect(
+          image,
+          x1: x1,
+          y1: y1,
+          x2: x2,
+          y2: y2,
+          color: img.ColorRgb8(0, 0, 0),
+        );
+      }
+    }
+
+    final bytes = <int>[];
+    bytes.addAll(
+      generator.imageRaster(
+        image,
+        align: esc.PosAlign.center,
+      ),
+    );
+    if (showCodeText) {
+      bytes.addAll(
+        generator.text(
+          sanitizeThermalText(item.barcodeValue.trim()),
+          styles: const esc.PosStyles(align: esc.PosAlign.center),
+        ),
+      );
+    }
+    return bytes;
+  }
+
+  /// Prints product barcode labels over Bluetooth thermal printer connection.
+  Future<bool> printBarcodeLabels({
+    required List<BarcodeLabelItem> items,
+    required BarcodeSettings settings,
+    esc.PaperSize paperSize = esc.PaperSize.mm58,
+    String businessName = '',
+    bool useBitmapFallback = false,
+  }) async {
+    try {
+      final bytes = await generateBarcodeLabelBytes(
+        items: items,
+        settings: settings,
+        paperSize: paperSize,
+        businessName: businessName,
+        useBitmapFallback: useBitmapFallback,
+      );
+      if (bytes.isEmpty) return false;
+      return await printBytes(bytes);
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Generate formatted ESC/POS receipt bytes for a thermal invoice according to
   /// paper width (58mm / 80mm) and selected template format (Standard, Compact, Detailed Tax).
   Future<List<int>> generateInvoiceReceiptBytes({
@@ -495,122 +817,113 @@ class ThermalPrinterService with WidgetsBindingObserver {
     required double taxAmount,
     required double grandTotal,
     String? upiId,
-    PaperSize paperSize = PaperSize.mm58,
+    esc.PaperSize paperSize = esc.PaperSize.mm58,
     String layout = 'Standard',
     String? receiptFooter,
     bool printGstBreakdown = true,
   }) async {
-    CapabilityProfile? profile;
-    try {
-      profile = await CapabilityProfile.load();
-    } catch (_) {
-      try {
-        profile = await CapabilityProfile.load(name: 'default');
-      } catch (_) {
-        profile = null;
-      }
-    }
+    final profile = await _loadCapabilityProfile();
 
     if (profile == null) {
       // In tests or environments where assets are absent, return dummy byte slice
       return [0x1B, 0x40, 0x1B, 0x64, 0x02];
     }
 
-    final generator = Generator(paperSize, profile);
+    final generator = esc.Generator(paperSize, profile);
     List<int> bytes = [];
 
-    final is80mm = paperSize == PaperSize.mm80;
+    final is80mm = paperSize == esc.PaperSize.mm80;
     final dividerChar = is80mm ? '------------------------------------------------' : '--------------------------------';
     final doubleDivider = is80mm ? '================================================' : '================================';
 
     // Store Header
     bytes += generator.text(
       storeName,
-      styles: const PosStyles(
-        align: PosAlign.center,
+      styles: const esc.PosStyles(
+        align: esc.PosAlign.center,
         bold: true,
-        height: PosTextSize.size2,
-        width: PosTextSize.size2,
+        height: esc.PosTextSize.size2,
+        width: esc.PosTextSize.size2,
       ),
     );
 
     if (gstin.isNotEmpty) {
-      bytes += generator.text('GSTIN: $gstin', styles: const PosStyles(align: PosAlign.center));
+      bytes += generator.text('GSTIN: $gstin', styles: const esc.PosStyles(align: esc.PosAlign.center));
     }
 
     bytes += generator.text(
       layout == 'Detailed Tax' ? 'TAX INVOICE / GST POS' : 'TAX INVOICE',
-      styles: const PosStyles(align: PosAlign.center, bold: true),
+      styles: const esc.PosStyles(align: esc.PosAlign.center, bold: true),
     );
-    bytes += generator.text(dividerChar, styles: const PosStyles(align: PosAlign.center));
+    bytes += generator.text(dividerChar, styles: const esc.PosStyles(align: esc.PosAlign.center));
 
     // Invoice Meta
     bytes += generator.row([
-      PosColumn(text: 'Inv: $invoiceNo', width: 6),
-      PosColumn(text: date, width: 6, styles: const PosStyles(align: PosAlign.right)),
+      esc.PosColumn(text: 'Inv: $invoiceNo', width: 6),
+      esc.PosColumn(text: date, width: 6, styles: const esc.PosStyles(align: esc.PosAlign.right)),
     ]);
     if (customerName.isNotEmpty) {
       bytes += generator.text('To: $customerName');
     }
-    bytes += generator.text(dividerChar, styles: const PosStyles(align: PosAlign.center));
+    bytes += generator.text(dividerChar, styles: const esc.PosStyles(align: esc.PosAlign.center));
 
     // Table Header
     bytes += generator.row([
-      PosColumn(text: 'Item', width: 6, styles: const PosStyles(bold: true)),
-      PosColumn(text: 'Qty', width: 2, styles: const PosStyles(bold: true, align: PosAlign.center)),
-      PosColumn(text: 'Total', width: 4, styles: const PosStyles(bold: true, align: PosAlign.right)),
+      esc.PosColumn(text: 'Item', width: 6, styles: const esc.PosStyles(bold: true)),
+      esc.PosColumn(text: 'Qty', width: 2, styles: const esc.PosStyles(bold: true, align: esc.PosAlign.center)),
+      esc.PosColumn(text: 'Total', width: 4, styles: const esc.PosStyles(bold: true, align: esc.PosAlign.right)),
     ]);
-    bytes += generator.text(dividerChar, styles: const PosStyles(align: PosAlign.center));
+    bytes += generator.text(dividerChar, styles: const esc.PosStyles(align: esc.PosAlign.center));
 
     // Item Rows
     for (final item in items) {
       bytes += generator.row([
-        PosColumn(text: item.name, width: 6),
-        PosColumn(text: '${item.quantity}', width: 2, styles: const PosStyles(align: PosAlign.center)),
-        PosColumn(text: '₹${item.total.toStringAsFixed(2)}', width: 4, styles: const PosStyles(align: PosAlign.right)),
+        esc.PosColumn(text: item.name, width: 6),
+        esc.PosColumn(text: '${item.quantity}', width: 2, styles: const esc.PosStyles(align: esc.PosAlign.center)),
+        esc.PosColumn(text: '₹${item.total.toStringAsFixed(2)}', width: 4, styles: const esc.PosStyles(align: esc.PosAlign.right)),
       ]);
     }
-    bytes += generator.text(dividerChar, styles: const PosStyles(align: PosAlign.center));
+    bytes += generator.text(dividerChar, styles: const esc.PosStyles(align: esc.PosAlign.center));
 
     // Totals
     bytes += generator.row([
-      PosColumn(text: 'Subtotal:', width: 6),
-      PosColumn(text: '₹${subtotal.toStringAsFixed(2)}', width: 6, styles: const PosStyles(align: PosAlign.right)),
+      esc.PosColumn(text: 'Subtotal:', width: 6),
+      esc.PosColumn(text: '₹${subtotal.toStringAsFixed(2)}', width: 6, styles: const esc.PosStyles(align: esc.PosAlign.right)),
     ]);
 
     if (printGstBreakdown && taxAmount > 0) {
       bytes += generator.row([
-        PosColumn(text: 'GST Tax:', width: 6),
-        PosColumn(text: '₹${taxAmount.toStringAsFixed(2)}', width: 6, styles: const PosStyles(align: PosAlign.right)),
+        esc.PosColumn(text: 'GST Tax:', width: 6),
+        esc.PosColumn(text: '₹${taxAmount.toStringAsFixed(2)}', width: 6, styles: const esc.PosStyles(align: esc.PosAlign.right)),
       ]);
     }
 
-    bytes += generator.text(doubleDivider, styles: const PosStyles(align: PosAlign.center));
+    bytes += generator.text(doubleDivider, styles: const esc.PosStyles(align: esc.PosAlign.center));
     bytes += generator.row([
-      PosColumn(
+      esc.PosColumn(
         text: 'GRAND TOTAL:',
         width: 6,
-        styles: const PosStyles(bold: true, height: PosTextSize.size2),
+        styles: const esc.PosStyles(bold: true, height: esc.PosTextSize.size2),
       ),
-      PosColumn(
+      esc.PosColumn(
         text: '₹${grandTotal.toStringAsFixed(2)}',
         width: 6,
-        styles: const PosStyles(bold: true, align: PosAlign.right, height: PosTextSize.size2),
+        styles: const esc.PosStyles(bold: true, align: esc.PosAlign.right, height: esc.PosTextSize.size2),
       ),
     ]);
-    bytes += generator.text(doubleDivider, styles: const PosStyles(align: PosAlign.center));
+    bytes += generator.text(doubleDivider, styles: const esc.PosStyles(align: esc.PosAlign.center));
 
     // Payment / UPI Info
     if (upiId != null && upiId.isNotEmpty) {
-      bytes += generator.text('UPI ID: $upiId', styles: const PosStyles(align: PosAlign.center));
-      bytes += generator.text('Scan & Pay via GPay / PhonePe / Paytm', styles: const PosStyles(align: PosAlign.center));
+      bytes += generator.text('UPI ID: $upiId', styles: const esc.PosStyles(align: esc.PosAlign.center));
+      bytes += generator.text('Scan & Pay via GPay / PhonePe / Paytm', styles: const esc.PosStyles(align: esc.PosAlign.center));
     }
 
     // Custom Footer
     final footerText = (receiptFooter != null && receiptFooter.isNotEmpty)
         ? receiptFooter
         : 'Thank You! Visit Again.';
-    bytes += generator.text(footerText, styles: const PosStyles(align: PosAlign.center, bold: true));
+    bytes += generator.text(footerText, styles: const esc.PosStyles(align: esc.PosAlign.center, bold: true));
 
     // Feed and Cut
     bytes += generator.feed(2);
