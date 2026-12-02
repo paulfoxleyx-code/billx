@@ -19,8 +19,9 @@ void main() async {
   final prefDataSource = PreferencesLocalDataSourceImpl(prefs);
   final isAuth = await prefDataSource.isAuthenticated();
 
-  InjectionContainer.init(
+  InjectionContainer.initProduction(
     isAuthenticated: isAuth,
+    sharedPreferences: prefs,
     preferencesDataSource: prefDataSource,
   );
 

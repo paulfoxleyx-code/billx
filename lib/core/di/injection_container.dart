@@ -1,4 +1,8 @@
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
 import '../database/app_database.dart';
+import '../../features/billing/data/datasources/billing_local_datasource.dart';
 import '../../features/billing/data/datasources/billing_mock_datasource.dart';
 import '../../features/billing/data/repositories/billing_repository_impl.dart';
 import '../../features/billing/domain/repositories/billing_repository.dart';
@@ -6,6 +10,7 @@ import '../../features/billing/domain/usecases/get_billing_summary_usecase.dart'
 import '../../features/billing/domain/usecases/get_invoices_usecase.dart';
 import '../../features/billing/presentation/bloc/billing_bloc.dart';
 import '../../features/billing/presentation/bloc/billing_event.dart';
+import '../../features/dashboard/data/datasources/dashboard_local_datasource.dart';
 import '../../features/dashboard/data/datasources/dashboard_mock_datasource.dart';
 import '../../features/dashboard/data/repositories/dashboard_repository_impl.dart';
 import '../../features/dashboard/domain/repositories/dashboard_repository.dart';
@@ -13,6 +18,7 @@ import '../../features/dashboard/domain/usecases/get_dashboard_data_usecase.dart
 import '../../features/dashboard/domain/usecases/trigger_sync_usecase.dart';
 import '../../features/dashboard/presentation/bloc/dashboard_bloc.dart';
 import '../../features/dashboard/presentation/bloc/dashboard_event.dart';
+import '../../features/quick_bill/data/datasources/quick_bill_local_datasource.dart';
 import '../../features/quick_bill/data/datasources/quick_bill_mock_datasource.dart';
 import '../../features/quick_bill/data/repositories/quick_bill_repository_impl.dart';
 import '../../features/quick_bill/domain/repositories/quick_bill_repository.dart';
@@ -23,6 +29,7 @@ import '../../features/quick_bill/domain/usecases/update_payment_method_usecase.
 import '../../features/quick_bill/domain/usecases/update_product_quantity_usecase.dart';
 import '../../features/quick_bill/presentation/bloc/quick_bill_bloc.dart';
 import '../../features/quick_bill/presentation/bloc/quick_bill_event.dart';
+import '../../features/invoice_preview/data/datasources/invoice_preview_local_datasource.dart';
 import '../../features/invoice_preview/data/datasources/invoice_preview_mock_datasource.dart';
 import '../../features/invoice_preview/data/repositories/invoice_preview_repository_impl.dart';
 import '../../features/invoice_preview/domain/repositories/invoice_preview_repository.dart';
@@ -31,6 +38,7 @@ import '../../features/invoice_preview/domain/usecases/get_invoice_preview_useca
 import '../../features/invoice_preview/domain/usecases/share_invoice_usecase.dart';
 import '../../features/invoice_preview/presentation/bloc/invoice_preview_bloc.dart';
 import '../../features/invoice_preview/presentation/bloc/invoice_preview_event.dart';
+import '../../features/products/data/datasources/products_local_datasource.dart';
 import '../../features/products/data/datasources/products_mock_datasource.dart';
 import '../../features/products/data/repositories/products_repository_impl.dart';
 import '../../features/products/domain/repositories/products_repository.dart';
@@ -41,6 +49,7 @@ import '../../features/products/domain/usecases/get_products_usecase.dart';
 import '../../features/products/domain/usecases/update_product_usecase.dart';
 import '../../features/products/presentation/bloc/products_bloc.dart';
 import '../../features/products/presentation/bloc/products_event.dart';
+import '../../features/parties/data/datasources/parties_local_datasource.dart';
 import '../../features/parties/data/datasources/parties_mock_datasource.dart';
 import '../../features/parties/data/repositories/parties_repository_impl.dart';
 import '../../features/parties/domain/repositories/parties_repository.dart';
@@ -50,6 +59,7 @@ import '../../features/parties/domain/usecases/get_parties_summary_usecase.dart'
 import '../../features/parties/domain/usecases/get_parties_usecase.dart';
 import '../../features/parties/presentation/bloc/parties_bloc.dart';
 import '../../features/parties/presentation/bloc/parties_event.dart';
+import '../../features/account/data/datasources/account_local_datasource.dart';
 import '../../features/account/data/datasources/preferences_local_datasource.dart';
 import '../../features/account/domain/usecases/get_onboarding_preferences_usecase.dart';
 import '../../features/account/domain/usecases/save_onboarding_preferences_usecase.dart';
@@ -139,6 +149,14 @@ class InjectionContainer {
   static AppDatabase get database => _database ??= AppDatabase();
   static set database(AppDatabase db) => _database = db;
 
+  static Future<void> closeDatabase() async {
+    final db = _database;
+    _database = null;
+    if (db != null) {
+      await db.close();
+    }
+  }
+
   // Account
   static late PreferencesLocalDataSource preferencesLocalDataSource;
   static late AccountDataSource accountDataSource;
@@ -155,6 +173,54 @@ class InjectionContainer {
   static late ValidateOtpUseCase validateOtpUseCase;
   static late VerifyOtpUseCase verifyOtpUseCase;
 
+  /// Initializes production dependencies backed by the single Drift [AppDatabase]
+  /// instance and [SharedPreferences] local data sources.
+  static void initProduction({
+    required bool isAuthenticated,
+    required SharedPreferences sharedPreferences,
+    AppDatabase? db,
+    PreferencesLocalDataSource? preferencesDataSource,
+  }) {
+    if (db != null) {
+      _database = db;
+    }
+    final resolvedDb = database;
+    final resolvedPrefsDataSource =
+        preferencesDataSource ?? PreferencesLocalDataSourceImpl(sharedPreferences);
+    final resolvedAccountDataSource = AccountLocalDataSource(
+      sharedPreferences: sharedPreferences,
+      preferencesDataSource: resolvedPrefsDataSource,
+    );
+
+    _wireDependencies(
+      preferencesDataSourceParam: resolvedPrefsDataSource,
+      accountDataSourceParam: resolvedAccountDataSource,
+      dashboardDataSourceParam: DashboardLocalDataSource(database: resolvedDb),
+      billingDataSourceParam: BillingLocalDataSource(database: resolvedDb),
+      quickBillDataSourceParam: QuickBillLocalDataSource(
+        database: resolvedDb,
+        accountDataSource: resolvedAccountDataSource,
+        sharedPreferences: sharedPreferences,
+      ),
+      invoicePreviewDataSourceParam: InvoicePreviewLocalDataSource(
+        database: resolvedDb,
+        accountDataSource: resolvedAccountDataSource,
+        sharedPreferences: sharedPreferences,
+      ),
+      productsDataSourceParam: ProductsLocalDataSource(
+        database: resolvedDb,
+        sharedPreferences: sharedPreferences,
+      ),
+      partiesDataSourceParam: PartiesLocalDataSource(
+        database: resolvedDb,
+        sharedPreferences: sharedPreferences,
+      ),
+    );
+  }
+
+  /// Initializes dependencies for tests, defaulting to in-memory mock data sources
+  /// unless concrete implementations are provided.
+  @visibleForTesting
   static void init({
     bool isAuthenticated = true,
     AppDatabase? db,
@@ -170,6 +236,34 @@ class InjectionContainer {
     if (db != null) {
       _database = db;
     }
+    _wireDependencies(
+      preferencesDataSourceParam: preferencesDataSource ??
+          PreferencesMockDataSource(null, isAuthenticated),
+      accountDataSourceParam: accountDataSourceParam ??
+          AccountMockDataSource(isAuthenticated: isAuthenticated),
+      dashboardDataSourceParam:
+          dashboardDataSourceParam ?? DashboardMockDataSource(),
+      billingDataSourceParam: billingDataSourceParam ?? BillingMockDataSource(),
+      quickBillDataSourceParam:
+          quickBillDataSourceParam ?? QuickBillMockDataSource(),
+      invoicePreviewDataSourceParam:
+          invoicePreviewDataSourceParam ?? InvoicePreviewMockDataSource(),
+      productsDataSourceParam:
+          productsDataSourceParam ?? ProductsMockDataSource(),
+      partiesDataSourceParam: partiesDataSourceParam ?? PartiesMockDataSource(),
+    );
+  }
+
+  static void _wireDependencies({
+    required PreferencesLocalDataSource preferencesDataSourceParam,
+    required AccountDataSource accountDataSourceParam,
+    required DashboardDataSource dashboardDataSourceParam,
+    required BillingDataSource billingDataSourceParam,
+    required QuickBillDataSource quickBillDataSourceParam,
+    required InvoicePreviewDataSource invoicePreviewDataSourceParam,
+    required ProductsDataSource productsDataSourceParam,
+    required PartiesDataSource partiesDataSourceParam,
+  }) {
     // AI Assistant Repository
     aiVisionRepository = AiVisionRepositoryImpl();
 
@@ -183,19 +277,19 @@ class InjectionContainer {
     );
 
     // Dashboard Data Sources & Repositories
-    dashboardDataSource = dashboardDataSourceParam ?? DashboardMockDataSource();
+    dashboardDataSource = dashboardDataSourceParam;
     dashboardRepository = DashboardRepositoryImpl(dataSource: dashboardDataSource);
     getDashboardDataUseCase = GetDashboardDataUseCase(dashboardRepository);
     triggerSyncUseCase = TriggerSyncUseCase(dashboardRepository);
 
     // Billing Data Sources & Repositories
-    billingDataSource = billingDataSourceParam ?? BillingMockDataSource();
+    billingDataSource = billingDataSourceParam;
     billingRepository = BillingRepositoryImpl(dataSource: billingDataSource);
     getBillingSummaryUseCase = GetBillingSummaryUseCase(billingRepository);
     getInvoicesUseCase = GetInvoicesUseCase(billingRepository);
 
     // Quick Bill Data Sources & Repositories
-    quickBillDataSource = quickBillDataSourceParam ?? QuickBillMockDataSource();
+    quickBillDataSource = quickBillDataSourceParam;
     quickBillRepository = QuickBillRepositoryImpl(dataSource: quickBillDataSource);
     getQuickBillDraftUseCase = GetQuickBillDraftUseCase(quickBillRepository);
     updatePaymentMethodUseCase = UpdatePaymentMethodUseCase(quickBillRepository);
@@ -204,14 +298,14 @@ class InjectionContainer {
     repeatLastSaleUseCase = RepeatLastSaleUseCase(quickBillRepository);
 
     // Invoice Preview Data Sources & Repositories
-    invoicePreviewDataSource = invoicePreviewDataSourceParam ?? InvoicePreviewMockDataSource();
+    invoicePreviewDataSource = invoicePreviewDataSourceParam;
     invoicePreviewRepository = InvoicePreviewRepositoryImpl(dataSource: invoicePreviewDataSource);
     getInvoicePreviewUseCase = GetInvoicePreviewUseCase(invoicePreviewRepository);
     downloadInvoicePdfUseCase = DownloadInvoicePdfUseCase(invoicePreviewRepository);
     shareInvoiceUseCase = ShareInvoiceUseCase(invoicePreviewRepository);
 
     // Products Data Sources & Repositories
-    productsDataSource = productsDataSourceParam ?? ProductsMockDataSource();
+    productsDataSource = productsDataSourceParam;
     productsRepository = ProductsRepositoryImpl(dataSource: productsDataSource);
     getProductsUseCase = GetProductsUseCase(productsRepository);
     getProductsSummaryUseCase = GetProductsSummaryUseCase(productsRepository);
@@ -220,7 +314,7 @@ class InjectionContainer {
     addProductUseCase = AddProductUseCase(productsRepository);
 
     // Parties Data Sources & Repositories
-    partiesDataSource = partiesDataSourceParam ?? PartiesMockDataSource();
+    partiesDataSource = partiesDataSourceParam;
     partiesRepository = PartiesRepositoryImpl(dataSource: partiesDataSource);
     getPartiesUseCase = GetPartiesUseCase(partiesRepository);
     getPartiesSummaryUseCase = GetPartiesSummaryUseCase(partiesRepository);
@@ -228,9 +322,8 @@ class InjectionContainer {
     deletePartyUseCase = DeletePartyUseCase(partiesRepository);
 
     // Account Data Sources & Repositories
-    preferencesLocalDataSource =
-        preferencesDataSource ?? PreferencesMockDataSource(null, isAuthenticated);
-    accountDataSource = accountDataSourceParam ?? AccountMockDataSource(isAuthenticated: isAuthenticated);
+    preferencesLocalDataSource = preferencesDataSourceParam;
+    accountDataSource = accountDataSourceParam;
     accountRepository = AccountRepositoryImpl(
       dataSource: accountDataSource,
       preferencesDataSource: preferencesLocalDataSource,
