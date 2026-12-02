@@ -7,7 +7,7 @@ This file records product and architectural defaults chosen during the BillX aud
 ## Phase 1 Decisions — Local Persistence Architecture
 
 ### 1. Test Compatibility via `InjectionContainer.initProduction` vs `@visibleForTesting InjectionContainer.init`
-- **Decision:** Introduce `InjectionContainer.initProduction(...)` (called exclusively in `lib/main.dart`) wired only to Drift SQLite (`AppDatabase`) and `SharedPreferences`-backed `*LocalDataSource` implementations, with zero `*MockDataSource` instantiations in production. Keep `InjectionContainer.init(...)` annotated `@visibleForTesting` for the existing 75+ test suites while allowing test overrides (`useLocalPersistence`, `db`, `preferencesDataSource`).
+- **Decision:** Introduce `InjectionContainer.initProduction(...)` (called exclusively in `lib/main.dart`) wired only to Drift SQLite (`AppDatabase`) and `SharedPreferences`-backed `*LocalDataSource` implementations, with zero `*MockDataSource` instantiations in production. Keep `InjectionContainer.init(...)` annotated `@visibleForTesting` for the existing test suites while allowing test overrides (`db`, `preferencesDataSource`, `*DataSourceParam`).
 - **Rationale:** Analyzer's `@visibleForTesting` guarantees production code in `lib/` cannot call the mock initializer, while preserving fast, isolated in-memory test runs across existing widget and BLoC tests without touching unrelated test files.
 
 ### 2. Supplemental Phase 1 Entity Fields Prior to Schema v2 Migration
