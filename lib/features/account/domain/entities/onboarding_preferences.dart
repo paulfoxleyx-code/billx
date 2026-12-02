@@ -1,4 +1,7 @@
 import 'package:equatable/equatable.dart';
+import 'barcode_settings.dart';
+
+export 'barcode_settings.dart';
 
 /// Supported billing output modes in BillX.
 enum BillingType {
@@ -90,6 +93,7 @@ class OnboardingPreferences extends Equatable {
   final bool printPhoneOnInvoice;
   final bool printEmailOnInvoice;
   final bool printAddressOnInvoice;
+  final BarcodeSettings barcodeSettings;
 
   const OnboardingPreferences({
     this.billingType = BillingType.both,
@@ -118,6 +122,7 @@ class OnboardingPreferences extends Equatable {
     this.printPhoneOnInvoice = true,
     this.printEmailOnInvoice = true,
     this.printAddressOnInvoice = true,
+    this.barcodeSettings = const BarcodeSettings(),
   });
 
   OnboardingPreferences copyWith({
@@ -147,6 +152,7 @@ class OnboardingPreferences extends Equatable {
     bool? printPhoneOnInvoice,
     bool? printEmailOnInvoice,
     bool? printAddressOnInvoice,
+    BarcodeSettings? barcodeSettings,
   }) {
     return OnboardingPreferences(
       billingType: billingType ?? this.billingType,
@@ -175,6 +181,7 @@ class OnboardingPreferences extends Equatable {
       printPhoneOnInvoice: printPhoneOnInvoice ?? this.printPhoneOnInvoice,
       printEmailOnInvoice: printEmailOnInvoice ?? this.printEmailOnInvoice,
       printAddressOnInvoice: printAddressOnInvoice ?? this.printAddressOnInvoice,
+      barcodeSettings: barcodeSettings ?? this.barcodeSettings,
     );
   }
 
@@ -206,5 +213,6 @@ class OnboardingPreferences extends Equatable {
         printPhoneOnInvoice,
         printEmailOnInvoice,
         printAddressOnInvoice,
+        barcodeSettings,
       ];
 }

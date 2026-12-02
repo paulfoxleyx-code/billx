@@ -10,6 +10,7 @@ import '../bloc/account_bloc.dart';
 import '../bloc/account_event.dart';
 import '../bloc/account_state.dart';
 import 'backup_and_export_page.dart';
+import 'barcode_settings_page.dart';
 import 'help_support_page.dart';
 import 'invoice_settings_page.dart';
 import 'language_region_page.dart';
@@ -151,6 +152,30 @@ class AppSettingsPage extends StatelessWidget {
             '+ Add thermal printer',
             'Enable 58mm / 80mm ESC/POS counter receipts for your shop',
             onTap: () => _showEnableFeatureDialog(context, prefs, enableThermal: true),
+          ),
+        if (prefs.businessType != BusinessType.services)
+          _settingRow(
+            context,
+            'Barcode & Labels',
+            prefs.barcodeSettings.enabled
+                ? 'Active · ${prefs.barcodeSettings.defaultType.displayName} · ${prefs.barcodeSettings.labelSize.displayName}'
+                : 'Off · Tap to enable product barcodes & sticker labels',
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) {
+                    try {
+                      return BlocProvider.value(
+                        value: context.read<AccountBloc>(),
+                        child: const BarcodeSettingsPage(),
+                      );
+                    } catch (_) {
+                      return const BarcodeSettingsPage();
+                    }
+                  },
+                ),
+              );
+            },
           ),
         _settingRow(
           context,

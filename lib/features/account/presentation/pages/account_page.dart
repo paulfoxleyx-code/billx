@@ -6,6 +6,7 @@ import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/widgets/common_app_bar.dart';
 import '../../../../core/widgets/tablet_constrained_body.dart';
+import '../../domain/entities/onboarding_preferences.dart';
 import '../../domain/entities/user_profile.dart';
 import '../bloc/account_bloc.dart';
 import '../bloc/account_event.dart';
@@ -16,6 +17,7 @@ import '../widgets/logout_tile.dart';
 import '../widgets/profile_hero_card.dart';
 import 'edit_profile_page.dart';
 import 'app_settings_page.dart';
+import 'barcode_settings_page.dart';
 import 'confirm_logout_page.dart';
 import 'my_details_page.dart';
 import 'my_logo_page.dart';
@@ -84,6 +86,23 @@ class AccountPage extends StatelessWidget {
           value: context.read<AccountBloc>(),
           child: const AppSettingsPage(),
         ),
+      ),
+    );
+  }
+
+  void _openBarcodeSettings(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) {
+          try {
+            return BlocProvider.value(
+              value: context.read<AccountBloc>(),
+              child: const BarcodeSettingsPage(),
+            );
+          } catch (_) {
+            return const BarcodeSettingsPage();
+          }
+        },
       ),
     );
   }
@@ -164,15 +183,31 @@ class AccountPage extends StatelessWidget {
 
             if (state is AccountLoadedState) {
               final profile = state.profile;
+              final showBarcodeOption =
+                  state.preferences.businessType != BusinessType.services;
               return RefreshIndicator(
                 color: AppColors.primaryBlue,
                 onRefresh: () async {
                   context.read<AccountBloc>().add(const LoadAccountEvent());
                 },
                 child: ResponsiveLayout(
-                  mobile: (ctx) => _buildMobileView(ctx, profile),
-                  tablet: (ctx) => _buildTabletDesktopView(ctx, profile, isDesktop: false),
-                  desktop: (ctx) => _buildTabletDesktopView(ctx, profile, isDesktop: true),
+                  mobile: (ctx) => _buildMobileView(
+                    ctx,
+                    profile,
+                    showBarcodeOption: showBarcodeOption,
+                  ),
+                  tablet: (ctx) => _buildTabletDesktopView(
+                    ctx,
+                    profile,
+                    isDesktop: false,
+                    showBarcodeOption: showBarcodeOption,
+                  ),
+                  desktop: (ctx) => _buildTabletDesktopView(
+                    ctx,
+                    profile,
+                    isDesktop: true,
+                    showBarcodeOption: showBarcodeOption,
+                  ),
                 ),
               );
             }
@@ -185,7 +220,11 @@ class AccountPage extends StatelessWidget {
   }
 
   // Mobile View matching the Figma screenshot 1:1
-  Widget _buildMobileView(BuildContext context, UserProfile profile) {
+  Widget _buildMobileView(
+    BuildContext context,
+    UserProfile profile, {
+    required bool showBarcodeOption,
+  }) {
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: AppDimensions.screenPaddingMobile,
@@ -221,6 +260,12 @@ class AccountPage extends StatelessWidget {
             title: 'My Logo',
             onTap: () => _openMyLogo(context),
           ),
+          if (showBarcodeOption)
+            AccountMenuItemTile(
+              icon: Icons.qr_code_2_outlined,
+              title: 'Barcode & Labels',
+              onTap: () => _openBarcodeSettings(context),
+            ),
           AccountMenuItemTile(
             icon: Icons.settings_outlined,
             title: 'App Settings',
@@ -247,6 +292,7 @@ class AccountPage extends StatelessWidget {
     BuildContext context,
     UserProfile profile, {
     required bool isDesktop,
+    required bool showBarcodeOption,
   }) {
     return TabletConstrainedBody.cards(
       isDesktop: isDesktop,
@@ -320,6 +366,12 @@ class AccountPage extends StatelessWidget {
                     title: 'My Logo',
                     onTap: () => _openMyLogo(context),
                   ),
+                  if (showBarcodeOption)
+                    AccountMenuItemTile(
+                      icon: Icons.qr_code_2_outlined,
+                      title: 'Barcode & Labels',
+                      onTap: () => _openBarcodeSettings(context),
+                    ),
                   AccountMenuItemTile(
                     icon: Icons.settings_outlined,
                     title: 'App Settings',

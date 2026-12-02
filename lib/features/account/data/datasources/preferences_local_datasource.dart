@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../domain/entities/onboarding_preferences.dart';
+import '../models/barcode_settings_model.dart';
 
 abstract class PreferencesLocalDataSource {
   Future<OnboardingPreferences> getPreferences();
@@ -181,6 +182,8 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
     final printPhoneOnInvoice = prefs.getBool(_keyPrintPhoneOnInvoice) ?? true;
     final printEmailOnInvoice = prefs.getBool(_keyPrintEmailOnInvoice) ?? true;
     final printAddressOnInvoice = prefs.getBool(_keyPrintAddressOnInvoice) ?? true;
+    final barcodeSettings =
+        BarcodeSettingsModel.fromSharedPreferences(prefs).toEntity();
 
     BillingType billingType = BillingType.both;
     if (billingTypeStr == 'invoice') {
@@ -223,6 +226,7 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
       printPhoneOnInvoice: printPhoneOnInvoice,
       printEmailOnInvoice: printEmailOnInvoice,
       printAddressOnInvoice: printAddressOnInvoice,
+      barcodeSettings: barcodeSettings,
     );
 
     return _memoryCache;
@@ -279,6 +283,8 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
       await prefs.setBool(_keyPrintPhoneOnInvoice, preferences.printPhoneOnInvoice);
       await prefs.setBool(_keyPrintEmailOnInvoice, preferences.printEmailOnInvoice);
       await prefs.setBool(_keyPrintAddressOnInvoice, preferences.printAddressOnInvoice);
+      await BarcodeSettingsModel.fromEntity(preferences.barcodeSettings)
+          .saveToSharedPreferences(prefs);
     } catch (_) {}
   }
 
