@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import '../../../account/domain/entities/onboarding_preferences.dart';
 import '../models/product_item_model.dart';
 import '../models/products_summary_model.dart';
@@ -602,9 +604,15 @@ class ProductsMockDataSource implements ProductsDataSource {
     ),
   ];
 
+  static bool _enableDemoProducts = false;
+
   /// Controls whether hardcoded demo products are returned.
-  /// Defaults to false so users start with a clean catalogue and only see products they add.
-  static bool enableDemoProducts = false;
+  /// Only active in debug/test builds; always false in release builds.
+  static bool get enableDemoProducts => kDebugMode && _enableDemoProducts;
+  static set enableDemoProducts(bool value) {
+    if (!kDebugMode) return;
+    _enableDemoProducts = value;
+  }
 
   static List<ProductItemModel> get stationeryProducts =>
       List.unmodifiable(_stationeryProducts);

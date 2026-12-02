@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import '../../domain/entities/invoice_item.dart';
 import '../models/billing_summary_model.dart';
 import '../models/invoice_item_model.dart';
@@ -13,9 +15,15 @@ abstract class BillingDataSource {
 
 /// Mock data source providing exact figures and invoices from the Figma Billing screen.
 class BillingMockDataSource implements BillingDataSource {
+  static bool _enableDemoInvoices = false;
+
   /// Controls whether hardcoded demo invoices are returned.
-  /// Defaults to false so users start with a clean billing directory and only see invoices they create.
-  static bool enableDemoInvoices = false;
+  /// Only active in debug/test builds; always false in release builds.
+  static bool get enableDemoInvoices => kDebugMode && _enableDemoInvoices;
+  static set enableDemoInvoices(bool value) {
+    if (!kDebugMode) return;
+    _enableDemoInvoices = value;
+  }
 
   static final List<InvoiceItemModel> _demoInvoices = [
     // Today · 17 September

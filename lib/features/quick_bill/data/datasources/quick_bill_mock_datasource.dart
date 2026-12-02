@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import '../../domain/entities/customer_selection.dart';
 import '../../domain/entities/quick_bill_draft.dart';
 import '../models/bill_product_item_model.dart';
@@ -28,9 +30,15 @@ abstract class QuickBillDataSource {
 }
 
 class QuickBillMockDataSource implements QuickBillDataSource {
+  static bool _enableDemoLastSale = false;
+
   /// Controls whether demo last sale is returned if none has occurred.
-  /// Defaults to false so users start with a clean sales history.
-  static bool enableDemoLastSale = false;
+  /// Only active in debug/test builds; always false in release builds.
+  static bool get enableDemoLastSale => kDebugMode && _enableDemoLastSale;
+  static set enableDemoLastSale(bool value) {
+    if (!kDebugMode) return;
+    _enableDemoLastSale = value;
+  }
 
   static final QuickBillDraft defaultLastSale = QuickBillDraftModel(
     invoiceNumber: '#048',

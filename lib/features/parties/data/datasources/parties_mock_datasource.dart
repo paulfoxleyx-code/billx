@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import '../models/parties_summary_model.dart';
 import '../models/party_item_model.dart';
 import '../../domain/entities/party_item.dart';
@@ -10,9 +12,15 @@ abstract class PartiesDataSource {
 }
 
 class PartiesMockDataSource implements PartiesDataSource {
+  static bool _enableDemoParties = false;
+
   /// Controls whether hardcoded demo parties are returned.
-  /// Defaults to false so users start with a clean directory and only see parties they add.
-  static bool enableDemoParties = false;
+  /// Only active in debug/test builds; always false in release builds.
+  static bool get enableDemoParties => kDebugMode && _enableDemoParties;
+  static set enableDemoParties(bool value) {
+    if (!kDebugMode) return;
+    _enableDemoParties = value;
+  }
 
   static const List<PartyItemModel> _demoParties = [
     PartyItemModel(
