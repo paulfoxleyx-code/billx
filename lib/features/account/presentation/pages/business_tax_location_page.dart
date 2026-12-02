@@ -303,16 +303,31 @@ class _BusinessTaxLocationPageState extends State<BusinessTaxLocationPage> {
 
       accountBloc.add(SavePreferencesEvent(updatedPrefs));
 
+      final ownerName = widget.ownerName.trim();
+      final address = '$currentCity, $currentState, $currentCountry';
       if (state is AccountLoadedState) {
-        final ownerName = widget.ownerName.trim();
         final updatedProfile = state.profile.copyWith(
           storeName: widget.businessName,
           name: ownerName,
           initials: UserProfile.computeInitials(ownerName),
-          address: '$currentCity, $currentState, $currentCountry',
+          address: address,
           gstin: currentTaxId,
         );
         accountBloc.add(UpdateProfileEvent(updatedProfile));
+      } else {
+        InjectionContainer.getUserProfileUseCase().then((profile) {
+          accountBloc.add(
+            UpdateProfileEvent(
+              profile.copyWith(
+                storeName: widget.businessName,
+                name: ownerName,
+                initials: UserProfile.computeInitials(ownerName),
+                address: address,
+                gstin: currentTaxId,
+              ),
+            ),
+          );
+        });
       }
     } catch (_) {
       // In standalone tests where AccountBloc may not be in tree

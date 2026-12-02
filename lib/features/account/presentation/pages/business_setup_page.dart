@@ -276,11 +276,12 @@ class _BusinessSetupPageState extends State<BusinessSetupPage> {
       final accountBloc = context.read<AccountBloc>();
       accountBloc.add(SavePreferencesEvent(preferences));
 
+      final ownerName = _ownerNameController.text.trim();
+      final storeName = _businessNameController.text.trim();
       final state = accountBloc.state;
       if (state is AccountLoadedState) {
-        final ownerName = _ownerNameController.text.trim();
         final updatedProfile = state.profile.copyWith(
-          storeName: _businessNameController.text.trim(),
+          storeName: storeName,
           name: ownerName,
           initials: UserProfile.computeInitials(ownerName),
           email: state.profile.email,
@@ -288,6 +289,18 @@ class _BusinessSetupPageState extends State<BusinessSetupPage> {
           domain: state.profile.domain,
         );
         accountBloc.add(UpdateProfileEvent(updatedProfile));
+      } else {
+        InjectionContainer.getUserProfileUseCase().then((profile) {
+          accountBloc.add(
+            UpdateProfileEvent(
+              profile.copyWith(
+                storeName: storeName,
+                name: ownerName,
+                initials: UserProfile.computeInitials(ownerName),
+              ),
+            ),
+          );
+        });
       }
     } catch (_) {
       // In standalone widget tests where AccountBloc may not be in tree

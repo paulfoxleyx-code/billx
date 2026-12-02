@@ -1,12 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/di/injection_container.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/screen_size.dart';
 import '../../../../core/widgets/common_app_bar.dart';
 import '../../../../core/widgets/responsive_bottom_bar.dart';
 import '../../../../core/widgets/unsaved_changes_dialog.dart';
+import '../bloc/account_bloc.dart';
+import '../bloc/account_event.dart';
+import '../bloc/account_state.dart';
 
 class UpiDetailsPage extends StatefulWidget {
   const UpiDetailsPage({super.key});
@@ -39,6 +44,39 @@ class _UpiDetailsPageState extends State<UpiDetailsPage> {
 
     _upiController.addListener(_onFieldChanged);
     _displayNameController.addListener(_onFieldChanged);
+
+    _loadPersistedUpiDetails();
+  }
+
+  Future<void> _loadPersistedUpiDetails() async {
+    String fallbackUpi = '';
+    try {
+      final accState = context.read<AccountBloc>().state;
+      if (accState is AccountLoadedState) {
+        fallbackUpi = accState.profile.upiId;
+      }
+    } catch (_) {}
+
+    try {
+      final saved =
+          await InjectionContainer.preferencesLocalDataSource.getUpiDetails();
+
+      final loadedUpi = (saved['upiId'] as String?) ?? fallbackUpi;
+      final loadedDisplayName = (saved['displayName'] as String?) ?? '';
+      final loadedShowOnInvoices = (saved['showOnInvoices'] as bool?) ?? true;
+      if (!mounted || _isEditing || _hasChanges) return;
+      if (loadedUpi.isEmpty &&
+          loadedDisplayName.isEmpty &&
+          loadedShowOnInvoices == _initialShowUpi) {
+        return;
+      }
+      setState(() {
+        _initialUpi = loadedUpi;
+        _initialDisplayName = loadedDisplayName;
+        _initialShowUpi = loadedShowOnInvoices;
+        _resetToInitial();
+      });
+    } catch (_) {}
   }
 
   void _onFieldChanged() {
@@ -320,9 +358,33 @@ class _UpiDetailsPageState extends State<UpiDetailsPage> {
   }
 
   void _saveUpiDetails() {
-    _initialUpi = _upiController.text;
-    _initialDisplayName = _displayNameController.text;
+    _initialUpi = _upiController.text.trim();
+    _initialDisplayName = _displayNameController.text.trim();
     _initialShowUpi = _showUpiOnInvoices;
+    try {
+      InjectionContainer.preferencesLocalDataSource.saveUpiDetails({
+        'upiId': _initialUpi,
+        'displayName': _initialDisplayName,
+        'showOnInvoices': _initialShowUpi,
+      });
+    } catch (_) {}
+    try {
+      final bloc = context.read<AccountBloc>();
+      final state = bloc.state;
+      if (state is AccountLoadedState) {
+        bloc.add(
+          UpdateProfileEvent(state.profile.copyWith(upiId: _initialUpi)),
+        );
+      }
+    } catch (_) {
+      try {
+        InjectionContainer.getUserProfileUseCase().then((profile) {
+          InjectionContainer.updateUserProfileUseCase(
+            profile.copyWith(upiId: _initialUpi),
+          );
+        });
+      } catch (_) {}
+    }
     setState(() {
       _isEditing = false;
     });

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/di/injection_container.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/widgets/common_app_bar.dart';
 import '../../../../core/widgets/tablet_constrained_body.dart';
@@ -20,6 +21,37 @@ class _PaymentDetailsPageState extends State<PaymentDetailsPage> {
   bool _bank = true;
   bool _cash = true;
   bool _card = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAcceptedPayments();
+  }
+
+  Future<void> _loadAcceptedPayments() async {
+    try {
+      final saved = await InjectionContainer.preferencesLocalDataSource
+          .getAcceptedPayments();
+      if (!mounted) return;
+      setState(() {
+        _upi = saved['upi'] ?? true;
+        _bank = saved['bank'] ?? true;
+        _cash = saved['cash'] ?? true;
+        _card = saved['card'] ?? false;
+      });
+    } catch (_) {}
+  }
+
+  void _persistAcceptedPayments() {
+    try {
+      InjectionContainer.preferencesLocalDataSource.saveAcceptedPayments({
+        'upi': _upi,
+        'bank': _bank,
+        'cash': _cash,
+        'card': _card,
+      });
+    } catch (_) {}
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -91,25 +123,37 @@ class _PaymentDetailsPageState extends State<PaymentDetailsPage> {
           title: 'UPI',
           subtitle: 'Accept payments to your UPI ID',
           value: _upi,
-          onChanged: (val) => setState(() => _upi = val),
+          onChanged: (val) {
+            setState(() => _upi = val);
+            _persistAcceptedPayments();
+          },
         ),
         _paymentToggle(
           title: 'Bank transfer',
           subtitle: 'Show bank details on invoices',
           value: _bank,
-          onChanged: (val) => setState(() => _bank = val),
+          onChanged: (val) {
+            setState(() => _bank = val);
+            _persistAcceptedPayments();
+          },
         ),
         _paymentToggle(
           title: 'Cash',
           subtitle: 'Record cash received at the counter',
           value: _cash,
-          onChanged: (val) => setState(() => _cash = val),
+          onChanged: (val) {
+            setState(() => _cash = val);
+            _persistAcceptedPayments();
+          },
         ),
         _paymentToggle(
           title: 'Card',
           subtitle: 'Record card payments',
           value: _card,
-          onChanged: (val) => setState(() => _card = val),
+          onChanged: (val) {
+            setState(() => _card = val);
+            _persistAcceptedPayments();
+          },
         ),
         const SizedBox(height: 28),
       ],

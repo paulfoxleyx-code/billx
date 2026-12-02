@@ -198,6 +198,8 @@ class _VerifyOtpPageState extends State<VerifyOtpPage> {
                 : _codeController.text;
 
             try {
+              InjectionContainer.preferencesLocalDataSource.setAuthenticated(true);
+              InjectionContainer.preferencesLocalDataSource.setOnboardingStep('business_type');
               if (widget.phoneNumber.isNotEmpty) {
                 final accountBloc = context.read<AccountBloc>();
                 final accState = accountBloc.state;
@@ -207,13 +209,16 @@ class _VerifyOtpPageState extends State<VerifyOtpPage> {
                       accState.profile.copyWith(phoneNumber: widget.phoneNumber),
                     ),
                   );
+                } else {
+                  InjectionContainer.getUserProfileUseCase().then((profile) {
+                    accountBloc.add(
+                      UpdateProfileEvent(
+                        profile.copyWith(phoneNumber: widget.phoneNumber),
+                      ),
+                    );
+                  });
                 }
               }
-            } catch (_) {}
-
-            try {
-              InjectionContainer.preferencesLocalDataSource.setAuthenticated(true);
-              InjectionContainer.preferencesLocalDataSource.setOnboardingStep('business_type');
             } catch (_) {}
 
             if (widget.onVerify != null) {

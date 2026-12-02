@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/di/injection_container.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/screen_size.dart';
 import '../../../../core/widgets/common_app_bar.dart';
@@ -64,6 +65,26 @@ class _BankAccountPageState extends State<BankAccountPage> {
     ]) {
       c.addListener(_onFieldChanged);
     }
+
+    _loadPersistedBankDetails();
+  }
+
+  Future<void> _loadPersistedBankDetails() async {
+    try {
+      final saved =
+          await InjectionContainer.preferencesLocalDataSource.getBankDetails();
+      if (!mounted || saved.isEmpty || _isEditing || _hasChanges) return;
+      setState(() {
+        _initialHolder = saved['holder'] ?? '';
+        _initialBank = saved['bankName'] ?? '';
+        _initialAccount = saved['accountNumber'] ?? '';
+        _initialConfirm = saved['accountNumber'] ?? '';
+        _initialIfsc = saved['ifsc'] ?? '';
+        _initialBranch = saved['branch'] ?? '';
+        _initialType = saved['accountType'] ?? '';
+        _resetToInitial();
+      });
+    } catch (_) {}
   }
 
   void _onFieldChanged() {
@@ -292,6 +313,16 @@ class _BankAccountPageState extends State<BankAccountPage> {
     _initialIfsc = _ifscController.text;
     _initialBranch = _branchController.text;
     _initialType = _typeController.text;
+    try {
+      InjectionContainer.preferencesLocalDataSource.saveBankDetails({
+        'holder': _initialHolder,
+        'bankName': _initialBank,
+        'accountNumber': _initialAccount,
+        'ifsc': _initialIfsc,
+        'branch': _initialBranch,
+        'accountType': _initialType,
+      });
+    } catch (_) {}
     setState(() {
       _isEditing = false;
     });

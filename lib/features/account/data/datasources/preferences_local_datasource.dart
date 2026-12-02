@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../domain/entities/onboarding_preferences.dart';
 
@@ -8,12 +9,26 @@ abstract class PreferencesLocalDataSource {
   Future<void> setAuthenticated(bool value);
   Future<String?> getOnboardingStep();
   Future<void> setOnboardingStep(String step);
+  Future<Map<String, String>> getBankDetails();
+  Future<void> saveBankDetails(Map<String, String> details);
+  Future<Map<String, dynamic>> getUpiDetails();
+  Future<void> saveUpiDetails(Map<String, dynamic> details);
+  Future<Map<String, bool>> getAcceptedPayments();
+  Future<void> saveAcceptedPayments(Map<String, bool> methods);
 }
 
 class PreferencesMockDataSource implements PreferencesLocalDataSource {
   OnboardingPreferences _preferences;
   bool _isAuthenticated = false;
   String? _onboardingStep;
+  Map<String, String> _bankDetails = const {};
+  Map<String, dynamic> _upiDetails = const {};
+  Map<String, bool> _acceptedPayments = const {
+    'upi': true,
+    'bank': true,
+    'cash': true,
+    'card': false,
+  };
 
   PreferencesMockDataSource([OnboardingPreferences? initial, bool? authenticated])
       : _preferences = initial ??
@@ -50,6 +65,31 @@ class PreferencesMockDataSource implements PreferencesLocalDataSource {
   Future<void> setOnboardingStep(String step) async {
     _onboardingStep = step;
   }
+
+  @override
+  Future<Map<String, String>> getBankDetails() async => Map.from(_bankDetails);
+
+  @override
+  Future<void> saveBankDetails(Map<String, String> details) async {
+    _bankDetails = Map.from(details);
+  }
+
+  @override
+  Future<Map<String, dynamic>> getUpiDetails() async => Map.from(_upiDetails);
+
+  @override
+  Future<void> saveUpiDetails(Map<String, dynamic> details) async {
+    _upiDetails = Map.from(details);
+  }
+
+  @override
+  Future<Map<String, bool>> getAcceptedPayments() async =>
+      Map.from(_acceptedPayments);
+
+  @override
+  Future<void> saveAcceptedPayments(Map<String, bool> methods) async {
+    _acceptedPayments = Map.from(methods);
+  }
 }
 
 class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
@@ -65,6 +105,11 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
   static const String _keyPrintQrCode = 'billx_pref_print_qr_code';
   static const String _keyReceiptFooter = 'billx_pref_receipt_footer';
   static const String _keyPrintCopies = 'billx_pref_print_copies';
+  static const String _keyCountry = 'billx_pref_country';
+  static const String _keyState = 'billx_pref_state';
+  static const String _keyCity = 'billx_pref_city';
+  static const String _keyTaxRegistration = 'billx_pref_tax_registration';
+  static const String _keyTaxId = 'billx_pref_tax_id';
   static const String _keyInvoiceLayout = 'billx_pref_invoice_layout';
   static const String _keyThermalLayout = 'billx_pref_thermal_layout';
   static const String _keyHasSeenFormatSetup = 'billx_pref_has_seen_format_setup_popup';
@@ -72,11 +117,25 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
   static const String _keyLogoShowOnInvoice = 'billx_pref_logo_show_on_invoice';
   static const String _keyLogoShowOnThermal = 'billx_pref_logo_show_on_thermal';
   static const String _keyLogoPath = 'billx_pref_logo_path';
+  static const String _keyPrintPhoneOnInvoice = 'billx_pref_print_phone_on_invoice';
+  static const String _keyPrintEmailOnInvoice = 'billx_pref_print_email_on_invoice';
+  static const String _keyPrintAddressOnInvoice = 'billx_pref_print_address_on_invoice';
   static const String _keyOnboardingStep = 'billx_pref_onboarding_step';
+  static const String _keyBankDetails = 'billx_account_bank_details';
+  static const String _keyUpiDetails = 'billx_account_upi_details';
+  static const String _keyAcceptedPayments = 'billx_account_accepted_payments';
 
   final SharedPreferences? _prefs;
   OnboardingPreferences _memoryCache = const OnboardingPreferences();
   String? _memoryOnboardingStep;
+  Map<String, String> _memoryBankDetails = const {};
+  Map<String, dynamic> _memoryUpiDetails = const {};
+  Map<String, bool> _memoryAcceptedPayments = const {
+    'upi': true,
+    'bank': true,
+    'cash': true,
+    'card': false,
+  };
 
   PreferencesLocalDataSourceImpl([this._prefs]);
 
@@ -107,6 +166,11 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
     final printQrCode = prefs.getBool(_keyPrintQrCode) ?? true;
     final receiptFooter = prefs.getString(_keyReceiptFooter) ?? 'Thank you for your business! Visit again.';
     final printCopies = prefs.getInt(_keyPrintCopies) ?? 1;
+    final country = prefs.getString(_keyCountry) ?? 'India';
+    final state = prefs.getString(_keyState) ?? '';
+    final city = prefs.getString(_keyCity) ?? '';
+    final taxRegistration = prefs.getString(_keyTaxRegistration) ?? 'Registered';
+    final taxId = prefs.getString(_keyTaxId) ?? '';
     final invoiceLayout = prefs.getString(_keyInvoiceLayout) ?? 'Classic';
     final thermalLayout = prefs.getString(_keyThermalLayout) ?? 'Standard';
     final hasSeenFormatSetup = prefs.getBool(_keyHasSeenFormatSetup) ?? false;
@@ -114,6 +178,9 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
     final logoShowOnInvoice = prefs.getBool(_keyLogoShowOnInvoice) ?? true;
     final logoShowOnThermal = prefs.getBool(_keyLogoShowOnThermal) ?? true;
     final logoPath = prefs.getString(_keyLogoPath);
+    final printPhoneOnInvoice = prefs.getBool(_keyPrintPhoneOnInvoice) ?? true;
+    final printEmailOnInvoice = prefs.getBool(_keyPrintEmailOnInvoice) ?? true;
+    final printAddressOnInvoice = prefs.getBool(_keyPrintAddressOnInvoice) ?? true;
 
     BillingType billingType = BillingType.both;
     if (billingTypeStr == 'invoice') {
@@ -141,6 +208,11 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
       printQrCode: printQrCode,
       receiptFooter: receiptFooter,
       printCopies: printCopies,
+      country: country,
+      state: state,
+      city: city,
+      taxRegistration: taxRegistration,
+      taxId: taxId,
       invoiceLayout: invoiceLayout,
       thermalLayout: thermalLayout,
       hasSeenFormatSetupPopup: hasSeenFormatSetup,
@@ -148,6 +220,9 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
       logoShowOnInvoice: logoShowOnInvoice,
       logoShowOnThermal: logoShowOnThermal,
       logoPath: logoPath,
+      printPhoneOnInvoice: printPhoneOnInvoice,
+      printEmailOnInvoice: printEmailOnInvoice,
+      printAddressOnInvoice: printAddressOnInvoice,
     );
 
     return _memoryCache;
@@ -185,6 +260,11 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
       await prefs.setBool(_keyPrintQrCode, preferences.printQrCode);
       await prefs.setString(_keyReceiptFooter, preferences.receiptFooter);
       await prefs.setInt(_keyPrintCopies, preferences.printCopies);
+      await prefs.setString(_keyCountry, preferences.country);
+      await prefs.setString(_keyState, preferences.state);
+      await prefs.setString(_keyCity, preferences.city);
+      await prefs.setString(_keyTaxRegistration, preferences.taxRegistration);
+      await prefs.setString(_keyTaxId, preferences.taxId);
       await prefs.setString(_keyInvoiceLayout, preferences.invoiceLayout);
       await prefs.setString(_keyThermalLayout, preferences.thermalLayout);
       await prefs.setBool(_keyHasSeenFormatSetup, preferences.hasSeenFormatSetupPopup);
@@ -196,6 +276,9 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
       } else {
         await prefs.remove(_keyLogoPath);
       }
+      await prefs.setBool(_keyPrintPhoneOnInvoice, preferences.printPhoneOnInvoice);
+      await prefs.setBool(_keyPrintEmailOnInvoice, preferences.printEmailOnInvoice);
+      await prefs.setBool(_keyPrintAddressOnInvoice, preferences.printAddressOnInvoice);
     } catch (_) {}
   }
 
@@ -239,5 +322,64 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
     _memoryOnboardingStep = step;
     final prefs = await _getPrefs();
     await prefs?.setString(_keyOnboardingStep, step);
+  }
+
+  @override
+  Future<Map<String, String>> getBankDetails() async {
+    final prefs = await _getPrefs();
+    if (prefs == null) return Map.from(_memoryBankDetails);
+    final raw = prefs.getString(_keyBankDetails);
+    if (raw == null || raw.isEmpty) return Map.from(_memoryBankDetails);
+    try {
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      _memoryBankDetails = decoded.map((k, v) => MapEntry(k, v.toString()));
+    } catch (_) {}
+    return Map.from(_memoryBankDetails);
+  }
+
+  @override
+  Future<void> saveBankDetails(Map<String, String> details) async {
+    _memoryBankDetails = Map.from(details);
+    final prefs = await _getPrefs();
+    await prefs?.setString(_keyBankDetails, jsonEncode(details));
+  }
+
+  @override
+  Future<Map<String, dynamic>> getUpiDetails() async {
+    final prefs = await _getPrefs();
+    if (prefs == null) return Map.from(_memoryUpiDetails);
+    final raw = prefs.getString(_keyUpiDetails);
+    if (raw == null || raw.isEmpty) return Map.from(_memoryUpiDetails);
+    try {
+      _memoryUpiDetails = jsonDecode(raw) as Map<String, dynamic>;
+    } catch (_) {}
+    return Map.from(_memoryUpiDetails);
+  }
+
+  @override
+  Future<void> saveUpiDetails(Map<String, dynamic> details) async {
+    _memoryUpiDetails = Map.from(details);
+    final prefs = await _getPrefs();
+    await prefs?.setString(_keyUpiDetails, jsonEncode(details));
+  }
+
+  @override
+  Future<Map<String, bool>> getAcceptedPayments() async {
+    final prefs = await _getPrefs();
+    if (prefs == null) return Map.from(_memoryAcceptedPayments);
+    final raw = prefs.getString(_keyAcceptedPayments);
+    if (raw == null || raw.isEmpty) return Map.from(_memoryAcceptedPayments);
+    try {
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      _memoryAcceptedPayments = decoded.map((k, v) => MapEntry(k, v == true));
+    } catch (_) {}
+    return Map.from(_memoryAcceptedPayments);
+  }
+
+  @override
+  Future<void> saveAcceptedPayments(Map<String, bool> methods) async {
+    _memoryAcceptedPayments = Map.from(methods);
+    final prefs = await _getPrefs();
+    await prefs?.setString(_keyAcceptedPayments, jsonEncode(methods));
   }
 }

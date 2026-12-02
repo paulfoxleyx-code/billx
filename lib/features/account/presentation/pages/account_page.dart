@@ -50,7 +50,18 @@ class AccountPage extends StatelessWidget {
 
   void _openPaymentDetails(BuildContext context) {
     Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const PaymentDetailsPage()),
+      MaterialPageRoute(
+        builder: (_) {
+          try {
+            return BlocProvider.value(
+              value: context.read<AccountBloc>(),
+              child: const PaymentDetailsPage(),
+            );
+          } catch (_) {
+            return const PaymentDetailsPage();
+          }
+        },
+      ),
     );
   }
 
