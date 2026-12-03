@@ -33,10 +33,9 @@ void main() {
     expect(find.text('Total sales this month'), findsOneWidget);
     expect(find.text('₹0'), findsWidgets);
 
-    // Verify sync status says all sales synced
-    expect(find.text('Sync status'), findsOneWidget);
-    expect(find.text('All sales synced'), findsOneWidget);
-    expect(find.text('Synced'), findsOneWidget);
+    // Sync card is gated off by default until real backend sync ships
+    expect(find.text('Sync status'), findsNothing);
+    expect(find.text('All sales synced'), findsNothing);
 
     // Verify recent client billing shows empty placeholder
     expect(find.text('Recent client billing'), findsOneWidget);

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/config/feature_flags.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
@@ -256,7 +257,9 @@ class _MyLogoPageState extends State<MyLogoPage> {
       case BillingType.thermal:
         icon = Icons.receipt_long_outlined;
         title = 'Thermal POS Printing Mode';
-        subtitle = '58mm / 80mm fast thermal receipts via Bluetooth / USB';
+        subtitle = FeatureFlags.enableUsbPrinting
+            ? '58mm / 80mm fast thermal receipts via Bluetooth / USB'
+            : '58mm / 80mm fast thermal receipts via Bluetooth';
         badgeColor = const Color(0xFF15803D);
         break;
     }

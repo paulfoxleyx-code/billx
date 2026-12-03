@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../../core/config/feature_flags.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
@@ -41,6 +42,29 @@ class _AiVisionPromptPageState extends State<AiVisionPromptPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (!FeatureFlags.enableAiAssistant) {
+      return Scaffold(
+        backgroundColor: AppColors.scaffoldBackground,
+        appBar: CommonAppBar(
+          title: 'AI Vision & Prompt',
+          subtitle: 'Feature unavailable',
+          showBackButton: true,
+          onBackTap: () => Navigator.of(context).maybePop(),
+          backgroundColor: AppColors.background,
+        ),
+        body: const Center(
+          child: Padding(
+            padding: EdgeInsets.all(24),
+            child: Text(
+              'AI Vision insights require an authenticated backend or '
+              'Firebase AI Logic with App Check and are disabled in this build.',
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ),
+      );
+    }
+
     final mediaQuery = MediaQuery.of(context);
     final isLandscape = mediaQuery.orientation == Orientation.landscape &&
         mediaQuery.size.width >= 720;

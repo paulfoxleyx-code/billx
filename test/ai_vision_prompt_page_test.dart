@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:billx/core/config/feature_flags.dart';
 import 'package:billx/core/di/injection_container.dart';
 import 'package:billx/features/account/presentation/bloc/account_bloc.dart';
 import 'package:billx/features/account/presentation/pages/app_settings_page.dart';
@@ -15,6 +16,11 @@ import 'package:billx/features/dashboard/presentation/widgets/ai_assistant_banne
 void main() {
   setUp(() {
     InjectionContainer.init();
+    FeatureFlags.setTestOverrides(enableAiAssistant: true);
+  });
+
+  tearDown(() {
+    FeatureFlags.resetTestOverrides();
   });
 
   Widget buildAiVisionTestWidget({Size size = const Size(390, 844)}) {

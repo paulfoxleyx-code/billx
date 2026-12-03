@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/config/feature_flags.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
@@ -1035,9 +1036,11 @@ class _PaymentCollectedPageState extends State<PaymentCollectedPage> {
                       ],
                     ),
                     const SizedBox(height: 3),
-                    const Text(
-                      'Fast compact counter receipt for Bluetooth / USB POS printers',
-                      style: TextStyle(
+                    Text(
+                      FeatureFlags.enableUsbPrinting
+                          ? 'Fast compact counter receipt for Bluetooth / USB POS printers'
+                          : 'Fast compact counter receipt for Bluetooth POS printers',
+                      style: const TextStyle(
                         fontSize: 12.5,
                         color: AppColors.textSecondary,
                         height: 1.3,

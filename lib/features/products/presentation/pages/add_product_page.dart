@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/config/feature_flags.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
@@ -769,7 +770,7 @@ class _AddProductPageState extends State<AddProductPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (!pattern.isService) ...[
-                _aiVisionButton(),
+                if (FeatureFlags.enableAiAssistant) _aiVisionButton(),
                 _barcodeButton(),
                 const SizedBox(height: 16),
               ],

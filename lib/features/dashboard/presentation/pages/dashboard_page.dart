@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/config/feature_flags.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
@@ -115,6 +116,7 @@ class _DashboardPageState extends State<DashboardPage>
   }
 
   bool _isAiAssistantEnabled(BuildContext context) {
+    if (!FeatureFlags.enableAiAssistant) return false;
     try {
       final accountState = context.watch<AccountBloc>().state;
       if (accountState is AccountLoadedState) {
@@ -232,17 +234,19 @@ class _DashboardPageState extends State<DashboardPage>
           ),
           const SizedBox(height: 14),
 
-          // Sync Status Card
-          SyncStatusCard(
-            syncStatus: state.data.syncStatus,
-            onSyncTap: () {
-              context.read<DashboardBloc>().add(const TriggerSyncEvent());
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Syncing offline sales...')),
-              );
-            },
-          ),
-          const SizedBox(height: 12),
+          // Sync Status Card (gated until real sync & Pro pending queue are shipped)
+          if (FeatureFlags.enableSync) ...[
+            SyncStatusCard(
+              syncStatus: state.data.syncStatus,
+              onSyncTap: () {
+                context.read<DashboardBloc>().add(const TriggerSyncEvent());
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Syncing offline sales...')),
+                );
+              },
+            ),
+            const SizedBox(height: 12),
+          ],
 
           // Language Card
           LanguageCard(
@@ -330,15 +334,17 @@ class _DashboardPageState extends State<DashboardPage>
                       flex: 5,
                       child: Column(
                         children: [
-                          SyncStatusCard(
-                            syncStatus: state.data.syncStatus,
-                            onSyncTap: () {
-                              context.read<DashboardBloc>().add(
-                                const TriggerSyncEvent(),
-                              );
-                            },
-                          ),
-                          const SizedBox(height: 12),
+                          if (FeatureFlags.enableSync) ...[
+                            SyncStatusCard(
+                              syncStatus: state.data.syncStatus,
+                              onSyncTap: () {
+                                context.read<DashboardBloc>().add(
+                                  const TriggerSyncEvent(),
+                                );
+                              },
+                            ),
+                            const SizedBox(height: 12),
+                          ],
                           LanguageCard(
                             onLanguageTap: () => _navigateToLanguage(context),
                           ),
@@ -447,15 +453,17 @@ class _DashboardPageState extends State<DashboardPage>
                   flex: 4,
                   child: Column(
                     children: [
-                      SyncStatusCard(
-                        syncStatus: state.data.syncStatus,
-                        onSyncTap: () {
-                          context.read<DashboardBloc>().add(
-                            const TriggerSyncEvent(),
-                          );
-                        },
-                      ),
-                      const SizedBox(height: 16),
+                      if (FeatureFlags.enableSync) ...[
+                        SyncStatusCard(
+                          syncStatus: state.data.syncStatus,
+                          onSyncTap: () {
+                            context.read<DashboardBloc>().add(
+                              const TriggerSyncEvent(),
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 16),
+                      ],
                       LanguageCard(
                         onLanguageTap: () => _navigateToLanguage(context),
                       ),

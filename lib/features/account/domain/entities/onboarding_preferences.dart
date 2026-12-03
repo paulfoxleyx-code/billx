@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import '../../../../core/config/feature_flags.dart';
 import 'barcode_settings.dart';
 
 export 'barcode_settings.dart';
@@ -26,7 +27,9 @@ enum BillingType {
       case BillingType.invoice:
         return 'Formal A4 / PDF / Eco-Compact invoices for GST & tax billing';
       case BillingType.thermal:
-        return 'Fast 58mm / 80mm POS thermal receipts via Bluetooth / USB';
+        return FeatureFlags.enableUsbPrinting
+            ? 'Fast 58mm / 80mm POS thermal receipts via Bluetooth / USB'
+            : 'Fast 58mm / 80mm POS thermal receipts via Bluetooth';
       case BillingType.both:
         return 'Switch seamlessly between thermal receipts and formal invoices';
     }

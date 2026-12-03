@@ -77,7 +77,7 @@ class CountryTaxConfig {
       id: 'SA',
       name: 'Saudi Arabia',
       flag: '🇸🇦',
-      taxSystemName: 'ZATCA VAT (15%)',
+      taxSystemName: 'VAT invoice (15%)',
       stateLabel: 'Province / Region',
       defaultState: 'Riyadh',
       cityLabel: 'City',
@@ -88,7 +88,7 @@ class CountryTaxConfig {
       taxIdLabel: 'VAT Account Number',
       defaultTaxId: '',
       taxIdHint: '15-digit Tax Identification Number',
-      taxIdDescription: 'ZATCA Tax Identification Number',
+      taxIdDescription: 'VAT invoice Tax Identification Number',
       hasGst: false,
     ),
     CountryTaxConfig(

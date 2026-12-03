@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/config/feature_flags.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
@@ -615,7 +616,9 @@ class _BusinessSetupPageState extends State<BusinessSetupPage> {
           type: BillingType.thermal,
           icon: Icons.receipt_long_outlined,
           title: 'Thermal Printing (POS Receipts)',
-          subtitle: 'Instant 58mm / 80mm counter receipts via Bluetooth / USB POS printers',
+          subtitle: FeatureFlags.enableUsbPrinting
+              ? 'Instant 58mm / 80mm counter receipts via Bluetooth / USB POS printers'
+              : 'Instant 58mm / 80mm counter receipts via Bluetooth POS printers',
         ),
         const SizedBox(height: 10),
         _buildBillingTypeCard(

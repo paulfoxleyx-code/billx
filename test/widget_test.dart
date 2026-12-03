@@ -23,7 +23,7 @@ void main() {
     expect(find.text('Total sales this month'), findsOneWidget);
     expect(find.text('New Sale'), findsOneWidget);
     expect(find.text('Repeat last sale'), findsOneWidget);
-    expect(find.text('Sync status'), findsOneWidget);
+    expect(find.text('Sync status'), findsNothing);
     expect(find.text('Language'), findsOneWidget);
     expect(find.text('Recent client billing'), findsOneWidget);
   });

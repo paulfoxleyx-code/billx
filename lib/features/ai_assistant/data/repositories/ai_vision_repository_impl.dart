@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import '../../../../core/config/feature_flags.dart';
 import '../../../../core/services/image_picker_service.dart';
 import '../../domain/entities/ai_vision_models.dart';
 import '../../domain/repositories/ai_vision_repository.dart';
@@ -39,7 +40,14 @@ class AiVisionRepositoryImpl implements AiVisionRepository {
     String? prompt,
     String? preset,
   }) async {
-    // Simulate smart AI analysis time
+    if (!FeatureFlags.enableAiAssistant) {
+      throw UnsupportedError(
+        'AI Vision insights require a configured backend or Firebase AI Logic '
+        'with App Check and are disabled in this build.',
+      );
+    }
+
+    // Simulated dev-only analysis when ENABLE_AI_ASSISTANT=true in debug builds.
     await Future.delayed(const Duration(milliseconds: 650));
 
     final cleanPrompt = (prompt ?? '').trim();

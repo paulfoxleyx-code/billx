@@ -299,9 +299,9 @@ void main() {
       expect(find.text('58mm (2-inch roll)'), findsOneWidget);
       expect(find.text('80mm (3-inch roll)'), findsOneWidget);
 
-      // Connection types
+      // Connection types (USB / Network POS gated OFF by default)
       expect(find.text('Bluetooth Wireless'), findsOneWidget);
-      expect(find.text('USB / Network POS'), findsOneWidget);
+      expect(find.text('USB / Network POS'), findsNothing);
 
       // Scroll to Thermal Receipt Preview
       await tester.scrollUntilVisible(

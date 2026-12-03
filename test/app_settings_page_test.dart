@@ -142,10 +142,10 @@ void main() {
       expect(find.text('58mm (2-inch)'), findsOneWidget);
       expect(find.text('80mm (3-inch)'), findsOneWidget);
 
-      // Verify Printer Interface Options
+      // Verify Printer Interface Options (USB gated OFF by default)
       expect(find.text('Printer Connection Interface'), findsOneWidget);
       expect(find.text('Bluetooth Wireless'), findsOneWidget);
-      expect(find.text('USB / Network POS'), findsOneWidget);
+      expect(find.text('USB / Network POS'), findsNothing);
 
       // Tap Compact format
       await tester.scrollUntilVisible(

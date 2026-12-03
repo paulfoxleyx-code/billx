@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/config/feature_flags.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
@@ -193,30 +194,37 @@ class AppSettingsPage extends StatelessWidget {
             MaterialPageRoute(builder: (_) => const LanguageRegionPage()),
           ),
         ),
-        const SizedBox(height: 20),
-        Text('AI & Automation', style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17)),
-        const SizedBox(height: 18),
-        _switchSettingRow(
-          context,
-          'AI Vision & Prompt Assistant',
-          prefs.enableAiVisionAssistant
-              ? 'Active · Shortcut shown on Dashboard'
-              : 'Disabled · Hidden from Dashboard',
-          value: prefs.enableAiVisionAssistant,
-          onChanged: (val) {
-            context.read<AccountBloc>().add(
-                  SavePreferencesEvent(prefs.copyWith(enableAiVisionAssistant: val)),
-                );
-          },
-        ),
-        _settingRow(
-          context,
-          'Open AI Vision & Prompt Assistant',
-          'Upload photos and generate multimodal content',
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const AiVisionPromptPage()),
+        if (FeatureFlags.enableAiAssistant) ...[
+          const SizedBox(height: 20),
+          Text(
+            'AI & Automation',
+            style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17),
           ),
-        ),
+          const SizedBox(height: 18),
+          _switchSettingRow(
+            context,
+            'AI Vision & Prompt Assistant',
+            prefs.enableAiVisionAssistant
+                ? 'Active · Shortcut shown on Dashboard'
+                : 'Disabled · Hidden from Dashboard',
+            value: prefs.enableAiVisionAssistant,
+            onChanged: (val) {
+              context.read<AccountBloc>().add(
+                    SavePreferencesEvent(
+                      prefs.copyWith(enableAiVisionAssistant: val),
+                    ),
+                  );
+            },
+          ),
+          _settingRow(
+            context,
+            'Open AI Vision & Prompt Assistant',
+            'Upload photos and generate multimodal content',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const AiVisionPromptPage()),
+            ),
+          ),
+        ],
         const SizedBox(height: 20),
         Text('Account & data', style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17)),
         const SizedBox(height: 18),
@@ -231,7 +239,9 @@ class AppSettingsPage extends StatelessWidget {
         _settingRow(
           context,
           'Backup & export',
-          'Sync status and data downloads',
+          FeatureFlags.enableSync
+              ? 'Sync status and data downloads'
+              : 'Local backups and data downloads',
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => const BackupAndExportPage()),
           ),
@@ -404,7 +414,9 @@ class AppSettingsPage extends StatelessWidget {
                 ),
                 child: Text(
                   enableThermal
-                      ? 'This will enable thermal receipt generation and Bluetooth/USB POS printing across your checkout and billing flows, while preserving your standard invoices.'
+                      ? (FeatureFlags.enableUsbPrinting
+                          ? 'This will enable thermal receipt generation and Bluetooth/USB POS printing across your checkout and billing flows, while preserving your standard invoices.'
+                          : 'This will enable thermal receipt generation and Bluetooth POS printing across your checkout and billing flows, while preserving your standard invoices.')
                       : 'This will enable professional A4 & PDF tax invoices with customizable layouts (Classic, Compact, Modern) and WhatsApp sharing across your billing flows.',
                   style: const TextStyle(
                     fontSize: 13,

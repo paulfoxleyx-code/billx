@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:print_bluetooth_thermal/print_bluetooth_thermal.dart';
 
+import '../../../../core/config/feature_flags.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
@@ -734,7 +735,11 @@ class _ThermalPrinterSettingsPageState
           final prefs = state.preferences;
           _selectedThermalLayout = prefs.thermalLayout;
           _selectedPaperSize = prefs.paperSize;
-          _selectedPrinterInterface = prefs.printerInterface;
+          _selectedPrinterInterface =
+              (prefs.printerInterface == 'usb' &&
+                      !FeatureFlags.enableUsbPrinting)
+                  ? 'bluetooth'
+                  : prefs.printerInterface;
           _printGstBreakdown = prefs.printGstBreakdown;
           _printQrCode = prefs.printQrCode;
           _printCopies = prefs.printCopies;
@@ -871,7 +876,9 @@ class _ThermalPrinterSettingsPageState
         // ── 3. Printer Connectivity ──────────────────────────────────────────
         _buildSectionTitle(
           'Printer Connection Interface',
-          'Wireless Bluetooth or USB / Network POS terminal',
+          FeatureFlags.enableUsbPrinting
+              ? 'Wireless Bluetooth or USB / Network POS terminal'
+              : 'Wireless Bluetooth POS thermal printer',
         ),
         const SizedBox(height: 12),
         Row(
@@ -884,15 +891,17 @@ class _ThermalPrinterSettingsPageState
                 icon: Icons.bluetooth,
               ),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _buildInterfaceCard(
-                id: 'usb',
-                title: 'USB / Network POS',
-                subtitle: 'Wired counter terminals',
-                icon: Icons.usb,
+            if (FeatureFlags.enableUsbPrinting) ...[
+              const SizedBox(width: 12),
+              Expanded(
+                child: _buildInterfaceCard(
+                  id: 'usb',
+                  title: 'USB / Network POS',
+                  subtitle: 'Wired counter terminals',
+                  icon: Icons.usb,
+                ),
               ),
-            ),
+            ],
           ],
         ),
         const SizedBox(height: 16),

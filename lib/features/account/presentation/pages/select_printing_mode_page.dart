@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/config/feature_flags.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
@@ -696,7 +697,9 @@ class _SelectPrintingModePageState extends State<SelectPrintingModePage> {
         _buildBillingCard(
           type: BillingType.thermal,
           title: 'Thermal Printing (POS Receipts)',
-          subtitle: 'Fast 58mm / 80mm POS thermal receipts via Bluetooth / USB',
+          subtitle: FeatureFlags.enableUsbPrinting
+              ? 'Fast 58mm / 80mm POS thermal receipts via Bluetooth / USB'
+              : 'Fast 58mm / 80mm POS thermal receipts via Bluetooth',
           badgeText: 'FAST POS',
           icon: Icons.receipt_long_outlined,
         ),
@@ -945,14 +948,16 @@ class _SelectPrintingModePageState extends State<SelectPrintingModePage> {
                   icon: Icons.bluetooth,
                 ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _buildInterfaceOption(
-                  id: 'usb',
-                  title: 'USB / Network POS',
-                  icon: Icons.usb,
+              if (FeatureFlags.enableUsbPrinting) ...[
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _buildInterfaceOption(
+                    id: 'usb',
+                    title: 'USB / Network POS',
+                    icon: Icons.usb,
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
           const SizedBox(height: 16),

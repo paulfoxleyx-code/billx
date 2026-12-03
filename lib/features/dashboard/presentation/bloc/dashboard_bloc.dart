@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/config/feature_flags.dart';
 import '../../domain/entities/recent_bill.dart';
 import '../../domain/usecases/get_dashboard_data_usecase.dart';
 import '../../domain/usecases/trigger_sync_usecase.dart';
@@ -53,6 +54,9 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
     TriggerSyncEvent event,
     Emitter<DashboardState> emit,
   ) async {
+    if (!FeatureFlags.enableSync) {
+      return;
+    }
     if (state is DashboardLoadedState) {
       final current = state as DashboardLoadedState;
       emit(current.copyWith(isSyncing: true));
