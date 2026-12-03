@@ -16,14 +16,12 @@ class ImagePickerService {
   @visibleForTesting
   static Future<File?> Function(BuildContext context, ImageSource source)? mockPicker;
 
-  /// Picks an image from the user's device photo gallery.
+  /// Picks an image from the user's device using the OS system photo picker
+  /// (no broad Photos/Storage permission requested beforehand).
   static Future<File?> pickImageFromGallery(BuildContext context) async {
     if (mockPicker != null) {
       return mockPicker!(context, ImageSource.gallery);
     }
-    final hasPermission =
-        await AppPermissionService.requestPhotosPermission(context);
-    if (!hasPermission) return null;
 
     try {
       final XFile? pickedFile = await _picker.pickImage(

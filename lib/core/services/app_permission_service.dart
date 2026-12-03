@@ -6,8 +6,9 @@ import '../constants/app_colors.dart';
 import '../constants/app_dimensions.dart';
 import '../constants/app_text_styles.dart';
 
-/// Centralized service to manage Camera, Gallery, and Storage runtime permissions
-/// across Android and iOS, including first-time app launch onboarding permission prompts.
+/// Centralized service to manage runtime Camera permission across Android and
+/// iOS. Photo selection uses the system Photo Picker (`image_picker`), so
+/// broad photo library / storage permissions are never requested.
 class AppPermissionService {
   AppPermissionService._();
 
@@ -85,7 +86,7 @@ class AppPermissionService {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'To give you the best invoicing experience, BillX needs access to the following:',
+                'BillX uses privacy-preserving system pickers for gallery photos and only asks permission for the camera when needed:',
                 style: TextStyle(
                   fontSize: 14,
                   color: Color(0xFF475569),
@@ -94,17 +95,10 @@ class AppPermissionService {
               ),
               const SizedBox(height: 16),
               _permissionBullet(
-                icon: Icons.photo_library_rounded,
-                title: 'Photo Library & Gallery',
-                description:
-                    'To select your store logo, profile photo, and save invoice PDFs/images.',
-              ),
-              const SizedBox(height: 12),
-              _permissionBullet(
                 icon: Icons.camera_alt_rounded,
                 title: 'Camera',
                 description:
-                    'To capture live photos for logos, profile pictures, and paper bills.',
+                    'To capture live photos for logos and profile pictures.',
               ),
             ],
           ),
@@ -182,15 +176,12 @@ class AppPermissionService {
     );
   }
 
-  /// Requests all media permissions (Photos and Camera) at once.
+  /// Requests camera permission (Photo selection relies on the system photo
+  /// picker and requires no storage or photo-library permission).
   static Future<void> requestAllMediaPermissions() async {
     if (Platform.isAndroid || Platform.isIOS) {
-      final statuses = await [
-        Permission.camera,
-        Permission.photos,
-        if (Platform.isAndroid) Permission.storage,
-      ].request();
-      debugPrint('Requested startup media permissions: $statuses');
+      final status = await Permission.camera.request();
+      debugPrint('Requested startup camera permission: $status');
     }
   }
 
@@ -214,34 +205,11 @@ class AppPermissionService {
     return false;
   }
 
-  /// Explicitly requests photo/gallery permission before opening the photo library.
+  /// System Photo Picker (`image_picker`) does not require `READ_MEDIA_IMAGES`,
+  /// `Permission.photos`, or `Permission.storage`. Always returns `true` so
+  /// gallery selection proceeds straight to the OS picker.
   static Future<bool> requestPhotosPermission(BuildContext context) async {
-    if (!Platform.isAndroid && !Platform.isIOS) return true;
-
-    PermissionStatus status;
-    if (Platform.isIOS) {
-      status = await Permission.photos.request();
-    } else {
-      // Android 13+ uses READ_MEDIA_IMAGES (mapped by Permission.photos)
-      status = await Permission.photos.request();
-      if (!status.isGranted && !status.isLimited) {
-        status = await Permission.storage.request();
-      }
-    }
-
-    if (status.isGranted || status.isLimited) {
-      return true;
-    }
-
-    if (status.isPermanentlyDenied && context.mounted) {
-      _showPermissionDeniedDialog(
-        context,
-        permissionName: 'Photo Library',
-        rationale:
-            'Photo Library access is required to pick photos. Please enable it in Settings.',
-      );
-    }
-    return false;
+    return true;
   }
 
   static void _showPermissionDeniedDialog(
