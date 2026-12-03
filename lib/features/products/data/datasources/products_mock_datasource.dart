@@ -1,5 +1,4 @@
-import 'package:flutter/foundation.dart';
-
+import '../../../../core/config/feature_flags.dart';
 import '../../../account/domain/entities/onboarding_preferences.dart';
 import '../../domain/services/barcode_validator.dart';
 import '../models/product_item_model.dart';
@@ -622,9 +621,11 @@ class ProductsMockDataSource implements ProductsDataSource {
 
   /// Controls whether hardcoded demo products are returned.
   /// Only active in debug/test builds; always false in release builds.
-  static bool get enableDemoProducts => kDebugMode && _enableDemoProducts;
+  static bool get enableDemoProducts =>
+      !FeatureFlags.isReleaseBuild &&
+      (_enableDemoProducts || FeatureFlags.enableDemoData);
   static set enableDemoProducts(bool value) {
-    if (!kDebugMode) return;
+    if (FeatureFlags.isReleaseBuild) return;
     _enableDemoProducts = value;
   }
 

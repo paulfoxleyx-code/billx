@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import '../../../../core/config/feature_flags.dart';
 
 import '../../domain/entities/recent_bill.dart';
 import '../models/recent_bill_model.dart';
@@ -23,9 +23,11 @@ class DashboardMockDataSource implements DashboardDataSource {
 
   /// Controls whether hardcoded demo recent bills and sync numbers are returned.
   /// Only active in debug/test builds; always false in release builds.
-  static bool get enableDemoRecentBills => kDebugMode && _enableDemoRecentBills;
+  static bool get enableDemoRecentBills =>
+      !FeatureFlags.isReleaseBuild &&
+      (_enableDemoRecentBills || FeatureFlags.enableDemoData);
   static set enableDemoRecentBills(bool value) {
-    if (!kDebugMode) return;
+    if (FeatureFlags.isReleaseBuild) return;
     _enableDemoRecentBills = value;
   }
 

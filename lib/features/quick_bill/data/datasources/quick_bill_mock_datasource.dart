@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import '../../../../core/config/feature_flags.dart';
 
 import '../../domain/entities/customer_selection.dart';
 import '../../domain/entities/quick_bill_draft.dart';
@@ -34,9 +34,11 @@ class QuickBillMockDataSource implements QuickBillDataSource {
 
   /// Controls whether demo last sale is returned if none has occurred.
   /// Only active in debug/test builds; always false in release builds.
-  static bool get enableDemoLastSale => kDebugMode && _enableDemoLastSale;
+  static bool get enableDemoLastSale =>
+      !FeatureFlags.isReleaseBuild &&
+      (_enableDemoLastSale || FeatureFlags.enableDemoData);
   static set enableDemoLastSale(bool value) {
-    if (!kDebugMode) return;
+    if (FeatureFlags.isReleaseBuild) return;
     _enableDemoLastSale = value;
   }
 

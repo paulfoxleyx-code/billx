@@ -1,5 +1,5 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../../../../core/config/feature_flags.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -583,7 +583,7 @@ class _CategoryProductsPageState extends State<CategoryProductsPage> {
                     ));
           }).toList();
 
-          if (kDebugMode &&
+          if (!FeatureFlags.isReleaseBuild &&
               categoryProducts.isEmpty &&
               ProductsMockDataSource.enableDemoProducts) {
             categoryProducts = _getCuratedFallbackProducts();

@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import '../../../../core/config/feature_flags.dart';
 
 import '../models/parties_summary_model.dart';
 import '../models/party_item_model.dart';
@@ -16,9 +16,11 @@ class PartiesMockDataSource implements PartiesDataSource {
 
   /// Controls whether hardcoded demo parties are returned.
   /// Only active in debug/test builds; always false in release builds.
-  static bool get enableDemoParties => kDebugMode && _enableDemoParties;
+  static bool get enableDemoParties =>
+      !FeatureFlags.isReleaseBuild &&
+      (_enableDemoParties || FeatureFlags.enableDemoData);
   static set enableDemoParties(bool value) {
-    if (!kDebugMode) return;
+    if (FeatureFlags.isReleaseBuild) return;
     _enableDemoParties = value;
   }
 

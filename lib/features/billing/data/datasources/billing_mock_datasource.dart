@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import '../../../../core/config/feature_flags.dart';
 
 import '../../domain/entities/invoice_item.dart';
 import '../models/billing_summary_model.dart';
@@ -19,9 +19,11 @@ class BillingMockDataSource implements BillingDataSource {
 
   /// Controls whether hardcoded demo invoices are returned.
   /// Only active in debug/test builds; always false in release builds.
-  static bool get enableDemoInvoices => kDebugMode && _enableDemoInvoices;
+  static bool get enableDemoInvoices =>
+      !FeatureFlags.isReleaseBuild &&
+      (_enableDemoInvoices || FeatureFlags.enableDemoData);
   static set enableDemoInvoices(bool value) {
-    if (!kDebugMode) return;
+    if (FeatureFlags.isReleaseBuild) return;
     _enableDemoInvoices = value;
   }
 
