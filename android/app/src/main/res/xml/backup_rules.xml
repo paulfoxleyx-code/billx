@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Deliberately exclude private business databases, prefs, and local files
+     from automatic cloud/ADB backup on Android <= 11. Users back up and
+     restore explicitly via Backup & Export (.zip). -->
+<full-backup-content>
+    <exclude domain="database" path="." />
+    <exclude domain="sharedpref" path="." />
+    <exclude domain="file" path="." />
+</full-backup-content>

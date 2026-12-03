@@ -71,11 +71,11 @@
 	<key>NSBluetoothPeripheralUsageDescription</key>
 	<string>BillX requires Bluetooth access to discover and print receipts to thermal POS printers.</string>
 
-	<!-- File Sharing & PDF Downloads (Makes saved PDFs visible in iOS Files app) -->
+	<!-- Keep private app documents and databases out of the iOS Files app -->
 	<key>UIFileSharingEnabled</key>
-	<true/>
+	<false/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
-	<true/>
+	<false/>
 
 	<!-- URL Schemes for WhatsApp and Email -->
 	<key>LSApplicationQueriesSchemes</key>

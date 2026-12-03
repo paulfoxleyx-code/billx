@@ -1043,12 +1043,6 @@ class InvoicePdfService {
 
     if (dir == null) {
       try {
-        dir = await getApplicationDocumentsDirectory();
-      } catch (_) {}
-    }
-
-    if (dir == null) {
-      try {
         dir = await getTemporaryDirectory();
       } catch (_) {}
     }

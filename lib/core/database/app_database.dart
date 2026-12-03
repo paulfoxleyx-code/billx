@@ -4,6 +4,7 @@ import '../utils/invoice_number_formatter.dart';
 import '../utils/uuid_generator.dart';
 import 'app_database_models.dart';
 import 'app_database_steps.dart';
+import 'database_storage_migrator.dart';
 
 export 'app_database_models.dart';
 
@@ -331,7 +332,12 @@ class AppDatabase extends _$AppDatabase {
   int get schemaVersion => 2;
 
   static QueryExecutor _openConnection() {
-    return driftDatabase(name: 'billx_database');
+    return driftDatabase(
+      name: DatabaseStorageMigrator.defaultDatabaseName,
+      native: const DriftNativeOptions(
+        databaseDirectory: DatabaseStorageMigrator.prepareDefaultDirectory,
+      ),
+    );
   }
 
   static const CustomExpression<String> _sqlUuidV4 = CustomExpression<String>(
