@@ -76,3 +76,20 @@ This file records product and architectural defaults chosen during the BillX aud
 ### 15. Local App PIN Hashing, Exponential Lockout & `local_auth` Biometrics
 - **Decision:** Store the 4-digit app lock PIN inside `flutter_secure_storage` (Android Keystore / iOS Keychain) using salted PBKDF2-HMAC-SHA256 (`PinHasher`, 50,000 iterations, 16-byte `Random.secure()` salt, constant-time comparison) rather than plaintext preferences. Enforce a 5-attempt lockout with exponential backoff (`30s` doubling up to `300s`), block even valid PINs during cooldown, provide optional `local_auth` biometric unlock on `SecurityPage` / `PinLockPage`, and replace the dishonest `Forgot PIN?` SMS claim with an accurate local-reset explanation.
 - **Rationale:** Protects local financial data at rest and against brute-force attempts without claiming non-existent server SMS PIN recovery.
+
+
+---
+
+## Phase 4 Decisions — Backup, Restore & Local Data Exposure
+
+### 16. Application Support Database Storage & OS Exposure Hardening
+- **Decision:** Configure `driftDatabase` with `DriftNativeOptions(databaseDirectory: DatabaseStorageMigrator.prepareDefaultDirectory)` so `billx_database.sqlite` resides in `getApplicationSupportDirectory()` instead of `Documents`, performing an idempotent one-time staging move of legacy `.sqlite`, `-wal`, and `-shm` files if present. Set iOS `UIFileSharingEnabled` and `LSSupportsOpeningDocumentsInPlace` to `false`, drop `getApplicationDocumentsDirectory()` fallback from PDF downloads (`InvoicePdfService.downloadInvoicePdf`), and set Android `android:allowBackup="false"` with explicit `backup_rules.xml` and `data_extraction_rules.xml` excluding databases, preferences, and files.
+- **Rationale:** Prevents merchant ledgers and financial SQLite databases from appearing in iOS Files or leaking through unencrypted cloud/ADB auto-backups.
+
+### 17. Self-Contained `.zip` Backup Format, Verified Restore & Pre-Restore Safety Snapshot
+- **Decision:** Implement `BackupService` over a pure-Dart PKZIP + deflate codec (`ZipArchive`) without adding extra dependencies outside the branch allow-list (`file_picker` / `archive` avoided). Backups bundle `database/billx_database.sqlite` via `VACUUM INTO`, non-secret `billx_*` preferences in `settings/settings.json`, any existing store logo under `assets/`, and a SHA-256 checksummed `manifest.json` (`appVersion`, `schemaVersion`, `entries`, `checksum`). Hardware-bound PIN secrets in `flutter_secure_storage` are intentionally excluded. Restore validates CRC-32, SHA-256 digests, schema bounds, and `PRAGMA quick_check` in temporary staging, runs Drift schema migrations on older backups (e.g., `v1 -> v2`), creates a `pre_restore_*.zip` safety snapshot first, and rolls back from that snapshot if live swap fails.
+- **Rationale:** Guarantees atomic consistency in WAL mode, protects live merchant records against partial/corrupted imports, and preserves backward compatibility across schema upgrades.
+
+### 18. Optional SQLCipher Database Encryption (Deferred Beyond Branch Allow-List)
+- **Decision:** Defer swapping `sqlite3_flutter_libs` for `sqlcipher_flutter_libs` (Phase 4 Item 3, marked optional). When scheduled on a dedicated native security pass, generate a 256-bit DB key in `flutter_secure_storage` (Keystore/Keychain) and run a one-time `sqlcipher_export()` migration for pre-existing plaintext databases tested on physical Android/iOS targets.
+- **Rationale:** Keeps dependencies within the branch allow-list (`barcode_widget`, `flutter_secure_storage`, `local_auth`) and avoids shipping untested native SQLCipher library swaps without device verification.
