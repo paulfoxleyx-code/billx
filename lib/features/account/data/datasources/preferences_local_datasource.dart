@@ -157,6 +157,8 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
   static const String _keyPrintPhoneOnInvoice = 'billx_pref_print_phone_on_invoice';
   static const String _keyPrintEmailOnInvoice = 'billx_pref_print_email_on_invoice';
   static const String _keyPrintAddressOnInvoice = 'billx_pref_print_address_on_invoice';
+  static const String _keyTaxPricingMode = 'billx_pref_tax_pricing_mode';
+  static const String _keyCustomTaxRate = 'billx_pref_custom_tax_rate';
   static const String _keyOnboardingStep = 'billx_pref_onboarding_step';
   static const String _keyLastAuthenticatedPhone = 'billx_last_auth_phone_v1';
   static const String _keyBankDetails = 'billx_account_bank_details';
@@ -220,6 +222,10 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
     final printPhoneOnInvoice = prefs.getBool(_keyPrintPhoneOnInvoice) ?? true;
     final printEmailOnInvoice = prefs.getBool(_keyPrintEmailOnInvoice) ?? true;
     final printAddressOnInvoice = prefs.getBool(_keyPrintAddressOnInvoice) ?? true;
+    final taxPricingMode = prefs.getString(_keyTaxPricingMode) ?? 'exclusive';
+    final customTaxRate = prefs.containsKey(_keyCustomTaxRate)
+        ? prefs.getDouble(_keyCustomTaxRate)
+        : null;
     final barcodeSettings =
         BarcodeSettingsModel.fromSharedPreferences(prefs).toEntity();
 
@@ -265,6 +271,8 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
       printEmailOnInvoice: printEmailOnInvoice,
       printAddressOnInvoice: printAddressOnInvoice,
       barcodeSettings: barcodeSettings,
+      taxPricingMode: taxPricingMode,
+      customTaxRate: customTaxRate,
     );
 
     return _memoryCache;
@@ -321,6 +329,12 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
       await prefs.setBool(_keyPrintPhoneOnInvoice, preferences.printPhoneOnInvoice);
       await prefs.setBool(_keyPrintEmailOnInvoice, preferences.printEmailOnInvoice);
       await prefs.setBool(_keyPrintAddressOnInvoice, preferences.printAddressOnInvoice);
+      await prefs.setString(_keyTaxPricingMode, preferences.taxPricingMode);
+      if (preferences.customTaxRate != null) {
+        await prefs.setDouble(_keyCustomTaxRate, preferences.customTaxRate!);
+      } else {
+        await prefs.remove(_keyCustomTaxRate);
+      }
       await BarcodeSettingsModel.fromEntity(preferences.barcodeSettings)
           .saveToSharedPreferences(prefs);
     } catch (_) {}

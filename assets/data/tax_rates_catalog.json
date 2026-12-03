@@ -1,0 +1,121 @@
+{
+  "catalogVersion": "2026.06",
+  "effectiveReformReference": "India 56th GST Council (CBIC Notification Sep 17, 2025, effective Sep 22, 2025)",
+  "countries": {
+    "IN": {
+      "currency": "INR",
+      "rateMode": "slabs",
+      "allowsCustomBusinessRate": false,
+      "versions": [
+        {
+          "regimeId": "IN_GST_2025_09_V2",
+          "effectiveFrom": "2025-09-22",
+          "slabs": [0.0, 5.0, 18.0, 40.0],
+          "defaultRate": 18.0,
+          "note": "GST 2.0 reform: 0% exempt, 5% merit, 18% standard, 40% sin/luxury. Legacy 12% and 28% removed for new supplies."
+        },
+        {
+          "regimeId": "IN_GST_2017_07_V1",
+          "effectiveFrom": "2017-07-01",
+          "effectiveTo": "2025-09-21",
+          "slabs": [0.0, 5.0, 12.0, 18.0, 28.0],
+          "defaultRate": 18.0,
+          "note": "Legacy GST 1.0 structure kept strictly for historical/existing pre-Sep-22-2025 invoices."
+        }
+      ]
+    },
+    "AE": {
+      "currency": "AED",
+      "rateMode": "slabs",
+      "allowsCustomBusinessRate": false,
+      "versions": [
+        {
+          "regimeId": "AE_VAT_2018",
+          "effectiveFrom": "2018-01-01",
+          "slabs": [0.0, 5.0],
+          "defaultRate": 5.0
+        }
+      ]
+    },
+    "SA": {
+      "currency": "SAR",
+      "rateMode": "slabs",
+      "allowsCustomBusinessRate": false,
+      "versions": [
+        {
+          "regimeId": "SA_VAT_2020",
+          "effectiveFrom": "2020-07-01",
+          "slabs": [0.0, 15.0],
+          "defaultRate": 15.0
+        }
+      ]
+    },
+    "US": {
+      "currency": "USD",
+      "rateMode": "custom_per_business",
+      "allowsCustomBusinessRate": true,
+      "versions": [
+        {
+          "regimeId": "US_CUSTOM_STATE_LOCAL",
+          "effectiveFrom": "2000-01-01",
+          "slabs": [],
+          "defaultRate": 0.0,
+          "note": "Combined state/county/city sales tax varies per business jurisdiction."
+        }
+      ]
+    },
+    "CA": {
+      "currency": "CAD",
+      "rateMode": "custom_per_business",
+      "allowsCustomBusinessRate": true,
+      "versions": [
+        {
+          "regimeId": "CA_CUSTOM_GST_HST_PST",
+          "effectiveFrom": "2000-01-01",
+          "slabs": [],
+          "defaultRate": 5.0,
+          "note": "Federal GST plus provincial HST/PST/QST varies by business province."
+        }
+      ]
+    },
+    "GB": {
+      "currency": "GBP",
+      "rateMode": "slabs",
+      "allowsCustomBusinessRate": false,
+      "versions": [
+        {
+          "regimeId": "GB_VAT_2011",
+          "effectiveFrom": "2011-01-04",
+          "slabs": [0.0, 5.0, 20.0],
+          "defaultRate": 20.0
+        }
+      ]
+    },
+    "AU": {
+      "currency": "AUD",
+      "rateMode": "slabs",
+      "allowsCustomBusinessRate": false,
+      "versions": [
+        {
+          "regimeId": "AU_GST_2000",
+          "effectiveFrom": "2000-07-01",
+          "slabs": [0.0, 10.0],
+          "defaultRate": 10.0
+        }
+      ]
+    },
+    "OTHER": {
+      "currency": "USD",
+      "rateMode": "custom_per_business",
+      "allowsCustomBusinessRate": true,
+      "versions": [
+        {
+          "regimeId": "OTHER_CUSTOM",
+          "effectiveFrom": "2000-01-01",
+          "slabs": [],
+          "defaultRate": 0.0
+        }
+      ]
+    }
+  }
+}

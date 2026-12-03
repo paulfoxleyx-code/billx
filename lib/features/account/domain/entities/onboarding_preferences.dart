@@ -98,6 +98,8 @@ class OnboardingPreferences extends Equatable {
   final bool printEmailOnInvoice;
   final bool printAddressOnInvoice;
   final BarcodeSettings barcodeSettings;
+  final String taxPricingMode;
+  final double? customTaxRate;
 
   const OnboardingPreferences({
     this.billingType = BillingType.both,
@@ -127,6 +129,8 @@ class OnboardingPreferences extends Equatable {
     this.printEmailOnInvoice = true,
     this.printAddressOnInvoice = true,
     this.barcodeSettings = const BarcodeSettings(),
+    this.taxPricingMode = 'exclusive',
+    this.customTaxRate,
   });
 
   OnboardingPreferences copyWith({
@@ -157,6 +161,9 @@ class OnboardingPreferences extends Equatable {
     bool? printEmailOnInvoice,
     bool? printAddressOnInvoice,
     BarcodeSettings? barcodeSettings,
+    String? taxPricingMode,
+    double? customTaxRate,
+    bool clearCustomTaxRate = false,
   }) {
     return OnboardingPreferences(
       billingType: billingType ?? this.billingType,
@@ -186,6 +193,9 @@ class OnboardingPreferences extends Equatable {
       printEmailOnInvoice: printEmailOnInvoice ?? this.printEmailOnInvoice,
       printAddressOnInvoice: printAddressOnInvoice ?? this.printAddressOnInvoice,
       barcodeSettings: barcodeSettings ?? this.barcodeSettings,
+      taxPricingMode: taxPricingMode ?? this.taxPricingMode,
+      customTaxRate:
+          clearCustomTaxRate ? null : (customTaxRate ?? this.customTaxRate),
     );
   }
 
@@ -218,5 +228,7 @@ class OnboardingPreferences extends Equatable {
         printEmailOnInvoice,
         printAddressOnInvoice,
         barcodeSettings,
+        taxPricingMode,
+        customTaxRate,
       ];
 }

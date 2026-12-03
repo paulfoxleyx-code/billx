@@ -76,15 +76,29 @@ class InvoiceItemsTable extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 8.0),
                 child: Row(
                   children: [
-                    // Item Name
+                    // Item Name + optional HSN/SAC
                     Expanded(
                       flex: 5,
-                      child: Text(
-                        item.name,
-                        style: AppTextStyles.cardTitle.copyWith(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                        ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item.name,
+                            style: AppTextStyles.cardTitle.copyWith(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          if (item.hsnSac != null &&
+                              item.hsnSac!.trim().isNotEmpty)
+                            Text(
+                              'HSN/SAC: ${item.hsnSac}',
+                              style: AppTextStyles.cardSubtitle.copyWith(
+                                fontSize: 11,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                        ],
                       ),
                     ),
 

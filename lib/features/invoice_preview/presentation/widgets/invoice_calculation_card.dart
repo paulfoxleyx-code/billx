@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/utils/money.dart';
 import '../../domain/entities/invoice_detail.dart';
 
-/// Calculation summary breakdown displaying Subtotal, Discount, GST, and Total.
+/// Calculation summary breakdown displaying Subtotal, Discount, tax split, and Total.
 class InvoiceCalculationCard extends StatelessWidget {
   final InvoiceDetail invoice;
 
@@ -14,27 +15,51 @@ class InvoiceCalculationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final symbol = Money.symbolFor(invoice.currency);
+    final rateLabel = invoice.gstPercentage % 1 == 0
+        ? '${invoice.gstPercentage.toInt()}%'
+        : '${invoice.gstPercentage}%';
+    final hasCgstSgst = invoice.cgstAmount > 0 || invoice.sgstAmount > 0;
+    final hasIgst = invoice.igstAmount > 0;
+
     return Column(
       children: [
         // Subtotal
         _buildSummaryRow(
           label: 'Subtotal',
-          value: '₹${_formatCurrencyWithDecimals(invoice.subtotal)}',
+          value: '$symbol${_formatCurrencyWithDecimals(invoice.subtotal)}',
         ),
         const SizedBox(height: 10),
 
         // Discount
         _buildSummaryRow(
           label: 'Discount',
-          value: '₹${_formatCurrencyWithDecimals(invoice.discount)}',
+          value: '$symbol${_formatCurrencyWithDecimals(invoice.discount)}',
         ),
         const SizedBox(height: 10),
 
-        // GST
-        _buildSummaryRow(
-          label: 'GST (${invoice.gstPercentage.toInt()}%)',
-          value: '₹${_formatCurrencyWithDecimals(invoice.gstAmount)}',
-        ),
+        // Tax breakdown (CGST+SGST vs IGST or VAT/Sales Tax)
+        if (hasCgstSgst) ...[
+          _buildSummaryRow(
+            label: 'CGST',
+            value: '$symbol${_formatCurrencyWithDecimals(invoice.cgstAmount)}',
+          ),
+          const SizedBox(height: 8),
+          _buildSummaryRow(
+            label: 'SGST',
+            value: '$symbol${_formatCurrencyWithDecimals(invoice.sgstAmount)}',
+          ),
+        ] else if (hasIgst) ...[
+          _buildSummaryRow(
+            label: 'IGST ($rateLabel)',
+            value: '$symbol${_formatCurrencyWithDecimals(invoice.igstAmount)}',
+          ),
+        ] else ...[
+          _buildSummaryRow(
+            label: '${invoice.taxLabel} ($rateLabel)',
+            value: '$symbol${_formatCurrencyWithDecimals(invoice.gstAmount)}',
+          ),
+        ],
         const SizedBox(height: 18),
 
         // Big Total Row
@@ -56,7 +81,7 @@ class InvoiceCalculationCard extends StatelessWidget {
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerRight,
                 child: Text(
-                  '₹${_formatCurrencyInteger(invoice.total)}',
+                  '$symbol${_formatCurrencyInteger(invoice.total)}',
                   style: AppTextStyles.salesHeroAmount.copyWith(
                     fontSize: 34,
                     fontWeight: FontWeight.w900,

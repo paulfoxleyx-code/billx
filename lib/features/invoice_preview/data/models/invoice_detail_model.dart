@@ -19,6 +19,14 @@ class InvoiceDetailModel extends InvoiceDetail {
     required super.paymentMethod,
     required super.paymentDate,
     required super.note,
+    super.currency = 'INR',
+    super.taxPricingMode = 'exclusive',
+    super.sellerState,
+    super.placeOfSupply,
+    super.cgstAmount = 0.0,
+    super.sgstAmount = 0.0,
+    super.igstAmount = 0.0,
+    super.taxLabel = 'GST',
   });
 
   factory InvoiceDetailModel.fromJson(Map<String, dynamic> json) {
@@ -39,6 +47,14 @@ class InvoiceDetailModel extends InvoiceDetail {
       paymentMethod: json['paymentMethod'] as String,
       paymentDate: DateTime.parse(json['paymentDate'] as String),
       note: json['note'] as String,
+      currency: json['currency'] as String? ?? 'INR',
+      taxPricingMode: json['taxPricingMode'] as String? ?? 'exclusive',
+      sellerState: json['sellerState'] as String?,
+      placeOfSupply: json['placeOfSupply'] as String?,
+      cgstAmount: (json['cgstAmount'] as num?)?.toDouble() ?? 0.0,
+      sgstAmount: (json['sgstAmount'] as num?)?.toDouble() ?? 0.0,
+      igstAmount: (json['igstAmount'] as num?)?.toDouble() ?? 0.0,
+      taxLabel: json['taxLabel'] as String? ?? 'GST',
     );
   }
 
@@ -58,6 +74,14 @@ class InvoiceDetailModel extends InvoiceDetail {
       'paymentMethod': paymentMethod,
       'paymentDate': paymentDate.toIso8601String(),
       'note': note,
+      'currency': currency,
+      'taxPricingMode': taxPricingMode,
+      'sellerState': sellerState,
+      'placeOfSupply': placeOfSupply,
+      'cgstAmount': cgstAmount,
+      'sgstAmount': sgstAmount,
+      'igstAmount': igstAmount,
+      'taxLabel': taxLabel,
     };
   }
 }

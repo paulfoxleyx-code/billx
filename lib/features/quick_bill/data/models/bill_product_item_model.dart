@@ -9,6 +9,8 @@ class BillProductItemModel extends BillProductItem {
     super.isService = false,
     super.durationMinutes,
     super.unit,
+    super.hsnSac,
+    super.gstRate,
   });
 
   factory BillProductItemModel.fromJson(Map<String, dynamic> json) {
@@ -20,6 +22,8 @@ class BillProductItemModel extends BillProductItem {
       isService: json['isService'] as bool? ?? false,
       durationMinutes: json['durationMinutes'] as int?,
       unit: json['unit'] as String?,
+      hsnSac: json['hsnSac'] as String?,
+      gstRate: (json['gstRate'] as num?)?.toDouble(),
     );
   }
 
@@ -32,6 +36,8 @@ class BillProductItemModel extends BillProductItem {
       'isService': isService,
       'durationMinutes': durationMinutes,
       'unit': unit,
+      'hsnSac': hsnSac,
+      'gstRate': gstRate,
     };
   }
 }

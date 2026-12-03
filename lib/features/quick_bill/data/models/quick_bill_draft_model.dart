@@ -11,6 +11,11 @@ class QuickBillDraftModel extends QuickBillDraft {
     required super.paymentMethod,
     super.discount,
     super.gstPercentage,
+    super.taxPricingMode,
+    super.sellerState,
+    super.placeOfSupply,
+    super.countryCode,
+    super.currency,
   });
 
   factory QuickBillDraftModel.fromJson(Map<String, dynamic> json) {
@@ -25,6 +30,11 @@ class QuickBillDraftModel extends QuickBillDraft {
       paymentMethod: _parsePaymentMethod(json['paymentMethod'] as String),
       discount: (json['discount'] as num?)?.toDouble() ?? 0.0,
       gstPercentage: (json['gstPercentage'] as num?)?.toDouble() ?? 18.0,
+      taxPricingMode: json['taxPricingMode'] as String? ?? 'exclusive',
+      sellerState: json['sellerState'] as String?,
+      placeOfSupply: json['placeOfSupply'] as String?,
+      countryCode: json['countryCode'] as String? ?? 'IN',
+      currency: json['currency'] as String? ?? 'INR',
     );
   }
 
@@ -51,6 +61,11 @@ class QuickBillDraftModel extends QuickBillDraft {
       'paymentMethod': paymentMethod.name,
       'discount': discount,
       'gstPercentage': gstPercentage,
+      'taxPricingMode': taxPricingMode,
+      'sellerState': sellerState,
+      'placeOfSupply': placeOfSupply,
+      'countryCode': countryCode,
+      'currency': currency,
     };
   }
 }

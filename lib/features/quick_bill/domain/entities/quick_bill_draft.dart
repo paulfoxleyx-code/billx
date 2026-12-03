@@ -1,4 +1,7 @@
 import 'package:equatable/equatable.dart';
+import '../../../../core/tax/tax_calculator.dart';
+import '../../../../core/tax/tax_rules_catalog.dart';
+import '../../../../core/utils/money.dart';
 import 'bill_product_item.dart';
 import 'customer_selection.dart';
 
@@ -17,6 +20,11 @@ class QuickBillDraft extends Equatable {
   final PaymentMethodType paymentMethod;
   final double discount;
   final double gstPercentage;
+  final String taxPricingMode;
+  final String? sellerState;
+  final String? placeOfSupply;
+  final String countryCode;
+  final String currency;
 
   const QuickBillDraft({
     required this.invoiceNumber,
@@ -26,14 +34,55 @@ class QuickBillDraft extends Equatable {
     required this.paymentMethod,
     this.discount = 0.0,
     this.gstPercentage = 18.0,
+    this.taxPricingMode = 'exclusive',
+    this.sellerState,
+    this.placeOfSupply,
+    this.countryCode = 'IN',
+    this.currency = 'INR',
   });
 
   double get subtotal =>
       products.fold(0.0, (sum, item) => sum + item.lineTotal);
 
-  double get gstAmount => (subtotal - discount) * (gstPercentage / 100);
+  InvoiceTaxBreakdown computeTaxBreakdown({bool taxRegistered = true}) {
+    final resolvedCurrency = currency.isNotEmpty
+        ? currency
+        : TaxRulesCatalog.resolveCurrencyForCountry(countryCode);
+    final lineInputs = products
+        .map(
+          (p) => TaxLineInput(
+            description: p.name,
+            hsnSac: p.hsnSac,
+            quantity: p.quantity,
+            unitPriceMinor:
+                Money.fromMajor(p.unitPrice, currency: resolvedCurrency)
+                    .minorUnits,
+            taxRatePercent: p.gstRate ?? gstPercentage,
+          ),
+        )
+        .toList(growable: false);
 
-  double get grandTotal => (subtotal - discount) + gstAmount;
+    return TaxCalculator.calculate(
+      countryCodeOrName: countryCode,
+      lines: lineInputs,
+      pricingMode: TaxPricingMode.fromStorage(taxPricingMode),
+      discountMinor:
+          Money.fromMajor(discount, currency: resolvedCurrency).minorUnits,
+      sellerState: sellerState,
+      placeOfSupplyState: placeOfSupply,
+      taxRegistered: taxRegistered,
+    );
+  }
+
+  double get gstAmount {
+    final b = computeTaxBreakdown();
+    return Money.fromMinor(b.taxTotalMinor, currency: b.currency).majorUnits;
+  }
+
+  double get grandTotal {
+    final b = computeTaxBreakdown();
+    return Money.fromMinor(b.grandTotalMinor, currency: b.currency).majorUnits;
+  }
 
   QuickBillDraft copyWith({
     String? invoiceNumber,
@@ -43,6 +92,11 @@ class QuickBillDraft extends Equatable {
     PaymentMethodType? paymentMethod,
     double? discount,
     double? gstPercentage,
+    String? taxPricingMode,
+    String? sellerState,
+    String? placeOfSupply,
+    String? countryCode,
+    String? currency,
   }) {
     return QuickBillDraft(
       invoiceNumber: invoiceNumber ?? this.invoiceNumber,
@@ -52,6 +106,11 @@ class QuickBillDraft extends Equatable {
       paymentMethod: paymentMethod ?? this.paymentMethod,
       discount: discount ?? this.discount,
       gstPercentage: gstPercentage ?? this.gstPercentage,
+      taxPricingMode: taxPricingMode ?? this.taxPricingMode,
+      sellerState: sellerState ?? this.sellerState,
+      placeOfSupply: placeOfSupply ?? this.placeOfSupply,
+      countryCode: countryCode ?? this.countryCode,
+      currency: currency ?? this.currency,
     );
   }
 
@@ -64,5 +123,10 @@ class QuickBillDraft extends Equatable {
         paymentMethod,
         discount,
         gstPercentage,
+        taxPricingMode,
+        sellerState,
+        placeOfSupply,
+        countryCode,
+        currency,
       ];
 }

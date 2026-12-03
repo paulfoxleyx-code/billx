@@ -6,10 +6,14 @@ import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/screen_size.dart';
+import '../../../../core/tax/tax_calculator.dart';
+import '../../../../core/tax/tax_rules_catalog.dart';
 import '../../../../core/widgets/common_app_bar.dart';
 import '../../../../core/widgets/responsive_bottom_bar.dart';
 import '../../../../core/widgets/unsaved_changes_dialog.dart';
 import '../bloc/account_bloc.dart';
+import '../bloc/account_event.dart';
+import '../bloc/account_state.dart';
 import 'invoice_layout_page.dart';
 
 class InvoiceSettingsPage extends StatefulWidget {
@@ -36,6 +40,8 @@ class _InvoiceSettingsPageState extends State<InvoiceSettingsPage> {
   late final TextEditingController _gstController;
   late final TextEditingController _termsController;
   bool _roundOffTotal = false;
+  TaxPricingMode _taxPricingMode = TaxPricingMode.exclusive;
+  late TaxPricingMode _initialTaxPricingMode;
 
   // FocusNodes for sequential Enter key progression
   late final FocusNode _prefixFocusNode;
@@ -74,10 +80,24 @@ class _InvoiceSettingsPageState extends State<InvoiceSettingsPage> {
     _initialBusinessName = '';
     _initialAddress = '';
     _initialPhone = '';
-    _initialPriceEntry = '';
+    _initialPriceEntry = TaxPricingMode.exclusive.displayLabel;
     _initialGst = '';
     _initialTerms = '';
     _initialRoundOff = false;
+    _initialTaxPricingMode = TaxPricingMode.exclusive;
+
+    try {
+      final accState = context.read<AccountBloc>().state;
+      if (accState is AccountLoadedState) {
+        final prefs = accState.preferences;
+        _initialTaxPricingMode = TaxPricingMode.fromStorage(prefs.taxPricingMode);
+        _taxPricingMode = _initialTaxPricingMode;
+        _initialPriceEntry = _taxPricingMode.displayLabel;
+        if (prefs.customTaxRate != null) {
+          _initialGst = prefs.customTaxRate!.toString();
+        }
+      }
+    } catch (_) {}
 
     _prefixController = TextEditingController(text: _initialPrefix);
     _numberController = TextEditingController(text: _initialNumber);
@@ -134,7 +154,8 @@ class _InvoiceSettingsPageState extends State<InvoiceSettingsPage> {
         _priceEntryController.text != _initialPriceEntry ||
         _gstController.text != _initialGst ||
         _termsController.text != _initialTerms ||
-        _roundOffTotal != _initialRoundOff;
+        _roundOffTotal != _initialRoundOff ||
+        _taxPricingMode != _initialTaxPricingMode;
   }
 
   void _resetToInitial() {
@@ -149,6 +170,7 @@ class _InvoiceSettingsPageState extends State<InvoiceSettingsPage> {
     _gstController.text = _initialGst;
     _termsController.text = _initialTerms;
     _roundOffTotal = _initialRoundOff;
+    _taxPricingMode = _initialTaxPricingMode;
   }
 
   Future<void> _handleCancel() async {
@@ -377,21 +399,42 @@ class _InvoiceSettingsPageState extends State<InvoiceSettingsPage> {
 
         // 3. Tax & Payment Section
         Text('Tax & payment', style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17)),
-        const SizedBox(height: 20),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: TaxPricingMode.values.map((mode) {
+            final selected = _taxPricingMode == mode;
+            return ChoiceChip(
+              label: Text(mode.displayLabel),
+              selected: selected,
+              onSelected: _isEditing
+                  ? (_) {
+                      setState(() {
+                        _taxPricingMode = mode;
+                        _priceEntryController.text = mode.displayLabel;
+                      });
+                    }
+                  : null,
+            );
+          }).toList(),
+        ),
+        const SizedBox(height: 16),
         _field(
           'Default price entry',
           _priceEntryController,
           focusNode: _priceEntryFocusNode,
-          hint: 'e.g. Exclusive of GST',
+          hint: 'e.g. Exclusive of Tax',
           textInputAction: TextInputAction.next,
           onSubmitted: (_) => _gstFocusNode.requestFocus(),
         ),
         const SizedBox(height: 18),
         _field(
-          'Default GST rate',
+          'Default Tax / Custom Rate (%)',
           _gstController,
           focusNode: _gstFocusNode,
-          hint: 'e.g. 18% or product-specific rate',
+          hint: 'e.g. 18% or US/Canada custom rate (8.25)',
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
           textInputAction: TextInputAction.next,
           onSubmitted: (_) => _termsFocusNode.requestFocus(),
         ),
@@ -554,6 +597,28 @@ class _InvoiceSettingsPageState extends State<InvoiceSettingsPage> {
     _initialGst = _gstController.text;
     _initialTerms = _termsController.text;
     _initialRoundOff = _roundOffTotal;
+    _initialTaxPricingMode = _taxPricingMode;
+
+    try {
+      final accountBloc = context.read<AccountBloc>();
+      final accState = accountBloc.state;
+      if (accState is AccountLoadedState) {
+        final rawRate = _gstController.text.replaceAll('%', '').trim();
+        final parsedCustomRate =
+            rawRate.isNotEmpty ? double.tryParse(rawRate) : null;
+        final isCustom =
+            TaxRulesCatalog.isCustomRateCountry(accState.preferences.country);
+        accountBloc.add(
+          SavePreferencesEvent(
+            accState.preferences.copyWith(
+              taxPricingMode: _taxPricingMode.name,
+              customTaxRate: isCustom ? parsedCustomRate : null,
+            ),
+          ),
+        );
+      }
+    } catch (_) {}
+
     setState(() {
       _isEditing = false;
     });

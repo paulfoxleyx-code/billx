@@ -19,6 +19,14 @@ class InvoiceDetail extends Equatable {
   final String paymentMethod;
   final DateTime paymentDate;
   final String note;
+  final String currency;
+  final String taxPricingMode;
+  final String? sellerState;
+  final String? placeOfSupply;
+  final double cgstAmount;
+  final double sgstAmount;
+  final double igstAmount;
+  final String taxLabel;
 
   const InvoiceDetail({
     required this.invoiceNumber,
@@ -35,6 +43,14 @@ class InvoiceDetail extends Equatable {
     required this.paymentMethod,
     required this.paymentDate,
     required this.note,
+    this.currency = 'INR',
+    this.taxPricingMode = 'exclusive',
+    this.sellerState,
+    this.placeOfSupply,
+    this.cgstAmount = 0.0,
+    this.sgstAmount = 0.0,
+    this.igstAmount = 0.0,
+    this.taxLabel = 'GST',
   });
 
   InvoiceDetail copyWith({
@@ -52,6 +68,14 @@ class InvoiceDetail extends Equatable {
     String? paymentMethod,
     DateTime? paymentDate,
     String? note,
+    String? currency,
+    String? taxPricingMode,
+    String? sellerState,
+    String? placeOfSupply,
+    double? cgstAmount,
+    double? sgstAmount,
+    double? igstAmount,
+    String? taxLabel,
   }) {
     return InvoiceDetail(
       invoiceNumber: invoiceNumber ?? this.invoiceNumber,
@@ -68,6 +92,14 @@ class InvoiceDetail extends Equatable {
       paymentMethod: paymentMethod ?? this.paymentMethod,
       paymentDate: paymentDate ?? this.paymentDate,
       note: note ?? this.note,
+      currency: currency ?? this.currency,
+      taxPricingMode: taxPricingMode ?? this.taxPricingMode,
+      sellerState: sellerState ?? this.sellerState,
+      placeOfSupply: placeOfSupply ?? this.placeOfSupply,
+      cgstAmount: cgstAmount ?? this.cgstAmount,
+      sgstAmount: sgstAmount ?? this.sgstAmount,
+      igstAmount: igstAmount ?? this.igstAmount,
+      taxLabel: taxLabel ?? this.taxLabel,
     );
   }
 
@@ -87,5 +119,13 @@ class InvoiceDetail extends Equatable {
         paymentMethod,
         paymentDate,
         note,
+        currency,
+        taxPricingMode,
+        sellerState,
+        placeOfSupply,
+        cgstAmount,
+        sgstAmount,
+        igstAmount,
+        taxLabel,
       ];
 }

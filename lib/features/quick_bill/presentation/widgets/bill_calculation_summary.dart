@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/tax/tax_calculator.dart';
+import '../../../../core/utils/money.dart';
 import '../../domain/entities/quick_bill_draft.dart';
 
-/// Calculation summary breakdown displaying Subtotal, Discount, GST, and Total.
+/// Calculation summary breakdown displaying Subtotal, Discount, tax split, and Total.
 class BillCalculationSummary extends StatelessWidget {
   final QuickBillDraft draft;
   final VoidCallback? onAddDiscountTap;
@@ -16,12 +18,35 @@ class BillCalculationSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final breakdown = draft.computeTaxBreakdown();
+    final symbol = Money.symbolFor(breakdown.currency);
+    final subtotalMajor =
+        Money.fromMinor(breakdown.subtotalMinor, currency: breakdown.currency)
+            .majorUnits;
+    final taxTotalMajor =
+        Money.fromMinor(breakdown.taxTotalMinor, currency: breakdown.currency)
+            .majorUnits;
+    final cgstMajor =
+        Money.fromMinor(breakdown.cgstMinor, currency: breakdown.currency)
+            .majorUnits;
+    final sgstMajor =
+        Money.fromMinor(breakdown.sgstMinor, currency: breakdown.currency)
+            .majorUnits;
+    final igstMajor =
+        Money.fromMinor(breakdown.igstMinor, currency: breakdown.currency)
+            .majorUnits;
+    final grandTotalMajor =
+        Money.fromMinor(breakdown.grandTotalMinor, currency: breakdown.currency)
+            .majorUnits;
+
     return Column(
       children: [
         // Subtotal Row
         _buildSummaryRow(
-          label: 'Subtotal',
-          value: '₹${draft.subtotal.toStringAsFixed(2)}',
+          label: breakdown.pricingMode == TaxPricingMode.inclusive
+              ? 'Taxable base + disc'
+              : 'Subtotal',
+          value: '$symbol${subtotalMajor.toStringAsFixed(2)}',
         ),
         const SizedBox(height: 12),
 
@@ -63,7 +88,7 @@ class BillCalculationSummary extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             Text(
-              '₹${draft.discount.toStringAsFixed(2)}',
+              '$symbol${draft.discount.toStringAsFixed(2)}',
               style: AppTextStyles.cardTitle.copyWith(
                 fontSize: 15,
                 fontWeight: FontWeight.w600,
@@ -73,11 +98,31 @@ class BillCalculationSummary extends StatelessWidget {
         ),
         const SizedBox(height: 12),
 
-        // GST Row
-        _buildSummaryRow(
-          label: 'GST · ${draft.gstPercentage.toInt()}%',
-          value: '₹${draft.gstAmount.toStringAsFixed(2)}',
-        ),
+        // Tax breakdown: CGST+SGST vs IGST or VAT / Sales Tax
+        if (breakdown.supplyType == SupplyType.intraState &&
+            breakdown.taxTotalMinor > 0) ...[
+          _buildSummaryRow(
+            label: 'CGST',
+            value: '$symbol${cgstMajor.toStringAsFixed(2)}',
+          ),
+          const SizedBox(height: 8),
+          _buildSummaryRow(
+            label: 'SGST',
+            value: '$symbol${sgstMajor.toStringAsFixed(2)}',
+          ),
+        ] else if (breakdown.supplyType == SupplyType.interState &&
+            breakdown.taxTotalMinor > 0) ...[
+          _buildSummaryRow(
+            label: 'IGST (${draft.gstPercentage.toStringAsFixed(draft.gstPercentage % 1 == 0 ? 0 : 1)}%)',
+            value: '$symbol${igstMajor.toStringAsFixed(2)}',
+          ),
+        ] else ...[
+          _buildSummaryRow(
+            label:
+                '${breakdown.currency == 'INR' ? 'GST' : 'Tax'} · ${draft.gstPercentage.toStringAsFixed(draft.gstPercentage % 1 == 0 ? 0 : 1)}%',
+            value: '$symbol${taxTotalMajor.toStringAsFixed(2)}',
+          ),
+        ],
         const SizedBox(height: 16),
 
         // Big Total Row
@@ -99,7 +144,7 @@ class BillCalculationSummary extends StatelessWidget {
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerRight,
                 child: Text(
-                  '₹${draft.grandTotal.round()}',
+                  '$symbol${grandTotalMajor.round()}',
                   style: AppTextStyles.salesHeroAmount.copyWith(
                     fontSize: 34,
                     fontWeight: FontWeight.w900,

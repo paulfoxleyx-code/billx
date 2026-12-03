@@ -1,3 +1,5 @@
+import '../../../../core/tax/tax_rules_catalog.dart';
+
 /// Configuration for country-specific regional and tax requirements.
 class CountryTaxConfig {
   final String id;
@@ -35,6 +37,33 @@ class CountryTaxConfig {
     required this.taxIdDescription,
     required this.hasGst,
   });
+
+  /// Canonical currency code driven by versioned [TaxRulesCatalog] data.
+  String get currencyCode => TaxRulesCatalog.resolveCurrencyForCountry(id);
+
+  /// Whether this country uses per-business custom sales/state rates (US / CA / Other).
+  bool get allowsCustomBusinessRate =>
+      TaxRulesCatalog.isCustomRateCountry(id);
+
+  /// Versioned tax slab regime active on [date] (India GST 2.0 vs legacy 1.0, etc.).
+  TaxSlabVersion activeRegimeOn(DateTime date) =>
+      TaxRulesCatalog.activeRegimeFor(countryCodeOrName: id, date: date);
+
+  /// Selectable rates for an invoice dated [invoiceDate].
+  ///
+  /// For India after Sep 22, 2025 new invoices offer `[0, 5, 18, 40]` only;
+  /// retired rates (`12`, `28`) stay selectable only for existing/pre-reform invoices.
+  List<double> offeredRatesForInvoice({
+    DateTime? invoiceDate,
+    bool isExistingInvoice = false,
+    double? existingInvoiceRate,
+  }) =>
+      TaxRulesCatalog.offeredRatesForInvoice(
+        countryCodeOrName: id,
+        invoiceDate: invoiceDate,
+        isExistingInvoice: isExistingInvoice,
+        existingInvoiceRate: existingInvoiceRate,
+      );
 
   static const List<CountryTaxConfig> supportedCountries = [
     CountryTaxConfig(

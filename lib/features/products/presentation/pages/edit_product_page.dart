@@ -6,6 +6,7 @@ import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/di/injection_container.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/screen_size.dart';
+import '../../../../core/tax/tax_rules_catalog.dart';
 import '../../../../core/widgets/common_app_bar.dart';
 import '../../../../core/widgets/unsaved_changes_dialog.dart';
 import '../../../account/domain/entities/onboarding_preferences.dart';
@@ -41,6 +42,7 @@ class _EditProductPageState extends State<EditProductPage> {
   late final TextEditingController _stockController;
   late final TextEditingController _categoryController;
   late final TextEditingController _gstController;
+  late final TextEditingController _hsnSacController;
   late final TextEditingController _barcodeController;
 
   bool _isSaving = false;
@@ -52,6 +54,7 @@ class _EditProductPageState extends State<EditProductPage> {
   late String _initialStock;
   late String _initialCategory;
   late String _initialGst;
+  late String _initialHsnSac;
   late String _initialBarcode;
   late BarcodeType _initialBarcodeType;
   late BarcodeType _barcodeType;
@@ -76,6 +79,7 @@ class _EditProductPageState extends State<EditProductPage> {
     _initialGst = p.gstRate.toStringAsFixed(
       p.gstRate.truncateToDouble() == p.gstRate ? 0 : 1,
     );
+    _initialHsnSac = (p.hsnSac ?? '').trim();
     _initialBarcode = (p.barcode ?? '').trim();
     _initialBarcodeType =
         (p.barcodeType != null && p.barcodeType!.isNotEmpty)
@@ -91,6 +95,7 @@ class _EditProductPageState extends State<EditProductPage> {
     _stockController = TextEditingController(text: _initialStock);
     _categoryController = TextEditingController(text: _initialCategory);
     _gstController = TextEditingController(text: _initialGst);
+    _hsnSacController = TextEditingController(text: _initialHsnSac);
     _barcodeController = TextEditingController(text: _initialBarcode);
 
     for (final c in [
@@ -100,6 +105,7 @@ class _EditProductPageState extends State<EditProductPage> {
       _stockController,
       _categoryController,
       _gstController,
+      _hsnSacController,
       _barcodeController,
     ]) {
       c.addListener(_onFieldChanged);
@@ -263,6 +269,7 @@ class _EditProductPageState extends State<EditProductPage> {
         _stockController.text.trim() != _initialStock.trim() ||
         _categoryController.text.trim() != _initialCategory.trim() ||
         currentGstClean != initialGstClean ||
+        _hsnSacController.text.trim() != _initialHsnSac ||
         barcodeChanged;
   }
 
@@ -274,6 +281,7 @@ class _EditProductPageState extends State<EditProductPage> {
     _stockController.dispose();
     _categoryController.dispose();
     _gstController.dispose();
+    _hsnSacController.dispose();
     _barcodeController.dispose();
     super.dispose();
   }
@@ -314,6 +322,7 @@ class _EditProductPageState extends State<EditProductPage> {
       final category = _categoryController.text.trim();
       final gstText = _gstController.text.replaceAll('%', '').trim();
       final gstRate = double.tryParse(gstText) ?? 18.0;
+      final hsnSacText = _hsnSacController.text.trim();
 
       if (name.isEmpty) {
         setState(() => _errorMessage = 'Please enter product name');
@@ -377,6 +386,7 @@ class _EditProductPageState extends State<EditProductPage> {
       _initialStock = stock.toString();
       _initialCategory = category;
       _initialGst = gstRate.toString();
+      _initialHsnSac = hsnSacText;
       _initialBarcode = resolvedBarcode ?? '';
       _initialBarcodeType = resolvedBarcodeType != null
           ? BarcodeType.fromStorage(resolvedBarcodeType)
@@ -389,6 +399,7 @@ class _EditProductPageState extends State<EditProductPage> {
         stockQuantity: stock,
         category: category.isNotEmpty ? category : widget.product.category,
         gstRate: gstRate,
+        hsnSac: hsnSacText.isNotEmpty ? hsnSacText : null,
         barcode: resolvedBarcode,
         barcodeType: resolvedBarcodeType,
         clearBarcode: shouldClearBarcode,
@@ -595,7 +606,20 @@ class _EditProductPageState extends State<EditProductPage> {
         ),
         const SizedBox(height: 18),
 
-        // 6. GST rate
+        // 6. HSN / SAC & GST rate
+        EditProductTextField(
+          label: widget.product.isService
+              ? 'SAC code (Optional)'
+              : 'HSN / SAC code (Optional)',
+          placeholder: widget.product.isService ? '998314' : '847130',
+          controller: _hsnSacController,
+          onChanged: (_) {
+            if (_errorMessage != null) setState(() => _errorMessage = null);
+          },
+        ),
+        const SizedBox(height: 18),
+
+        // 7. GST rate + versioned slab chips (retired rates retained only for existing item)
         EditProductTextField(
           label: 'GST rate',
           placeholder: '18',
@@ -606,6 +630,42 @@ class _EditProductPageState extends State<EditProductPage> {
           onSubmitted: (_) => _onSaveProduct(),
           onChanged: (_) {
             if (_errorMessage != null) setState(() => _errorMessage = null);
+          },
+        ),
+        const SizedBox(height: 10),
+        Builder(
+          builder: (ctx) {
+            final prefs = _readPreferences(ctx, listen: true);
+            final slabs = TaxRulesCatalog.offeredRatesForInvoice(
+              countryCodeOrName: prefs.country,
+              invoiceDate: DateTime.now(),
+              isExistingInvoice: true,
+              existingInvoiceRate: widget.product.gstRate,
+            );
+            if (slabs.isEmpty) return const SizedBox.shrink();
+            return Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: slabs.map((rate) {
+                final label = rate.truncateToDouble() == rate
+                    ? '${rate.toInt()}%'
+                    : '$rate%';
+                final isSelected =
+                    (double.tryParse(_gstController.text.trim()) ?? -1) ==
+                        rate;
+                return ChoiceChip(
+                  label: Text(label),
+                  selected: isSelected,
+                  onSelected: (_) {
+                    setState(() {
+                      _gstController.text = rate.truncateToDouble() == rate
+                          ? rate.toInt().toString()
+                          : rate.toString();
+                    });
+                  },
+                );
+              }).toList(),
+            );
           },
         ),
 

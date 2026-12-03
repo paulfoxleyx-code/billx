@@ -9,6 +9,8 @@ class BillProductItem extends Equatable {
   final bool isService;
   final int? durationMinutes;
   final String? unit;
+  final String? hsnSac;
+  final double? gstRate;
 
   const BillProductItem({
     required this.id,
@@ -18,6 +20,8 @@ class BillProductItem extends Equatable {
     this.isService = false,
     this.durationMinutes,
     this.unit,
+    this.hsnSac,
+    this.gstRate,
   });
 
   double get lineTotal => quantity * unitPrice;
@@ -30,6 +34,8 @@ class BillProductItem extends Equatable {
     bool? isService,
     int? durationMinutes,
     String? unit,
+    String? hsnSac,
+    double? gstRate,
   }) {
     return BillProductItem(
       id: id ?? this.id,
@@ -39,6 +45,8 @@ class BillProductItem extends Equatable {
       isService: isService ?? this.isService,
       durationMinutes: durationMinutes ?? this.durationMinutes,
       unit: unit ?? this.unit,
+      hsnSac: hsnSac ?? this.hsnSac,
+      gstRate: gstRate ?? this.gstRate,
     );
   }
 
@@ -51,5 +59,7 @@ class BillProductItem extends Equatable {
         isService,
         durationMinutes,
         unit,
+        hsnSac,
+        gstRate,
       ];
 }

@@ -65,6 +65,7 @@ class _BusinessTaxLocationPageState extends State<BusinessTaxLocationPage> {
   late final TextEditingController _stateController;
   late final TextEditingController _taxRegistrationController;
   late final TextEditingController _taxIdController;
+  late final TextEditingController _customTaxRateController;
 
   bool _isManualStateInput = false;
   bool _isManualCityInput = false;
@@ -78,6 +79,7 @@ class _BusinessTaxLocationPageState extends State<BusinessTaxLocationPage> {
     super.initState();
 
     String countryNameToUse = widget.initialCountry;
+    double? initialCustomTaxRate;
     try {
       final accountState = context.read<AccountBloc>().state;
       if (accountState is AccountLoadedState) {
@@ -86,6 +88,7 @@ class _BusinessTaxLocationPageState extends State<BusinessTaxLocationPage> {
             (widget.initialCountry.isEmpty || widget.initialCountry == 'India')) {
           countryNameToUse = savedCountry;
         }
+        initialCustomTaxRate = accountState.preferences.customTaxRate;
       }
     } catch (_) {}
 
@@ -109,6 +112,14 @@ class _BusinessTaxLocationPageState extends State<BusinessTaxLocationPage> {
       text: widget.initialTaxId.isNotEmpty
           ? widget.initialTaxId
           : _selectedCountryConfig.defaultTaxId,
+    );
+    _customTaxRateController = TextEditingController(
+      text: initialCustomTaxRate != null
+          ? initialCustomTaxRate.toString()
+          : (_selectedCountryConfig.allowsCustomBusinessRate &&
+                  _selectedCountryConfig.id == 'CA'
+              ? '5.0'
+              : ''),
     );
   }
 
@@ -136,6 +147,7 @@ class _BusinessTaxLocationPageState extends State<BusinessTaxLocationPage> {
     _stateController.dispose();
     _taxRegistrationController.dispose();
     _taxIdController.dispose();
+    _customTaxRateController.dispose();
     super.dispose();
   }
 
@@ -288,6 +300,8 @@ class _BusinessTaxLocationPageState extends State<BusinessTaxLocationPage> {
         currentPrefs = state.preferences;
       }
 
+      final parsedCustomRate =
+          double.tryParse(_customTaxRateController.text.trim());
       final updatedPrefs = currentPrefs.copyWith(
         billingType: widget.selectedBillingType,
         businessType: widget.selectedBusinessType,
@@ -299,6 +313,10 @@ class _BusinessTaxLocationPageState extends State<BusinessTaxLocationPage> {
         city: currentCity,
         taxRegistration: currentTaxReg,
         taxId: currentTaxId,
+        customTaxRate: _selectedCountryConfig.allowsCustomBusinessRate
+            ? parsedCustomRate
+            : null,
+        clearCustomTaxRate: !_selectedCountryConfig.allowsCustomBusinessRate,
       );
 
       accountBloc.add(SavePreferencesEvent(updatedPrefs));
@@ -654,6 +672,18 @@ class _BusinessTaxLocationPageState extends State<BusinessTaxLocationPage> {
             fontStyle: _isTaxExemptOrUnregistered ? FontStyle.italic : FontStyle.normal,
           ),
         ),
+        if (_selectedCountryConfig.allowsCustomBusinessRate &&
+            !_isTaxExemptOrUnregistered) ...[
+          const SizedBox(height: 16),
+          _buildFieldItem(
+            label: 'Default Tax Rate (%) — Business Specific',
+            controller: _customTaxRateController,
+            hint: _selectedCountryConfig.id == 'US'
+                ? 'e.g. 8.25 (State + local sales tax %)'
+                : 'e.g. 13.0 (HST / GST + PST %)',
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          ),
+        ],
       ],
     );
   }
@@ -1119,6 +1149,7 @@ class _BusinessTaxLocationPageState extends State<BusinessTaxLocationPage> {
     ValueChanged<String>? onChanged,
     TextInputAction? textInputAction,
     ValueChanged<String>? onSubmitted,
+    TextInputType? keyboardType,
   }) {
     final isFieldDisabled = !enabled;
 
@@ -1150,6 +1181,7 @@ class _BusinessTaxLocationPageState extends State<BusinessTaxLocationPage> {
           child: TextField(
             controller: controller,
             enabled: enabled,
+            keyboardType: keyboardType,
             onChanged: onChanged,
             textInputAction: textInputAction ?? TextInputAction.next,
             onSubmitted: onSubmitted ?? (_) => FocusScope.of(context).nextFocus(),

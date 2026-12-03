@@ -12,6 +12,7 @@ import '../../../../core/di/injection_container.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/screen_size.dart';
 import '../../../../core/services/image_picker_service.dart';
+import '../../../../core/tax/tax_rules_catalog.dart';
 import '../../../../core/widgets/common_app_bar.dart';
 import '../../../../core/widgets/responsive_bottom_bar.dart';
 import '../../../account/domain/entities/onboarding_preferences.dart';
@@ -51,6 +52,8 @@ class _AddProductPageState extends State<AddProductPage> {
   late final TextEditingController _mrpController;
   late final TextEditingController _stockController;
   late final TextEditingController _itemCodeController;
+  late final TextEditingController _hsnSacController;
+  late final TextEditingController _gstController;
   late final TextEditingController _barcodeController;
   late final TextEditingController _specialistController;
   late final TextEditingController _descriptionController;
@@ -62,6 +65,7 @@ class _AddProductPageState extends State<AddProductPage> {
   late final FocusNode _stockFocusNode;
   late final FocusNode _mrpFocusNode;
   late final FocusNode _itemCodeFocusNode;
+  late final FocusNode _hsnSacFocusNode;
   late final FocusNode _descriptionFocusNode;
 
   CategoryPattern? _pattern;
@@ -88,6 +92,22 @@ class _AddProductPageState extends State<AddProductPage> {
     _mrpController = TextEditingController();
     _stockController = TextEditingController();
     _itemCodeController = TextEditingController();
+    final initialPrefs = _readOnboardingPreferences(context);
+    final initialCountryCode =
+        TaxRulesCatalog.normalizeCountryCode(initialPrefs.country);
+    final initialTaxRate =
+        TaxRulesCatalog.isCustomRateCountry(initialCountryCode) &&
+                initialPrefs.customTaxRate != null
+            ? initialPrefs.customTaxRate!
+            : TaxRulesCatalog.activeRegimeFor(
+                countryCodeOrName: initialCountryCode,
+              ).defaultRate;
+    _hsnSacController = TextEditingController();
+    _gstController = TextEditingController(
+      text: initialTaxRate.truncateToDouble() == initialTaxRate
+          ? initialTaxRate.toInt().toString()
+          : initialTaxRate.toString(),
+    );
     _barcodeController = TextEditingController();
     _specialistController = TextEditingController();
     _descriptionController = TextEditingController();
@@ -99,6 +119,7 @@ class _AddProductPageState extends State<AddProductPage> {
     _stockFocusNode = FocusNode();
     _mrpFocusNode = FocusNode();
     _itemCodeFocusNode = FocusNode();
+    _hsnSacFocusNode = FocusNode();
     _descriptionFocusNode = FocusNode();
 
     _selectedUnit = 'piece';
@@ -166,16 +187,23 @@ class _AddProductPageState extends State<AddProductPage> {
     }
   }
 
-  BarcodeSettings _readBarcodeSettings(BuildContext context, {bool listen = false}) {
+  OnboardingPreferences _readOnboardingPreferences(
+    BuildContext context, {
+    bool listen = false,
+  }) {
     try {
       final accState = listen
           ? context.watch<AccountBloc>().state
           : context.read<AccountBloc>().state;
       if (accState is AccountLoadedState) {
-        return accState.preferences.barcodeSettings;
+        return accState.preferences;
       }
     } catch (_) {}
-    return const BarcodeSettings();
+    return const OnboardingPreferences();
+  }
+
+  BarcodeSettings _readBarcodeSettings(BuildContext context, {bool listen = false}) {
+    return _readOnboardingPreferences(context, listen: listen).barcodeSettings;
   }
 
   BusinessType _readEffectiveBusinessType(BuildContext context, {bool listen = false}) {
@@ -299,6 +327,7 @@ class _AddProductPageState extends State<AddProductPage> {
     _stockFocusNode.dispose();
     _mrpFocusNode.dispose();
     _itemCodeFocusNode.dispose();
+    _hsnSacFocusNode.dispose();
     _descriptionFocusNode.dispose();
 
     _nameController.dispose();
@@ -307,6 +336,8 @@ class _AddProductPageState extends State<AddProductPage> {
     _mrpController.dispose();
     _stockController.dispose();
     _itemCodeController.dispose();
+    _hsnSacController.dispose();
+    _gstController.dispose();
     _barcodeController.dispose();
     _specialistController.dispose();
     _descriptionController.dispose();
@@ -454,6 +485,10 @@ class _AddProductPageState extends State<AddProductPage> {
 
       if (!mounted) return;
 
+      final parsedGst = double.tryParse(_gstController.text.trim());
+      final effectiveTaxRate = (parsedGst ?? 18.0).clamp(0.0, 100.0);
+      final trimmedHsnSac = _hsnSacController.text.trim();
+
       final product = ProductItem(
         id: 'prod_${DateTime.now().microsecondsSinceEpoch}',
         name: name,
@@ -463,6 +498,8 @@ class _AddProductPageState extends State<AddProductPage> {
         stockQuantity: stock ?? 0,
         category: pattern.categoryName,
         subCategory: _selectedSubCategory,
+        gstRate: effectiveTaxRate,
+        hsnSac: trimmedHsnSac.isNotEmpty ? trimmedHsnSac : null,
         isService: pattern.isService,
         durationMinutes: pattern.hasDuration ? _selectedDuration : null,
         specialist:
@@ -497,6 +534,7 @@ class _AddProductPageState extends State<AddProductPage> {
         _mrpController.clear();
         _stockController.clear();
         _itemCodeController.clear();
+        _hsnSacController.clear();
         _barcodeController.clear();
         _specialistController.clear();
         _descriptionController.clear();
@@ -987,10 +1025,14 @@ class _AddProductPageState extends State<AddProductPage> {
                   _itemCodeController,
                   focusNode: _itemCodeFocusNode,
                   textInputAction: TextInputAction.next,
-                  onSubmitted: (_) => _descriptionFocusNode.requestFocus(),
+                  onSubmitted: (_) => _hsnSacFocusNode.requestFocus(),
                 ),
                 const SizedBox(height: 16),
               ],
+
+              // HSN / SAC Code + Versioned Tax Slab / Rate
+              _buildTaxAndHsnSection(context, pattern),
+              const SizedBox(height: 16),
 
               // Barcode section (setting ON, non-service product, category hasItemCode)
               if (_shouldShowBarcodeSection(context, pattern)) ...[
@@ -1019,6 +1061,84 @@ class _AddProductPageState extends State<AddProductPage> {
           ),
         ),
         const SizedBox(height: 28),
+      ],
+    );
+  }
+
+  Widget _buildTaxAndHsnSection(BuildContext context, CategoryPattern pattern) {
+    final prefs = _readOnboardingPreferences(context, listen: true);
+    final countryCode = TaxRulesCatalog.normalizeCountryCode(prefs.country);
+    final isCustomRate = TaxRulesCatalog.isCustomRateCountry(countryCode);
+    final slabs = TaxRulesCatalog.offeredRatesForInvoice(
+      countryCodeOrName: countryCode,
+      invoiceDate: DateTime.now(),
+    );
+    final hsnLabel = pattern.isService ? 'SAC Code (Optional)' : 'HSN Code (Optional)';
+    final currentRate = double.tryParse(_gstController.text.trim()) ?? -1;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _field(
+          hsnLabel,
+          pattern.isService ? 'e.g. 998314' : 'e.g. 847130',
+          _hsnSacController,
+          focusNode: _hsnSacFocusNode,
+          textInputAction: TextInputAction.next,
+          onSubmitted: (_) => _descriptionFocusNode.requestFocus(),
+        ),
+        const SizedBox(height: 16),
+        if (!isCustomRate && slabs.isNotEmpty) ...[
+          Text(
+            countryCode == 'IN' ? 'GST Rate Slab (%)' : 'Tax Rate (%)',
+            style: AppTextStyles.cardTitle,
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: slabs.map((rate) {
+              final selected = (currentRate - rate).abs() < 0.001;
+              final label = rate.truncateToDouble() == rate
+                  ? '${rate.toInt()}%'
+                  : '$rate%';
+              return ChoiceChip(
+                label: Text(label),
+                selected: selected,
+                onSelected: (_) {
+                  setState(() {
+                    _gstController.text = rate.truncateToDouble() == rate
+                        ? rate.toInt().toString()
+                        : rate.toString();
+                  });
+                },
+                selectedColor: const Color(0xFFEFF6FF),
+                backgroundColor: AppColors.searchBarBg,
+                labelStyle: TextStyle(
+                  fontSize: 13,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  color: selected
+                      ? const Color(0xFF0F3E99)
+                      : AppColors.textSecondary,
+                ),
+                side: BorderSide(
+                  color: selected
+                      ? const Color(0xFF0F3E99)
+                      : Colors.transparent,
+                ),
+              );
+            }).toList(),
+          ),
+        ] else ...[
+          _field(
+            'Tax Rate (%)',
+            prefs.customTaxRate?.toString() ?? '0.0',
+            _gstController,
+            numeric: true,
+            textInputAction: TextInputAction.next,
+            onSubmitted: (_) => _descriptionFocusNode.requestFocus(),
+          ),
+        ],
       ],
     );
   }
