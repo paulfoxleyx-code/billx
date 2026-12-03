@@ -55,3 +55,24 @@ This file records product and architectural defaults chosen during the BillX aud
 
 ### 11. Bundled Unicode PDF Fonts (`NotoSans`) & Route-Scoped Label BLoC
 - **Decision:** Bundle static `NotoSans-Regular.ttf` and `NotoSans-Bold.ttf` under `assets/fonts/` (loaded once via `PdfFontLoader`) so `₹` currency prices render cleanly inside sticker and A4 3x8 PDF sheets without remote font fetches. Keep `BarcodeLabelsBloc` factory-provided at the `BarcodeLabelsPage` route level rather than adding it to the global `MultiBlocProvider`.
+
+
+---
+
+## Phase 3 Decisions — Onboarding, Auth Flow & PIN Security
+
+### 12. Enum-Based Monotonic Onboarding Progression (`OnboardingStep`)
+- **Decision:** Replace free-text onboarding step keys with the strongly typed `OnboardingStep` enum (`businessType`, `printingMode`, `businessSetup`, `locationTax`, `setupComplete`, `completed`), accepting legacy snake_case aliases on read while enforcing monotonic progression (`!allowDowngrade`) so earlier steps never overwrite later progress or completed onboarding state.
+- **Rationale:** Prevents silent routing regressions caused by typos or partial step updates across cold restarts.
+
+### 13. Post-OTP Account Isolation vs. Same-Phone Re-Login
+- **Decision:** In `OnboardingNavigator.completeAuthenticatedSignIn`, compare normalized mobile digits against the previously authenticated phone on device. Re-authenticating with the same number retains local store profile, SQLite catalogue/invoices, and onboarding progress (resuming cleanly at the saved step or `MainNavigationShell`). Switching to a different phone number resets onboarding preferences/step, clears `UserProfile` store identity fields, clears SQLite business data (`AppDatabase.clearAllBusinessData`), and wipes the prior device PIN (`PinStorageService.clearAll`) before starting fresh onboarding.
+- **Rationale:** Same-number sessions avoid accidental data loss after temporary logouts, while cross-account switches prevent leaking one merchant's catalogue, ledger, or PIN to another user on the same device.
+
+### 14. Release-Build Offline Auth & `DEMO_AUTH` Gating (`AuthConfig`)
+- **Decision:** Gate demo OTP acceptance (`123456` shortcut and pre-filled OTP banner) behind `kDebugMode && --dart-define=DEMO_AUTH=true`. In release builds without a configured auth backend (`--dart-define=HAS_BACKEND_AUTH=false`, default), `SignInPage` validates the mobile number and continues offline cleanly without sending users to a dead fake-OTP screen, while `VerifyOtpPage` disables verification if reached directly and rejects hardcoded test codes.
+- **Rationale:** Guarantees no hardcoded `123456` backdoor can ship in production binaries while keeping debug/local testing ergonomic when opted in.
+
+### 15. Local App PIN Hashing, Exponential Lockout & `local_auth` Biometrics
+- **Decision:** Store the 4-digit app lock PIN inside `flutter_secure_storage` (Android Keystore / iOS Keychain) using salted PBKDF2-HMAC-SHA256 (`PinHasher`, 50,000 iterations, 16-byte `Random.secure()` salt, constant-time comparison) rather than plaintext preferences. Enforce a 5-attempt lockout with exponential backoff (`30s` doubling up to `300s`), block even valid PINs during cooldown, provide optional `local_auth` biometric unlock on `SecurityPage` / `PinLockPage`, and replace the dishonest `Forgot PIN?` SMS claim with an accurate local-reset explanation.
+- **Rationale:** Protects local financial data at rest and against brute-force attempts without claiming non-existent server SMS PIN recovery.
