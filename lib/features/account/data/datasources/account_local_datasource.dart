@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../../core/config/auth_config.dart';
 import '../models/user_profile_model.dart';
 import 'account_mock_datasource.dart';
 import 'preferences_local_datasource.dart';
@@ -82,7 +83,10 @@ class AccountLocalDataSource implements AccountDataSource {
 
   @override
   Future<void> sendOtp(String phoneNumber) async {
-    // Offline/local fallback accepts OTP flow only in debug/test unless backend is wired.
+    if (!AuthConfig.isDemoAuthEnabled && !AuthConfig.hasBackendAuth) {
+      debugPrint('OTP dispatch unavailable in offline mode for $phoneNumber');
+      return;
+    }
     debugPrint('Local OTP dispatch requested for $phoneNumber');
   }
 
@@ -91,6 +95,14 @@ class AccountLocalDataSource implements AccountDataSource {
     required String phoneNumber,
     required String otp,
   }) async {
-    return otp.trim().length == 6;
+    // Release builds without a real backend must never fake authentication.
+    if (AuthConfig.shouldDisableOtpVerification) {
+      return false;
+    }
+    // Without a backend, only debug/dev builds with DEMO_AUTH=true allow the demo OTP.
+    if (!AuthConfig.hasBackendAuth) {
+      return AuthConfig.isDemoAuthEnabled && otp.trim() == '123456';
+    }
+    return false;
   }
 }

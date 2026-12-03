@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/config/auth_config.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
@@ -34,7 +35,7 @@ class VerifyOtpPage extends StatefulWidget {
     super.key,
     this.phoneNumber = '',
     this.selectedCountry,
-    this.initialCode = '123456',
+    this.initialCode = '',
     this.onVerify,
     this.onChangeMobileNumber,
     this.onResendOtp,
@@ -57,7 +58,10 @@ class _VerifyOtpPageState extends State<VerifyOtpPage> {
   @override
   void initState() {
     super.initState();
-    _codeController = TextEditingController(text: widget.initialCode);
+    final resolvedInitialCode = widget.initialCode.isNotEmpty
+        ? widget.initialCode
+        : (AuthConfig.isDemoAuthEnabled ? '123456' : '');
+    _codeController = TextEditingController(text: resolvedInitialCode);
     _secondsRemaining = widget.initialCountdownSeconds;
     _startCountdownTimer();
 
@@ -67,7 +71,7 @@ class _VerifyOtpPageState extends State<VerifyOtpPage> {
     } else {
       _verifyOtpBloc = InjectionContainer.createVerifyOtpBloc(
         phoneNumber: widget.phoneNumber,
-        initialCode: widget.initialCode,
+        initialCode: resolvedInitialCode,
       );
       _isInternalBloc = true;
     }
@@ -474,34 +478,55 @@ class _VerifyOtpPageState extends State<VerifyOtpPage> {
             ),
           ),
         ),
-        const SizedBox(height: 8),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          decoration: BoxDecoration(
-            color: const Color(0xFFEFF6FF),
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: const Color(0xFFBFDBFE), width: 1),
-          ),
-          child: const FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.info_outline, size: 14, color: Color(0xFF2563EB)),
-                SizedBox(width: 6),
-                Text(
-                  'Demo OTP pre-filled: 123456',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF1E40AF),
+        if (AuthConfig.isDemoAuthEnabled) ...[
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              color: const Color(0xFFEFF6FF),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: const Color(0xFFBFDBFE), width: 1),
+            ),
+            child: const FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.info_outline, size: 14, color: Color(0xFF2563EB)),
+                  SizedBox(width: 6),
+                  Text(
+                    'Demo OTP pre-filled: 123456',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF1E40AF),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
-        ),
+        ],
+        if (AuthConfig.shouldDisableOtpVerification) ...[
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFEF2F2),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: const Color(0xFFFCA5A5), width: 1),
+            ),
+            child: const Text(
+              'OTP verification is disabled in offline release builds without a backend.',
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFFB91C1C),
+              ),
+            ),
+          ),
+        ],
         if (hasError) ...[
           const SizedBox(height: 6),
           Row(
@@ -624,7 +649,10 @@ class _VerifyOtpPageState extends State<VerifyOtpPage> {
             width: double.infinity,
             height: 50,
             child: ElevatedButton(
-              onPressed: state.isLoading ? null : () => _verify(context),
+              onPressed:
+                  (state.isLoading || AuthConfig.shouldDisableOtpVerification)
+                      ? null
+                      : () => _verify(context),
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF0F3E99),
                 foregroundColor: Colors.white,

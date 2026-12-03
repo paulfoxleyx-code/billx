@@ -99,11 +99,56 @@ class ConfirmLogoutPage extends StatelessWidget {
         _buildHeader(context),
         const SizedBox(height: 28),
         _buildQuestionSection(),
+        const SizedBox(height: 16),
+        _buildDataImpactCard(),
         const SizedBox(height: 18),
         _buildStatusChip(),
         const SizedBox(height: 18),
         _buildAccountCard(),
       ],
+    );
+  }
+
+  Widget _buildDataImpactCard() {
+    return Container(
+      key: const ValueKey('logout_erasure_summary_card'),
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.cardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'What happens when you log out',
+            style: AppTextStyles.cardTitle.copyWith(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            '• Erased now: your active sign-in session and temporary prompt flags. Re-authentication is required to re-open the store.',
+            style: AppTextStyles.cardSubtitle.copyWith(
+              fontSize: 13,
+              color: AppColors.textPrimary,
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            '• Kept on this device: local invoices, products, parties, store profile, settings, and onboarding progress (resumed if you sign back in with the same mobile number). Signing in with a different mobile number clears prior local business data.',
+            style: AppTextStyles.cardSubtitle.copyWith(
+              fontSize: 13,
+              color: AppColors.textSecondary,
+              height: 1.4,
+            ),
+          ),
+        ],
+      ),
     );
   }
 

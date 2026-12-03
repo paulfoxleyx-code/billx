@@ -1,3 +1,4 @@
+import 'package:billx/core/config/auth_config.dart';
 import 'package:billx/core/database/app_database.dart';
 import 'package:billx/core/di/injection_container.dart';
 import 'package:billx/features/account/data/datasources/account_local_datasource.dart';
@@ -83,6 +84,7 @@ void main() {
   late AccountLocalDataSource accountDs;
 
   Future<void> initPersistentEnv({bool initiallyAuth = false}) async {
+    AuthConfig.setTestOverrides(demoAuth: true);
     SharedPreferences.setMockInitialValues({});
     final sp = await SharedPreferences.getInstance();
     prefDs = PreferencesLocalDataSourceImpl(sp);
@@ -104,6 +106,7 @@ void main() {
   }
 
   tearDown(() async {
+    AuthConfig.resetTestOverrides();
     await db.close();
   });
 
