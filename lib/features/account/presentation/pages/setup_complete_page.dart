@@ -323,7 +323,7 @@ class SetupCompletePage extends StatelessWidget {
                   () {
                     try {
                       InjectionContainer.preferencesLocalDataSource
-                          .setOnboardingStep('completed');
+                          .setOnboardingStep(OnboardingStep.completed);
                     } catch (_) {}
                     try {
                       final bloc = context.read<AccountBloc>();

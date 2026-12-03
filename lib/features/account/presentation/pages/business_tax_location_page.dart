@@ -334,7 +334,8 @@ class _BusinessTaxLocationPageState extends State<BusinessTaxLocationPage> {
     }
 
     try {
-      InjectionContainer.preferencesLocalDataSource.setOnboardingStep('setup_complete');
+      InjectionContainer.preferencesLocalDataSource
+          .setOnboardingStep(OnboardingStep.setupComplete);
     } catch (_) {}
 
     if (widget.onSaveAndContinue != null) {

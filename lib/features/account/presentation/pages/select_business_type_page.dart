@@ -451,7 +451,8 @@ class _SelectBusinessTypePageState extends State<SelectBusinessTypePage> {
     }
 
     try {
-      InjectionContainer.preferencesLocalDataSource.setOnboardingStep('printing_mode');
+      InjectionContainer.preferencesLocalDataSource
+          .setOnboardingStep(OnboardingStep.printingMode);
     } catch (_) {}
 
     if (widget.onContinue != null) {

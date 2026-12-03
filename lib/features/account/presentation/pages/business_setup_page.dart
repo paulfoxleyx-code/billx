@@ -307,7 +307,8 @@ class _BusinessSetupPageState extends State<BusinessSetupPage> {
     }
 
     try {
-      InjectionContainer.preferencesLocalDataSource.setOnboardingStep('location_tax');
+      InjectionContainer.preferencesLocalDataSource
+          .setOnboardingStep(OnboardingStep.locationTax);
     } catch (_) {}
 
     if (widget.nextScreenBuilder != null) {

@@ -8,8 +8,11 @@ abstract class PreferencesLocalDataSource {
   Future<void> savePreferences(OnboardingPreferences preferences);
   Future<bool> isAuthenticated();
   Future<void> setAuthenticated(bool value);
-  Future<String?> getOnboardingStep();
-  Future<void> setOnboardingStep(String step);
+  Future<OnboardingStep?> getOnboardingStep();
+  Future<void> setOnboardingStep(
+    OnboardingStep step, {
+    bool allowDowngrade = false,
+  });
   Future<Map<String, String>> getBankDetails();
   Future<void> saveBankDetails(Map<String, String> details);
   Future<Map<String, dynamic>> getUpiDetails();
@@ -21,7 +24,7 @@ abstract class PreferencesLocalDataSource {
 class PreferencesMockDataSource implements PreferencesLocalDataSource {
   OnboardingPreferences _preferences;
   bool _isAuthenticated = false;
-  String? _onboardingStep;
+  OnboardingStep? _onboardingStep;
   Map<String, String> _bankDetails = const {};
   Map<String, dynamic> _upiDetails = const {};
   Map<String, bool> _acceptedPayments = const {
@@ -60,10 +63,22 @@ class PreferencesMockDataSource implements PreferencesLocalDataSource {
   }
 
   @override
-  Future<String?> getOnboardingStep() async => _onboardingStep;
+  Future<OnboardingStep?> getOnboardingStep() async => _onboardingStep;
 
   @override
-  Future<void> setOnboardingStep(String step) async {
+  Future<void> setOnboardingStep(
+    OnboardingStep step, {
+    bool allowDowngrade = false,
+  }) async {
+    if (!allowDowngrade) {
+      if (_preferences.isOnboardingCompleted ||
+          _onboardingStep == OnboardingStep.completed) {
+        return;
+      }
+      if (_onboardingStep != null && step.isEarlierThan(_onboardingStep!)) {
+        return;
+      }
+    }
     _onboardingStep = step;
   }
 
@@ -128,7 +143,7 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
 
   final SharedPreferences? _prefs;
   OnboardingPreferences _memoryCache = const OnboardingPreferences();
-  String? _memoryOnboardingStep;
+  OnboardingStep? _memoryOnboardingStep;
   Map<String, String> _memoryBankDetails = const {};
   Map<String, dynamic> _memoryUpiDetails = const {};
   Map<String, bool> _memoryAcceptedPayments = const {
@@ -317,17 +332,34 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
   }
 
   @override
-  Future<String?> getOnboardingStep() async {
+  Future<OnboardingStep?> getOnboardingStep() async {
     final prefs = await _getPrefs();
     if (prefs == null) return _memoryOnboardingStep;
-    return prefs.getString(_keyOnboardingStep) ?? _memoryOnboardingStep;
+    final raw = prefs.getString(_keyOnboardingStep);
+    if (raw == null || raw.trim().isEmpty) return _memoryOnboardingStep;
+    return OnboardingStep.fromStorage(raw);
   }
 
   @override
-  Future<void> setOnboardingStep(String step) async {
-    _memoryOnboardingStep = step;
+  Future<void> setOnboardingStep(
+    OnboardingStep step, {
+    bool allowDowngrade = false,
+  }) async {
     final prefs = await _getPrefs();
-    await prefs?.setString(_keyOnboardingStep, step);
+    if (!allowDowngrade) {
+      final isDone =
+          (prefs?.getBool(_keyOnboardingDone) ?? false) ||
+          _memoryCache.isOnboardingCompleted;
+      final currentStep = await getOnboardingStep();
+      if (isDone || currentStep == OnboardingStep.completed) {
+        return;
+      }
+      if (currentStep != null && step.isEarlierThan(currentStep)) {
+        return;
+      }
+    }
+    _memoryOnboardingStep = step;
+    await prefs?.setString(_keyOnboardingStep, step.name);
   }
 
   @override

@@ -9,6 +9,7 @@ import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/di/injection_container.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/responsive_scaler.dart';
+import '../../domain/entities/onboarding_preferences.dart';
 import '../bloc/verify_otp/verify_otp_bloc.dart';
 import '../bloc/verify_otp/verify_otp_event.dart';
 import '../bloc/verify_otp/verify_otp_state.dart';
@@ -199,7 +200,8 @@ class _VerifyOtpPageState extends State<VerifyOtpPage> {
 
             try {
               InjectionContainer.preferencesLocalDataSource.setAuthenticated(true);
-              InjectionContainer.preferencesLocalDataSource.setOnboardingStep('business_type');
+              InjectionContainer.preferencesLocalDataSource
+                  .setOnboardingStep(OnboardingStep.businessType);
               if (widget.phoneNumber.isNotEmpty) {
                 final accountBloc = context.read<AccountBloc>();
                 final accState = accountBloc.state;

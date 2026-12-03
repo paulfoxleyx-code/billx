@@ -49,8 +49,8 @@ void main() {
         printAddressOnInvoice: false,
       );
 
+      await ds1.setOnboardingStep(OnboardingStep.setupComplete);
       await ds1.savePreferences(savedPrefs);
-      await ds1.setOnboardingStep('setup_complete');
 
       // Re-create data source from SharedPreferences (simulating cold restart)
       final prefs2 = await SharedPreferences.getInstance();
@@ -58,7 +58,7 @@ void main() {
       final loaded = await ds2.getPreferences();
 
       expect(loaded, equals(savedPrefs));
-      expect(await ds2.getOnboardingStep(), equals('setup_complete'));
+      expect(await ds2.getOnboardingStep(), equals(OnboardingStep.setupComplete));
     });
 
     test('AccountLocalDataSource persists complete UserProfile across restarts', () async {

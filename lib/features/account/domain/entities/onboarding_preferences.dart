@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 import 'barcode_settings.dart';
 
 export 'barcode_settings.dart';
+export 'onboarding_step.dart';
 
 /// Supported billing output modes in BillX.
 enum BillingType {

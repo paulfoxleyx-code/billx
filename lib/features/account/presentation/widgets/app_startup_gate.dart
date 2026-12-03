@@ -33,7 +33,7 @@ class AppStartupGate extends StatefulWidget {
 }
 
 class _AppStartupGateState extends State<AppStartupGate> {
-  String? _persistedOnboardingStep;
+  OnboardingStep? _persistedOnboardingStep;
 
   @override
   void initState() {
@@ -96,23 +96,26 @@ class _AppStartupGateState extends State<AppStartupGate> {
     final profile = state.profile;
     final step = _persistedOnboardingStep;
 
-    if (step == 'setup_complete') {
+    if (step == OnboardingStep.completed || prefs.isOnboardingCompleted) {
+      return const MainNavigationShell();
+    }
+    if (step == OnboardingStep.setupComplete) {
       return _buildSetupCompletePage(prefs, profile);
     }
-    if (step == 'location_tax') {
+    if (step == OnboardingStep.locationTax) {
       return _buildLocationTaxPage(prefs, profile);
     }
-    if (step == 'business_setup') {
+    if (step == OnboardingStep.businessSetup) {
       return BusinessSetupPage(
         initialBillingType: prefs.billingType,
         initialBusinessType: prefs.businessType,
         initialBusinessCategory: prefs.businessCategory,
       );
     }
-    if (step == 'printing_mode') {
+    if (step == OnboardingStep.printingMode) {
       return _buildPrintingModePage(prefs);
     }
-    if (step == 'business_type') {
+    if (step == OnboardingStep.businessType) {
       return const SelectBusinessTypePage();
     }
 

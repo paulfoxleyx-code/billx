@@ -414,7 +414,8 @@ class _SelectPrintingModePageState extends State<SelectPrintingModePage> {
     }
 
     try {
-      InjectionContainer.preferencesLocalDataSource.setOnboardingStep('business_setup');
+      InjectionContainer.preferencesLocalDataSource
+          .setOnboardingStep(OnboardingStep.businessSetup);
     } catch (_) {}
 
     if (widget.onContinue != null) {
