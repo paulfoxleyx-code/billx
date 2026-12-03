@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../backup/backup_service.dart';
 import '../database/app_database.dart';
 import '../security/biometric_auth_service.dart';
 import '../security/pin_storage_service.dart';
@@ -173,7 +174,8 @@ class InjectionContainer {
     }
   }
 
-  // Device Security (PIN & Biometrics)
+  // Device Security (PIN & Biometrics) & Local Backup
+  static SharedPreferences? _sharedPreferences;
   static PinStorageService? _pinStorageService;
   static PinStorageService get pinStorageService =>
       _pinStorageService ??= PinStorageService();
@@ -185,6 +187,39 @@ class InjectionContainer {
       _biometricAuthService ??= BiometricAuthService();
   static set biometricAuthService(BiometricAuthService service) =>
       _biometricAuthService = service;
+
+  static BackupService? _backupService;
+  static BackupService get backupService =>
+      _backupService ??= _createDefaultBackupService();
+  static set backupService(BackupService service) => _backupService = service;
+
+  static BackupService _createDefaultBackupService() {
+    return BackupService(
+      getDatabase: () async => database,
+      closeDatabase: closeDatabase,
+      rewireAfterRestore: rewireProductionDatabaseAfterRestore,
+      getSharedPreferences: () async =>
+          _sharedPreferences ?? await SharedPreferences.getInstance(),
+    );
+  }
+
+  /// Re-opens the single production [AppDatabase] and rewires all local
+  /// repositories against restored database and [SharedPreferences] state.
+  static Future<void> rewireProductionDatabaseAfterRestore() async {
+    final prefs = _sharedPreferences ?? await SharedPreferences.getInstance();
+    _sharedPreferences = prefs;
+    final prefDs = PreferencesLocalDataSourceImpl(prefs);
+    final isAuth = await prefDs.isAuthenticated();
+    initProduction(
+      isAuthenticated: isAuth,
+      sharedPreferences: prefs,
+      db: AppDatabase(),
+      preferencesDataSource: prefDs,
+      pinStorageServiceParam: _pinStorageService,
+      biometricAuthServiceParam: _biometricAuthService,
+      backupServiceParam: _backupService,
+    );
+  }
 
   // Account
   static late PreferencesLocalDataSource preferencesLocalDataSource;
@@ -211,12 +246,15 @@ class InjectionContainer {
     PreferencesLocalDataSource? preferencesDataSource,
     PinStorageService? pinStorageServiceParam,
     BiometricAuthService? biometricAuthServiceParam,
+    BackupService? backupServiceParam,
   }) {
+    _sharedPreferences = sharedPreferences;
     if (db != null) {
       _database = db;
     }
     _pinStorageService = pinStorageServiceParam ?? PinStorageService();
     _biometricAuthService = biometricAuthServiceParam ?? BiometricAuthService();
+    _backupService = backupServiceParam ?? _createDefaultBackupService();
     final resolvedDb = database;
     final resolvedPrefsDataSource =
         preferencesDataSource ?? PreferencesLocalDataSourceImpl(sharedPreferences);
@@ -267,13 +305,16 @@ class InjectionContainer {
     PartiesDataSource? partiesDataSourceParam,
     PinStorageService? pinStorageServiceParam,
     BiometricAuthService? biometricAuthServiceParam,
+    BackupService? backupServiceParam,
   }) {
+    _sharedPreferences = null;
     if (db != null) {
       _database = db;
     }
     _pinStorageService = pinStorageServiceParam ??
         PinStorageService(store: InMemorySecureKeyValueStore());
     _biometricAuthService = biometricAuthServiceParam ?? BiometricAuthService();
+    _backupService = backupServiceParam;
     _wireDependencies(
       preferencesDataSourceParam: preferencesDataSource ??
           PreferencesMockDataSource(null, isAuthenticated),

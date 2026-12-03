@@ -1,16 +1,42 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../../../../core/backup/backup_service.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/database/app_database.dart';
 import '../../../../core/di/injection_container.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/screen_size.dart';
 import '../../../../core/widgets/common_app_bar.dart';
 import '../../../../core/widgets/responsive_bottom_bar.dart';
+import '../../../billing/presentation/bloc/billing_bloc.dart';
+import '../../../billing/presentation/bloc/billing_event.dart';
+import '../../../dashboard/presentation/bloc/dashboard_bloc.dart';
+import '../../../dashboard/presentation/bloc/dashboard_event.dart';
+import '../../../parties/presentation/bloc/parties_bloc.dart';
+import '../../../parties/presentation/bloc/parties_event.dart';
+import '../../../products/presentation/bloc/products_bloc.dart';
+import '../../../products/presentation/bloc/products_event.dart';
+import '../../../quick_bill/presentation/bloc/quick_bill_bloc.dart';
+import '../../../quick_bill/presentation/bloc/quick_bill_event.dart';
+import '../bloc/account_bloc.dart';
+import '../bloc/account_event.dart';
 import 'export_data_page.dart';
 
 class BackupAndExportPage extends StatefulWidget {
-  const BackupAndExportPage({super.key});
+  final BackupService? backupService;
+  final Future<void> Function(File file)? shareBackupOverride;
+
+  const BackupAndExportPage({
+    super.key,
+    this.backupService,
+    this.shareBackupOverride,
+  });
 
   @override
   State<BackupAndExportPage> createState() => _BackupAndExportPageState();
@@ -23,18 +49,28 @@ class _BackupAndExportPageState extends State<BackupAndExportPage> {
   int _productsCount = 0;
   int _partiesCount = 0;
   bool _isLoadingCounts = true;
+  bool _isBusyBackup = false;
+  List<File> _localBackups = const [];
+  BackupCreationResult? _lastBackupResult;
+  String? _statusNotice;
+
+  BackupService get _backupService =>
+      widget.backupService ?? InjectionContainer.backupService;
 
   @override
   void initState() {
     super.initState();
     _loadBusinessDataCounts();
+    _loadLocalBackups();
   }
 
   Future<void> _loadBusinessDataCounts() async {
     try {
       final invFuture = InjectionContainer.billingRepository.getInvoices();
-      final prodFuture = InjectionContainer.productsRepository.getProductsSummary();
-      final partyFuture = InjectionContainer.partiesRepository.getPartiesSummary();
+      final prodFuture =
+          InjectionContainer.productsRepository.getProductsSummary();
+      final partyFuture =
+          InjectionContainer.partiesRepository.getPartiesSummary();
 
       final results = await Future.wait([
         invFuture,
@@ -54,6 +90,239 @@ class _BackupAndExportPageState extends State<BackupAndExportPage> {
         setState(() => _isLoadingCounts = false);
       }
     }
+  }
+
+  Future<void> _loadLocalBackups() async {
+    try {
+      final files = await _backupService.listLocalBackups();
+      if (!mounted) return;
+      setState(() => _localBackups = files);
+    } catch (_) {}
+  }
+
+  Future<void> _createBackup() async {
+    if (_isBusyBackup) return;
+    setState(() {
+      _isBusyBackup = true;
+      _statusNotice = null;
+    });
+    try {
+      final result = await _backupService.createBackup();
+      if (!mounted) return;
+      setState(() {
+        _lastBackupResult = result;
+        _statusNotice =
+            'Backup saved (${_formatKb(result.sizeBytes)} · Schema v${result.manifest.schemaVersion})';
+      });
+      await _loadLocalBackups();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Backup created: ${_basename(result.file.path)}'),
+          behavior: SnackBarBehavior.floating,
+          action: SnackBarAction(
+            label: 'Share',
+            onPressed: () => _shareBackupFile(result.file),
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      _showErrorDialog('Backup failed', e.toString());
+    } finally {
+      if (mounted) {
+        setState(() => _isBusyBackup = false);
+      }
+    }
+  }
+
+  Future<void> _shareBackupFile(File file) async {
+    if (widget.shareBackupOverride != null) {
+      await widget.shareBackupOverride!(file);
+      return;
+    }
+    await SharePlus.instance.share(
+      ShareParams(
+        files: [
+          XFile(
+            file.path,
+            mimeType: 'application/zip',
+            name: _basename(file.path),
+          ),
+        ],
+        subject: 'SM BillX Local Backup',
+      ),
+    );
+  }
+
+  Future<void> _openRestorePicker() async {
+    if (_isBusyBackup) return;
+    await _loadLocalBackups();
+    if (!mounted) return;
+
+    final File? selectedFile = await showModalBottomSheet<File>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => _RestorePickerSheet(
+        localBackups: _localBackups,
+        basenameOf: _basename,
+        formatKbOf: _formatKb,
+      ),
+    );
+
+    if (selectedFile == null || !mounted) return;
+    await _validateAndConfirmRestore(selectedFile);
+  }
+
+  Future<void> _validateAndConfirmRestore(File file) async {
+    setState(() => _isBusyBackup = true);
+    BackupManifest? manifest;
+    try {
+      manifest = await _backupService.validateBackupFile(file);
+    } on BackupValidationException catch (e) {
+      if (!mounted) return;
+      setState(() => _isBusyBackup = false);
+      await _showErrorDialog('Invalid backup file', e.message);
+      return;
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isBusyBackup = false);
+      await _showErrorDialog('Invalid backup file', e.toString());
+      return;
+    }
+
+    if (!mounted) return;
+    setState(() => _isBusyBackup = false);
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Confirm restore'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Archive: ${_basename(file.path)}'),
+            const SizedBox(height: 6),
+            Text('App version: ${manifest!.appVersion}'),
+            Text('Schema version: v${manifest.schemaVersion}'),
+            if (manifest.schemaVersion < AppDatabase.currentSchemaVersion) ...[
+              const SizedBox(height: 6),
+              Text(
+                'Older schema v${manifest.schemaVersion} will be automatically upgraded to v${AppDatabase.currentSchemaVersion}.',
+                style: const TextStyle(color: AppColors.primaryBlue),
+              ),
+            ],
+            const SizedBox(height: 10),
+            const Text(
+              'A safety snapshot of your current data will be saved before restoring.',
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            key: const ValueKey('confirm_restore_button'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primaryBlue,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Restore now'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    setState(() {
+      _isBusyBackup = true;
+      _statusNotice = null;
+    });
+    try {
+      final res = await _backupService.restoreBackup(file);
+      if (!mounted) return;
+      _refreshBlocsAfterRestore();
+      await _loadBusinessDataCounts();
+      await _loadLocalBackups();
+      if (!mounted) return;
+      final upgradedNote =
+          res.migratedFromSchemaVersion < res.currentSchemaVersion
+              ? ' (migrated from v${res.migratedFromSchemaVersion} to v${res.currentSchemaVersion})'
+              : '';
+      setState(() {
+        _statusNotice =
+            'Restored cleanly$upgradedNote · Safety snapshot saved';
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Backup restored$upgradedNote'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } on BackupValidationException catch (e) {
+      if (!mounted) return;
+      _showErrorDialog('Restore failed', e.message);
+    } catch (e) {
+      if (!mounted) return;
+      _showErrorDialog('Restore failed', e.toString());
+    } finally {
+      if (mounted) {
+        setState(() => _isBusyBackup = false);
+      }
+    }
+  }
+
+  void _refreshBlocsAfterRestore() {
+    try {
+      context.read<DashboardBloc>().add(const LoadDashboardDataEvent());
+    } catch (_) {}
+    try {
+      context.read<BillingBloc>().add(const LoadBillingDataEvent());
+    } catch (_) {}
+    try {
+      context.read<QuickBillBloc>().add(const LoadQuickBillEvent());
+    } catch (_) {}
+    try {
+      context.read<ProductsBloc>().add(const LoadProductsEvent());
+    } catch (_) {}
+    try {
+      context.read<PartiesBloc>().add(const LoadPartiesEvent());
+    } catch (_) {}
+    try {
+      context.read<AccountBloc>().add(const CheckAuthStatusEvent());
+    } catch (_) {}
+  }
+
+  Future<void> _showErrorDialog(String title, String message) async {
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static String _basename(String path) {
+    final normalized = path.replaceAll('\\', '/');
+    final idx = normalized.lastIndexOf('/');
+    return idx >= 0 ? normalized.substring(idx + 1) : normalized;
+  }
+
+  static String _formatKb(int bytes) {
+    final kb = (bytes / 1024).clamp(0.1, double.infinity);
+    return '${kb.toStringAsFixed(1)} KB';
   }
 
   @override
@@ -98,7 +367,10 @@ class _BackupAndExportPageState extends State<BackupAndExportPage> {
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: isDesktop ? 860 : 720),
         child: SingleChildScrollView(
-          padding: EdgeInsets.symmetric(horizontal: isDesktop ? 32 : 24, vertical: 24),
+          padding: EdgeInsets.symmetric(
+            horizontal: isDesktop ? 32 : 24,
+            vertical: 24,
+          ),
           child: _buildContent(),
         ),
       ),
@@ -121,9 +393,15 @@ class _BackupAndExportPageState extends State<BackupAndExportPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Backup & Export', style: AppTextStyles.storeTitle.copyWith(fontSize: 26)),
+              Text(
+                'Backup & Export',
+                style: AppTextStyles.storeTitle.copyWith(fontSize: 26),
+              ),
               const SizedBox(height: 2),
-              Text('Keep your records available', style: AppTextStyles.greetingSubtitle),
+              Text(
+                'Keep your records available',
+                style: AppTextStyles.greetingSubtitle,
+              ),
             ],
           ),
         ),
@@ -153,14 +431,24 @@ class _BackupAndExportPageState extends State<BackupAndExportPage> {
                 ),
               ),
               const SizedBox(width: 10),
-              Text('Up to date', style: AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w600)),
+              Text(
+                'Up to date',
+                style:
+                    AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w600),
+              ),
             ],
           ),
         ),
         const SizedBox(height: 20),
-        Text('Last synced just now', style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17)),
+        Text(
+          'Last synced just now',
+          style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17),
+        ),
         const SizedBox(height: 8),
-        Text('17 Sep 2026 · 12:10 PM', style: AppTextStyles.cardSubtitle.copyWith(fontSize: 15)),
+        Text(
+          '17 Sep 2026 · 12:10 PM',
+          style: AppTextStyles.cardSubtitle.copyWith(fontSize: 15),
+        ),
         const SizedBox(height: 22),
         _toggleRow(
           'Automatic sync',
@@ -175,7 +463,10 @@ class _BackupAndExportPageState extends State<BackupAndExportPage> {
           (value) => setState(() => _wifiOnly = value),
         ),
         const SizedBox(height: 22),
-        Text('Your business data', style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17)),
+        Text(
+          'Your business data',
+          style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17),
+        ),
         const SizedBox(height: 18),
         _dataRow(
           'Invoices',
@@ -195,11 +486,134 @@ class _BackupAndExportPageState extends State<BackupAndExportPage> {
               ? 'Loading...'
               : '$_partiesCount ${_partiesCount == 1 ? 'client record' : 'client records'}',
         ),
+        const SizedBox(height: 24),
+        _buildLocalBackupCard(),
+        const SizedBox(height: 16),
       ],
     );
   }
 
-  Widget _toggleRow(String title, String subtitle, bool value, ValueChanged<bool> onChanged) {
+  Widget _buildLocalBackupCard() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.searchBarBg,
+        borderRadius: AppDimensions.borderRadiusLarge,
+        border: Border.all(color: AppColors.cardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Local Backup & Restore',
+            style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Create a verified .zip snapshot (database, settings, and store logo) or restore a saved backup.',
+            style: AppTextStyles.cardSubtitle,
+          ),
+          const SizedBox(height: 10),
+          Text(
+            _localBackups.isEmpty
+                ? 'No local .zip backups found yet'
+                : 'Latest local backup: ${_basename(_localBackups.first.path)}',
+            style: AppTextStyles.cardSubtitle.copyWith(
+              fontWeight: FontWeight.w500,
+              color: AppColors.textPrimary,
+            ),
+          ),
+          if (_statusNotice != null) ...[
+            const SizedBox(height: 8),
+            Container(
+              key: const ValueKey('backup_status_notice'),
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: AppColors.primaryBlueLight,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                _statusNotice!,
+                style: AppTextStyles.cardSubtitle.copyWith(
+                  color: AppColors.primaryBlue,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+          if (_lastBackupResult != null) ...[
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'SHA-256: ${_lastBackupResult!.manifest.checksum.substring(0, 12)}...',
+                    style: AppTextStyles.cardSubtitle.copyWith(fontSize: 12),
+                  ),
+                ),
+                TextButton.icon(
+                  key: const ValueKey('share_backup_zip_button'),
+                  onPressed: () => _shareBackupFile(_lastBackupResult!.file),
+                  icon: const Icon(Icons.share_outlined, size: 16),
+                  label: const Text('Share ZIP'),
+                ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: ElevatedButton.icon(
+                  key: const ValueKey('create_backup_zip_button'),
+                  onPressed: _isBusyBackup ? null : _createBackup,
+                  icon: const Icon(Icons.backup_outlined, size: 18),
+                  label: Text(_isBusyBackup ? 'Working...' : 'Create Backup'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primaryBlue,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: AppDimensions.borderRadiusLarge,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: OutlinedButton.icon(
+                  key: const ValueKey('restore_backup_zip_button'),
+                  onPressed: _isBusyBackup ? null : _openRestorePicker,
+                  icon: const Icon(Icons.restore_outlined, size: 18),
+                  label: const Text('Restore'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.primaryBlue,
+                    side: const BorderSide(
+                      color: AppColors.primaryBlue,
+                      width: 1.5,
+                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: AppDimensions.borderRadiusLarge,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _toggleRow(
+    String title,
+    String subtitle,
+    bool value,
+    ValueChanged<bool> onChanged,
+  ) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 18),
       decoration: const BoxDecoration(
@@ -211,7 +625,11 @@ class _BackupAndExportPageState extends State<BackupAndExportPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w700)),
+                Text(
+                  title,
+                  style:
+                      AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w700),
+                ),
                 const SizedBox(height: 4),
                 Text(subtitle, style: AppTextStyles.cardSubtitle),
               ],
@@ -242,7 +660,10 @@ class _BackupAndExportPageState extends State<BackupAndExportPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w700)),
+          Text(
+            title,
+            style: AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w700),
+          ),
           const SizedBox(height: 4),
           Text(subtitle, style: AppTextStyles.cardSubtitle),
         ],
@@ -263,10 +684,142 @@ class _BackupAndExportPageState extends State<BackupAndExportPage> {
             backgroundColor: AppColors.primaryBlue,
             foregroundColor: Colors.white,
             elevation: 0,
-            shape: RoundedRectangleBorder(borderRadius: AppDimensions.borderRadiusLarge),
+            shape: RoundedRectangleBorder(
+              borderRadius: AppDimensions.borderRadiusLarge,
+            ),
           ),
-          child: Text('Export Data', style: AppTextStyles.actionButtonText.copyWith(fontSize: 16, color: Colors.white)),
+          child: Text(
+            'Export Data',
+            style: AppTextStyles.actionButtonText.copyWith(
+              fontSize: 16,
+              color: Colors.white,
+            ),
+          ),
         ),
+      ),
+    );
+  }
+}
+
+class _RestorePickerSheet extends StatefulWidget {
+  final List<File> localBackups;
+  final String Function(String path) basenameOf;
+  final String Function(int bytes) formatKbOf;
+
+  const _RestorePickerSheet({
+    required this.localBackups,
+    required this.basenameOf,
+    required this.formatKbOf,
+  });
+
+  @override
+  State<_RestorePickerSheet> createState() => _RestorePickerSheetState();
+}
+
+class _RestorePickerSheetState extends State<_RestorePickerSheet> {
+  final TextEditingController _pathController = TextEditingController();
+
+  @override
+  void dispose() {
+    _pathController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        20,
+        20,
+        20,
+        20 + MediaQuery.of(context).viewInsets.bottom,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Select Backup Archive (.zip)',
+            style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 18),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Choose a local backup or enter the full path to a .zip backup archive.',
+            style: AppTextStyles.cardSubtitle,
+          ),
+          const SizedBox(height: 14),
+          if (widget.localBackups.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(
+                'No local backups saved on device yet.',
+                style: AppTextStyles.cardSubtitle,
+              ),
+            )
+          else
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 200),
+              child: ListView.builder(
+                shrinkWrap: true,
+                itemCount: widget.localBackups.length,
+                itemBuilder: (_, idx) {
+                  final file = widget.localBackups[idx];
+                  final sizeBytes = file.lengthSync();
+                  return ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(
+                      Icons.archive_outlined,
+                      color: AppColors.primaryBlue,
+                    ),
+                    title: Text(
+                      widget.basenameOf(file.path),
+                      style: AppTextStyles.cardTitle.copyWith(fontSize: 14),
+                    ),
+                    subtitle: Text(
+                      widget.formatKbOf(sizeBytes),
+                      style: AppTextStyles.cardSubtitle,
+                    ),
+                    onTap: () => Navigator.of(context).pop(file),
+                  );
+                },
+              ),
+            ),
+          const SizedBox(height: 12),
+          TextField(
+            key: const ValueKey('restore_custom_path_field'),
+            controller: _pathController,
+            decoration: InputDecoration(
+              hintText: 'Or paste backup .zip path...',
+              filled: true,
+              fillColor: AppColors.searchBarBg,
+              border: OutlineInputBorder(
+                borderRadius: AppDimensions.borderRadiusLarge,
+                borderSide: BorderSide.none,
+              ),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: 12,
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              key: const ValueKey('restore_use_custom_path_button'),
+              onPressed: () {
+                final raw = _pathController.text.trim();
+                if (raw.isEmpty) return;
+                Navigator.of(context).pop(File(raw));
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primaryBlue,
+                foregroundColor: Colors.white,
+              ),
+              child: const Text('Validate & Continue'),
+            ),
+          ),
+        ],
       ),
     );
   }
