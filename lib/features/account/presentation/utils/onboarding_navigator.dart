@@ -120,6 +120,7 @@ class OnboardingNavigator {
         ),
       );
       await InjectionContainer.clearBusinessDataForAccountSwitch();
+      await InjectionContainer.pinStorageService.clearAll();
       if (onAccountSwitchCleanup != null) {
         await onAccountSwitchCleanup();
       }

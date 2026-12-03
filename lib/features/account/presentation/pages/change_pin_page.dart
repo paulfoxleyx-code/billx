@@ -2,13 +2,17 @@ import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/di/injection_container.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/screen_size.dart';
+import '../../../../core/security/pin_storage_service.dart';
 import '../../../../core/widgets/common_app_bar.dart';
 import '../../../../core/widgets/responsive_bottom_bar.dart';
 
 class ChangePinPage extends StatefulWidget {
-  const ChangePinPage({super.key});
+  final PinStorageService? pinStorageService;
+
+  const ChangePinPage({super.key, this.pinStorageService});
 
   @override
   State<ChangePinPage> createState() => _ChangePinPageState();
@@ -18,6 +22,12 @@ class _ChangePinPageState extends State<ChangePinPage> {
   late final TextEditingController _currentController;
   late final TextEditingController _newController;
   late final TextEditingController _confirmController;
+  bool _hasExistingPin = false;
+  bool _isSaving = false;
+  String? _errorMessage;
+
+  PinStorageService get _pinService =>
+      widget.pinStorageService ?? InjectionContainer.pinStorageService;
 
   @override
   void initState() {
@@ -25,6 +35,86 @@ class _ChangePinPageState extends State<ChangePinPage> {
     _currentController = TextEditingController();
     _newController = TextEditingController();
     _confirmController = TextEditingController();
+    _loadPinStatus();
+  }
+
+  Future<void> _loadPinStatus() async {
+    final hasPin = await _pinService.hasPin();
+    final lockout = await _pinService.getRemainingLockout();
+    if (!mounted) return;
+    setState(() {
+      _hasExistingPin = hasPin;
+      if (lockout != null) {
+        final secs = lockout.inSeconds.clamp(1, 300);
+        _errorMessage = 'Too many incorrect attempts. Try again in ${secs}s.';
+      }
+    });
+  }
+
+  Future<void> _savePin() async {
+    if (_isSaving) return;
+    final newPin = _newController.text.trim();
+    final confirmPin = _confirmController.text.trim();
+
+    if (!PinStorageService.isValidPinFormat(newPin)) {
+      setState(() => _errorMessage = 'New PIN must be exactly 4 digits');
+      return;
+    }
+    if (newPin != confirmPin) {
+      setState(() => _errorMessage = 'New PIN and confirmation do not match');
+      return;
+    }
+    if (_hasExistingPin && _currentController.text.trim().isEmpty) {
+      setState(() => _errorMessage = 'Enter your current 4-digit PIN');
+      return;
+    }
+
+    setState(() {
+      _isSaving = true;
+      _errorMessage = null;
+    });
+
+    final result = await _pinService.setPin(
+      newPin: newPin,
+      currentPin: _currentController.text,
+    );
+    if (!mounted) return;
+
+    if (!result.success) {
+      setState(() {
+        _isSaving = false;
+        _errorMessage = result.errorMessage ?? 'Unable to update PIN';
+      });
+      return;
+    }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('App PIN saved securely'),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+    Navigator.of(context).pop(true);
+  }
+
+  Future<void> _showForgotPinDialog() async {
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Reset forgotten PIN'),
+        content: const Text(
+          'Your app PIN is protected with a one-way salted hash on this device '
+          'and cannot be recovered by SMS. To reset it, sign out from Account '
+          'and sign back in with your mobile number.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -82,7 +172,12 @@ class _ChangePinPageState extends State<ChangePinPage> {
             const SizedBox(height: 28),
           ],
           _fieldLabel('Current PIN'),
-          _pinField(_currentController, hint: 'Enter current 4-digit PIN'),
+          _pinField(
+            _currentController,
+            hint: _hasExistingPin
+                ? 'Enter current 4-digit PIN'
+                : 'No PIN set yet (optional)',
+          ),
           _fieldLabel('New 4-digit PIN'),
           _pinField(_newController, hint: 'Enter new 4-digit PIN'),
           _fieldLabel('Confirm new PIN'),
@@ -90,17 +185,36 @@ class _ChangePinPageState extends State<ChangePinPage> {
             _confirmController,
             hint: 'Re-enter new 4-digit PIN',
             textInputAction: TextInputAction.done,
-            onSubmitted: (_) => Navigator.of(context).pop(),
+            onSubmitted: (_) => _savePin(),
           ),
+          if (_errorMessage != null) ...[
+            Container(
+              key: const ValueKey('change_pin_error'),
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 14),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFEF2F2),
+                borderRadius: AppDimensions.borderRadiusLarge,
+                border: Border.all(color: const Color(0xFFFCA5A5)),
+              ),
+              child: Text(
+                _errorMessage!,
+                style: AppTextStyles.cardSubtitle.copyWith(
+                  color: const Color(0xFFB91C1C),
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: 2),
           _buildNotice(),
           const SizedBox(height: 18),
           SizedBox(
             width: double.infinity,
             child: OutlinedButton(
-              onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('PIN recovery instructions sent'), behavior: SnackBarBehavior.floating),
-              ),
+              onPressed: _showForgotPinDialog,
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.primaryBlue,
                 side: const BorderSide(color: AppColors.primaryBlue, width: 1.5),
@@ -195,7 +309,7 @@ class _ChangePinPageState extends State<ChangePinPage> {
         width: double.infinity,
         height: 56,
         child: ElevatedButton(
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: _isSaving ? null : _savePin,
           style: ElevatedButton.styleFrom(
             backgroundColor: AppColors.primaryBlue,
             foregroundColor: Colors.white,

@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../database/app_database.dart';
+import '../security/biometric_auth_service.dart';
+import '../security/pin_storage_service.dart';
 import '../../features/billing/data/datasources/billing_local_datasource.dart';
 import '../../features/billing/data/datasources/billing_mock_datasource.dart';
 import '../../features/billing/data/repositories/billing_repository_impl.dart';
@@ -171,6 +173,19 @@ class InjectionContainer {
     }
   }
 
+  // Device Security (PIN & Biometrics)
+  static PinStorageService? _pinStorageService;
+  static PinStorageService get pinStorageService =>
+      _pinStorageService ??= PinStorageService();
+  static set pinStorageService(PinStorageService service) =>
+      _pinStorageService = service;
+
+  static BiometricAuthService? _biometricAuthService;
+  static BiometricAuthService get biometricAuthService =>
+      _biometricAuthService ??= BiometricAuthService();
+  static set biometricAuthService(BiometricAuthService service) =>
+      _biometricAuthService = service;
+
   // Account
   static late PreferencesLocalDataSource preferencesLocalDataSource;
   static late AccountDataSource accountDataSource;
@@ -194,10 +209,14 @@ class InjectionContainer {
     required SharedPreferences sharedPreferences,
     AppDatabase? db,
     PreferencesLocalDataSource? preferencesDataSource,
+    PinStorageService? pinStorageServiceParam,
+    BiometricAuthService? biometricAuthServiceParam,
   }) {
     if (db != null) {
       _database = db;
     }
+    _pinStorageService = pinStorageServiceParam ?? PinStorageService();
+    _biometricAuthService = biometricAuthServiceParam ?? BiometricAuthService();
     final resolvedDb = database;
     final resolvedPrefsDataSource =
         preferencesDataSource ?? PreferencesLocalDataSourceImpl(sharedPreferences);
@@ -246,10 +265,15 @@ class InjectionContainer {
     InvoicePreviewDataSource? invoicePreviewDataSourceParam,
     ProductsDataSource? productsDataSourceParam,
     PartiesDataSource? partiesDataSourceParam,
+    PinStorageService? pinStorageServiceParam,
+    BiometricAuthService? biometricAuthServiceParam,
   }) {
     if (db != null) {
       _database = db;
     }
+    _pinStorageService = pinStorageServiceParam ??
+        PinStorageService(store: InMemorySecureKeyValueStore());
+    _biometricAuthService = biometricAuthServiceParam ?? BiometricAuthService();
     _wireDependencies(
       preferencesDataSourceParam: preferencesDataSource ??
           PreferencesMockDataSource(null, isAuthenticated),

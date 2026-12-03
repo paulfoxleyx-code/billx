@@ -9,6 +9,7 @@ import '../../domain/entities/onboarding_preferences.dart';
 import '../bloc/account_bloc.dart';
 import '../bloc/account_event.dart';
 import '../bloc/account_state.dart';
+import '../pages/pin_lock_page.dart';
 import '../pages/welcome_page.dart';
 import '../utils/onboarding_navigator.dart';
 
@@ -30,27 +31,14 @@ class AppStartupGate extends StatefulWidget {
 class _AppStartupGateState extends State<AppStartupGate> {
   OnboardingStep? _persistedOnboardingStep;
   bool _stepLoaded = false;
+  bool _requiresPinUnlock = false;
+  bool _pinUnlocked = false;
 
   @override
   void initState() {
     super.initState();
     if (widget.isAuthenticated == null) {
-      try {
-        InjectionContainer.preferencesLocalDataSource
-            .getOnboardingStep()
-            .then((step) {
-          if (!mounted) return;
-          setState(() {
-            _persistedOnboardingStep = step;
-            _stepLoaded = true;
-          });
-        }).catchError((_) {
-          if (!mounted) return;
-          setState(() => _stepLoaded = true);
-        });
-      } catch (_) {
-        _stepLoaded = true;
-      }
+      _loadStartupMetadata();
 
       WidgetsBinding.instance.addPostFrameCallback((_) {
         final bloc = context.read<AccountBloc>();
@@ -61,6 +49,27 @@ class _AppStartupGateState extends State<AppStartupGate> {
     } else {
       _stepLoaded = true;
     }
+  }
+
+  Future<void> _loadStartupMetadata() async {
+    OnboardingStep? step;
+    bool requiresLock = false;
+    try {
+      step = await InjectionContainer.preferencesLocalDataSource
+          .getOnboardingStep();
+      final pinService = InjectionContainer.pinStorageService;
+      final hasPin = await pinService.hasPin();
+      if (hasPin) {
+        final settings = await pinService.getSecuritySettings();
+        requiresLock = settings.appLockEnabled;
+      }
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() {
+      _persistedOnboardingStep = step;
+      _requiresPinUnlock = requiresLock;
+      _stepLoaded = true;
+    });
   }
 
   @override
@@ -82,11 +91,23 @@ class _AppStartupGateState extends State<AppStartupGate> {
         }
 
         if (state is AccountLoadedState) {
-          return OnboardingNavigator.resolveScreen(
+          final target = OnboardingNavigator.resolveScreen(
             preferences: state.preferences,
             profile: state.profile,
             step: _persistedOnboardingStep,
           );
+          if (_requiresPinUnlock &&
+              !_pinUnlocked &&
+              target is MainNavigationShell) {
+            return PinLockPage(
+              onUnlocked: () {
+                if (mounted) {
+                  setState(() => _pinUnlocked = true);
+                }
+              },
+            );
+          }
+          return target;
         } else if (state is AccountUnauthenticatedState ||
             state is AccountLoggedOutState) {
           return const WelcomePage();

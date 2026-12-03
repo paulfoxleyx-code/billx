@@ -2,21 +2,142 @@ import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/di/injection_container.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/screen_size.dart';
+import '../../../../core/security/biometric_auth_service.dart';
+import '../../../../core/security/pin_storage_service.dart';
 import '../../../../core/widgets/common_app_bar.dart';
 import 'change_pin_page.dart';
 
 class SecurityPage extends StatefulWidget {
-  const SecurityPage({super.key});
+  final PinStorageService? pinStorageService;
+  final BiometricAuthService? biometricAuthService;
+
+  const SecurityPage({
+    super.key,
+    this.pinStorageService,
+    this.biometricAuthService,
+  });
 
   @override
   State<SecurityPage> createState() => _SecurityPageState();
 }
 
 class _SecurityPageState extends State<SecurityPage> {
-  bool _appLock = true;
-  bool _useBiometrics = true;
+  bool _appLock = false;
+  bool _useBiometrics = false;
+  int _autoLockSeconds = 120;
+  bool _hasPin = false;
+
+  PinStorageService get _pinService =>
+      widget.pinStorageService ?? InjectionContainer.pinStorageService;
+  BiometricAuthService get _bioService =>
+      widget.biometricAuthService ?? InjectionContainer.biometricAuthService;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSettings();
+  }
+
+  Future<void> _loadSettings() async {
+    final settings = await _pinService.getSecuritySettings();
+    final hasPin = await _pinService.hasPin();
+    if (!mounted) return;
+    setState(() {
+      _appLock = settings.appLockEnabled;
+      _useBiometrics = settings.biometricsEnabled;
+      _autoLockSeconds = settings.autoLockSeconds;
+      _hasPin = hasPin;
+    });
+  }
+
+  Future<void> _persistSettings() async {
+    await _pinService.saveSecuritySettings(
+      SecuritySettings(
+        appLockEnabled: _appLock,
+        biometricsEnabled: _useBiometrics,
+        autoLockSeconds: _autoLockSeconds,
+      ),
+    );
+  }
+
+  Future<void> _toggleAppLock(bool value) async {
+    setState(() => _appLock = value);
+    await _persistSettings();
+    if (!mounted) return;
+    if (value && !_hasPin) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Set a 4-digit PIN below to protect access on open'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
+  Future<void> _toggleBiometrics(bool value) async {
+    if (value) {
+      final available = await _bioService.isBiometricAvailable();
+      if (!mounted) return;
+      if (!available) {
+        setState(() => _useBiometrics = false);
+        await _persistSettings();
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Biometric authentication is not available on this device'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        return;
+      }
+    }
+    setState(() => _useBiometrics = value);
+    await _persistSettings();
+  }
+
+  String _autoLockLabel(int seconds) {
+    switch (seconds) {
+      case 0:
+        return 'Immediately';
+      case 60:
+        return 'After 1 minute';
+      case 300:
+        return 'After 5 minutes';
+      case 120:
+      default:
+        return 'After 2 minutes';
+    }
+  }
+
+  Future<void> _pickAutoLockDuration() async {
+    const options = <int>[0, 60, 120, 300];
+    final selected = await showModalBottomSheet<int>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: options
+              .map(
+                (sec) => ListTile(
+                  title: Text(_autoLockLabel(sec)),
+                  trailing: sec == _autoLockSeconds
+                      ? const Icon(Icons.check, color: AppColors.primaryBlue)
+                      : null,
+                  onTap: () => Navigator.of(sheetContext).pop(sec),
+                ),
+              )
+              .toList(),
+        ),
+      ),
+    );
+    if (selected != null && mounted) {
+      setState(() => _autoLockSeconds = selected);
+      await _persistSettings();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -100,15 +221,18 @@ class _SecurityPageState extends State<SecurityPage> {
           'App lock',
           'Ask for a PIN when the app opens',
           _appLock,
-          (value) => setState(() => _appLock = value),
+          _toggleAppLock,
         ),
         _toggleRow(
           'Use biometrics',
           'Use the device fingerprint or face unlock',
           _useBiometrics,
-          (value) => setState(() => _useBiometrics = value),
+          _toggleBiometrics,
         ),
-        _actionRow('Change app PIN', 'Set a new 4-digit code'),
+        _actionRow(
+          'Change app PIN',
+          _hasPin ? 'Update your 4-digit PIN (configured)' : 'Set a new 4-digit code',
+        ),
         const SizedBox(height: 4),
         _autoLockField(),
         const SizedBox(height: 20),
@@ -158,9 +282,16 @@ class _SecurityPageState extends State<SecurityPage> {
 
   Widget _actionRow(String title, String subtitle) {
     return InkWell(
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => const ChangePinPage()),
-      ),
+      onTap: () async {
+        await Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => ChangePinPage(
+              pinStorageService: widget.pinStorageService,
+            ),
+          ),
+        );
+        await _loadSettings();
+      },
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 18),
         decoration: const BoxDecoration(
@@ -191,14 +322,28 @@ class _SecurityPageState extends State<SecurityPage> {
       children: [
         Text('Auto-lock', style: AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w700)),
         const SizedBox(height: 10),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: BoxDecoration(
-            color: AppColors.searchBarBg,
-            borderRadius: AppDimensions.borderRadiusLarge,
+        InkWell(
+          onTap: _pickAutoLockDuration,
+          borderRadius: AppDimensions.borderRadiusLarge,
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            decoration: BoxDecoration(
+              color: AppColors.searchBarBg,
+              borderRadius: AppDimensions.borderRadiusLarge,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    _autoLockLabel(_autoLockSeconds),
+                    style: AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w500),
+                  ),
+                ),
+                const Icon(Icons.keyboard_arrow_down, color: AppColors.textSecondary),
+              ],
+            ),
           ),
-          child: Text('After 2 minutes', style: AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w500)),
         ),
       ],
     );
