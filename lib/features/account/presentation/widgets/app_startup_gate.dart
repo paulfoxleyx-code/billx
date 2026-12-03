@@ -6,16 +6,11 @@ import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/di/injection_container.dart';
 import '../../../dashboard/presentation/pages/main_navigation_shell.dart';
 import '../../domain/entities/onboarding_preferences.dart';
-import '../../domain/entities/user_profile.dart';
 import '../bloc/account_bloc.dart';
 import '../bloc/account_event.dart';
 import '../bloc/account_state.dart';
 import '../pages/welcome_page.dart';
-import '../pages/select_business_type_page.dart';
-import '../pages/select_printing_mode_page.dart';
-import '../pages/business_setup_page.dart';
-import '../pages/business_tax_location_page.dart';
-import '../pages/setup_complete_page.dart';
+import '../utils/onboarding_navigator.dart';
 
 /// Startup Gatekeeper widget that dynamically determines whether to open
 /// the onboarding flow ([WelcomePage]) for new/unauthenticated users or
@@ -34,6 +29,7 @@ class AppStartupGate extends StatefulWidget {
 
 class _AppStartupGateState extends State<AppStartupGate> {
   OnboardingStep? _persistedOnboardingStep;
+  bool _stepLoaded = false;
 
   @override
   void initState() {
@@ -43,13 +39,18 @@ class _AppStartupGateState extends State<AppStartupGate> {
         InjectionContainer.preferencesLocalDataSource
             .getOnboardingStep()
             .then((step) {
-          if (mounted && step != null) {
-            setState(() {
-              _persistedOnboardingStep = step;
-            });
-          }
+          if (!mounted) return;
+          setState(() {
+            _persistedOnboardingStep = step;
+            _stepLoaded = true;
+          });
+        }).catchError((_) {
+          if (!mounted) return;
+          setState(() => _stepLoaded = true);
         });
-      } catch (_) {}
+      } catch (_) {
+        _stepLoaded = true;
+      }
 
       WidgetsBinding.instance.addPostFrameCallback((_) {
         final bloc = context.read<AccountBloc>();
@@ -57,6 +58,8 @@ class _AppStartupGateState extends State<AppStartupGate> {
           bloc.add(const CheckAuthStatusEvent());
         }
       });
+    } else {
+      _stepLoaded = true;
     }
   }
 
@@ -70,18 +73,22 @@ class _AppStartupGateState extends State<AppStartupGate> {
 
     return BlocBuilder<AccountBloc, AccountState>(
       builder: (context, state) {
+        if (state is AccountErrorState) {
+          return _buildErrorScreen(context, state.message);
+        }
+
+        if (!_stepLoaded) {
+          return _buildSplashScreen();
+        }
+
         if (state is AccountLoadedState) {
-          // If merchant has fully completed onboarding (clicked "Open Home"), open Home Dashboard
-          if (state.preferences.isOnboardingCompleted) {
-            return const MainNavigationShell();
-          }
-          // Otherwise, resume at whichever onboarding screen was in progress
-          return _resolveOnboardingStep(state);
+          return OnboardingNavigator.resolveScreen(
+            preferences: state.preferences,
+            profile: state.profile,
+            step: _persistedOnboardingStep,
+          );
         } else if (state is AccountUnauthenticatedState ||
             state is AccountLoggedOutState) {
-          return const WelcomePage();
-        } else if (state is AccountErrorState) {
-          // Fallback to onboarding on error
           return const WelcomePage();
         }
 
@@ -91,98 +98,53 @@ class _AppStartupGateState extends State<AppStartupGate> {
     );
   }
 
-  Widget _resolveOnboardingStep(AccountLoadedState state) {
-    final prefs = state.preferences;
-    final profile = state.profile;
-    final step = _persistedOnboardingStep;
-
-    if (step == OnboardingStep.completed || prefs.isOnboardingCompleted) {
-      return const MainNavigationShell();
-    }
-    if (step == OnboardingStep.setupComplete) {
-      return _buildSetupCompletePage(prefs, profile);
-    }
-    if (step == OnboardingStep.locationTax) {
-      return _buildLocationTaxPage(prefs, profile);
-    }
-    if (step == OnboardingStep.businessSetup) {
-      return BusinessSetupPage(
-        initialBillingType: prefs.billingType,
-        initialBusinessType: prefs.businessType,
-        initialBusinessCategory: prefs.businessCategory,
-      );
-    }
-    if (step == OnboardingStep.printingMode) {
-      return _buildPrintingModePage(prefs);
-    }
-    if (step == OnboardingStep.businessType) {
-      return const SelectBusinessTypePage();
-    }
-
-    // Fallback inference when no explicit step key was persisted
-    if (prefs.country.isNotEmpty &&
-        prefs.state.isNotEmpty &&
-        prefs.city.isNotEmpty &&
-        profile.storeName.isNotEmpty) {
-      return _buildSetupCompletePage(prefs, profile);
-    }
-
-    if (profile.storeName.isNotEmpty && profile.name.isNotEmpty) {
-      return _buildLocationTaxPage(prefs, profile);
-    }
-
-    if (prefs.businessCategory.isNotEmpty &&
-        prefs.businessCategory != 'Grocery & Supermarket') {
-      return _buildPrintingModePage(prefs);
-    }
-
-    return const SelectBusinessTypePage();
-  }
-
-  SetupCompletePage _buildSetupCompletePage(
-    OnboardingPreferences prefs,
-    UserProfile profile,
-  ) {
-    return SetupCompletePage(
-      ownerName: profile.name.isNotEmpty
-          ? profile.name.split(' ').first
-          : 'there',
-      businessName:
-          profile.storeName.isNotEmpty ? profile.storeName : 'Your Store',
-      businessType: prefs.businessType,
-      businessCategory: prefs.businessCategory,
-    );
-  }
-
-  BusinessTaxLocationPage _buildLocationTaxPage(
-    OnboardingPreferences prefs,
-    UserProfile profile,
-  ) {
-    return BusinessTaxLocationPage(
-      businessName: profile.storeName,
-      ownerName: profile.name,
-      businessCategory: prefs.businessCategory,
-      initialCountry: prefs.country.isNotEmpty ? prefs.country : 'India',
-      initialState: prefs.state,
-      initialCity: prefs.city,
-      initialTaxRegistration: prefs.taxRegistration.isNotEmpty
-          ? prefs.taxRegistration
-          : 'Registered',
-      initialTaxId: prefs.taxId.isNotEmpty ? prefs.taxId : profile.gstin,
-      selectedBillingType: prefs.billingType,
-      selectedBusinessType: prefs.businessType,
-      isCustomCategory: prefs.isCustomCategory,
-    );
-  }
-
-  SelectPrintingModePage _buildPrintingModePage(OnboardingPreferences prefs) {
-    return SelectPrintingModePage(
-      businessType: prefs.businessType,
-      businessCategory: prefs.businessCategory,
-      isCustomCategory: prefs.isCustomCategory,
-      initialBillingType: prefs.billingType,
-      initialPaperSize: prefs.paperSize,
-      initialInvoiceLayout: prefs.invoiceLayout,
+  Widget _buildErrorScreen(BuildContext context, String message) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.error_outline,
+                  size: 48,
+                  color: Color(0xFFDC2626),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Unable to load your account',
+                  style: AppTextStyles.storeTitle.copyWith(fontSize: 20),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  message,
+                  style: AppTextStyles.cardSubtitle,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 24),
+                ElevatedButton.icon(
+                  key: const ValueKey('startup_retry_button'),
+                  onPressed: () {
+                    context
+                        .read<AccountBloc>()
+                        .add(const CheckAuthStatusEvent());
+                  },
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Retry'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF0F3E99),
+                    foregroundColor: Colors.white,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 

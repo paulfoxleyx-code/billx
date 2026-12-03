@@ -13,6 +13,9 @@ abstract class PreferencesLocalDataSource {
     OnboardingStep step, {
     bool allowDowngrade = false,
   });
+  Future<String?> getLastAuthenticatedPhone();
+  Future<void> setLastAuthenticatedPhone(String phoneNumber);
+  Future<void> resetOnboardingStateForAccountSwitch();
   Future<Map<String, String>> getBankDetails();
   Future<void> saveBankDetails(Map<String, String> details);
   Future<Map<String, dynamic>> getUpiDetails();
@@ -25,6 +28,7 @@ class PreferencesMockDataSource implements PreferencesLocalDataSource {
   OnboardingPreferences _preferences;
   bool _isAuthenticated = false;
   OnboardingStep? _onboardingStep;
+  String? _lastAuthenticatedPhone;
   Map<String, String> _bankDetails = const {};
   Map<String, dynamic> _upiDetails = const {};
   Map<String, bool> _acceptedPayments = const {
@@ -50,16 +54,33 @@ class PreferencesMockDataSource implements PreferencesLocalDataSource {
   }
 
   @override
-  Future<bool> isAuthenticated() async =>
-      _isAuthenticated || _preferences.isOnboardingCompleted;
+  Future<bool> isAuthenticated() async => _isAuthenticated;
 
   @override
   Future<void> setAuthenticated(bool value) async {
     _isAuthenticated = value;
-    if (!value) {
-      _preferences = _preferences.copyWith(isOnboardingCompleted: false);
-      _onboardingStep = null;
-    }
+  }
+
+  @override
+  Future<String?> getLastAuthenticatedPhone() async => _lastAuthenticatedPhone;
+
+  @override
+  Future<void> setLastAuthenticatedPhone(String phoneNumber) async {
+    _lastAuthenticatedPhone = phoneNumber.trim();
+  }
+
+  @override
+  Future<void> resetOnboardingStateForAccountSwitch() async {
+    _preferences = const OnboardingPreferences();
+    _onboardingStep = OnboardingStep.businessType;
+    _bankDetails = const {};
+    _upiDetails = const {};
+    _acceptedPayments = const {
+      'upi': true,
+      'bank': true,
+      'cash': true,
+      'card': false,
+    };
   }
 
   @override
@@ -137,6 +158,7 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
   static const String _keyPrintEmailOnInvoice = 'billx_pref_print_email_on_invoice';
   static const String _keyPrintAddressOnInvoice = 'billx_pref_print_address_on_invoice';
   static const String _keyOnboardingStep = 'billx_pref_onboarding_step';
+  static const String _keyLastAuthenticatedPhone = 'billx_last_auth_phone_v1';
   static const String _keyBankDetails = 'billx_account_bank_details';
   static const String _keyUpiDetails = 'billx_account_upi_details';
   static const String _keyAcceptedPayments = 'billx_account_accepted_payments';
@@ -144,6 +166,7 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
   final SharedPreferences? _prefs;
   OnboardingPreferences _memoryCache = const OnboardingPreferences();
   OnboardingStep? _memoryOnboardingStep;
+  String? _memoryLastAuthPhone;
   Map<String, String> _memoryBankDetails = const {};
   Map<String, dynamic> _memoryUpiDetails = const {};
   Map<String, bool> _memoryAcceptedPayments = const {
@@ -307,28 +330,45 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
   Future<bool> isAuthenticated() async {
     final prefs = await _getPrefs();
     if (prefs == null) {
-      return _memoryCache.isOnboardingCompleted;
+      return false;
     }
-    final isAuth = prefs.getBool(_keyIsAuthenticated) ?? false;
-    final isOnboardingDone = prefs.getBool(_keyOnboardingDone) ?? false;
-    return isAuth || isOnboardingDone;
+    return prefs.getBool(_keyIsAuthenticated) ?? false;
   }
 
   @override
   Future<void> setAuthenticated(bool value) async {
     final prefs = await _getPrefs();
-    if (prefs != null) {
-      await prefs.setBool(_keyIsAuthenticated, value);
-      if (!value) {
-        await prefs.setBool(_keyOnboardingDone, false);
-        await prefs.remove(_keyOnboardingStep);
-        _memoryOnboardingStep = null;
-        _memoryCache = _memoryCache.copyWith(isOnboardingCompleted: false);
-      }
-    } else if (!value) {
-      _memoryOnboardingStep = null;
-      _memoryCache = _memoryCache.copyWith(isOnboardingCompleted: false);
-    }
+    await prefs?.setBool(_keyIsAuthenticated, value);
+  }
+
+  @override
+  Future<String?> getLastAuthenticatedPhone() async {
+    final prefs = await _getPrefs();
+    if (prefs == null) return _memoryLastAuthPhone;
+    return prefs.getString(_keyLastAuthenticatedPhone) ?? _memoryLastAuthPhone;
+  }
+
+  @override
+  Future<void> setLastAuthenticatedPhone(String phoneNumber) async {
+    final trimmed = phoneNumber.trim();
+    _memoryLastAuthPhone = trimmed;
+    final prefs = await _getPrefs();
+    await prefs?.setString(_keyLastAuthenticatedPhone, trimmed);
+  }
+
+  @override
+  Future<void> resetOnboardingStateForAccountSwitch() async {
+    const freshPrefs = OnboardingPreferences();
+    await savePreferences(freshPrefs);
+    await setOnboardingStep(OnboardingStep.businessType, allowDowngrade: true);
+    await saveBankDetails(const {});
+    await saveUpiDetails(const {});
+    await saveAcceptedPayments(const {
+      'upi': true,
+      'bank': true,
+      'cash': true,
+      'card': false,
+    });
   }
 
   @override

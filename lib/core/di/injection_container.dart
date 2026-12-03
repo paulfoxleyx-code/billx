@@ -163,6 +163,14 @@ class InjectionContainer {
     }
   }
 
+  /// Clears local SQLite business records when switching accounts on device,
+  /// without instantiating SQLite inside pure-mock test setups.
+  static Future<void> clearBusinessDataForAccountSwitch() async {
+    if (_database != null || accountDataSource is AccountLocalDataSource) {
+      await database.clearAllBusinessData();
+    }
+  }
+
   // Account
   static late PreferencesLocalDataSource preferencesLocalDataSource;
   static late AccountDataSource accountDataSource;

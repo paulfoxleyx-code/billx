@@ -9,10 +9,6 @@ import '../../../../core/di/injection_container.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/responsive_scaler.dart';
 import '../../domain/entities/country_tax_config.dart';
-import '../../domain/entities/onboarding_preferences.dart';
-import '../bloc/account_bloc.dart';
-import '../bloc/account_event.dart';
-import '../bloc/account_state.dart';
 import '../bloc/sign_in/sign_in_bloc.dart';
 import '../bloc/sign_in/sign_in_event.dart';
 import '../bloc/sign_in/sign_in_state.dart';
@@ -101,30 +97,10 @@ class _SignInPageState extends State<SignInPage> {
               targetPhone = state.completePhoneNumber;
             }
 
-            // Save picked country to AccountBloc preferences so Step 4 inherits it automatically
-            try {
-              final matchedCountry = CountryTaxConfig.fromIsoOrPhone(
-                state.countryISOCode,
-                targetPhone,
-              );
-              final accountBloc = context.read<AccountBloc>();
-              final accState = accountBloc.state;
-              final curPrefs = (accState is AccountLoadedState)
-                  ? accState.preferences
-                  : const OnboardingPreferences();
-              accountBloc.add(
-                SavePreferencesEvent(
-                  curPrefs.copyWith(country: matchedCountry.name),
-                ),
-              );
-              if (accState is AccountLoadedState) {
-                accountBloc.add(
-                  UpdateProfileEvent(
-                    accState.profile.copyWith(phoneNumber: targetPhone),
-                  ),
-                );
-              }
-            } catch (_) {}
+            final matchedCountry = CountryTaxConfig.fromIsoOrPhone(
+              state.countryISOCode,
+              targetPhone,
+            );
 
             if (widget.onSendOtp != null) {
               widget.onSendOtp!(targetPhone);
@@ -133,6 +109,7 @@ class _SignInPageState extends State<SignInPage> {
                 MaterialPageRoute(
                   builder: (_) => VerifyOtpPage(
                     phoneNumber: targetPhone,
+                    selectedCountry: matchedCountry.name,
                     initialCode: '123456',
                   ),
                 ),

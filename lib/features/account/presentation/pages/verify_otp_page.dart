@@ -13,16 +13,15 @@ import '../../domain/entities/onboarding_preferences.dart';
 import '../bloc/verify_otp/verify_otp_bloc.dart';
 import '../bloc/verify_otp/verify_otp_event.dart';
 import '../bloc/verify_otp/verify_otp_state.dart';
-import '../bloc/account_bloc.dart';
-import '../bloc/account_event.dart';
-import '../bloc/account_state.dart';
-import 'select_business_type_page.dart';
+import '../utils/onboarding_navigator.dart';
+import '../../../dashboard/presentation/pages/main_navigation_shell.dart';
 
 /// Screen displaying the Verify OTP view (Screen 19)
 /// with full responsive support for Mobile, Tablet, and Desktop.
 /// Adheres to Clean Architecture, BLoC state management, and SOLID principles.
 class VerifyOtpPage extends StatefulWidget {
   final String phoneNumber;
+  final String? selectedCountry;
   final String initialCode;
   final void Function(String code)? onVerify;
   final VoidCallback? onChangeMobileNumber;
@@ -34,6 +33,7 @@ class VerifyOtpPage extends StatefulWidget {
   const VerifyOtpPage({
     super.key,
     this.phoneNumber = '',
+    this.selectedCountry,
     this.initialCode = '123456',
     this.onVerify,
     this.onChangeMobileNumber,
@@ -159,7 +159,7 @@ class _VerifyOtpPageState extends State<VerifyOtpPage> {
     return BlocProvider.value(
       value: _verifyOtpBloc,
       child: BlocConsumer<VerifyOtpBloc, VerifyOtpState>(
-        listener: (context, state) {
+        listener: (context, state) async {
           if (state.isSuccess) {
             final message = state.successMessage ?? 'Login successful';
             ScaffoldMessenger.of(context).hideCurrentSnackBar();
@@ -198,44 +198,42 @@ class _VerifyOtpPageState extends State<VerifyOtpPage> {
                 ? state.otpCode
                 : _codeController.text;
 
-            try {
-              InjectionContainer.preferencesLocalDataSource.setAuthenticated(true);
-              InjectionContainer.preferencesLocalDataSource
-                  .setOnboardingStep(OnboardingStep.businessType);
-              if (widget.phoneNumber.isNotEmpty) {
-                final accountBloc = context.read<AccountBloc>();
-                final accState = accountBloc.state;
-                if (accState is AccountLoadedState) {
-                  accountBloc.add(
-                    UpdateProfileEvent(
-                      accState.profile.copyWith(phoneNumber: widget.phoneNumber),
-                    ),
-                  );
-                } else {
-                  InjectionContainer.getUserProfileUseCase().then((profile) {
-                    accountBloc.add(
-                      UpdateProfileEvent(
-                        profile.copyWith(phoneNumber: widget.phoneNumber),
-                      ),
-                    );
-                  });
-                }
-              }
-            } catch (_) {}
-
             if (widget.onVerify != null) {
               widget.onVerify!(code);
-            } else if (widget.nextScreenBuilder != null) {
+              return;
+            }
+
+            if (widget.nextScreenBuilder != null) {
+              try {
+                await InjectionContainer.preferencesLocalDataSource
+                    .setAuthenticated(true);
+                await InjectionContainer.preferencesLocalDataSource
+                    .setOnboardingStep(OnboardingStep.businessType);
+              } catch (_) {}
+              if (!context.mounted) return;
               Navigator.of(context).push(
                 MaterialPageRoute(
                   builder: widget.nextScreenBuilder!,
                 ),
               );
+              return;
+            }
+
+            final target =
+                await OnboardingNavigator.completeAuthenticatedSignIn(
+              context: context,
+              verifiedPhoneNumber: widget.phoneNumber,
+              selectedCountry: widget.selectedCountry,
+            );
+            if (!context.mounted) return;
+            if (target is MainNavigationShell) {
+              Navigator.of(context).pushAndRemoveUntil(
+                MaterialPageRoute(builder: (_) => target),
+                (route) => false,
+              );
             } else {
               Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const SelectBusinessTypePage(),
-                ),
+                MaterialPageRoute(builder: (_) => target),
               );
             }
           } else if (state.isFailure && state.errorMessage != null) {

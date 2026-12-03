@@ -1104,4 +1104,20 @@ class AppDatabase extends _$AppDatabase {
       (select(quoteItems)
             ..where((tbl) => tbl.quoteId.equals(quoteId) & tbl.deletedAt.isNull()))
           .get();
+
+  /// Deletes all merchant business records inside a single transaction in
+  /// child-first FK order (used when isolating a newly signed-in phone account).
+  Future<void> clearAllBusinessData() async {
+    await transaction(() async {
+      await delete(quoteItems).go();
+      await delete(quotes).go();
+      await delete(stockMovements).go();
+      await delete(payments).go();
+      await delete(invoiceItems).go();
+      await delete(invoices).go();
+      await delete(products).go();
+      await delete(parties).go();
+      await delete(documentSeries).go();
+    });
+  }
 }
