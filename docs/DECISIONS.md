@@ -135,3 +135,18 @@ This file records product and architectural defaults chosen during the BillX aud
 ### 25. iOS BLE-Only Thermal Support, `sqlite3_flutter_libs` Removal & Mobile Platform Guards
 - **Decision:** Confirm `print_bluetooth_thermal` on iOS uses `CoreBluetooth` (`CBCentralManager` BLE-only) and update `ThermalPrinterService` + `ThermalPrinterSettingsPage` to indicate BLE-only scanning and warn that generic Bluetooth Classic (`SPP`/`RFCOMM`) printers are unsupported on iOS. Remove the redundant direct `sqlite3_flutter_libs` dependency from `pubspec.yaml` (`sqlite3` resolves cleanly to `3.5.2`), restrict `firebase.json` and `DefaultFirebaseOptions` to `android` and `ios` (`web`, `windows`, `macos` removed), and add mobile-only guards around `Firebase.initializeApp`, `LocalNotificationService`, `FirebaseNotificationService`, `ThermalPrinterService`, `WhatsAppShare`, and `FlutterEmailSender`.
 - **Rationale:** Prevents misleading printer pairing expectations on iOS and eliminates `MissingPluginException` crashes if invoked outside Android/iOS runtimes.
+
+
+---
+
+## Phase 7 Decisions — Continuous Integration (CI Only)
+
+### 26. GitHub Actions CI Workflow & Pinned Toolchain
+- **Decision:** Add `.github/workflows/ci.yml` targeting `push` (`main`, `dev`, `feature/**`) and `pull_request` (`main`, `dev`) with least-privilege `contents: read` permissions on `ubuntu-latest`, pinned Java 17 (`temurin`) and Flutter `3.47.1` (`stable`). The workflow executes `flutter pub get`, `dart format --output=none --set-exit-if-changed lib test`, `dart analyze`, `dart run build_runner build` + `git diff --exit-code`, `flutter test`, and `flutter build apk --debug`. Omit the removed `--delete-conflicting-outputs` flag from the CI workflow (deprecated/ignored in `build_runner 2.16.1`).
+- **Rationale:** Ensures codegen freshness, formatting, static checks, automated tests, and Android buildability without adding unrequested release/signing or deployment automation (`CI only`).
+
+### 27. Defer Repo-Wide `dart format` Sweep & Allow Cross-OS Golden Anti-Aliasing Tolerance
+- **Decision:**
+  1. Leave the 374 pre-existing/non-Dart-3.13-tall-style files un-reformatted in Phase 7 (while keeping newly modified/created Phase 7 Dart files `dart format`-clean) and propose running a dedicated mechanical `dart format lib test` commit before enforcing `dart format --set-exit-if-changed` as a required merge check.
+  2. Configure `_CrossPlatformGoldenComparator` in `test/invoice_render_golden_test.dart` (`0%` exact byte/pixel match on Windows, `<= 2%` edge-pixel tolerance on non-Windows Linux/macOS Skia renderers).
+- **Rationale:** Avoids mixing a 374-file formatting churn into the CI setup commit while ensuring Linux CI runners do not flake on Windows-vs-FreeType glyph rasterization anti-aliasing.

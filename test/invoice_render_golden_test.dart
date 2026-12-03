@@ -1,3 +1,6 @@
+import 'dart:io';
+import 'dart:typed_data';
+
 import 'package:billx/core/constants/app_text_styles.dart';
 import 'package:billx/core/services/pdf_font_loader.dart';
 import 'package:billx/core/theme/app_theme.dart';
@@ -11,7 +14,37 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+class _CrossPlatformGoldenComparator extends LocalFileComparator {
+  _CrossPlatformGoldenComparator(super.testFile);
+
+  @override
+  Future<bool> compare(Uint8List imageBytes, Uri golden) async {
+    final result = await GoldenFileComparator.compareLists(
+      imageBytes,
+      await getGoldenBytes(golden),
+    );
+    // Cross-OS Skia/FreeType anti-aliasing on Linux CI can shift edge pixels
+    // slightly compared to Windows-generated goldens; keep Windows exact (0%).
+    final maxDiff = Platform.isWindows ? 0.0 : 0.02;
+    if (result.passed || result.diffPercent <= maxDiff) {
+      result.dispose();
+      return true;
+    }
+    final error = await generateFailureOutput(result, golden, basedir);
+    result.dispose();
+    throw FlutterError(error);
+  }
+}
+
 void main() {
+  setUpAll(() {
+    final previous = goldenFileComparator;
+    if (previous is LocalFileComparator) {
+      goldenFileComparator = _CrossPlatformGoldenComparator(
+        previous.basedir.resolve('invoice_render_golden_test.dart'),
+      );
+    }
+  });
   InvoiceDetail buildSampleInvoice({
     required String currency,
     required String issuerName,
@@ -26,11 +59,7 @@ void main() {
   }) {
     return InvoiceDetail(
       invoiceNumber: 'INV-$currency-001',
-      issuer: BusinessEntity(
-        name: issuerName,
-        initials: 'BX',
-        gstin: taxId,
-      ),
+      issuer: BusinessEntity(name: issuerName, initials: 'BX', gstin: taxId),
       client: ClientAddress(
         clientName: clientName,
         address: 'Downtown District',
@@ -64,41 +93,48 @@ void main() {
   }
 
   group('Phase 6.2 Fonts, Offline GoogleFonts & Unified InvoiceRenderModel', () {
-    testWidgets('GoogleFonts loads bundled Inter offline with allowRuntimeFetching=false',
-        (tester) async {
-      GoogleFonts.config.allowRuntimeFetching = false;
-      expect(GoogleFonts.config.allowRuntimeFetching, isFalse);
+    testWidgets(
+      'GoogleFonts loads bundled Inter offline with allowRuntimeFetching=false',
+      (tester) async {
+        GoogleFonts.config.allowRuntimeFetching = false;
+        expect(GoogleFonts.config.allowRuntimeFetching, isFalse);
 
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.lightTheme,
-          home: Scaffold(
-            body: Column(
-              children: [
-                Text('BillX Header', style: AppTextStyles.storeTitle),
-                Text('₹1,180.00', style: AppTextStyles.salesHeroAmount),
-                Text('Subtitle', style: AppTextStyles.cardSubtitle),
-              ],
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: Scaffold(
+              body: Column(
+                children: [
+                  Text('BillX Header', style: AppTextStyles.storeTitle),
+                  Text('₹1,180.00', style: AppTextStyles.salesHeroAmount),
+                  Text('Subtitle', style: AppTextStyles.cardSubtitle),
+                ],
+              ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.text('BillX Header'), findsOneWidget);
-      expect(find.text('₹1,180.00'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
+        expect(find.text('BillX Header'), findsOneWidget);
+        expect(find.text('₹1,180.00'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
 
-    test('PdfFontLoader includes NotoSans and NotoSansArabic fallbacks', () async {
-      PdfFontLoader.resetCache();
-      final theme = await PdfFontLoader.loadTheme();
-      expect(theme.defaultTextStyle.font, isNotNull);
-      expect(theme.defaultTextStyle.fontFallback.length, greaterThanOrEqualTo(3));
-    });
+    test(
+      'PdfFontLoader includes NotoSans and NotoSansArabic fallbacks',
+      () async {
+        PdfFontLoader.resetCache();
+        final theme = await PdfFontLoader.loadTheme();
+        expect(theme.defaultTextStyle.font, isNotNull);
+        expect(
+          theme.defaultTextStyle.fontFallback.length,
+          greaterThanOrEqualTo(3),
+        );
+      },
+    );
 
-    test('InvoiceRenderModel normalizes INR, AED and SAR currency symbols and tax rows',
-        () {
+    test('InvoiceRenderModel normalizes INR, AED and SAR currency symbols and tax rows', () {
       final inrModel = InvoiceRenderModel.fromInvoiceDetail(
         buildSampleInvoice(
           currency: 'INR',
@@ -149,8 +185,7 @@ void main() {
       expect(sarModel.totalFormatted, 'SAR 1150.00');
     });
 
-    test('generateInvoicePdf renders INR (₹), AED and SAR (Arabic) without missing fonts',
-        () async {
+    test('generateInvoicePdf renders INR (₹), AED and SAR (Arabic) without missing fonts', () async {
       for (final inv in [
         buildSampleInvoice(
           currency: 'INR',
@@ -184,7 +219,10 @@ void main() {
           invoice: inv,
           layout: 'Classic',
         );
-        expect(pdfBytes.sublist(0, 4), equals([0x25, 0x50, 0x44, 0x46])); // %PDF
+        expect(
+          pdfBytes.sublist(0, 4),
+          equals([0x25, 0x50, 0x44, 0x46]),
+        ); // %PDF
         expect(pdfBytes.length, greaterThan(5000));
       }
     });
