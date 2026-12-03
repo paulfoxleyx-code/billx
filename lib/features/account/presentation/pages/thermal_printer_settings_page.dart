@@ -364,29 +364,51 @@ class _ThermalPrinterSettingsPageState
                     ],
                   ),
                   const SizedBox(height: 6),
-                  const Text(
-                    'Select a paired Bluetooth thermal printer (POS-58 / POS-80) to connect.',
-                    style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                  Text(
+                    ThermalPrinterService.instance.isIosBleOnly
+                        ? 'Scanning BLE thermal printers only (iOS does not support generic Classic SPP/RFCOMM printers).'
+                        : 'Select a paired Bluetooth thermal printer (POS-58 / POS-80) to connect.',
+                    style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
                   ),
                   const SizedBox(height: 12),
-                  // Help banner
+                  // Help banner (iOS BLE-only notice or Android pairing guidance)
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF0FDF4),
+                      color: ThermalPrinterService.instance.isIosBleOnly
+                          ? const Color(0xFFFFFBEB)
+                          : const Color(0xFFF0FDF4),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFFBBF7D0)),
+                      border: Border.all(
+                        color: ThermalPrinterService.instance.isIosBleOnly
+                            ? const Color(0xFFFDE68A)
+                            : const Color(0xFFBBF7D0),
+                      ),
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      children: const [
-                        Icon(Icons.lightbulb_outline_rounded, color: Color(0xFF16A34A), size: 18),
-                        SizedBox(width: 8),
+                      children: [
+                        Icon(
+                          ThermalPrinterService.instance.isIosBleOnly
+                              ? Icons.bluetooth_searching_rounded
+                              : Icons.lightbulb_outline_rounded,
+                          color: ThermalPrinterService.instance.isIosBleOnly
+                              ? const Color(0xFFD97706)
+                              : const Color(0xFF16A34A),
+                          size: 18,
+                        ),
+                        const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'Make sure your printer is powered ON and paired in your phone Bluetooth settings (PIN is usually 0000 or 1234).',
-                            style: TextStyle(fontSize: 12, color: Color(0xFF166534), height: 1.35),
+                            ThermalPrinterService.instance.discoveryHelpMessage,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: ThermalPrinterService.instance.isIosBleOnly
+                                  ? const Color(0xFF92400E)
+                                  : const Color(0xFF166534),
+                              height: 1.35,
+                            ),
                           ),
                         ),
                       ],
@@ -506,10 +528,12 @@ class _ThermalPrinterSettingsPageState
                                   ),
                                 ),
                                 const SizedBox(height: 4),
-                                const Text(
-                                  'Bluetooth thermal printers must be paired in your phone or tablet\'s system settings before BillX can connect.',
+                                Text(
+                                  ThermalPrinterService.instance.isIosBleOnly
+                                      ? 'iPhone/iPad scans Bluetooth Low Energy (BLE) printers only. Generic Bluetooth Classic (SPP/RFCOMM) printers are not supported on iOS.'
+                                      : 'Bluetooth thermal printers must be paired in your phone or tablet\'s system settings before BillX can connect.',
                                   textAlign: TextAlign.center,
-                                  style: TextStyle(fontSize: 12, color: Color(0xFF64748B), height: 1.35),
+                                  style: const TextStyle(fontSize: 12, color: Color(0xFF64748B), height: 1.35),
                                 ),
                                 const SizedBox(height: 14),
                                 Container(
@@ -1499,12 +1523,17 @@ class _ThermalPrinterSettingsPageState
                       ),
                     ),
                   ],
-                  if (_isBluetoothOn)
+                  if (_isBluetoothOn &&
+                      ThermalPrinterService.instance.isPlatformSupported)
                     TextButton.icon(
                       onPressed: _showPrinterDiscoverySheet,
                       icon: const Icon(Icons.search_rounded, size: 16),
                       label: Text(
-                        _savedMac != null ? 'Pair New' : 'Pair / Discover Printers',
+                        ThermalPrinterService.instance.isIosBleOnly
+                            ? 'Scan BLE Printers'
+                            : (_savedMac != null
+                                ? 'Pair New'
+                                : 'Pair / Discover Printers'),
                         style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
                       ),
                       style: TextButton.styleFrom(

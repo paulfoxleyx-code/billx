@@ -30,8 +30,18 @@ class FirebaseNotificationService {
   String? _fcmToken;
   String? get fcmToken => _fcmToken;
 
+  static bool get isSupportedPlatform =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
+
   Future<void> initialize() async {
     if (_isInitialized) return;
+    if (!isSupportedPlatform) {
+      debugPrint(
+          'FirebaseNotificationService skipped on unsupported platform ($defaultTargetPlatform).');
+      return;
+    }
 
     final messaging = _messaging;
     if (messaging == null) {
@@ -114,6 +124,7 @@ class FirebaseNotificationService {
 
   /// Subscribe to specific admin or branch topic
   Future<void> subscribeToTopic(String topic) async {
+    if (!isSupportedPlatform) return;
     final messaging = _messaging;
     if (messaging == null) return;
     try {
@@ -126,6 +137,7 @@ class FirebaseNotificationService {
 
   /// Unsubscribe from topic
   Future<void> unsubscribeFromTopic(String topic) async {
+    if (!isSupportedPlatform) return;
     final messaging = _messaging;
     if (messaging == null) return;
     try {

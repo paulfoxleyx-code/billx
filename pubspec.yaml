@@ -44,7 +44,6 @@ dependencies:
   esc_pos_utils_plus: ^2.0.4
   drift: ^2.35.0
   drift_flutter: ^0.3.1
-  sqlite3_flutter_libs: ^0.6.0+eol
   shared_preferences: ^2.5.5
   url_launcher: ^6.3.2
   pdf: ^3.13.1

@@ -44,6 +44,14 @@ class InvoicePdfService {
     'Inter',
   ];
 
+  static bool get _isMobileNative =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
+
+  @visibleForTesting
+  static bool get isMobileShareSupported => _isMobileNative;
+
   /// Converts a [QuickBillDraft] to an [InvoiceDetail] domain entity.
   static InvoiceDetail draftToInvoiceDetail(
     QuickBillDraft draft, {
@@ -1086,17 +1094,19 @@ class InvoicePdfService {
         'Tax Invoice ${model.invoiceNumber} (${model.issuerName}) · ${model.totalFormatted}';
     final cleanPhone = normalizePhoneNumber(phoneNumber);
 
-    try {
-      final result = await WhatsAppShare.share(
-        phone: cleanPhone,
-        files: [ShareFile.fromPath(file.path)],
-        text: caption,
-      );
-      if (result.isSuccess) {
-        return true;
+    if (_isMobileNative) {
+      try {
+        final result = await WhatsAppShare.share(
+          phone: cleanPhone,
+          files: [ShareFile.fromPath(file.path)],
+          text: caption,
+        );
+        if (result.isSuccess) {
+          return true;
+        }
+      } catch (e) {
+        debugPrint('WhatsAppShare error: $e');
       }
-    } catch (e) {
-      debugPrint('WhatsAppShare error: $e');
     }
 
     try {
@@ -1132,32 +1142,34 @@ class InvoicePdfService {
         'Tax Invoice ${invoice.invoiceNumber} - ${invoice.issuer.name}';
     final emailBody = buildEmailBody(invoice: invoice, layout: layout);
 
-    try {
-      final email = Email(
-        body: emailBody,
-        subject: emailSubject,
-        recipients: emailAddress.isNotEmpty ? [emailAddress] : [],
-        attachmentPaths: [file.path],
-        isHTML: false,
-      );
-      await FlutterEmailSender.send(email);
-      return true;
-    } catch (e) {
-      debugPrint('FlutterEmailSender error: $e. Falling back to mailto:');
+    if (_isMobileNative) {
       try {
-        final mailtoUri = Uri(
-          scheme: 'mailto',
-          path: emailAddress,
-          queryParameters: {
-            'subject': emailSubject,
-            'body': emailBody,
-          },
+        final email = Email(
+          body: emailBody,
+          subject: emailSubject,
+          recipients: emailAddress.isNotEmpty ? [emailAddress] : [],
+          attachmentPaths: [file.path],
+          isHTML: false,
         );
-        return await launchUrl(mailtoUri, mode: LaunchMode.externalApplication);
-      } catch (err) {
-        debugPrint('Mailto fallback error: $err');
-        return false;
+        await FlutterEmailSender.send(email);
+        return true;
+      } catch (e) {
+        debugPrint('FlutterEmailSender error: $e. Falling back to mailto:');
       }
+    }
+    try {
+      final mailtoUri = Uri(
+        scheme: 'mailto',
+        path: emailAddress,
+        queryParameters: {
+          'subject': emailSubject,
+          'body': emailBody,
+        },
+      );
+      return await launchUrl(mailtoUri, mode: LaunchMode.externalApplication);
+    } catch (err) {
+      debugPrint('Mailto fallback error: $err');
+      return false;
     }
   }
 
@@ -1414,17 +1426,19 @@ class InvoicePdfService {
         'Tax Invoice ${model.invoiceNumber} (${model.issuerName}) · ${model.totalFormatted}';
     final cleanPhone = normalizePhoneNumber(phoneNumber);
 
-    try {
-      final result = await WhatsAppShare.share(
-        phone: cleanPhone,
-        files: [ShareFile.fromPath(file.path)],
-        text: caption,
-      );
-      if (result.isSuccess) {
-        return true;
+    if (_isMobileNative) {
+      try {
+        final result = await WhatsAppShare.share(
+          phone: cleanPhone,
+          files: [ShareFile.fromPath(file.path)],
+          text: caption,
+        );
+        if (result.isSuccess) {
+          return true;
+        }
+      } catch (e) {
+        debugPrint('WhatsAppShare image error: $e');
       }
-    } catch (e) {
-      debugPrint('WhatsAppShare image error: $e');
     }
 
     try {

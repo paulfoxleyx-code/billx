@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'package:barcode_widget/barcode_widget.dart' as bw;
 import 'package:esc_pos_utils_plus/esc_pos_utils_plus.dart' as esc;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb, visibleForTesting;
 import 'package:flutter/widgets.dart';
 // ignore: depend_on_referenced_packages
 import 'package:image/image.dart' as img;
@@ -71,6 +73,44 @@ class ThermalPrinterService with WidgetsBindingObserver {
   }
 
   static final ThermalPrinterService instance = ThermalPrinterService._();
+
+  @visibleForTesting
+  static TargetPlatform? debugPlatformOverride;
+
+  @visibleForTesting
+  static bool? debugIsWebOverride;
+
+  bool get _effectiveIsWeb => debugIsWebOverride ?? kIsWeb;
+  TargetPlatform get _effectivePlatform =>
+      debugPlatformOverride ?? defaultTargetPlatform;
+
+  /// Bluetooth thermal printing via `print_bluetooth_thermal` is supported on
+  /// Android and iOS only. Desktop and web targets return clean no-ops.
+  bool get isPlatformSupported =>
+      !_effectiveIsWeb &&
+      (_effectivePlatform == TargetPlatform.android ||
+          _effectivePlatform == TargetPlatform.iOS);
+
+  /// `print_bluetooth_thermal` uses CoreBluetooth (`CBCentralManager`) on iOS,
+  /// which discovers and prints to BLE peripherals only. Generic Bluetooth
+  /// Classic (SPP/RFCOMM) thermal printers cannot work on iPhone/iPad.
+  bool get isIosBleOnly =>
+      !_effectiveIsWeb && _effectivePlatform == TargetPlatform.iOS;
+
+  String get discoveryModeLabel => isIosBleOnly
+      ? 'Bluetooth Low Energy (BLE) Only'
+      : (isPlatformSupported ? 'Bluetooth Classic & BLE' : 'Unsupported Platform');
+
+  String get discoveryHelpMessage {
+    if (!isPlatformSupported) {
+      return 'Bluetooth thermal printing is only supported on Android and iOS mobile devices.';
+    }
+    if (isIosBleOnly) {
+      return 'iOS supports Bluetooth Low Energy (BLE) thermal printers only. '
+          'Generic Bluetooth Classic (SPP/RFCOMM) printers are not supported on iPhone or iPad.';
+    }
+    return 'Make sure your printer is powered ON and paired in your phone Bluetooth settings (PIN is usually 0000 or 1234).';
+  }
 
   static const String _keySavedPrinterMac = 'billx_pref_thermal_printer_mac';
   static const String _keySavedPrinterName = 'billx_pref_thermal_printer_name';
@@ -183,6 +223,10 @@ class ThermalPrinterService with WidgetsBindingObserver {
 
   /// Check whether Bluetooth is turned ON on the device.
   Future<bool> isBluetoothEnabled() async {
+    if (!isPlatformSupported) {
+      isBluetoothEnabledNotifier.value = false;
+      return false;
+    }
     try {
       final bool enabled = await PrintBluetoothThermal.bluetoothEnabled;
       isBluetoothEnabledNotifier.value = enabled;
@@ -194,6 +238,7 @@ class ThermalPrinterService with WidgetsBindingObserver {
 
   /// Check whether Bluetooth runtime permissions are granted.
   Future<bool> isPermissionGranted() async {
+    if (!isPlatformSupported) return false;
     try {
       return await PrintBluetoothThermal.isPermissionBluetoothGranted;
     } catch (_) {
@@ -201,8 +246,13 @@ class ThermalPrinterService with WidgetsBindingObserver {
     }
   }
 
-  /// Retrieve list of paired Bluetooth devices (Printers).
+  /// Retrieve list of paired/discovered Bluetooth devices (Printers).
+  ///
+  /// Note: On iOS, `print_bluetooth_thermal` scans CoreBluetooth BLE
+  /// peripherals only (generic Bluetooth Classic SPP/RFCOMM printers do not
+  /// appear on iOS).
   Future<List<BluetoothInfo>> getPairedPrinters() async {
+    if (!isPlatformSupported) return const [];
     try {
       final List<BluetoothInfo> devices = await PrintBluetoothThermal.pairedBluetooths;
       return devices;
@@ -211,8 +261,12 @@ class ThermalPrinterService with WidgetsBindingObserver {
     }
   }
 
-  /// Connect to thermal printer by its MAC address and optionally track its name.
+  /// Connect to thermal printer by its MAC/BLE UUID address and track its name.
   Future<bool> connect(String macAddress, {String? name}) async {
+    if (!isPlatformSupported) {
+      connectionNotifier.value = false;
+      return false;
+    }
     try {
       final bool connected = await PrintBluetoothThermal.connect(macPrinterAddress: macAddress);
       if (connected) {
@@ -237,6 +291,13 @@ class ThermalPrinterService with WidgetsBindingObserver {
   /// Disconnect from the currently connected printer.
   /// If [temporary] is true, pauses auto-reconnecting until next user interaction or app resume.
   Future<bool> disconnect({bool temporary = true}) async {
+    if (!isPlatformSupported) {
+      _connectedMac = null;
+      _connectedName = null;
+      connectionNotifier.value = false;
+      if (temporary) _isExplicitlyDisconnected = true;
+      return false;
+    }
     try {
       final res = await PrintBluetoothThermal.disconnect;
       _connectedMac = null;
@@ -259,6 +320,12 @@ class ThermalPrinterService with WidgetsBindingObserver {
 
   /// Check whether the printer is currently connected.
   Future<bool> isConnected() async {
+    if (!isPlatformSupported) {
+      _connectedMac = null;
+      _connectedName = null;
+      connectionNotifier.value = false;
+      return false;
+    }
     try {
       final bool status = await PrintBluetoothThermal.connectionStatus;
       if (!status) {
@@ -374,6 +441,14 @@ class ThermalPrinterService with WidgetsBindingObserver {
   /// and automatically attempts connection to the saved default printer if not yet connected.
   /// Returns a [PrinterConnectResult] with an end-user actionable message.
   Future<PrinterConnectResult> ensureReadyForPrinting() async {
+    if (!isPlatformSupported) {
+      return const PrinterConnectResult(
+        success: false,
+        message:
+            'Bluetooth thermal printing is only supported on Android and iOS devices.',
+        state: PrinterConnectionState.bluetoothOff,
+      );
+    }
     final bool btOn = await isBluetoothEnabled();
     if (!btOn) {
       return const PrinterConnectResult(
@@ -431,13 +506,16 @@ class ThermalPrinterService with WidgetsBindingObserver {
 
     return PrinterConnectResult(
       success: false,
-      message: 'Device not connected. Could not connect to "${savedName ?? "printer"}". Ensure printer is powered ON and in Bluetooth range.',
+      message: isIosBleOnly
+          ? 'Could not connect to "${savedName ?? "printer"}". On iOS only Bluetooth Low Energy (BLE) printers are supported; generic Bluetooth Classic (SPP/RFCOMM) printers are incompatible.'
+          : 'Device not connected. Could not connect to "${savedName ?? "printer"}". Ensure printer is powered ON and in Bluetooth range.',
       state: PrinterConnectionState.disconnected,
     );
   }
 
   /// Send raw ESC/POS bytes to the connected printer.
   Future<bool> printBytes(List<int> bytes) async {
+    if (!isPlatformSupported) return false;
     try {
       final bool result = await PrintBluetoothThermal.writeBytes(bytes);
       return result;

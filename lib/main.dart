@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -27,13 +29,17 @@ void main() async {
     preferencesDataSource: prefDataSource,
   );
 
-  try {
-    await Firebase.initializeApp(
-      options: DefaultFirebaseOptions.currentPlatform,
-    );
-    await InjectionContainer.notificationManager.initialize();
-  } catch (e) {
-    debugPrint('Notification/Firebase init: $e');
+  if (!kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS)) {
+    try {
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
+      );
+      await InjectionContainer.notificationManager.initialize();
+    } catch (e) {
+      debugPrint('Notification/Firebase init: $e');
+    }
   }
 
   SystemChrome.setSystemUIOverlayStyle(

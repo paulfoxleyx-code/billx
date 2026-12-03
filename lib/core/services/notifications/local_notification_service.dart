@@ -9,8 +9,18 @@ class LocalNotificationService {
   bool _isInitialized = false;
   bool get isInitialized => _isInitialized;
 
+  static bool get isSupportedPlatform =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
+
   Future<void> initialize() async {
     if (_isInitialized) return;
+    if (!isSupportedPlatform) {
+      debugPrint(
+          'LocalNotificationService skipped on unsupported platform ($defaultTargetPlatform).');
+      return;
+    }
 
     try {
       const androidSettings =
@@ -92,8 +102,9 @@ class LocalNotificationService {
     Importance importance = Importance.high,
     Priority priority = Priority.high,
   }) async {
-    if (!_isInitialized) {
-      debugPrint('LocalNotificationService not initialized; skipping notification.');
+    if (!isSupportedPlatform || !_isInitialized) {
+      debugPrint(
+          'LocalNotificationService not active on this platform; skipping notification.');
       return;
     }
     try {
