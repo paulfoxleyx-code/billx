@@ -486,7 +486,7 @@ void main() {
       expect(emailBody, contains('INV-2026-049'));
       expect(emailBody, contains('Classic'));
       expect(emailBody, contains('Cowpea Beans'));
-      expect(emailBody, contains('Rs. 24.00'));
+      expect(emailBody, contains('₹24.00'));
       expect(emailBody, contains('Walk-in Customer'));
       expect(emailBody, contains('Ananya Stores'));
     });
