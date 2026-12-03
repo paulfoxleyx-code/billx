@@ -98,29 +98,31 @@ class BillCalculationSummary extends StatelessWidget {
         ),
         const SizedBox(height: 12),
 
-        // Tax breakdown: CGST+SGST vs IGST or VAT / Sales Tax
+        // Tax Row + CGST/SGST or IGST split detail
+        _buildSummaryRow(
+          label:
+              '${breakdown.currency == 'INR' ? 'GST' : 'Tax'} · ${draft.gstPercentage.toStringAsFixed(draft.gstPercentage % 1 == 0 ? 0 : 1)}%',
+          value: '$symbol${taxTotalMajor.toStringAsFixed(2)}',
+        ),
         if (breakdown.supplyType == SupplyType.intraState &&
             breakdown.taxTotalMinor > 0) ...[
-          _buildSummaryRow(
-            label: 'CGST',
-            value: '$symbol${cgstMajor.toStringAsFixed(2)}',
-          ),
-          const SizedBox(height: 8),
-          _buildSummaryRow(
-            label: 'SGST',
-            value: '$symbol${sgstMajor.toStringAsFixed(2)}',
+          const SizedBox(height: 4),
+          Align(
+            alignment: Alignment.centerRight,
+            child: Text(
+              'CGST $symbol${cgstMajor.toStringAsFixed(2)} • SGST $symbol${sgstMajor.toStringAsFixed(2)}',
+              style: AppTextStyles.cardSubtitle.copyWith(fontSize: 12),
+            ),
           ),
         ] else if (breakdown.supplyType == SupplyType.interState &&
             breakdown.taxTotalMinor > 0) ...[
-          _buildSummaryRow(
-            label: 'IGST (${draft.gstPercentage.toStringAsFixed(draft.gstPercentage % 1 == 0 ? 0 : 1)}%)',
-            value: '$symbol${igstMajor.toStringAsFixed(2)}',
-          ),
-        ] else ...[
-          _buildSummaryRow(
-            label:
-                '${breakdown.currency == 'INR' ? 'GST' : 'Tax'} · ${draft.gstPercentage.toStringAsFixed(draft.gstPercentage % 1 == 0 ? 0 : 1)}%',
-            value: '$symbol${taxTotalMajor.toStringAsFixed(2)}',
+          const SizedBox(height: 4),
+          Align(
+            alignment: Alignment.centerRight,
+            child: Text(
+              'IGST $symbol${igstMajor.toStringAsFixed(2)}',
+              style: AppTextStyles.cardSubtitle.copyWith(fontSize: 12),
+            ),
           ),
         ],
         const SizedBox(height: 16),
