@@ -93,3 +93,20 @@ This file records product and architectural defaults chosen during the BillX aud
 ### 18. Optional SQLCipher Database Encryption (Deferred Beyond Branch Allow-List)
 - **Decision:** Defer swapping `sqlite3_flutter_libs` for `sqlcipher_flutter_libs` (Phase 4 Item 3, marked optional). When scheduled on a dedicated native security pass, generate a 256-bit DB key in `flutter_secure_storage` (Keystore/Keychain) and run a one-time `sqlcipher_export()` migration for pre-existing plaintext databases tested on physical Android/iOS targets.
 - **Rationale:** Keeps dependencies within the branch allow-list (`barcode_widget`, `flutter_secure_storage`, `local_auth`) and avoids shipping untested native SQLCipher library swaps without device verification.
+
+
+---
+
+## Phase 5 Decisions — Compile-Time Feature Gates & Honest Surface Boundaries
+
+### 19. Compile-Time Flags Forced OFF in Release (`FeatureFlags`)
+- **Decision:** Introduce `FeatureFlags` backed by `--dart-define` booleans (`ENABLE_SYNC`, `ENABLE_AI_ASSISTANT`, `ENABLE_USB_PRINTING`, `ENABLE_DEMO_DATA`), defaulting all four to `false` and forcing all four strictly to `false` whenever `isReleaseBuild` (`!kDebugMode`) is true. All `*MockDataSource.enableDemo*` toggles and debug fallback catalogs respect `FeatureFlags.isReleaseBuild` and `FeatureFlags.enableDemoData`.
+- **Rationale:** Guarantees unfinished capabilities and synthetic sample catalogs cannot ship enabled in release binaries even if misconfigured.
+
+### 20. Gated Sync, AI Vision, USB POS Printing & VAT Invoice Wording
+- **Decision:**
+  - **Sync:** Hide `SyncStatusCard` on `DashboardPage` and make `DashboardBloc._onTriggerSync` a no-op when `!FeatureFlags.enableSync`, updating `AppSettingsPage`'s `Backup & export` subtitle to reflect local backups. Planned Sync page contract: Free tier shows local on-device records summary in a sheet; Pro tier shows the pending sync queue list once backend sync is implemented.
+  - **AI Vision:** Guard `AiVisionRepositoryImpl.processVisionAndPrompt` (throws `UnsupportedError` when `!FeatureFlags.enableAiAssistant`), hide `AiAssistantBannerCard`, `'AI & Automation'` settings, and `AddProductPage` AI shortcut, and render an unavailable screen if `AiVisionPromptPage` is opened directly. Production AI Vision must route through an authenticated backend proxy or Firebase AI Logic with App Check—never with an embedded client API key.
+  - **USB Printing:** Gate the `usb` ('USB / Network POS') option and `/ USB` claims in `SelectPrintingModePage`, `ThermalPrinterSettingsPage`, `BillingType.thermal.description`, `BusinessSetupPage`, `MyLogoPage`, `AppSettingsPage`, and `PaymentCollectedPage` behind `FeatureFlags.enableUsbPrinting`, defaulting stored `'usb'` preferences safely to `'bluetooth'` while only `print_bluetooth_thermal` is implemented.
+  - **Saudi Tax Copy:** Rename `'ZATCA VAT (15%)'` and `'ZATCA Tax Identification Number'` in `CountryTaxConfig` to `'VAT invoice (15%)'` and `'VAT invoice Tax Identification Number'` until ZATCA TLV/XML CSID compliance is implemented.
+- **Rationale:** Prevents presenting simulated, offline-stubbed, or regulatory-unverified features as working production capabilities.
