@@ -110,3 +110,28 @@ This file records product and architectural defaults chosen during the BillX aud
   - **USB Printing:** Gate the `usb` ('USB / Network POS') option and `/ USB` claims in `SelectPrintingModePage`, `ThermalPrinterSettingsPage`, `BillingType.thermal.description`, `BusinessSetupPage`, `MyLogoPage`, `AppSettingsPage`, and `PaymentCollectedPage` behind `FeatureFlags.enableUsbPrinting`, defaulting stored `'usb'` preferences safely to `'bluetooth'` while only `print_bluetooth_thermal` is implemented.
   - **Saudi Tax Copy:** Rename `'ZATCA VAT (15%)'` and `'ZATCA Tax Identification Number'` in `CountryTaxConfig` to `'VAT invoice (15%)'` and `'VAT invoice Tax Identification Number'` until ZATCA TLV/XML CSID compliance is implemented.
 - **Rationale:** Prevents presenting simulated, offline-stubbed, or regulatory-unverified features as working production capabilities.
+
+
+---
+
+## Phase 6 Decisions — Tax Correctness, Offline Fonts & Platform Cleanup
+
+### 21. Versioned Tax Catalog & India GST 2.0 Effective Date (Sep 22, 2025)
+- **Decision:** Move tax rules out of UI code into versioned data (`assets/data/tax_rates_catalog.json` + `TaxRulesCatalog` + embedded pure-Dart fallback mirror). Per India's 56th GST Council reform notifications effective **22 September 2025** (`indiaGstReformDate`), new Indian invoices/products offer only the rationalized `[0%, 5%, 18%, 40%]` slabs, while retired `12%` and `28%` rates remain selectable strictly for pre-22-Sep-2025 / existing invoices (`isExistingInvoice: true`). US (`USD`) and Canada (`CAD`) use per-business custom sales/GST+HST rates persisted on `OnboardingPreferences.customTaxRate` via `BusinessTaxLocationPage` and `InvoiceSettingsPage`.
+- **Rationale:** Keeps historic invoices immutable and legally accurate across tax regime reforms while avoiding hardcoded single-rate assumptions in destination-based US/Canadian tax jurisdictions.
+
+### 22. Half-Up Minor-Unit Rounding & Intra/Inter-State GST Split Rule
+- **Decision:** Centralize all tax math in `TaxCalculator` operating on integer minor units using symmetric **Half-Up** rounding (`roundHalfUp(num, denom) = (num + denom ~/ 2) ~/ denom`). Proportional bill-level discounts allocate line by line (`last line absorbs remainder`), inclusive pricing extracts taxable base via `roundHalfUp(afterDiscount * 10000, 10000 + rateBp)` so `subtotal - discount + tax == grandTotal` reconciles cleanly, and intra-state Indian supply splits GST via `cgst = taxTotal ~/ 2`, `sgst = taxTotal - cgst` so `CGST + SGST == taxTotal` holds to the exact paisa even on odd minor-unit tax totals (inter-state via seller state vs `Party.stateCode` / `placeOfSupply` assigns 100% to `IGST`).
+- **Rationale:** Eliminates floating-point drift, guarantees deterministic totals across UI preview, Drift storage, PDF, and PNG Canvas, and documents the exact rounding convention for auditability.
+
+### 23. Unified `InvoiceRenderModel` & Offline Bundled Fonts
+- **Decision:** Set `GoogleFonts.config.allowRuntimeFetching = false;` at startup (`main.dart`) and bundle all static `Inter` (`Light`, `Regular`, `Medium`, `SemiBold`, `Bold`, `ExtraBold`), `NotoSans` (`Regular`, `Bold`), and `NotoSansArabic` (`Regular`, `Bold`) TTF assets in `assets/fonts/` and `pubspec.yaml`. Build one `InvoiceRenderModel` shared across `InvoicePdfService`'s PDF generator (`PdfFontLoader.loadTheme()` with `NotoSans` + `NotoSansArabic` `fontFallback`), PNG Canvas painter, WhatsApp caption, and email summary, using `Money.symbolFor` (`₹`, `AED `, `SAR `, `$`) instead of hardcoded `'Rs. '`.
+- **Rationale:** Eliminates network font fetching at runtime, prevents missing glyph boxes (`₹` / Arabic) on any OS, and prevents divergence between PDF and Canvas image outputs.
+
+### 24. Android System Photo Picker & Least-Privilege Manifest Permissions
+- **Decision:** Remove `READ_MEDIA_IMAGES`, `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`, and `RECEIVE_BOOT_COMPLETED` (no scheduled alarms/notifications in `lib/`) from `android/app/src/main/AndroidManifest.xml`, cap legacy `BLUETOOTH` and `BLUETOOTH_ADMIN` at `android:maxSdkVersion="30"`, and update `AppPermissionService.requestPhotosPermission` + `ImagePickerService.pickImageFromGallery` to invoke the OS system Photo Picker directly without requesting broad Photos/Storage runtime permissions. Confirm `targetSdk` inherits `flutter.targetSdkVersion` (`36`, meeting Play Store API 35/36 requirements).
+- **Rationale:** Satisfies Google Play Photo and Video Permissions policy (`Photo Picker`) and Android 12+ (`API 31+`) scoped Bluetooth permission requirements.
+
+### 25. iOS BLE-Only Thermal Support, `sqlite3_flutter_libs` Removal & Mobile Platform Guards
+- **Decision:** Confirm `print_bluetooth_thermal` on iOS uses `CoreBluetooth` (`CBCentralManager` BLE-only) and update `ThermalPrinterService` + `ThermalPrinterSettingsPage` to indicate BLE-only scanning and warn that generic Bluetooth Classic (`SPP`/`RFCOMM`) printers are unsupported on iOS. Remove the redundant direct `sqlite3_flutter_libs` dependency from `pubspec.yaml` (`sqlite3` resolves cleanly to `3.5.2`), restrict `firebase.json` and `DefaultFirebaseOptions` to `android` and `ios` (`web`, `windows`, `macos` removed), and add mobile-only guards around `Firebase.initializeApp`, `LocalNotificationService`, `FirebaseNotificationService`, `ThermalPrinterService`, `WhatsAppShare`, and `FlutterEmailSender`.
+- **Rationale:** Prevents misleading printer pairing expectations on iOS and eliminates `MissingPluginException` crashes if invoked outside Android/iOS runtimes.
