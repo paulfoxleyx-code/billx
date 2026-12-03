@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import '../utils/invoice_number_formatter.dart';
@@ -328,8 +330,10 @@ class DocumentSeries extends Table {
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? e]) : super(e ?? _openConnection());
 
+  static const int currentSchemaVersion = 2;
+
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => currentSchemaVersion;
 
   static QueryExecutor _openConnection() {
     return driftDatabase(
@@ -1110,6 +1114,19 @@ class AppDatabase extends _$AppDatabase {
       (select(quoteItems)
             ..where((tbl) => tbl.quoteId.equals(quoteId) & tbl.deletedAt.isNull()))
           .get();
+
+  /// Writes a self-contained, consistent point-in-time SQLite snapshot to
+  /// [targetFile] using `VACUUM INTO`. Safe even while WAL transactions exist.
+  Future<void> createVacuumSnapshot(File targetFile) async {
+    if (!await targetFile.parent.exists()) {
+      await targetFile.parent.create(recursive: true);
+    }
+    if (await targetFile.exists()) {
+      await targetFile.delete();
+    }
+    final escapedPath = targetFile.path.replaceAll("'", "''");
+    await customStatement("VACUUM INTO '$escapedPath'");
+  }
 
   /// Deletes all merchant business records inside a single transaction in
   /// child-first FK order (used when isolating a newly signed-in phone account).
