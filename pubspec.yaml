@@ -60,6 +60,9 @@ dependencies:
   barcode_widget: ^2.0.4
   flutter_secure_storage: ^11.2.0
   local_auth: ^3.0.2
+  archive: ^4.3.0
+  xml: ^7.0.1
+  image: ^4.10.1
 
 dev_dependencies:
   flutter_test:
