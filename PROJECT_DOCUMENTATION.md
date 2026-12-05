@@ -330,7 +330,7 @@ Opt-in barcode support applies strictly to non-service products whose category t
   - `!enableAiAssistant`: hides AI assistant entry points and causes `AiVisionRepositoryImpl` to throw `UnsupportedError`.
   - `!enableUsbPrinting`: hides USB/network POS options and coerces stored `'usb'` printer preferences safely to `'bluetooth'`.
   - `!enableDemoData`: disables demo fallback rows in `*MockDataSource` classes and `CategoryProductsPage`.
-- **`AuthConfig` (`lib/core/config/auth_config.dart`):** Reads `DEMO_AUTH` and `HAS_BACKEND_AUTH` (both default `false`; `isDemoAuthEnabled` is always `false` in release builds). In offline release builds without `HAS_BACKEND_AUTH=true`, sign-in never simulates fake SMS OTP acceptance.
+- **`AuthConfig` (`lib/core/config/auth_config.dart`):** Reads `DEMO_AUTH` (default `true` for debug/dev builds) and `HAS_BACKEND_AUTH` (default `false`). `isDemoAuthEnabled` is automatically `false` in release builds or whenever `HAS_BACKEND_AUTH=true`. In offline release builds without `HAS_BACKEND_AUTH=true`, sign-in never simulates fake SMS OTP acceptance.
 
 ---
 
@@ -400,8 +400,8 @@ dart analyze
 flutter test
 flutter build apk --debug
 
-# Debug run with local dev flags (never active in release builds)
-flutter run --dart-define=DEMO_AUTH=true --dart-define=ENABLE_DEMO_DATA=true
+# Debug run with extra local dev demo data (DEMO_AUTH=true by default in debug; never active in release builds)
+flutter run --dart-define=ENABLE_DEMO_DATA=true
 ```
 
 ---
@@ -431,7 +431,7 @@ flutter run --dart-define=DEMO_AUTH=true --dart-define=ENABLE_DEMO_DATA=true
 - [ ] Confirm `flutter build apk --debug` and release `flutter build appbundle` / `flutter build ipa` succeed cleanly.
 
 ### Security, Feature Gates & Data Safety
-- [ ] Verify release build omits demo/dev `--dart-define` overrides (`DEMO_AUTH`, `ENABLE_DEMO_DATA`, `ENABLE_SYNC`, `ENABLE_AI_ASSISTANT`, `ENABLE_USB_PRINTING` all default `false` and stay forced `false` in `!kDebugMode`).
+- [ ] Verify release build omits dev `--dart-define` overrides (`ENABLE_DEMO_DATA`, `ENABLE_SYNC`, `ENABLE_AI_ASSISTANT`, `ENABLE_USB_PRINTING` default `false`, and along with `DEMO_AUTH`, all stay forced `false` in `!kDebugMode`).
 - [ ] If releasing with live authentication, wire remote auth endpoints and build with `--dart-define=HAS_BACKEND_AUTH=true`.
 - [ ] Confirm PIN lock (`PinStorageService` via `flutter_secure_storage`) and biometric fallback (`local_auth`) operate cleanly on physical Android Keystore and iOS Keychain hardware.
 - [ ] Verify Android signing keystore (`signingConfigs.release` in `android/app/build.gradle.kts` currently points to debug keys—replace with production upload keystore before Play Console upload).

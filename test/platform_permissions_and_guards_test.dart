@@ -1,19 +1,22 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:billx/core/di/injection_container.dart';
 import 'package:billx/core/services/app_permission_service.dart';
 import 'package:billx/core/services/notifications/firebase_notification_service.dart';
 import 'package:billx/core/services/notifications/local_notification_service.dart';
 import 'package:billx/core/services/thermal_printer_service.dart';
+import 'package:billx/features/account/presentation/pages/thermal_printer_settings_page.dart';
 import 'package:billx/firebase_options.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   tearDown(() {
-    ThermalPrinterService.debugPlatformOverride = null;
-    ThermalPrinterService.debugIsWebOverride = null;
+    ThermalPrinterService.resetTestOverrides();
     debugDefaultTargetPlatformOverride = null;
   });
 
@@ -168,6 +171,135 @@ void main() {
 
       expect(local.isInitialized, isFalse);
       expect(fb.isInitialized, isFalse);
+    });
+  });
+
+  group('Bluetooth Permission Guards & Readiness Ordering', () {
+    const channel = MethodChannel('groons.web.app/print');
+
+    tearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null);
+      ThermalPrinterService.instance.isBluetoothEnabledNotifier.value = true;
+      ThermalPrinterService.instance.isPermissionGrantedNotifier.value = true;
+      ThermalPrinterService.instance.connectionNotifier.value = false;
+    });
+
+    test(
+        'never invokes native Bluetooth plugin methods when permission is denied',
+        () async {
+      final recordedCalls = <String>[];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+        recordedCalls.add(call.method);
+        if (call.method != 'ispermissionbluetoothgranted') {
+          throw PlatformException(
+            code: 'PERMISSION_DENIED',
+            message:
+                'Bluetooth permission not granted. Please request permission first.',
+          );
+        }
+        return false;
+      });
+
+      ThermalPrinterService.debugPlatformOverride = TargetPlatform.android;
+      ThermalPrinterService.debugPermissionStatusOverride = () async => false;
+
+      final svc = ThermalPrinterService.instance;
+      svc.isBluetoothEnabledNotifier.value = true;
+
+      expect(await svc.isPermissionGranted(), isFalse);
+      expect(await svc.isBluetoothEnabled(), isFalse);
+      expect(await svc.isConnected(), isFalse);
+      expect(await svc.getPairedPrinters(), isEmpty);
+      expect(await svc.connect('AA:BB:CC:DD:EE:FF'), isFalse);
+      expect(await svc.printBytes([0x1B, 0x40]), isFalse);
+      expect(await svc.disconnect(), isFalse);
+      expect(
+        await svc.getDetailedConnectionState(),
+        PrinterConnectionState.permissionDenied,
+      );
+      expect(svc.isBluetoothEnabledNotifier.value, isTrue);
+      expect(recordedCalls, isEmpty);
+    });
+
+    test('ensureReadyForPrinting requests permission first and orders checks properly',
+        () async {
+      SharedPreferences.setMockInitialValues({});
+      ThermalPrinterService.debugPlatformOverride = TargetPlatform.android;
+
+      var granted = false;
+      var requestCalls = 0;
+      ThermalPrinterService.debugPermissionStatusOverride = () async => granted;
+      ThermalPrinterService.debugPermissionRequestOverride = () async {
+        requestCalls++;
+        return false;
+      };
+
+      final svc = ThermalPrinterService.instance;
+      final denied = await svc.ensureReadyForPrinting();
+      expect(requestCalls, 1);
+      expect(denied.success, isFalse);
+      expect(denied.state, PrinterConnectionState.permissionDenied);
+
+      // Simulate user granting permission on second attempt with Bluetooth OFF
+      ThermalPrinterService.debugPermissionRequestOverride = () async {
+        requestCalls++;
+        granted = true;
+        return true;
+      };
+      ThermalPrinterService.debugBluetoothEnabledOverride = () async => false;
+
+      final btOff = await svc.ensureReadyForPrinting();
+      expect(requestCalls, 2);
+      expect(btOff.success, isFalse);
+      expect(btOff.state, PrinterConnectionState.bluetoothOff);
+
+      // With Bluetooth ON and no saved printer, transitions cleanly to noPrinterConfigured
+      ThermalPrinterService.debugBluetoothEnabledOverride = () async => true;
+      final noPrinter = await svc.ensureReadyForPrinting();
+      expect(noPrinter.success, isFalse);
+      expect(noPrinter.state, PrinterConnectionState.noPrinterConfigured);
+    });
+
+    testWidgets(
+        'ThermalPrinterSettingsPage shows permission prompt instead of Bluetooth Off when permission missing',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      InjectionContainer.init();
+      ThermalPrinterService.instance.stopAutoReconnectWatcher();
+      ThermalPrinterService.debugPlatformOverride = TargetPlatform.android;
+
+      var granted = false;
+      ThermalPrinterService.debugPermissionStatusOverride = () async => granted;
+      ThermalPrinterService.debugPermissionRequestOverride = () async {
+        granted = true;
+        return true;
+      };
+      ThermalPrinterService.debugBluetoothEnabledOverride = () async => true;
+
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: ThermalPrinterSettingsPage(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Bluetooth Permission Needed'), findsOneWidget);
+      final allowBtn = find.text('Allow Bluetooth');
+      expect(allowBtn, findsOneWidget);
+      expect(find.text('Bluetooth is Turned Off'), findsNothing);
+
+      await tester.ensureVisible(allowBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(allowBtn);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Bluetooth Permission Needed'), findsNothing);
+      expect(find.text('No Printer Paired'), findsOneWidget);
     });
   });
 }

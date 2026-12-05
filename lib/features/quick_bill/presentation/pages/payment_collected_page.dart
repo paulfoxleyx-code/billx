@@ -7,6 +7,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/responsive_scaler.dart';
+import '../../../../core/services/app_permission_service.dart';
 import '../../../../core/services/thermal_printer_service.dart';
 import '../../../../core/di/injection_container.dart';
 import '../../../account/domain/entities/invoice_layout_template.dart';
@@ -1123,6 +1124,7 @@ class _PaymentCollectedPageState extends State<PaymentCollectedPage> {
             animation: Listenable.merge([
               ThermalPrinterService.instance.connectionNotifier,
               ThermalPrinterService.instance.isBluetoothEnabledNotifier,
+              ThermalPrinterService.instance.isPermissionGrantedNotifier,
               ThermalPrinterService.instance.isAutoConnectingNotifier,
             ]),
             builder: (context, _) {
@@ -1209,7 +1211,16 @@ class _PaymentCollectedPageState extends State<PaymentCollectedPage> {
                   }
 
                   return InkWell(
-                    onTap: () => _openThermalPrinterSettings(context),
+                    onTap: () async {
+                      if (state == PrinterConnectionState.permissionDenied) {
+                        await AppPermissionService.requestBluetoothPermissions(
+                          context,
+                        );
+                        if (mounted) setState(() {});
+                      } else {
+                        _openThermalPrinterSettings(context);
+                      }
+                    },
                     borderRadius: BorderRadius.circular(10),
                     child: Container(
                       margin: const EdgeInsets.only(top: 8),

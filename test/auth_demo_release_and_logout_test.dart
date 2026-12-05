@@ -15,7 +15,7 @@ void main() {
   tearDown(AuthConfig.resetTestOverrides);
 
   group('Phase 3 Demo OTP, Release Auth Safety & ConfirmLogoutPage', () {
-    test('AccountLocalDataSource rejects fake OTP unless debug DEMO_AUTH=true',
+    test('AccountLocalDataSource accepts 123456 by default in debug and disables demo OTP in release or backend mode',
         () async {
       SharedPreferences.setMockInitialValues({});
       final sp = await SharedPreferences.getInstance();
@@ -25,8 +25,21 @@ void main() {
         preferencesDataSource: prefDs,
       );
 
-      // Default (DEMO_AUTH=false) without backend must reject 123456 & random 6 digits
+      // Debug default (DEMO_AUTH defaults to true) accepts 123456 only
+      expect(AuthConfig.demoAuthFlag, isTrue);
+      expect(AuthConfig.isDemoAuthEnabled, isTrue);
+      expect(
+        await accountDs.verifyOtp(phoneNumber: '+91 9876543210', otp: '123456'),
+        isTrue,
+      );
+      expect(
+        await accountDs.verifyOtp(phoneNumber: '+91 9876543210', otp: '999999'),
+        isFalse,
+      );
+
+      // Explicit DEMO_AUTH=false without backend rejects 123456 & random 6 digits
       AuthConfig.setTestOverrides(isReleaseOverride: false, demoAuth: false);
+      expect(AuthConfig.isDemoAuthEnabled, isFalse);
       expect(
         await accountDs.verifyOtp(phoneNumber: '+91 9876543210', otp: '123456'),
         isFalse,
@@ -35,6 +48,14 @@ void main() {
         await accountDs.verifyOtp(phoneNumber: '+91 9876543210', otp: '999999'),
         isFalse,
       );
+
+      // When real backend auth is active, demo OTP is suppressed even in debug
+      AuthConfig.setTestOverrides(
+        isReleaseOverride: false,
+        demoAuth: true,
+        hasBackendAuth: true,
+      );
+      expect(AuthConfig.isDemoAuthEnabled, isFalse);
 
       // Release build without backend must NEVER fake auth even if demoAuth override is true
       AuthConfig.setTestOverrides(
@@ -83,10 +104,9 @@ void main() {
       expect(field.controller?.text, isEmpty);
     });
 
-    testWidgets('VerifyOtpPage pre-fills 123456 and shows banner ONLY in debug DEMO_AUTH=true',
+    testWidgets('VerifyOtpPage pre-fills 123456 and shows banner by default in debug, respecting explicit empty initialCode',
         (tester) async {
       InjectionContainer.init(isAuthenticated: false);
-      AuthConfig.setTestOverrides(isReleaseOverride: false, demoAuth: true);
 
       await tester.pumpWidget(
         const MaterialApp(
@@ -98,6 +118,20 @@ void main() {
       expect(find.text('Demo OTP pre-filled: 123456'), findsOneWidget);
       final field = tester.widget<TextField>(find.byType(TextField));
       expect(field.controller?.text, '123456');
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: VerifyOtpPage(
+            key: UniqueKey(),
+            phoneNumber: '+91 9876543210',
+            initialCode: '',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final emptyField = tester.widget<TextField>(find.byType(TextField));
+      expect(emptyField.controller?.text, isEmpty);
     });
 
     testWidgets(

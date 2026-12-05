@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_dimensions.dart';
 import '../constants/app_text_styles.dart';
+import 'thermal_printer_service.dart';
 
 /// Centralized service to manage runtime Camera permission across Android and
 /// iOS. Photo selection uses the system Photo Picker (`image_picker`), so
@@ -211,6 +212,29 @@ class AppPermissionService {
   static Future<bool> requestPhotosPermission(BuildContext context) async {
     return true;
   }
+
+  /// Requests Bluetooth runtime permissions required for discovering and
+  /// printing to thermal POS printers, showing an App Settings dialog if
+  /// permanently denied.
+  static Future<bool> requestBluetoothPermissions(BuildContext context) async {
+    final granted = await ThermalPrinterService.instance.requestPermissions();
+    if (granted) return true;
+
+    final permanentlyDenied =
+        await ThermalPrinterService.instance.isPermissionPermanentlyDenied();
+    if (permanentlyDenied && context.mounted) {
+      _showPermissionDeniedDialog(
+        context,
+        permissionName: 'Bluetooth',
+        rationale:
+            'Bluetooth (Nearby devices) permission is required to discover and connect to thermal printers. Please enable it in Settings.',
+      );
+    }
+    return false;
+  }
+
+  /// Opens the OS App Settings page so the user can grant denied permissions.
+  static Future<bool> openSystemSettings() => openAppSettings();
 
   static void _showPermissionDeniedDialog(
     BuildContext context, {

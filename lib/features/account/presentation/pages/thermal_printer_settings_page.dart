@@ -8,6 +8,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
+import '../../../../core/services/app_permission_service.dart';
 import '../../../../core/services/thermal_printer_service.dart';
 import '../../../../core/widgets/common_app_bar.dart';
 import '../../../../core/widgets/tablet_constrained_body.dart';
@@ -72,7 +73,8 @@ class ThermalPrinterSettingsPage extends StatefulWidget {
 }
 
 class _ThermalPrinterSettingsPageState
-    extends State<ThermalPrinterSettingsPage> {
+    extends State<ThermalPrinterSettingsPage>
+    with WidgetsBindingObserver {
   late String _selectedThermalLayout;
   late String _selectedPaperSize;
   late String _selectedPrinterInterface;
@@ -84,6 +86,7 @@ class _ThermalPrinterSettingsPageState
 
   bool _isConnected = false;
   bool _isBluetoothOn = true;
+  bool _hasBluetoothPermission = true;
   String? _connectedName;
   String? _connectedMac;
   String? _savedName;
@@ -101,24 +104,45 @@ class _ThermalPrinterSettingsPageState
     _printQrCode = true;
     _printCopies = 1;
     _footerController = TextEditingController();
+    WidgetsBinding.instance.addObserver(this);
     _refreshConnectionStatus();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      _refreshConnectionStatus();
+    }
   }
 
   Future<void> _refreshConnectionStatus() async {
     try {
-      final connected = await ThermalPrinterService.instance.isConnected();
-      final savedMac = await ThermalPrinterService.instance.getSavedPrinterMac();
-      final savedName = await ThermalPrinterService.instance.getSavedPrinterName();
-      final isBtOn = await ThermalPrinterService.instance.isBluetoothEnabled();
+      final hasPermission =
+          await ThermalPrinterService.instance.isPermissionGranted();
+      final savedMac =
+          await ThermalPrinterService.instance.getSavedPrinterMac();
+      final savedName =
+          await ThermalPrinterService.instance.getSavedPrinterName();
+      final connected = hasPermission
+          ? await ThermalPrinterService.instance.isConnected()
+          : false;
+      final isBtOn = hasPermission
+          ? await ThermalPrinterService.instance.isBluetoothEnabled()
+          : true;
       if (mounted) {
         setState(() {
+          _hasBluetoothPermission = hasPermission;
           _isConnected = connected;
           _savedMac = savedMac;
           _savedName = savedName;
           _isBluetoothOn = isBtOn;
           if (connected) {
-            _connectedMac = ThermalPrinterService.instance.connectedPrinterMac ?? savedMac;
-            _connectedName = ThermalPrinterService.instance.connectedPrinterName ?? savedName ?? 'Bluetooth Thermal Printer';
+            _connectedMac =
+                ThermalPrinterService.instance.connectedPrinterMac ?? savedMac;
+            _connectedName =
+                ThermalPrinterService.instance.connectedPrinterName ??
+                    savedName ??
+                    'Bluetooth Thermal Printer';
           } else {
             _connectedMac = null;
             _connectedName = null;
@@ -128,8 +152,39 @@ class _ThermalPrinterSettingsPageState
     } catch (_) {}
   }
 
+  Future<void> _requestBluetoothAccess() async {
+    await AppPermissionService.requestBluetoothPermissions(context);
+    if (mounted) {
+      await _refreshConnectionStatus();
+    }
+  }
+
   Future<void> _connectToPrinter(String macAddress, String name) async {
     final messenger = ScaffoldMessenger.of(context);
+    final hasPermission =
+        await AppPermissionService.requestBluetoothPermissions(context);
+    if (!hasPermission) {
+      await _refreshConnectionStatus();
+      if (!mounted) return;
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        SnackBar(
+          content: const Text(
+            'Bluetooth permission is required to connect to a thermal printer.',
+          ),
+          backgroundColor: AppColors.statusOverdueText,
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 4),
+          action: SnackBarAction(
+            label: 'Settings',
+            textColor: Colors.white,
+            onPressed: AppPermissionService.openSystemSettings,
+          ),
+        ),
+      );
+      return;
+    }
+
     final isBtOn = await ThermalPrinterService.instance.isBluetoothEnabled();
     if (!isBtOn) {
       messenger.hideCurrentSnackBar();
@@ -250,6 +305,10 @@ class _ThermalPrinterSettingsPageState
     final messenger = ScaffoldMessenger.of(context);
     final readiness = await ThermalPrinterService.instance.ensureReadyForPrinting();
     if (!readiness.success) {
+      if (readiness.state == PrinterConnectionState.permissionDenied &&
+          mounted) {
+        await _refreshConnectionStatus();
+      }
       messenger.hideCurrentSnackBar();
       messenger.showSnackBar(
         SnackBar(
@@ -259,6 +318,13 @@ class _ThermalPrinterSettingsPageState
               : AppColors.statusOverdueText,
           behavior: SnackBarBehavior.floating,
           duration: const Duration(seconds: 4),
+          action: readiness.state == PrinterConnectionState.permissionDenied
+              ? SnackBarAction(
+                  label: 'Settings',
+                  textColor: Colors.white,
+                  onPressed: AppPermissionService.openSystemSettings,
+                )
+              : null,
         ),
       );
       return;
@@ -418,12 +484,35 @@ class _ThermalPrinterSettingsPageState
                   Expanded(
                     child: FutureBuilder<Map<String, dynamic>>(
                       future: () async {
-                        final isBtOn = await ThermalPrinterService.instance.isBluetoothEnabled();
-                        if (!isBtOn) {
-                          return {'isBtOn': false, 'devices': <BluetoothInfo>[]};
+                        bool hasPermission = await ThermalPrinterService.instance
+                            .isPermissionGranted();
+                        if (!hasPermission && mounted) {
+                          hasPermission = await AppPermissionService
+                              .requestBluetoothPermissions(context);
                         }
-                        final devices = await ThermalPrinterService.instance.getPairedPrinters();
-                        return {'isBtOn': true, 'devices': devices};
+                        if (!hasPermission) {
+                          return {
+                            'hasPermission': false,
+                            'isBtOn': true,
+                            'devices': <BluetoothInfo>[],
+                          };
+                        }
+                        final isBtOn = await ThermalPrinterService.instance
+                            .isBluetoothEnabled();
+                        if (!isBtOn) {
+                          return {
+                            'hasPermission': true,
+                            'isBtOn': false,
+                            'devices': <BluetoothInfo>[],
+                          };
+                        }
+                        final devices = await ThermalPrinterService.instance
+                            .getPairedPrinters();
+                        return {
+                          'hasPermission': true,
+                          'isBtOn': true,
+                          'devices': devices,
+                        };
                       }(),
                       builder: (ctx, snapshot) {
                         if (snapshot.connectionState == ConnectionState.waiting) {
@@ -443,8 +532,65 @@ class _ThermalPrinterSettingsPageState
                         }
 
                         final data = snapshot.data;
+                        final hasPermission =
+                            (data?['hasPermission'] as bool?) ?? true;
                         final isBtOn = (data?['isBtOn'] as bool?) ?? true;
                         final devices = (data?['devices'] as List<BluetoothInfo>?) ?? [];
+
+                        if (!hasPermission) {
+                          return Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(20),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(16),
+                                    decoration: const BoxDecoration(
+                                      color: Color(0xFFFEF3C7),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Icon(
+                                      Icons.bluetooth_searching_rounded,
+                                      size: 44,
+                                      color: Color(0xFFD97706),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 16),
+                                  const Text(
+                                    'Bluetooth Permission Required',
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold,
+                                      color: Color(0xFF0F172A),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  const Text(
+                                    'Grant Nearby devices / Bluetooth permission so BillX can list and connect to your paired thermal printer.',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(fontSize: 13, color: Color(0xFF64748B), height: 1.4),
+                                  ),
+                                  const SizedBox(height: 20),
+                                  ElevatedButton.icon(
+                                    onPressed: () async {
+                                      await _requestBluetoothAccess();
+                                      setSheetState(() {});
+                                    },
+                                    icon: const Icon(Icons.verified_user_outlined, size: 16),
+                                    label: const Text('Grant Permission'),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: AppColors.primaryBlue,
+                                      foregroundColor: Colors.white,
+                                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        }
 
                         if (!isBtOn) {
                           return Center(
@@ -776,6 +922,7 @@ class _ThermalPrinterSettingsPageState
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _footerController.dispose();
     super.dispose();
   }
@@ -1308,6 +1455,8 @@ class _ThermalPrinterSettingsPageState
     }
 
     final isAutoEnabled = ThermalPrinterService.instance.isAutoReconnectEnabled;
+    final needsPermission = !_hasBluetoothPermission;
+    final isBtOff = _hasBluetoothPermission && !_isBluetoothOn;
 
     return Column(
       children: [
@@ -1315,14 +1464,18 @@ class _ThermalPrinterSettingsPageState
           width: double.infinity,
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: !_isBluetoothOn
-                ? const Color(0xFFFEF2F2)
-                : (_isConnected ? const Color(0xFFF0FDF4) : const Color(0xFFF8FAFC)),
+            color: needsPermission
+                ? const Color(0xFFFFFBEB)
+                : (isBtOff
+                    ? const Color(0xFFFEF2F2)
+                    : (_isConnected ? const Color(0xFFF0FDF4) : const Color(0xFFF8FAFC))),
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: !_isBluetoothOn
-                  ? const Color(0xFFFECACA)
-                  : (_isConnected ? const Color(0xFF86EFAC) : const Color(0xFFE2E8F0)),
+              color: needsPermission
+                  ? const Color(0xFFFDE68A)
+                  : (isBtOff
+                      ? const Color(0xFFFECACA)
+                      : (_isConnected ? const Color(0xFF86EFAC) : const Color(0xFFE2E8F0))),
               width: 1.2,
             ),
           ),
@@ -1334,18 +1487,24 @@ class _ThermalPrinterSettingsPageState
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: !_isBluetoothOn
-                          ? const Color(0xFFFEE2E2)
-                          : (_isConnected ? const Color(0xFFDCFCE7) : const Color(0xFFEFF6FF)),
+                      color: needsPermission
+                          ? const Color(0xFFFEF3C7)
+                          : (isBtOff
+                              ? const Color(0xFFFEE2E2)
+                              : (_isConnected ? const Color(0xFFDCFCE7) : const Color(0xFFEFF6FF))),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Icon(
-                      !_isBluetoothOn
-                          ? Icons.bluetooth_disabled_rounded
-                          : (_isConnected ? Icons.bluetooth_connected_rounded : Icons.bluetooth_rounded),
-                      color: !_isBluetoothOn
-                          ? const Color(0xFFDC2626)
-                          : (_isConnected ? const Color(0xFF16A34A) : const Color(0xFF0F3E99)),
+                      needsPermission
+                          ? Icons.bluetooth_searching_rounded
+                          : (isBtOff
+                              ? Icons.bluetooth_disabled_rounded
+                              : (_isConnected ? Icons.bluetooth_connected_rounded : Icons.bluetooth_rounded)),
+                      color: needsPermission
+                          ? const Color(0xFFD97706)
+                          : (isBtOff
+                              ? const Color(0xFFDC2626)
+                              : (_isConnected ? const Color(0xFF16A34A) : const Color(0xFF0F3E99))),
                       size: 22,
                     ),
                   ),
@@ -1355,11 +1514,13 @@ class _ThermalPrinterSettingsPageState
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          !_isBluetoothOn
-                              ? 'Bluetooth is Turned Off'
-                              : (_isConnected
-                                  ? (_connectedName ?? 'Bluetooth Thermal Printer')
-                                  : (_savedName != null ? 'Saved: $_savedName' : 'No Printer Paired')),
+                          needsPermission
+                              ? 'Bluetooth Permission Needed'
+                              : (isBtOff
+                                  ? 'Bluetooth is Turned Off'
+                                  : (_isConnected
+                                      ? (_connectedName ?? 'Bluetooth Thermal Printer')
+                                      : (_savedName != null ? 'Saved: $_savedName' : 'No Printer Paired'))),
                           style: const TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
@@ -1369,21 +1530,25 @@ class _ThermalPrinterSettingsPageState
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          !_isBluetoothOn
-                              ? 'Turn on Bluetooth on your device to connect to thermal printer.'
-                              : (_isConnected
-                                  ? 'Connected (${_connectedMac ?? 'Active'})'
-                                  : (_savedMac != null
-                                      ? (isAutoEnabled
-                                          ? 'Device not connected · Auto-connects in range ($_savedMac)'
-                                          : 'Offline / Disconnected ($_savedMac)')
-                                      : 'Tap "Pair / Discover Printers" below to connect your printer')),
+                          needsPermission
+                              ? 'Allow Nearby devices permission to discover and connect your printer.'
+                              : (isBtOff
+                                  ? 'Turn on Bluetooth on your device to connect to thermal printer.'
+                                  : (_isConnected
+                                      ? 'Connected (${_connectedMac ?? 'Active'})'
+                                      : (_savedMac != null
+                                          ? (isAutoEnabled
+                                              ? 'Device not connected · Auto-connects in range ($_savedMac)'
+                                              : 'Offline / Disconnected ($_savedMac)')
+                                          : 'Tap "Pair / Discover Printers" below to connect your printer'))),
                           style: TextStyle(
                             fontSize: 12,
-                            color: !_isBluetoothOn
-                                ? const Color(0xFFDC2626)
-                                : (_isConnected ? const Color(0xFF16A34A) : const Color(0xFF64748B)),
-                            fontWeight: (_isConnected || !_isBluetoothOn) ? FontWeight.w600 : FontWeight.w400,
+                            color: needsPermission
+                                ? const Color(0xFFB45309)
+                                : (isBtOff
+                                    ? const Color(0xFFDC2626)
+                                    : (_isConnected ? const Color(0xFF16A34A) : const Color(0xFF64748B))),
+                            fontWeight: (_isConnected || isBtOff || needsPermission) ? FontWeight.w600 : FontWeight.w400,
                           ),
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -1394,25 +1559,31 @@ class _ThermalPrinterSettingsPageState
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
-                      color: !_isBluetoothOn
-                          ? const Color(0xFFFEE2E2)
-                          : (_isConnected
-                              ? const Color(0xFFDCFCE7)
-                              : (_savedMac != null ? const Color(0xFFF1F5F9) : const Color(0xFFFEF3C7))),
+                      color: needsPermission
+                          ? const Color(0xFFFEF3C7)
+                          : (isBtOff
+                              ? const Color(0xFFFEE2E2)
+                              : (_isConnected
+                                  ? const Color(0xFFDCFCE7)
+                                  : (_savedMac != null ? const Color(0xFFF1F5F9) : const Color(0xFFFEF3C7)))),
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
-                      !_isBluetoothOn
-                          ? 'BLUETOOTH OFF'
-                          : (_isConnected ? 'ONLINE' : (_savedMac != null ? 'DISCONNECTED' : 'NOT PAIRED')),
+                      needsPermission
+                          ? 'PERMISSION'
+                          : (isBtOff
+                              ? 'BLUETOOTH OFF'
+                              : (_isConnected ? 'ONLINE' : (_savedMac != null ? 'DISCONNECTED' : 'NOT PAIRED'))),
                       style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w800,
-                        color: !_isBluetoothOn
-                            ? const Color(0xFF991B1B)
-                            : (_isConnected
-                                ? const Color(0xFF166534)
-                                : (_savedMac != null ? const Color(0xFF475569) : const Color(0xFF92400E))),
+                        color: needsPermission
+                            ? const Color(0xFF92400E)
+                            : (isBtOff
+                                ? const Color(0xFF991B1B)
+                                : (_isConnected
+                                    ? const Color(0xFF166534)
+                                    : (_savedMac != null ? const Color(0xFF475569) : const Color(0xFF92400E)))),
                         letterSpacing: 0.5,
                       ),
                     ),
@@ -1421,7 +1592,9 @@ class _ThermalPrinterSettingsPageState
               ),
               const SizedBox(height: 14),
               Divider(
-                color: !_isBluetoothOn ? const Color(0xFFFECACA) : const Color(0xFFE2E8F0),
+                color: needsPermission
+                    ? const Color(0xFFFDE68A)
+                    : (isBtOff ? const Color(0xFFFECACA) : const Color(0xFFE2E8F0)),
                 height: 1,
               ),
               const SizedBox(height: 12),
@@ -1429,7 +1602,32 @@ class _ThermalPrinterSettingsPageState
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  if (!_isBluetoothOn) ...[
+                  if (needsPermission) ...[
+                    ElevatedButton.icon(
+                      onPressed: _requestBluetoothAccess,
+                      icon: const Icon(Icons.verified_user_outlined, size: 16),
+                      label: const Text('Allow Bluetooth', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFFD97706),
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      ),
+                    ),
+                    if (_savedMac != null)
+                      OutlinedButton.icon(
+                        onPressed: _handleForgetPrinter,
+                        icon: const Icon(Icons.link_off_rounded, size: 16),
+                        label: const Text('Unpair / Forget', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: const Color(0xFFDC2626),
+                          side: const BorderSide(color: Color(0xFFFCA5A5)),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        ),
+                      ),
+                  ] else if (isBtOff) ...[
                     OutlinedButton.icon(
                       onPressed: _refreshConnectionStatus,
                       icon: const Icon(Icons.refresh_rounded, size: 16),
@@ -1450,6 +1648,18 @@ class _ThermalPrinterSettingsPageState
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                       ),
                     ),
+                    if (_savedMac != null)
+                      OutlinedButton.icon(
+                        onPressed: _handleForgetPrinter,
+                        icon: const Icon(Icons.link_off_rounded, size: 16),
+                        label: const Text('Unpair / Forget', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: const Color(0xFFDC2626),
+                          side: const BorderSide(color: Color(0xFFFCA5A5)),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        ),
+                      ),
                   ] else if (_isConnected) ...[
                     OutlinedButton.icon(
                       onPressed: _isTestingPrint ? null : _handleTestPrint,
@@ -1523,7 +1733,8 @@ class _ThermalPrinterSettingsPageState
                       ),
                     ),
                   ],
-                  if (_isBluetoothOn &&
+                  if (_hasBluetoothPermission &&
+                      _isBluetoothOn &&
                       ThermalPrinterService.instance.isPlatformSupported)
                     TextButton.icon(
                       onPressed: _showPrinterDiscoverySheet,

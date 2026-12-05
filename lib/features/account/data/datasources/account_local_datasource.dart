@@ -99,7 +99,7 @@ class AccountLocalDataSource implements AccountDataSource {
     if (AuthConfig.shouldDisableOtpVerification) {
       return false;
     }
-    // Without a backend, only debug/dev builds with DEMO_AUTH=true allow the demo OTP.
+    // Without a backend, only debug/dev builds with DEMO_AUTH enabled allow the demo OTP.
     if (!AuthConfig.hasBackendAuth) {
       return AuthConfig.isDemoAuthEnabled && otp.trim() == '123456';
     }

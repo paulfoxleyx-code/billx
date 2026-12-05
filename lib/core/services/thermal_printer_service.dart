@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 import 'package:barcode_widget/barcode_widget.dart' as bw;
 import 'package:esc_pos_utils_plus/esc_pos_utils_plus.dart' as esc;
 import 'package:flutter/foundation.dart'
@@ -6,6 +7,7 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/widgets.dart';
 // ignore: depend_on_referenced_packages
 import 'package:image/image.dart' as img;
+import 'package:permission_handler/permission_handler.dart';
 import 'package:print_bluetooth_thermal/print_bluetooth_thermal.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -80,6 +82,28 @@ class ThermalPrinterService with WidgetsBindingObserver {
   @visibleForTesting
   static bool? debugIsWebOverride;
 
+  @visibleForTesting
+  static Future<bool> Function()? debugPermissionStatusOverride;
+
+  @visibleForTesting
+  static Future<bool> Function()? debugPermissionRequestOverride;
+
+  @visibleForTesting
+  static Future<bool> Function()? debugPermissionPermanentlyDeniedOverride;
+
+  @visibleForTesting
+  static Future<bool> Function()? debugBluetoothEnabledOverride;
+
+  @visibleForTesting
+  static void resetTestOverrides() {
+    debugPlatformOverride = null;
+    debugIsWebOverride = null;
+    debugPermissionStatusOverride = null;
+    debugPermissionRequestOverride = null;
+    debugPermissionPermanentlyDeniedOverride = null;
+    debugBluetoothEnabledOverride = null;
+  }
+
   bool get _effectiveIsWeb => debugIsWebOverride ?? kIsWeb;
   TargetPlatform get _effectivePlatform =>
       debugPlatformOverride ?? defaultTargetPlatform;
@@ -122,6 +146,9 @@ class ThermalPrinterService with WidgetsBindingObserver {
   /// Real-time ValueNotifier indicating whether Bluetooth radio is turned ON on this device.
   final ValueNotifier<bool> isBluetoothEnabledNotifier = ValueNotifier<bool>(true);
 
+  /// Real-time ValueNotifier indicating whether Bluetooth runtime permissions are granted.
+  final ValueNotifier<bool> isPermissionGrantedNotifier = ValueNotifier<bool>(true);
+
   /// Real-time ValueNotifier indicating whether an auto-reconnect attempt is in progress.
   final ValueNotifier<bool> isAutoConnectingNotifier = ValueNotifier<bool>(false);
 
@@ -145,16 +172,39 @@ class ThermalPrinterService with WidgetsBindingObserver {
       WidgetsBinding.instance.addObserver(this);
     } catch (_) {}
 
-    isBluetoothEnabled().then((bt) {
-      isBluetoothEnabledNotifier.value = bt;
-    });
+    unawaited(_syncBluetoothStateSafely());
+  }
 
-    _loadAutoReconnectPreference().then((_) {
-      if (_isAutoReconnectEnabled) {
-        startAutoReconnectWatcher();
-        checkAndAutoReconnect();
+  /// Checks Bluetooth permission silently before touching `PrintBluetoothThermal`
+  /// so startup/background polling never triggers `PERMISSION_DENIED` or an
+  /// unexpected system permission popup.
+  Future<void> _syncBluetoothStateSafely() async {
+    if (!isPlatformSupported) {
+      isBluetoothEnabledNotifier.value = false;
+      return;
+    }
+
+    await _loadAutoReconnectPreference();
+
+    if (_effectivePlatform == TargetPlatform.iOS) {
+      // Avoid creating CBCentralManager prematurely on iOS unless the user
+      // has already configured a printer.
+      final savedMac = await getSavedPrinterMac();
+      if (savedMac == null || savedMac.isEmpty) {
+        return;
       }
-    });
+    }
+
+    final hasPermission = await isPermissionGranted();
+    if (!hasPermission) {
+      return;
+    }
+
+    await isBluetoothEnabled();
+    if (_isAutoReconnectEnabled && !_isExplicitlyDisconnected) {
+      startAutoReconnectWatcher();
+      await checkAndAutoReconnect();
+    }
   }
 
   Future<void> _loadAutoReconnectPreference() async {
@@ -179,13 +229,7 @@ class ThermalPrinterService with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      isBluetoothEnabled().then((bt) {
-        isBluetoothEnabledNotifier.value = bt;
-      });
-      if (_isAutoReconnectEnabled && !_isExplicitlyDisconnected) {
-        startAutoReconnectWatcher();
-        checkAndAutoReconnect();
-      }
+      unawaited(_syncBluetoothStateSafely());
     } else if (state == AppLifecycleState.paused) {
       stopAutoReconnectWatcher();
     }
@@ -195,8 +239,10 @@ class ThermalPrinterService with WidgetsBindingObserver {
   void startAutoReconnectWatcher() {
     _watchdogTimer?.cancel();
     _watchdogTimer = Timer.periodic(const Duration(seconds: 6), (_) async {
+      final hasPermission = await isPermissionGranted();
+      if (!hasPermission) return;
+
       final bt = await isBluetoothEnabled();
-      isBluetoothEnabledNotifier.value = bt;
       if (bt) {
         checkAndAutoReconnect();
       } else {
@@ -222,9 +268,21 @@ class ThermalPrinterService with WidgetsBindingObserver {
   }
 
   /// Check whether Bluetooth is turned ON on the device.
+  ///
+  /// Verifies runtime permissions silently first so the underlying plugin never
+  /// fires `PlatformException(PERMISSION_DENIED)` when permission has not yet
+  /// been granted.
   Future<bool> isBluetoothEnabled() async {
     if (!isPlatformSupported) {
       isBluetoothEnabledNotifier.value = false;
+      return false;
+    }
+    if (debugBluetoothEnabledOverride != null) {
+      final enabled = await debugBluetoothEnabledOverride!();
+      isBluetoothEnabledNotifier.value = enabled;
+      return enabled;
+    }
+    if (!await isPermissionGranted()) {
       return false;
     }
     try {
@@ -236,13 +294,119 @@ class ThermalPrinterService with WidgetsBindingObserver {
     }
   }
 
-  /// Check whether Bluetooth runtime permissions are granted.
+  /// Silently checks whether Bluetooth runtime permissions are granted without
+  /// triggering a native permission prompt.
   Future<bool> isPermissionGranted() async {
-    if (!isPlatformSupported) return false;
+    if (!isPlatformSupported) {
+      isPermissionGrantedNotifier.value = false;
+      return false;
+    }
+    if (debugPermissionStatusOverride != null) {
+      final granted = await debugPermissionStatusOverride!();
+      isPermissionGrantedNotifier.value = granted;
+      return granted;
+    }
     try {
-      return await PrintBluetoothThermal.isPermissionBluetoothGranted;
+      if (_effectivePlatform == TargetPlatform.android && Platform.isAndroid) {
+        final statuses = await Future.wait([
+          Permission.bluetoothConnect.status,
+          Permission.bluetoothScan.status,
+        ]);
+        final granted = statuses.every((s) => s.isGranted || s.isLimited);
+        isPermissionGrantedNotifier.value = granted;
+        return granted;
+      }
+
+      final granted = await PrintBluetoothThermal.isPermissionBluetoothGranted;
+      isPermissionGrantedNotifier.value = granted;
+      return granted;
     } catch (_) {
+      isPermissionGrantedNotifier.value = false;
+      return false;
+    }
+  }
+
+  /// Requests Bluetooth runtime permissions required for scanning/connecting.
+  ///
+  /// Should be called from user-initiated printer settings or print actions,
+  /// never during passive background polling.
+  Future<bool> requestPermissions() async {
+    if (!isPlatformSupported) {
+      isPermissionGrantedNotifier.value = false;
+      return false;
+    }
+    if (debugPermissionRequestOverride != null) {
+      final granted = await debugPermissionRequestOverride!();
+      isPermissionGrantedNotifier.value = granted;
+      if (granted) {
+        await isBluetoothEnabled();
+      }
+      return granted;
+    }
+
+    if (await isPermissionGranted()) {
       return true;
+    }
+
+    try {
+      if (_effectivePlatform == TargetPlatform.android && Platform.isAndroid) {
+        final statuses = await <Permission>[
+          Permission.bluetoothConnect,
+          Permission.bluetoothScan,
+        ].request();
+        final granted = statuses.values.every(
+          (status) => status.isGranted || status.isLimited,
+        );
+        isPermissionGrantedNotifier.value = granted;
+        if (granted) {
+          await isBluetoothEnabled();
+          if (_isAutoReconnectEnabled && !_isExplicitlyDisconnected) {
+            startAutoReconnectWatcher();
+            unawaited(checkAndAutoReconnect());
+          }
+        }
+        return granted;
+      }
+
+      if (_effectivePlatform == TargetPlatform.iOS && Platform.isIOS) {
+        final granted = await PrintBluetoothThermal.isPermissionBluetoothGranted;
+        isPermissionGrantedNotifier.value = granted;
+        if (granted) {
+          await isBluetoothEnabled();
+        }
+        return granted;
+      }
+
+      final granted = await PrintBluetoothThermal.isPermissionBluetoothGranted;
+      isPermissionGrantedNotifier.value = granted;
+      return granted;
+    } catch (_) {
+      isPermissionGrantedNotifier.value = false;
+      return false;
+    }
+  }
+
+  /// Returns true when Bluetooth permissions were permanently denied and must
+  /// be enabled from system App Settings.
+  Future<bool> isPermissionPermanentlyDenied() async {
+    if (!isPlatformSupported) return false;
+    if (debugPermissionPermanentlyDeniedOverride != null) {
+      return await debugPermissionPermanentlyDeniedOverride!();
+    }
+    try {
+      if (_effectivePlatform == TargetPlatform.android && Platform.isAndroid) {
+        final statuses = await Future.wait([
+          Permission.bluetoothConnect.status,
+          Permission.bluetoothScan.status,
+        ]);
+        return statuses.any((s) => s.isPermanentlyDenied || s.isRestricted);
+      }
+      if (_effectivePlatform == TargetPlatform.iOS && Platform.isIOS) {
+        return !(await PrintBluetoothThermal.isPermissionBluetoothGranted);
+      }
+      return false;
+    } catch (_) {
+      return false;
     }
   }
 
@@ -252,7 +416,9 @@ class ThermalPrinterService with WidgetsBindingObserver {
   /// peripherals only (generic Bluetooth Classic SPP/RFCOMM printers do not
   /// appear on iOS).
   Future<List<BluetoothInfo>> getPairedPrinters() async {
-    if (!isPlatformSupported) return const [];
+    if (!isPlatformSupported || !await isPermissionGranted()) {
+      return const [];
+    }
     try {
       final List<BluetoothInfo> devices = await PrintBluetoothThermal.pairedBluetooths;
       return devices;
@@ -263,7 +429,7 @@ class ThermalPrinterService with WidgetsBindingObserver {
 
   /// Connect to thermal printer by its MAC/BLE UUID address and track its name.
   Future<bool> connect(String macAddress, {String? name}) async {
-    if (!isPlatformSupported) {
+    if (!isPlatformSupported || !await isPermissionGranted()) {
       connectionNotifier.value = false;
       return false;
     }
@@ -291,7 +457,7 @@ class ThermalPrinterService with WidgetsBindingObserver {
   /// Disconnect from the currently connected printer.
   /// If [temporary] is true, pauses auto-reconnecting until next user interaction or app resume.
   Future<bool> disconnect({bool temporary = true}) async {
-    if (!isPlatformSupported) {
+    if (!isPlatformSupported || !await isPermissionGranted()) {
       _connectedMac = null;
       _connectedName = null;
       connectionNotifier.value = false;
@@ -320,7 +486,7 @@ class ThermalPrinterService with WidgetsBindingObserver {
 
   /// Check whether the printer is currently connected.
   Future<bool> isConnected() async {
-    if (!isPlatformSupported) {
+    if (!isPlatformSupported || !await isPermissionGranted()) {
       _connectedMac = null;
       _connectedName = null;
       connectionNotifier.value = false;
@@ -380,7 +546,14 @@ class ThermalPrinterService with WidgetsBindingObserver {
 
   /// Checks if the saved printer is connected. If not, automatically reconnects in the background.
   Future<bool> checkAndAutoReconnect() async {
-    if (!_isAutoReconnectEnabled || _isAutoConnecting || _isExplicitlyDisconnected) {
+    if (!isPlatformSupported ||
+        !_isAutoReconnectEnabled ||
+        _isAutoConnecting ||
+        _isExplicitlyDisconnected) {
+      return false;
+    }
+
+    if (!await isPermissionGranted()) {
       return false;
     }
 
@@ -418,11 +591,13 @@ class ThermalPrinterService with WidgetsBindingObserver {
 
   /// Evaluates the complete Bluetooth, permission, and printer pairing state.
   Future<PrinterConnectionState> getDetailedConnectionState() async {
-    final bool btOn = await isBluetoothEnabled();
-    if (!btOn) return PrinterConnectionState.bluetoothOff;
+    if (!isPlatformSupported) return PrinterConnectionState.bluetoothOff;
 
     final bool perm = await isPermissionGranted();
     if (!perm) return PrinterConnectionState.permissionDenied;
+
+    final bool btOn = await isBluetoothEnabled();
+    if (!btOn) return PrinterConnectionState.bluetoothOff;
 
     final bool connected = await isConnected();
     if (connected) return PrinterConnectionState.connected;
@@ -437,7 +612,7 @@ class ThermalPrinterService with WidgetsBindingObserver {
     return PrinterConnectionState.disconnected;
   }
 
-  /// Verifies prerequisites (Bluetooth ON, permissions, printer paired/connected)
+  /// Verifies prerequisites (permissions, Bluetooth ON, printer paired/connected)
   /// and automatically attempts connection to the saved default printer if not yet connected.
   /// Returns a [PrinterConnectResult] with an end-user actionable message.
   Future<PrinterConnectResult> ensureReadyForPrinting() async {
@@ -449,21 +624,25 @@ class ThermalPrinterService with WidgetsBindingObserver {
         state: PrinterConnectionState.bluetoothOff,
       );
     }
+
+    bool perm = await isPermissionGranted();
+    if (!perm) {
+      perm = await requestPermissions();
+    }
+    if (!perm) {
+      return const PrinterConnectResult(
+        success: false,
+        message: 'Bluetooth permissions are required to connect to the printer. Please enable Nearby devices permission in App Settings.',
+        state: PrinterConnectionState.permissionDenied,
+      );
+    }
+
     final bool btOn = await isBluetoothEnabled();
     if (!btOn) {
       return const PrinterConnectResult(
         success: false,
         message: 'Bluetooth is turned off. Please turn on Bluetooth on your device to print.',
         state: PrinterConnectionState.bluetoothOff,
-      );
-    }
-
-    final bool perm = await isPermissionGranted();
-    if (!perm) {
-      return const PrinterConnectResult(
-        success: false,
-        message: 'Bluetooth permissions are required to connect to the printer. Please enable nearby devices permission in App Settings.',
-        state: PrinterConnectionState.permissionDenied,
       );
     }
 
@@ -515,7 +694,7 @@ class ThermalPrinterService with WidgetsBindingObserver {
 
   /// Send raw ESC/POS bytes to the connected printer.
   Future<bool> printBytes(List<int> bytes) async {
-    if (!isPlatformSupported) return false;
+    if (!isPlatformSupported || !await isPermissionGranted()) return false;
     try {
       final bool result = await PrintBluetoothThermal.writeBytes(bytes);
       return result;
@@ -868,6 +1047,8 @@ class ThermalPrinterService with WidgetsBindingObserver {
     bool useBitmapFallback = false,
   }) async {
     try {
+      final readiness = await ensureReadyForPrinting();
+      if (!readiness.success) return false;
       final bytes = await generateBarcodeLabelBytes(
         items: items,
         settings: settings,

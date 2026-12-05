@@ -23,7 +23,7 @@ import '../../../dashboard/presentation/pages/main_navigation_shell.dart';
 class VerifyOtpPage extends StatefulWidget {
   final String phoneNumber;
   final String? selectedCountry;
-  final String initialCode;
+  final String? initialCode;
   final void Function(String code)? onVerify;
   final VoidCallback? onChangeMobileNumber;
   final VoidCallback? onResendOtp;
@@ -35,7 +35,7 @@ class VerifyOtpPage extends StatefulWidget {
     super.key,
     this.phoneNumber = '',
     this.selectedCountry,
-    this.initialCode = '',
+    this.initialCode,
     this.onVerify,
     this.onChangeMobileNumber,
     this.onResendOtp,
@@ -58,9 +58,8 @@ class _VerifyOtpPageState extends State<VerifyOtpPage> {
   @override
   void initState() {
     super.initState();
-    final resolvedInitialCode = widget.initialCode.isNotEmpty
-        ? widget.initialCode
-        : (AuthConfig.isDemoAuthEnabled ? '123456' : '');
+    final resolvedInitialCode =
+        widget.initialCode ?? (AuthConfig.isDemoAuthEnabled ? '123456' : '');
     _codeController = TextEditingController(text: resolvedInitialCode);
     _secondsRemaining = widget.initialCountdownSeconds;
     _startCountdownTimer();
