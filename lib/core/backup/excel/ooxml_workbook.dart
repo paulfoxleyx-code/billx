@@ -331,41 +331,85 @@ class OoxmlWorkbookWriter {
     for (var rIdx = 0; rIdx < sheet.rows.length; rIdx++) {
       final rowNum = rIdx + 2;
       final row = sheet.rows[rIdx];
-      sb.write('<row r="$rowNum">');
+      sb..write('<row r="')..write(rowNum)..write('">');
       final limit = row.length < colCount ? row.length : colCount;
       for (var c = 0; c < limit; c++) {
         final cell = row[c];
         if (cell == null || cell.value == null) continue;
-        final ref = '${colLetters[c]}$rowNum';
+        final col = colLetters[c];
         switch (cell.kind) {
           case OoxmlCellKind.text:
             final strId = internString(cell.value.toString());
-            sb.write('<c r="$ref" t="s" s="$_styleText"><v>$strId</v></c>');
+            sb
+              ..write('<c r="')
+              ..write(col)
+              ..write(rowNum)
+              ..write('" t="s" s="')
+              ..write(_styleText)
+              ..write('"><v>')
+              ..write(strId)
+              ..write('</v></c>');
             break;
           case OoxmlCellKind.money:
             final numVal = (cell.value as num).toDouble();
-            sb.write(
-              '<c r="$ref" s="$_styleMoney"><v>${numVal.toStringAsFixed(2)}</v></c>',
-            );
+            sb
+              ..write('<c r="')
+              ..write(col)
+              ..write(rowNum)
+              ..write('" s="')
+              ..write(_styleMoney)
+              ..write('"><v>')
+              ..write(numVal.toStringAsFixed(2))
+              ..write('</v></c>');
             break;
           case OoxmlCellKind.excelDate:
             final serial = (cell.value as num).toDouble();
             final formatted = serial == serial.truncateToDouble()
                 ? serial.toInt().toString()
                 : serial.toString();
-            sb.write('<c r="$ref" s="$_styleDate"><v>$formatted</v></c>');
+            sb
+              ..write('<c r="')
+              ..write(col)
+              ..write(rowNum)
+              ..write('" s="')
+              ..write(_styleDate)
+              ..write('"><v>')
+              ..write(formatted)
+              ..write('</v></c>');
             break;
           case OoxmlCellKind.integer:
             final intVal = (cell.value as num).toInt();
-            sb.write('<c r="$ref" s="$_styleInt"><v>$intVal</v></c>');
+            sb
+              ..write('<c r="')
+              ..write(col)
+              ..write(rowNum)
+              ..write('" s="')
+              ..write(_styleInt)
+              ..write('"><v>')
+              ..write(intVal)
+              ..write('</v></c>');
             break;
           case OoxmlCellKind.decimal:
             final dblVal = (cell.value as num).toDouble();
-            sb.write('<c r="$ref" s="$_styleDecimal"><v>$dblVal</v></c>');
+            sb
+              ..write('<c r="')
+              ..write(col)
+              ..write(rowNum)
+              ..write('" s="')
+              ..write(_styleDecimal)
+              ..write('"><v>')
+              ..write(dblVal)
+              ..write('</v></c>');
             break;
           case OoxmlCellKind.boolean:
             final boolVal = cell.value == true ? 1 : 0;
-            sb.write('<c r="$ref" t="b"><v>$boolVal</v></c>');
+            sb
+              ..write('<c r="')
+              ..write(col)
+              ..write(rowNum)
+              ..write('" t="b"><v>')
+              ..write(boolVal)
+              ..write('</v></c>');
             break;
         }
       }
@@ -557,24 +601,63 @@ class OoxmlWorkbookReader {
   /// Decodes `.xlsx` [bytes] into sheets with raw typed cell values
   /// (`String`, `int`, `double`, `bool`, or `null`).
   static OoxmlParsedWorkbook read(Uint8List bytes) {
-    if (bytes.length < 4 || bytes[0] != 0x50 || bytes[1] != 0x4B) {
-      throw const FormatException('Invalid .xlsx file: missing ZIP "PK" signature.');
+    final container = _openWorkbookContainer(bytes);
+    final sheetOrder = <String>[];
+    final parsedSheets = <String, OoxmlParsedSheet>{};
+    for (final def in container.sheetDefs) {
+      final sheetBytes = _readEntryBytes(container.fileIndex, def.targetPath);
+      if (sheetBytes == null) {
+        throw FormatException(
+          'Missing worksheet XML "${def.targetPath}" for sheet "${def.name}".',
+        );
+      }
+      final rows = _parseWorksheetRows(sheetBytes, container.sharedStrings);
+      sheetOrder.add(def.name);
+      parsedSheets[def.name] = OoxmlParsedSheet(name: def.name, rows: rows);
     }
 
-    final Archive archive;
-    try {
-      archive = ZipDecoder().decodeBytes(bytes, verify: true);
-    } catch (e) {
-      throw FormatException('Corrupted or unreadable .xlsx ZIP container: $e');
-    }
+    return OoxmlParsedWorkbook(
+      sheetOrder: sheetOrder,
+      sheets: parsedSheets,
+    );
+  }
 
-    final fileIndex = <String, ArchiveFile>{};
-    for (final file in archive) {
-      if (file.isFile) {
-        fileIndex[_normalizeZipPath(file.name)] = file;
+  /// Streaming lightweight verification helper: re-opens the `.xlsx` ZIP in
+  /// memory, parses `Info`, and counts rows in every worksheet XML without
+  /// allocating cell matrices for hundreds of thousands of cells.
+  static ({
+    List<List<Object?>> infoRows,
+    Map<String, int> dataRowCountsBySheet,
+  }) readInfoAndSheetRowCounts(Uint8List bytes) {
+    final container = _openWorkbookContainer(bytes);
+    List<List<Object?>> infoRows = const [];
+    final counts = <String, int>{};
+
+    for (final def in container.sheetDefs) {
+      final sheetBytes = _readEntryBytes(container.fileIndex, def.targetPath);
+      if (sheetBytes == null) {
+        throw FormatException(
+          'Missing worksheet XML "${def.targetPath}" for sheet "${def.name}".',
+        );
+      }
+      if (def.name == 'Info') {
+        infoRows = _parseWorksheetRows(sheetBytes, container.sharedStrings);
+        counts[def.name] = infoRows.isEmpty ? 0 : infoRows.length - 1;
+      } else {
+        final totalRows = _countWorksheetRows(sheetBytes);
+        counts[def.name] = totalRows > 0 ? totalRows - 1 : 0;
       }
     }
 
+    return (infoRows: infoRows, dataRowCountsBySheet: counts);
+  }
+
+  static ({
+    Map<String, Uint8List> fileIndex,
+    List<({String name, String targetPath})> sheetDefs,
+    List<String> sharedStrings,
+  }) _openWorkbookContainer(Uint8List bytes) {
+    final fileIndex = _extractZipEntries(bytes);
     final workbookXmlBytes = _readEntryBytes(fileIndex, 'xl/workbook.xml');
     if (workbookXmlBytes == null) {
       throw const FormatException('Invalid .xlsx workbook: missing xl/workbook.xml.');
@@ -591,25 +674,54 @@ class OoxmlWorkbookReader {
     final sharedStrings = _parseSharedStrings(
       _readEntryBytes(fileIndex, 'xl/sharedStrings.xml'),
     );
+    return (
+      fileIndex: fileIndex,
+      sheetDefs: sheetDefs,
+      sharedStrings: sharedStrings,
+    );
+  }
 
-    final sheetOrder = <String>[];
-    final parsedSheets = <String, OoxmlParsedSheet>{};
-    for (final def in sheetDefs) {
-      final sheetBytes = _readEntryBytes(fileIndex, def.targetPath);
-      if (sheetBytes == null) {
-        throw FormatException(
-          'Missing worksheet XML "${def.targetPath}" for sheet "${def.name}".',
-        );
-      }
-      final rows = _parseWorksheetRows(sheetBytes, sharedStrings);
-      sheetOrder.add(def.name);
-      parsedSheets[def.name] = OoxmlParsedSheet(name: def.name, rows: rows);
+  static Map<String, Uint8List> _extractZipEntries(Uint8List bytes) {
+    if (bytes.length < 4 || bytes[0] != 0x50 || bytes[1] != 0x4B) {
+      throw const FormatException('Invalid .xlsx file: missing ZIP "PK" signature.');
     }
 
-    return OoxmlParsedWorkbook(
-      sheetOrder: sheetOrder,
-      sheets: parsedSheets,
-    );
+    try {
+      final decoded = ZipArchive.decode(bytes);
+      final normalized = <String, Uint8List>{};
+      for (final entry in decoded.entries) {
+        normalized[_normalizeZipPath(entry.key)] = entry.value;
+      }
+      return normalized;
+    } catch (_) {
+      final Archive archive;
+      try {
+        archive = ZipDecoder().decodeBytes(bytes, verify: true);
+      } catch (e) {
+        throw FormatException('Corrupted or unreadable .xlsx ZIP container: $e');
+      }
+      final normalized = <String, Uint8List>{};
+      for (final file in archive) {
+        if (file.isFile) {
+          final data = file.readBytes();
+          if (data != null) {
+            normalized[_normalizeZipPath(file.name)] = data;
+          }
+        }
+      }
+      return normalized;
+    }
+  }
+
+  static int _countWorksheetRows(Uint8List bytes) {
+    final xmlText = utf8.decode(bytes);
+    var rowCount = 0;
+    for (final event in parseEvents(xmlText)) {
+      if (event is XmlStartElementEvent && _localName(event.name) == 'row') {
+        rowCount += 1;
+      }
+    }
+    return rowCount;
   }
 
   static String _normalizeZipPath(String raw) {
@@ -624,16 +736,16 @@ class OoxmlWorkbookReader {
   }
 
   static Uint8List? _readEntryBytes(
-    Map<String, ArchiveFile> index,
+    Map<String, Uint8List> index,
     String targetPath,
   ) {
     final normalized = _normalizeZipPath(targetPath);
     final exact = index[normalized];
-    if (exact != null) return exact.readBytes();
+    if (exact != null) return exact;
     final lower = normalized.toLowerCase();
     for (final entry in index.entries) {
       if (entry.key.toLowerCase() == lower) {
-        return entry.value.readBytes();
+        return entry.value;
       }
     }
     return null;
