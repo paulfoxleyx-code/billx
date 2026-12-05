@@ -42,6 +42,7 @@ class QuoteData {
   final String status;
   final double totalValue;
   final List<QuotedItem> items;
+  final DateTime? validUntilDate;
 
   const QuoteData({
     required this.client,
@@ -51,6 +52,7 @@ class QuoteData {
     required this.status,
     this.totalValue = 0.0,
     this.items = const [],
+    this.validUntilDate,
   });
 
   QuoteData copyWith({
@@ -61,6 +63,7 @@ class QuoteData {
     String? status,
     double? totalValue,
     List<QuotedItem>? items,
+    DateTime? validUntilDate,
   }) {
     return QuoteData(
       client: client ?? this.client,
@@ -70,6 +73,7 @@ class QuoteData {
       status: status ?? this.status,
       totalValue: totalValue ?? this.totalValue,
       items: items ?? this.items,
+      validUntilDate: validUntilDate ?? this.validUntilDate,
     );
   }
 }

@@ -68,6 +68,7 @@ import '../../features/parties/presentation/bloc/parties_bloc.dart';
 import '../../features/parties/presentation/bloc/parties_event.dart';
 import '../../features/account/data/datasources/account_local_datasource.dart';
 import '../../features/account/data/datasources/preferences_local_datasource.dart';
+import '../../features/account/data/datasources/quotes_local_datasource.dart';
 import '../../features/account/domain/usecases/get_onboarding_preferences_usecase.dart';
 import '../../features/account/domain/usecases/save_onboarding_preferences_usecase.dart';
 import '../../features/account/data/datasources/account_mock_datasource.dart';
@@ -224,6 +225,7 @@ class InjectionContainer {
   // Account
   static late PreferencesLocalDataSource preferencesLocalDataSource;
   static late AccountDataSource accountDataSource;
+  static late QuotesDataSource quotesDataSource;
   static late AccountRepository accountRepository;
   static late GetUserProfileUseCase getUserProfileUseCase;
   static late UpdateUserProfileUseCase updateUserProfileUseCase;
@@ -286,6 +288,10 @@ class InjectionContainer {
         database: resolvedDb,
         sharedPreferences: sharedPreferences,
       ),
+      quotesDataSourceParam: QuotesLocalDataSource(
+        database: resolvedDb,
+        sharedPreferences: sharedPreferences,
+      ),
     );
   }
 
@@ -303,6 +309,7 @@ class InjectionContainer {
     InvoicePreviewDataSource? invoicePreviewDataSourceParam,
     ProductsDataSource? productsDataSourceParam,
     PartiesDataSource? partiesDataSourceParam,
+    QuotesDataSource? quotesDataSourceParam,
     PinStorageService? pinStorageServiceParam,
     BiometricAuthService? biometricAuthServiceParam,
     BackupService? backupServiceParam,
@@ -330,6 +337,7 @@ class InjectionContainer {
       productsDataSourceParam:
           productsDataSourceParam ?? ProductsMockDataSource(),
       partiesDataSourceParam: partiesDataSourceParam ?? PartiesMockDataSource(),
+      quotesDataSourceParam: quotesDataSourceParam ?? QuotesMockDataSource(),
     );
   }
 
@@ -342,6 +350,7 @@ class InjectionContainer {
     required InvoicePreviewDataSource invoicePreviewDataSourceParam,
     required ProductsDataSource productsDataSourceParam,
     required PartiesDataSource partiesDataSourceParam,
+    required QuotesDataSource quotesDataSourceParam,
   }) {
     // AI Assistant Repository
     aiVisionRepository = AiVisionRepositoryImpl();
@@ -406,6 +415,7 @@ class InjectionContainer {
     // Account Data Sources & Repositories
     preferencesLocalDataSource = preferencesDataSourceParam;
     accountDataSource = accountDataSourceParam;
+    quotesDataSource = quotesDataSourceParam;
     accountRepository = AccountRepositoryImpl(
       dataSource: accountDataSource,
       preferencesDataSource: preferencesLocalDataSource,

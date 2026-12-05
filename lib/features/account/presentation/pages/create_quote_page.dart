@@ -482,6 +482,7 @@ class _CreateQuotePageState extends State<CreateQuotePage> {
       status: 'Draft',
       totalValue: _grandTotal,
       items: List.from(_items),
+      validUntilDate: _validUntilDate,
     );
 
     ScaffoldMessenger.of(context).showSnackBar(
@@ -827,6 +828,7 @@ class _CreateQuotePageState extends State<CreateQuotePage> {
       status: 'Draft',
       totalValue: _grandTotal,
       items: List.from(_items),
+      validUntilDate: _validUntilDate,
     );
 
     return ResponsiveBottomBar(

@@ -4,17 +4,24 @@ import 'package:intl/intl.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/di/injection_container.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/widgets/common_app_bar.dart';
 import '../../../../core/widgets/tablet_constrained_body.dart';
+import '../../data/datasources/quotes_local_datasource.dart';
 import '../../domain/entities/quote_data.dart';
 import 'create_quote_page.dart';
 import 'quote_preview_page.dart';
 
 class QuoteGenerationPage extends StatefulWidget {
   final List<QuoteData>? initialQuotes;
+  final QuotesDataSource? quotesDataSource;
 
-  const QuoteGenerationPage({super.key, this.initialQuotes});
+  const QuoteGenerationPage({
+    super.key,
+    this.initialQuotes,
+    this.quotesDataSource,
+  });
 
   @override
   State<QuoteGenerationPage> createState() => _QuoteGenerationPageState();
@@ -27,6 +34,58 @@ class _QuoteGenerationPageState extends State<QuoteGenerationPage> {
   late final List<QuoteData> _quotes = widget.initialQuotes != null
       ? List.from(widget.initialQuotes!)
       : [];
+
+  QuotesDataSource? get _resolvedDataSource {
+    if (widget.quotesDataSource != null) return widget.quotesDataSource;
+    try {
+      return InjectionContainer.quotesDataSource;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialQuotes == null) {
+      _loadPersistedQuotes();
+    }
+  }
+
+  Future<void> _loadPersistedQuotes() async {
+    final ds = _resolvedDataSource;
+    if (ds == null) return;
+    try {
+      final loaded = await ds.getQuotes();
+      if (!mounted) return;
+      setState(() {
+        _quotes
+          ..clear()
+          ..addAll(loaded);
+      });
+    } catch (_) {}
+  }
+
+  Future<String> _previewNextNumber() async {
+    final ds = _resolvedDataSource;
+    if (ds == null) return 'QT-001';
+    try {
+      return await ds.previewNextQuoteNumber();
+    } catch (_) {
+      return 'QT-001';
+    }
+  }
+
+  Future<QuoteData> _persistQuoteIfSupported(QuoteData draft) async {
+    if (widget.initialQuotes != null) return draft;
+    final ds = _resolvedDataSource;
+    if (ds == null) return draft;
+    try {
+      return await ds.createQuote(draft, validUntil: draft.validUntilDate);
+    } catch (_) {
+      return draft;
+    }
+  }
 
   @override
   void dispose() {
@@ -174,18 +233,24 @@ class _QuoteGenerationPageState extends State<QuoteGenerationPage> {
           height: 56,
           child: ElevatedButton.icon(
             onPressed: () async {
+              final nextNumber = widget.initialQuotes == null
+                  ? await _previewNextNumber()
+                  : 'QT-001';
+              if (!mounted) return;
               final newQuote = await Navigator.of(context).push<QuoteData>(
                 MaterialPageRoute(
-                  builder: (_) => const CreateQuotePage(),
+                  builder: (_) => CreateQuotePage(nextQuoteNumber: nextNumber),
                 ),
               );
               if (newQuote != null && mounted) {
+                final savedQuote = await _persistQuoteIfSupported(newQuote);
+                if (!mounted) return;
                 setState(() {
-                  _quotes.insert(0, newQuote);
+                  _quotes.insert(0, savedQuote);
                 });
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text('Quote ${newQuote.number} saved to listing'),
+                    content: Text('Quote ${savedQuote.number} saved to listing'),
                     behavior: SnackBarBehavior.floating,
                   ),
                 );
