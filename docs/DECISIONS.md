@@ -150,3 +150,15 @@ This file records product and architectural defaults chosen during the BillX aud
   1. Leave the 374 pre-existing/non-Dart-3.13-tall-style files un-reformatted in Phase 7 (while keeping newly modified/created Phase 7 Dart files `dart format`-clean) and propose running a dedicated mechanical `dart format lib test` commit before enforcing `dart format --set-exit-if-changed` as a required merge check.
   2. Configure `_CrossPlatformGoldenComparator` in `test/invoice_render_golden_test.dart` (`0%` exact byte/pixel match on Windows, `<= 2%` edge-pixel tolerance on non-Windows Linux/macOS Skia renderers).
 - **Rationale:** Avoids mixing a 374-file formatting churn into the CI setup commit while ensuring Linux CI runners do not flake on Windows-vs-FreeType glyph rasterization anti-aliasing.
+
+---
+
+## Excel Backup & Restore Phase 0 Decisions
+
+### 28. Reuse Audit Schema v2 Primary Keys & Existing UUID/Timestamp Columns
+- **Decision:** Keep the existing `TextColumn id` primary keys across all 9 Drift tables (`Products`, `Parties`, `Invoices`, `InvoiceItems`, `Payments`, `StockMovements`, `Quotes`, `QuoteItems`, `DocumentSeries`) on `feature/audit-fixes-and-barcode` rather than migrating local PKs to integers. All 9 tables already include unique non-null `uuid`, `createdAt`, `updatedAt`, and nullable `deletedAt` columns (verified with `test/schema_v1_to_v2_migration_test.dart`), and `DatabaseStorageMigrator` already moves SQLite out of Documents into Application Support. Excel backups/restores will still cross-reference relations strictly by `uuid`.
+- **Rationale:** Zero schema migration risk or churn against `feature/audit-fixes-and-barcode` while fulfilling every requirement for stable UUID relationships and Application Support DB isolation.
+
+### 29. Persist Language Preference & Quotes UI Before Phase 1 Export
+- **Decision:** Add `language` (default `'English'`) to `OnboardingPreferences` + `PreferencesLocalDataSourceImpl` (`billx_pref_language`), wire `LanguageRegionPage` to save via `AccountBloc`, and add `QuotesLocalDataSource` wired into `InjectionContainer.initProduction` + `QuoteGenerationPage` (using existing Drift `Quotes`, `QuoteItems`, and `DocumentSeries` `'QT'` counters). Leave secondary widget-only stubs outside the backup contract (`CustomizeDesignPage`, `NotificationsPage`, `RecordPaymentPage` UI wiring, and manual stock adjustment `StockMovements` logging) untouched in Phase 0.
+- **Rationale:** Ensures every data category exported in Phase 1 (`Business.language` and `Quotes`/`QuoteItems` sheets) has real disk persistence without introducing unrelated scope creep.
