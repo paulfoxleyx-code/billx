@@ -1,12 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/di/injection_container.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/screen_size.dart';
 import '../../../../core/widgets/common_app_bar.dart';
 import '../../../../core/widgets/responsive_bottom_bar.dart';
 import '../../../../core/widgets/unsaved_changes_dialog.dart';
+import '../bloc/account_bloc.dart';
+import '../bloc/account_event.dart';
+import '../bloc/account_state.dart';
 
 class LanguageRegionPage extends StatefulWidget {
   const LanguageRegionPage({super.key});
@@ -36,6 +41,12 @@ class _LanguageRegionPageState extends State<LanguageRegionPage> {
   void initState() {
     super.initState();
     _initialLanguage = 'English';
+    try {
+      final state = context.read<AccountBloc>().state;
+      if (state is AccountLoadedState && state.preferences.language.isNotEmpty) {
+        _initialLanguage = state.preferences.language;
+      }
+    } catch (_) {}
     _initialCountry = '';
     _initialCurrency = '';
 
@@ -45,6 +56,25 @@ class _LanguageRegionPageState extends State<LanguageRegionPage> {
 
     _countryController.addListener(_onFieldChanged);
     _currencyController.addListener(_onFieldChanged);
+    _hydrateFromDataSourceIfNeeded();
+  }
+
+  Future<void> _hydrateFromDataSourceIfNeeded() async {
+    try {
+      final state = context.read<AccountBloc>().state;
+      if (state is AccountLoadedState) return;
+    } catch (_) {}
+    try {
+      final prefs =
+          await InjectionContainer.preferencesLocalDataSource.getPreferences();
+      if (!mounted) return;
+      if (!_hasChanges && prefs.language.isNotEmpty) {
+        setState(() {
+          _initialLanguage = prefs.language;
+          _selectedLanguage = prefs.language;
+        });
+      }
+    } catch (_) {}
   }
 
   void _onFieldChanged() {
@@ -203,11 +233,50 @@ class _LanguageRegionPageState extends State<LanguageRegionPage> {
     );
   }
 
-  void _savePreferences() {
-    _initialLanguage = _selectedLanguage;
-    _initialCountry = _countryController.text.trim();
-    _initialCurrency = _currencyController.text.trim();
+  Future<void> _savePreferences() async {
+    final nextLanguage = _selectedLanguage;
+    final nextCountry = _countryController.text.trim();
+    final nextCurrency = _currencyController.text.trim();
+
+    _initialLanguage = nextLanguage;
+    _initialCountry = nextCountry;
+    _initialCurrency = nextCurrency;
     setState(() {});
+
+    try {
+      final accountBloc = context.read<AccountBloc>();
+      final state = accountBloc.state;
+      final basePrefs = state is AccountLoadedState
+          ? state.preferences
+          : await InjectionContainer.preferencesLocalDataSource
+              .getPreferences();
+      final updated = basePrefs.copyWith(
+        language: nextLanguage,
+        country: nextCountry.isNotEmpty ? nextCountry : basePrefs.country,
+      );
+      accountBloc.add(SavePreferencesEvent(updated));
+    } catch (_) {
+      try {
+        final basePrefs = await InjectionContainer.preferencesLocalDataSource
+            .getPreferences();
+        final updated = basePrefs.copyWith(
+          language: nextLanguage,
+          country: nextCountry.isNotEmpty ? nextCountry : basePrefs.country,
+        );
+        await InjectionContainer.preferencesLocalDataSource
+            .savePreferences(updated);
+      } catch (_) {}
+    }
+
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Language & region preferences saved'),
+          behavior: SnackBarBehavior.floating,
+          duration: Duration(seconds: 2),
+        ),
+      );
+    }
   }
 
   Widget _field(

@@ -159,6 +159,7 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
   static const String _keyPrintAddressOnInvoice = 'billx_pref_print_address_on_invoice';
   static const String _keyTaxPricingMode = 'billx_pref_tax_pricing_mode';
   static const String _keyCustomTaxRate = 'billx_pref_custom_tax_rate';
+  static const String _keyLanguage = 'billx_pref_language';
   static const String _keyOnboardingStep = 'billx_pref_onboarding_step';
   static const String _keyLastAuthenticatedPhone = 'billx_last_auth_phone_v1';
   static const String _keyBankDetails = 'billx_account_bank_details';
@@ -226,6 +227,9 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
     final customTaxRate = prefs.containsKey(_keyCustomTaxRate)
         ? prefs.getDouble(_keyCustomTaxRate)
         : null;
+    final rawLanguage = prefs.getString(_keyLanguage)?.trim();
+    final language =
+        (rawLanguage != null && rawLanguage.isNotEmpty) ? rawLanguage : 'English';
     final barcodeSettings =
         BarcodeSettingsModel.fromSharedPreferences(prefs).toEntity();
 
@@ -273,6 +277,7 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
       barcodeSettings: barcodeSettings,
       taxPricingMode: taxPricingMode,
       customTaxRate: customTaxRate,
+      language: language,
     );
 
     return _memoryCache;
@@ -335,6 +340,7 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
       } else {
         await prefs.remove(_keyCustomTaxRate);
       }
+      await prefs.setString(_keyLanguage, preferences.language);
       await BarcodeSettingsModel.fromEntity(preferences.barcodeSettings)
           .saveToSharedPreferences(prefs);
     } catch (_) {}

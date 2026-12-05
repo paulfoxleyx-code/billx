@@ -4,6 +4,7 @@ import 'package:billx/features/account/data/datasources/preferences_local_dataso
 import 'package:billx/features/account/data/models/user_profile_model.dart';
 import 'package:billx/features/account/domain/entities/onboarding_preferences.dart';
 import 'package:billx/features/account/presentation/pages/bank_account_page.dart';
+import 'package:billx/features/account/presentation/pages/language_region_page.dart';
 import 'package:billx/features/account/presentation/pages/payment_details_page.dart';
 import 'package:billx/features/account/presentation/pages/upi_details_page.dart';
 import 'package:flutter/material.dart';
@@ -47,6 +48,7 @@ void main() {
         printPhoneOnInvoice: false,
         printEmailOnInvoice: true,
         printAddressOnInvoice: false,
+        language: 'മലയാളം',
       );
 
       await ds1.setOnboardingStep(OnboardingStep.setupComplete);
@@ -161,6 +163,32 @@ void main() {
       await tester.pumpWidget(const MaterialApp(home: PaymentDetailsPage()));
       await tester.pumpAndSettle();
       expect(tester.widget<Switch>(find.byType(Switch).last).value, isTrue);
+
+      // 4. LanguageRegionPage persists display language across recreation
+      await tester.pumpWidget(const MaterialApp(home: LanguageRegionPage()));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('മലയാളം'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save Preferences'));
+      await tester.pumpAndSettle();
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpWidget(const MaterialApp(home: LanguageRegionPage()));
+      await tester.pumpAndSettle();
+      final malayalamSaved = await prefDs.getPreferences();
+      expect(malayalamSaved.language, equals('മലയാളം'));
+      expect(find.text('Selected'), findsOneWidget);
+      // Save button is disabled initially (no unsaved changes) and re-enables when switching back to English
+      expect(
+        tester.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Save Preferences')).onPressed,
+        isNull,
+      );
+      await tester.tap(find.text('English'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Save Preferences')).onPressed,
+        isNotNull,
+      );
     });
   });
 }

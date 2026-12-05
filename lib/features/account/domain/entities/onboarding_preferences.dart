@@ -100,6 +100,7 @@ class OnboardingPreferences extends Equatable {
   final BarcodeSettings barcodeSettings;
   final String taxPricingMode;
   final double? customTaxRate;
+  final String language;
 
   const OnboardingPreferences({
     this.billingType = BillingType.both,
@@ -131,6 +132,7 @@ class OnboardingPreferences extends Equatable {
     this.barcodeSettings = const BarcodeSettings(),
     this.taxPricingMode = 'exclusive',
     this.customTaxRate,
+    this.language = 'English',
   });
 
   OnboardingPreferences copyWith({
@@ -164,6 +166,7 @@ class OnboardingPreferences extends Equatable {
     String? taxPricingMode,
     double? customTaxRate,
     bool clearCustomTaxRate = false,
+    String? language,
   }) {
     return OnboardingPreferences(
       billingType: billingType ?? this.billingType,
@@ -196,6 +199,7 @@ class OnboardingPreferences extends Equatable {
       taxPricingMode: taxPricingMode ?? this.taxPricingMode,
       customTaxRate:
           clearCustomTaxRate ? null : (customTaxRate ?? this.customTaxRate),
+      language: language ?? this.language,
     );
   }
 
@@ -230,5 +234,6 @@ class OnboardingPreferences extends Equatable {
         barcodeSettings,
         taxPricingMode,
         customTaxRate,
+        language,
       ];
 }
