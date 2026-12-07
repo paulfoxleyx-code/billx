@@ -2,6 +2,9 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../backup/backup_service.dart';
+import '../backup/excel/backup_file_picker.dart';
+import '../backup/excel/excel_backup_exporter.dart';
+import '../backup/excel/excel_backup_importer.dart';
 import '../database/app_database.dart';
 import '../security/biometric_auth_service.dart';
 import '../security/pin_storage_service.dart';
@@ -534,6 +537,39 @@ class InjectionContainer {
       phoneNumber: phoneNumber,
       initialCode: initialCode,
     );
+  }
+
+  static ExcelBackupExporter? _excelBackupExporterOverride;
+  static ExcelBackupImporter? _excelBackupImporterOverride;
+  static BackupFilePickerService? _backupFilePickerOverride;
+
+  @visibleForTesting
+  static void setExcelBackupOverrides({
+    ExcelBackupExporter? exporter,
+    ExcelBackupImporter? importer,
+    BackupFilePickerService? filePicker,
+  }) {
+    _excelBackupExporterOverride = exporter;
+    _excelBackupImporterOverride = importer;
+    _backupFilePickerOverride = filePicker;
+  }
+
+  static ExcelBackupExporter get excelBackupExporter {
+    return _excelBackupExporterOverride ??
+        ExcelBackupExporter(
+          getDatabase: () async => database,
+        );
+  }
+
+  static ExcelBackupImporter get excelBackupImporter {
+    return _excelBackupImporterOverride ??
+        ExcelBackupImporter(
+          getDatabase: () async => database,
+        );
+  }
+
+  static BackupFilePickerService get backupFilePicker {
+    return _backupFilePickerOverride ?? const BackupFilePickerService();
   }
 
   static AiVisionBloc createAiVisionBloc() {
