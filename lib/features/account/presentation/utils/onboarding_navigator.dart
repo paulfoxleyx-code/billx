@@ -13,6 +13,7 @@ import '../pages/business_tax_location_page.dart';
 import '../pages/select_business_type_page.dart';
 import '../pages/select_printing_mode_page.dart';
 import '../pages/setup_complete_page.dart';
+import '../pages/welcome_page.dart';
 
 /// Shared post-authentication and startup route resolver for BillX.
 /// Ensures resume-at-step, completed-onboarding bypass, and account-switch
@@ -93,10 +94,11 @@ class OnboardingNavigator {
     final prefDs = InjectionContainer.preferencesLocalDataSource;
     final profileBefore = await InjectionContainer.getUserProfileUseCase();
     final recordedLastPhone = await prefDs.getLastAuthenticatedPhone();
-    final previousPhone =
-        (recordedLastPhone != null && recordedLastPhone.trim().isNotEmpty)
-            ? recordedLastPhone.trim()
-            : profileBefore.phoneNumber.trim();
+    // Only treat sign-in as a cross-account switch when a phone number has
+    // previously authenticated on this install. Falling back to
+    // profileBefore.phoneNumber would wipe a freshly restored database on
+    // WelcomePage if the user signs in with a different/updated number.
+    final previousPhone = recordedLastPhone?.trim() ?? '';
     final trimmedNewPhone = verifiedPhoneNumber.trim();
 
     final isDifferentAccount = previousPhone.isNotEmpty &&
@@ -223,6 +225,44 @@ class OnboardingNavigator {
       initialBillingType: prefs.billingType,
       initialPaperSize: prefs.paperSize,
       initialInvoiceLayout: prefs.invoiceLayout,
+    );
+  }
+
+  /// Resolves the app start destination from stored auth + onboarding state.
+  static Widget resolveAppStartScreen({
+    required bool isAuthenticated,
+    required OnboardingPreferences preferences,
+    required UserProfile profile,
+    OnboardingStep? step,
+    Widget unauthenticatedScreen = const WelcomePage(),
+  }) {
+    if (!isAuthenticated) {
+      return unauthenticatedScreen;
+    }
+    return resolveScreen(
+      preferences: preferences,
+      profile: profile,
+      step: step,
+    );
+  }
+
+  /// Reads stored auth + onboarding state from [InjectionContainer] and resolves
+  /// the appropriate start screen identically to [AppStartupGate].
+  static Future<Widget> resolveCurrentStartScreen() async {
+    final isAuthenticated = await InjectionContainer.checkAuthStatusUseCase();
+    if (!isAuthenticated) {
+      return const WelcomePage();
+    }
+    final preferences =
+        await InjectionContainer.getOnboardingPreferencesUseCase();
+    final profile = await InjectionContainer.getUserProfileUseCase();
+    final step =
+        await InjectionContainer.preferencesLocalDataSource.getOnboardingStep();
+    return resolveAppStartScreen(
+      isAuthenticated: isAuthenticated,
+      preferences: preferences,
+      profile: profile,
+      step: step,
     );
   }
 }

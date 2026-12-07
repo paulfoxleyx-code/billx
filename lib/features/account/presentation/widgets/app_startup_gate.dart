@@ -91,7 +91,8 @@ class _AppStartupGateState extends State<AppStartupGate> {
         }
 
         if (state is AccountLoadedState) {
-          final target = OnboardingNavigator.resolveScreen(
+          final target = OnboardingNavigator.resolveAppStartScreen(
+            isAuthenticated: true,
             preferences: state.preferences,
             profile: state.profile,
             step: _persistedOnboardingStep,
