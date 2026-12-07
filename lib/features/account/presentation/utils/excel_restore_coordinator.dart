@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../../../core/backup/excel/backup_file_picker.dart';
 import '../../../../core/backup/excel/backup_status.dart';
+import '../../../../core/backup/excel/backup_status_formatter.dart';
 import '../../../../core/backup/excel/excel_backup_importer.dart';
 import '../../../../core/di/injection_container.dart';
 import '../../../billing/presentation/bloc/billing_bloc.dart';
@@ -40,33 +41,40 @@ class ExcelRestoreCoordinator {
 
   /// Exports a full `.xlsx` snapshot and opens the OS `"Save to..."` dialog
   /// via `file_picker` (`SaveExcelBackupUseCase.saveManual`), updating stored
-  /// [BackupStatus] cleanly on success or failure.
+  /// [BackupStatus], showing a one-time notice on the first manual save, and
+  /// displaying success / cancelled / failure snackbars.
   static Future<BackupStatus?> runInteractiveSaveTo(
     BuildContext context, {
     SaveExcelBackupUseCase? useCase,
+    FirstManualSaveNoticeStore? noticeStore,
+    bool showProgressDialog = false,
   }) async {
     final effectiveUseCase =
         useCase ?? InjectionContainer.createSaveExcelBackupUseCase();
+    final effectiveNoticeStore = noticeStore ?? FirstManualSaveNoticeStore();
     final messenger = ScaffoldMessenger.maybeOf(context);
     final navigator = Navigator.of(context);
 
-    var progressOpen = true;
-    showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => const PopScope(
-        canPop: false,
-        child: AlertDialog(
-          content: Row(
-            children: [
-              CircularProgressIndicator(),
-              SizedBox(width: 20),
-              Expanded(child: Text('Preparing Excel backup (.xlsx)...')),
-            ],
+    var progressOpen = false;
+    if (showProgressDialog) {
+      progressOpen = true;
+      showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => const PopScope(
+          canPop: false,
+          child: AlertDialog(
+            content: Row(
+              children: [
+                CircularProgressIndicator(),
+                SizedBox(width: 20),
+                Expanded(child: Text('Preparing Excel backup (.xlsx)...')),
+              ],
+            ),
           ),
         ),
-      ),
-    );
+      );
+    }
 
     void closeProgressDialog() {
       if (!progressOpen) return;
@@ -82,14 +90,36 @@ class ExcelRestoreCoordinator {
       );
       closeProgressDialog();
       if (!context.mounted) return outcome.status;
+
       if (outcome.saved) {
+        final isFirstSave = await effectiveNoticeStore.consumeIfFirstSave();
+        final location = outcome.status.lastLocationLabel ?? 'selected folder';
         messenger?.hideCurrentSnackBar();
         messenger?.showSnackBar(
           SnackBar(
-            content: Text(
-              'Saved ${outcome.exported.fileName} to ${outcome.status.lastLocationLabel ?? 'selected folder'}.',
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Saved to $location'),
+                if (isFirstSave) ...[
+                  const SizedBox(height: 4),
+                  const Text(
+                    FirstManualSaveNoticeStore.noticeText,
+                    style: TextStyle(fontSize: 12),
+                  ),
+                ],
+              ],
             ),
             backgroundColor: const Color(0xFF16A34A),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      } else if (outcome.cancelled) {
+        messenger?.hideCurrentSnackBar();
+        messenger?.showSnackBar(
+          const SnackBar(
+            content: Text('Backup cancelled'),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -99,10 +129,13 @@ class ExcelRestoreCoordinator {
       closeProgressDialog();
       final failedStatus = await effectiveUseCase.loadStatus();
       if (context.mounted) {
-        await _showErrorDialog(
-          context,
-          title: 'Could not save backup',
-          message: e.toString(),
+        messenger?.hideCurrentSnackBar();
+        messenger?.showSnackBar(
+          SnackBar(
+            content: Text(BackupStatusFormatter.formatFailureReason(e)),
+            backgroundColor: const Color(0xFFDC2626),
+            behavior: SnackBarBehavior.floating,
+          ),
         );
       }
       return failedStatus;

@@ -351,6 +351,7 @@ class ExcelBackupSchema {
     'billx_pref_auto_backup_enabled',
     'billx_pref_auto_backup_hour',
     'billx_pref_auto_backup_minute',
+    'billx_pref_first_manual_save_notice_shown',
     'billx_pin_hash_v1',
     'billx_pin_salt_v1',
     'pin',
