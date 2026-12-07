@@ -6,6 +6,8 @@ import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/responsive_scaler.dart';
+import '../../domain/usecases/restore_excel_backup_usecase.dart';
+import '../utils/excel_restore_coordinator.dart';
 import 'sign_in_page.dart';
 
 /// Screen displaying the Welcome and Onboarding view (Screen 17)
@@ -13,11 +15,13 @@ import 'sign_in_page.dart';
 class WelcomePage extends StatefulWidget {
   final VoidCallback? onGetStarted;
   final bool showBackButton;
+  final RestoreExcelBackupUseCase? restoreUseCase;
 
   const WelcomePage({
     super.key,
     this.onGetStarted,
     this.showBackButton = false,
+    this.restoreUseCase,
   });
 
   @override
@@ -318,34 +322,68 @@ class _WelcomePageState extends State<WelcomePage> {
         color: AppColors.background,
         border: Border(top: BorderSide(color: Color(0xFFE2E8F0), width: 1)),
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
       child: SafeArea(
         top: false,
         child: ResponsiveScaler.centeredContainer(
           context: context,
           maxWidth: context.isDesktop ? 720 : 600,
-          child: SizedBox(
-            width: double.infinity,
-            height: 50,
-            child: ElevatedButton(
-              onPressed: () => _handleGetStarted(context),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF0F3E99),
-                foregroundColor: Colors.white,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: ElevatedButton(
+                  onPressed: () => _handleGetStarted(context),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF0F3E99),
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  child: Text(
+                    'Get Started',
+                    style: AppTextStyles.actionButtonText.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
+                    ),
+                  ),
                 ),
               ),
-              child: Text(
-                'Get Started',
-                style: AppTextStyles.actionButtonText.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 15,
+              const SizedBox(height: 4),
+              TextButton.icon(
+                key: const ValueKey('welcome_restore_backup_button'),
+                onPressed: () => ExcelRestoreCoordinator.runInteractiveRestore(
+                  context,
+                  useCase: widget.restoreUseCase,
+                ),
+                icon: const Icon(
+                  Icons.restore_page_outlined,
+                  size: 16,
+                  color: Color(0xFF475569),
+                ),
+                label: const Text(
+                  'Restore from backup',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF334155),
+                  ),
+                ),
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(0, 34),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 4,
+                  ),
                 ),
               ),
-            ),
+            ],
           ),
         ),
       ),

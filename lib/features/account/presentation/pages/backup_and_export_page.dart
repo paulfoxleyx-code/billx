@@ -24,18 +24,22 @@ import '../../../products/presentation/bloc/products_bloc.dart';
 import '../../../products/presentation/bloc/products_event.dart';
 import '../../../quick_bill/presentation/bloc/quick_bill_bloc.dart';
 import '../../../quick_bill/presentation/bloc/quick_bill_event.dart';
+import '../../domain/usecases/restore_excel_backup_usecase.dart';
 import '../bloc/account_bloc.dart';
 import '../bloc/account_event.dart';
+import '../utils/excel_restore_coordinator.dart';
 import 'export_data_page.dart';
 
 class BackupAndExportPage extends StatefulWidget {
   final BackupService? backupService;
   final Future<void> Function(File file)? shareBackupOverride;
+  final RestoreExcelBackupUseCase? excelRestoreUseCase;
 
   const BackupAndExportPage({
     super.key,
     this.backupService,
     this.shareBackupOverride,
+    this.excelRestoreUseCase,
   });
 
   @override
@@ -602,6 +606,55 @@ class _BackupAndExportPageState extends State<BackupAndExportPage> {
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 12),
+          const Divider(height: 1),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              key: const ValueKey('restore_excel_backup_button'),
+              onPressed: _isBusyBackup
+                  ? null
+                  : () => ExcelRestoreCoordinator.runInteractiveRestore(
+                        context,
+                        useCase: widget.excelRestoreUseCase,
+                      ),
+              icon: const Icon(Icons.table_view_outlined, size: 18),
+              label: const Text('Restore from Excel backup (.xlsx)'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: const Color(0xFF0F3E99),
+                side: const BorderSide(
+                  color: Color(0xFFCBD5E1),
+                  width: 1.2,
+                ),
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                shape: RoundedRectangleBorder(
+                  borderRadius: AppDimensions.borderRadiusLarge,
+                ),
+              ),
+            ),
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              key: const ValueKey('restore_excel_browse_all_button'),
+              onPressed: _isBusyBackup
+                  ? null
+                  : () => ExcelRestoreCoordinator.runInteractiveRestore(
+                        context,
+                        useCase: widget.excelRestoreUseCase,
+                        forceAnyFileType: true,
+                      ),
+              style: TextButton.styleFrom(
+                minimumSize: const Size(0, 32),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: const Text(
+                'Browse all files if .xlsx is hidden',
+                style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+              ),
+            ),
           ),
         ],
       ),
