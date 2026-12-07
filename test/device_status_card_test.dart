@@ -1,6 +1,8 @@
 import 'package:billx/core/backup/excel/backup_status.dart';
+import 'package:billx/core/config/feature_flags.dart';
 import 'package:billx/core/di/injection_container.dart';
 import 'package:billx/core/services/thermal_printer_service.dart';
+import 'package:billx/features/account/domain/entities/account_plan.dart';
 import 'package:billx/features/account/presentation/widgets/backup_actions.dart';
 import 'package:billx/features/dashboard/presentation/pages/sync_page.dart';
 import 'package:billx/features/dashboard/presentation/widgets/device_status_card.dart';
@@ -14,6 +16,11 @@ void main() {
     InjectionContainer.init();
     ThermalPrinterService.instance.connectionNotifier.value = false;
     ThermalPrinterService.instance.isBluetoothEnabledNotifier.value = true;
+  });
+
+  tearDown(() {
+    FeatureFlags.resetTestOverrides();
+    AccountPlanProvider.resetDebugOverride();
   });
 
   group('DeviceStatusCard tests', () {
@@ -122,12 +129,17 @@ void main() {
       final compact = tester.widget<BackupActions>(find.byType(BackupActions));
       expect(compact.layout, BackupActionsLayout.compact);
       expect(find.byTooltip('Save to...'), findsOneWidget);
-      expect(find.byTooltip('Upload to cloud'), findsOneWidget);
+      expect(find.byTooltip('Upload to cloud'), findsNothing);
     });
 
-    testWidgets('renders Last saved time and opens SyncPage on card tap',
+    testWidgets('renders Last saved time, Pro cloud icon, and opens SyncPage on card tap',
         (tester) async {
       SharedPreferences.setMockInitialValues(<String, Object>{});
+      FeatureFlags.setTestOverrides(
+        isReleaseOverride: false,
+        enableCloudUpload: true,
+      );
+      AccountPlanProvider.setDebugOverride(AccountPlan.pro);
       final now = DateTime(2026, 12, 7, 17, 30);
 
       await tester.pumpWidget(
@@ -147,6 +159,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Last saved: Today 5:00 PM'), findsOneWidget);
+      expect(find.byTooltip('Upload to cloud'), findsOneWidget);
 
       await tester.tap(find.text('Excel Backup'));
       await tester.pumpAndSettle();

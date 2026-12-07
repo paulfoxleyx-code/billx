@@ -12,6 +12,7 @@ import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/widgets/common_app_bar.dart';
 import '../../../account/domain/usecases/restore_excel_backup_usecase.dart';
 import '../../../account/domain/usecases/save_excel_backup_usecase.dart';
+import '../../../account/domain/usecases/upload_backup_to_cloud_usecase.dart';
 import '../../../account/presentation/pages/backup_and_export_page.dart';
 import '../../../account/presentation/widgets/backup_actions.dart';
 
@@ -22,6 +23,7 @@ import '../../../account/presentation/widgets/backup_actions.dart';
 class SyncPage extends StatefulWidget {
   final BackupStatus? initialStatus;
   final SaveExcelBackupUseCase? saveUseCase;
+  final UploadBackupToCloudUseCase? cloudUploadUseCase;
   final RestoreExcelBackupUseCase? restoreUseCase;
   final AutoBackupSettingsStore? autoSettingsStore;
   final BackupScheduler? backupScheduler;
@@ -33,6 +35,7 @@ class SyncPage extends StatefulWidget {
     super.key,
     this.initialStatus,
     this.saveUseCase,
+    this.cloudUploadUseCase,
     this.restoreUseCase,
     this.autoSettingsStore,
     this.backupScheduler,
@@ -70,6 +73,7 @@ class _SyncPageState extends State<SyncPage> {
       MaterialPageRoute(
         builder: (_) => BackupAndExportPage(
           excelSaveUseCase: widget.saveUseCase,
+          cloudUploadUseCase: widget.cloudUploadUseCase,
           excelRestoreUseCase: widget.restoreUseCase,
           autoSettingsStore: widget.autoSettingsStore,
           backupScheduler: widget.backupScheduler,
@@ -127,6 +131,7 @@ class _SyncPageState extends State<SyncPage> {
               layout: BackupActionsLayout.full,
               initialStatus: widget.initialStatus,
               saveUseCase: widget.saveUseCase,
+              cloudUploadUseCase: widget.cloudUploadUseCase,
               noticeStore: widget.noticeStore,
               onUploadToCloud: widget.onUploadToCloud,
               clock: widget.clock,

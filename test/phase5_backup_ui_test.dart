@@ -5,8 +5,10 @@ import 'package:billx/core/backup/excel/backup_mutex.dart';
 import 'package:billx/core/backup/excel/backup_status.dart';
 import 'package:billx/core/backup/excel/backup_status_formatter.dart';
 import 'package:billx/core/backup/excel/excel_backup_exporter.dart';
+import 'package:billx/core/config/feature_flags.dart';
 import 'package:billx/core/database/app_database.dart';
 import 'package:billx/core/di/injection_container.dart';
+import 'package:billx/features/account/domain/entities/account_plan.dart';
 import 'package:billx/features/account/presentation/bloc/account_bloc.dart';
 import 'package:billx/features/account/presentation/pages/backup_and_export_page.dart';
 import 'package:billx/features/account/presentation/pages/confirm_logout_page.dart';
@@ -47,6 +49,8 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   tearDown(() async {
+    FeatureFlags.resetTestOverrides();
+    AccountPlanProvider.resetDebugOverride();
     InjectionContainer.setExcelBackupOverrides();
     await InjectionContainer.closeDatabase();
   });
@@ -86,7 +90,8 @@ void main() {
       expect(compactActions.layout, BackupActionsLayout.compact);
       expect(find.text('Not saved yet'), findsOneWidget);
       expect(find.byTooltip('Save to...'), findsOneWidget);
-      expect(find.byTooltip('Upload to cloud'), findsOneWidget);
+      // Hidden by default when enableCloudUpload is false / Free plan
+      expect(find.byTooltip('Upload to cloud'), findsNothing);
       expect(find.text('Syncing offline sales...'), findsNothing);
 
       // Tap the SyncStatusCard title area to open SyncPage

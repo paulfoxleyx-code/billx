@@ -5,7 +5,9 @@ import '../../../../core/backup/excel/backup_status_formatter.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/di/injection_container.dart';
+import '../../domain/entities/account_plan.dart';
 import '../../domain/usecases/save_excel_backup_usecase.dart';
+import '../../domain/usecases/upload_backup_to_cloud_usecase.dart';
 import '../utils/excel_restore_coordinator.dart';
 
 /// Display mode for the reusable [BackupActions] widget.
@@ -26,10 +28,12 @@ class BackupActions extends StatefulWidget {
   final BackupStatus? initialStatus;
   final Future<BackupStatus> Function()? loadStatus;
   final SaveExcelBackupUseCase? saveUseCase;
+  final UploadBackupToCloudUseCase? cloudUploadUseCase;
   final FirstManualSaveNoticeStore? noticeStore;
   final VoidCallback? onUploadToCloud;
   final ValueChanged<BackupStatus>? onStatusChanged;
   final DateTime Function()? clock;
+  final bool? showCloudUploadOverride;
   final Key? saveButtonKey;
   final Key? cloudButtonKey;
   final Key? statusLabelKey;
@@ -40,10 +44,12 @@ class BackupActions extends StatefulWidget {
     this.initialStatus,
     this.loadStatus,
     this.saveUseCase,
+    this.cloudUploadUseCase,
     this.noticeStore,
     this.onUploadToCloud,
     this.onStatusChanged,
     this.clock,
+    this.showCloudUploadOverride,
     this.saveButtonKey,
     this.cloudButtonKey,
     this.statusLabelKey,
@@ -119,20 +125,23 @@ class _BackupActionsState extends State<BackupActions> {
     }
   }
 
-  void _handleUploadToCloud() {
+  Future<void> _handleUploadToCloud() async {
     if (_isExporting) return;
     if (widget.onUploadToCloud != null) {
       widget.onUploadToCloud!();
       return;
     }
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    messenger?.hideCurrentSnackBar();
-    messenger?.showSnackBar(
-      const SnackBar(
-        content: Text('Cloud upload is not configured yet.'),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    setState(() => _isExporting = true);
+    try {
+      await ExcelRestoreCoordinator.runInteractiveCloudUpload(
+        context,
+        useCase: widget.cloudUploadUseCase,
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isExporting = false);
+      }
+    }
   }
 
   @override
@@ -157,13 +166,16 @@ class _BackupActionsState extends State<BackupActions> {
       ),
     );
 
+    final showCloudUpload =
+        widget.showCloudUploadOverride ?? AccountPlanProvider.isCloudUploadVisible;
+
     if (widget.layout == BackupActionsLayout.compact) {
       return Row(
         children: [
           Expanded(child: statusWidget),
           const SizedBox(width: 4),
           _buildSaveIconButton(),
-          _buildCloudIconButton(),
+          if (showCloudUpload) _buildCloudIconButton(),
         ],
       );
     }
@@ -203,8 +215,10 @@ class _BackupActionsState extends State<BackupActions> {
                 ),
               ),
             ),
-            const SizedBox(width: 8),
-            _buildCloudIconButton(outlined: true),
+            if (showCloudUpload) ...[
+              const SizedBox(width: 8),
+              _buildCloudIconButton(outlined: true),
+            ],
           ],
         ),
       ],

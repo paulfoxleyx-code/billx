@@ -6,6 +6,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../account/domain/usecases/save_excel_backup_usecase.dart';
+import '../../../account/domain/usecases/upload_backup_to_cloud_usecase.dart';
 import '../../../account/presentation/widgets/backup_actions.dart';
 import '../../domain/entities/sync_status_info.dart';
 import '../pages/sync_page.dart';
@@ -19,6 +20,7 @@ class SyncStatusCard extends StatelessWidget {
   final BackupStatus? initialBackupStatus;
   final Future<BackupStatus> Function()? loadBackupStatus;
   final SaveExcelBackupUseCase? saveUseCase;
+  final UploadBackupToCloudUseCase? cloudUploadUseCase;
   final FirstManualSaveNoticeStore? noticeStore;
   final VoidCallback? onUploadToCloud;
   final DateTime Function()? clock;
@@ -31,6 +33,7 @@ class SyncStatusCard extends StatelessWidget {
     this.initialBackupStatus,
     this.loadBackupStatus,
     this.saveUseCase,
+    this.cloudUploadUseCase,
     this.noticeStore,
     this.onUploadToCloud,
     this.clock,
@@ -45,6 +48,7 @@ class SyncStatusCard extends StatelessWidget {
                 builder: (_) => SyncPage(
                   initialStatus: initialBackupStatus,
                   saveUseCase: saveUseCase,
+                  cloudUploadUseCase: cloudUploadUseCase,
                   noticeStore: noticeStore,
                   onUploadToCloud: onUploadToCloud,
                   clock: clock,
@@ -104,6 +108,7 @@ class SyncStatusCard extends StatelessWidget {
                     initialStatus: initialBackupStatus,
                     loadStatus: loadBackupStatus,
                     saveUseCase: saveUseCase,
+                    cloudUploadUseCase: cloudUploadUseCase,
                     noticeStore: noticeStore,
                     onUploadToCloud: onUploadToCloud,
                     clock: clock,

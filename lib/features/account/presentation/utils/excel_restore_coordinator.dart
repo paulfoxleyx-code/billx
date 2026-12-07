@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
@@ -17,8 +19,10 @@ import '../../../products/presentation/bloc/products_bloc.dart';
 import '../../../products/presentation/bloc/products_event.dart';
 import '../../../quick_bill/presentation/bloc/quick_bill_bloc.dart';
 import '../../../quick_bill/presentation/bloc/quick_bill_event.dart';
+import '../../domain/repositories/cloud_backup_repository.dart';
 import '../../domain/usecases/restore_excel_backup_usecase.dart';
 import '../../domain/usecases/save_excel_backup_usecase.dart';
+import '../../domain/usecases/upload_backup_to_cloud_usecase.dart';
 import '../bloc/account_bloc.dart';
 import '../bloc/account_event.dart';
 import '../pages/sign_in_page.dart';
@@ -139,6 +143,123 @@ class ExcelRestoreCoordinator {
         );
       }
       return failedStatus;
+    }
+  }
+
+  /// Exports a full `.xlsx` snapshot and uploads it via
+  /// [UploadBackupToCloudUseCase] while showing a cancellable progress dialog
+  /// and concise SnackBar feedback.
+  static Future<UploadBackupToCloudOutcome?> runInteractiveCloudUpload(
+    BuildContext context, {
+    UploadBackupToCloudUseCase? useCase,
+  }) async {
+    final effectiveUseCase =
+        useCase ?? InjectionContainer.createUploadBackupToCloudUseCase();
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final cancelToken = CloudBackupCancellationToken();
+    final progressNotifier = ValueNotifier<(double, String)>(
+      (0.05, 'Preparing Excel snapshot...'),
+    );
+    final dialogBuilt = Completer<void>();
+    BuildContext? dialogContext;
+
+    unawaited(
+      showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (ctx) {
+          dialogContext = ctx;
+          if (!dialogBuilt.isCompleted) {
+            dialogBuilt.complete();
+          }
+          return PopScope(
+            canPop: false,
+            child: AlertDialog(
+              key: const ValueKey('cloud_upload_progress_dialog'),
+              title: const Text('Uploading backup'),
+              content: ValueListenableBuilder<(double, String)>(
+                valueListenable: progressNotifier,
+                builder: (_, state, _) {
+                  final (progress, stage) = state;
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      LinearProgressIndicator(
+                        value: progress.clamp(0.0, 1.0),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        stage,
+                        style: const TextStyle(fontSize: 13),
+                      ),
+                    ],
+                  );
+                },
+              ),
+              actions: [
+                TextButton(
+                  key: const ValueKey('cloud_upload_cancel_button'),
+                  onPressed: cancelToken.isCancelled
+                      ? null
+                      : () {
+                          cancelToken.cancel();
+                          progressNotifier.value = (
+                            progressNotifier.value.$1,
+                            'Cancelling upload...',
+                          );
+                        },
+                  child: const Text('Cancel'),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+
+    void closeProgressDialog() {
+      if (dialogContext != null && dialogContext!.mounted) {
+        Navigator.of(dialogContext!).pop();
+        dialogContext = null;
+      }
+    }
+
+    try {
+      await dialogBuilt.future;
+      final outcome = await effectiveUseCase(
+        cancelToken: cancelToken,
+        onProgress: (progress, stage) {
+          progressNotifier.value = (progress, stage);
+        },
+      );
+      closeProgressDialog();
+
+      if (!context.mounted) return outcome;
+      messenger?.hideCurrentSnackBar();
+      messenger?.showSnackBar(
+        SnackBar(
+          content: Text(outcome.userMessage()),
+          backgroundColor: outcome.isSuccess
+              ? const Color(0xFF16A34A)
+              : (outcome.cancelled ? null : const Color(0xFFDC2626)),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return outcome;
+    } catch (e) {
+      closeProgressDialog();
+      if (context.mounted) {
+        messenger?.hideCurrentSnackBar();
+        messenger?.showSnackBar(
+          SnackBar(
+            content: Text('Could not upload backup: $e'),
+            backgroundColor: const Color(0xFFDC2626),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+      return null;
     }
   }
 

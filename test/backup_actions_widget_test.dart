@@ -7,7 +7,9 @@ import 'package:billx/core/backup/excel/backup_status.dart';
 import 'package:billx/core/backup/excel/backup_status_formatter.dart';
 import 'package:billx/core/backup/excel/backup_storage.dart';
 import 'package:billx/core/backup/excel/excel_backup_exporter.dart';
+import 'package:billx/core/config/feature_flags.dart';
 import 'package:billx/core/database/app_database.dart';
+import 'package:billx/features/account/domain/entities/account_plan.dart';
 import 'package:billx/features/account/domain/usecases/save_excel_backup_usecase.dart';
 import 'package:billx/features/account/presentation/widgets/backup_actions.dart';
 import 'package:drift/native.dart';
@@ -34,6 +36,11 @@ class _StubSaveAdapter implements RawSaveFileAdapter {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  tearDown(() {
+    FeatureFlags.resetTestOverrides();
+    AccountPlanProvider.resetDebugOverride();
+  });
+
   group('BackupActions widget', () {
     testWidgets(
         'renders red Not saved yet initially and updates to Last saved Today 5:00 PM',
@@ -59,8 +66,14 @@ void main() {
       expect(missingText.data, 'Not saved yet');
       expect(missingText.style?.color, const Color(0xFFDC2626));
       expect(find.byTooltip('Save to...'), findsOneWidget);
-      expect(find.byTooltip('Upload to cloud'), findsOneWidget);
-      expect(find.bySemanticsLabel('Upload to cloud'), findsOneWidget);
+      // Hidden by default when enableCloudUpload is false / Free plan
+      expect(find.byTooltip('Upload to cloud'), findsNothing);
+
+      FeatureFlags.setTestOverrides(
+        isReleaseOverride: false,
+        enableCloudUpload: true,
+      );
+      AccountPlanProvider.setDebugOverride(AccountPlan.pro);
 
       await tester.pumpWidget(
         MaterialApp(
@@ -79,12 +92,19 @@ void main() {
       );
 
       expect(find.text('Last saved: Today 5:00 PM'), findsOneWidget);
+      expect(find.byTooltip('Upload to cloud'), findsOneWidget);
+      expect(find.bySemanticsLabel('Upload to cloud'), findsOneWidget);
     });
 
     testWidgets(
         'disables buttons & shows spinner while exporting, shows one-time first-save notice and snackbars',
         (tester) async {
       SharedPreferences.setMockInitialValues(<String, Object>{});
+      FeatureFlags.setTestOverrides(
+        isReleaseOverride: false,
+        enableCloudUpload: true,
+      );
+      AccountPlanProvider.setDebugOverride(AccountPlan.pro);
       final db = AppDatabase(NativeDatabase.memory());
       addTearDown(db.close);
 

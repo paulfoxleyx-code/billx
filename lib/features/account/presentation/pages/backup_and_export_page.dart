@@ -29,6 +29,7 @@ import '../../../quick_bill/presentation/bloc/quick_bill_bloc.dart';
 import '../../../quick_bill/presentation/bloc/quick_bill_event.dart';
 import '../../domain/usecases/restore_excel_backup_usecase.dart';
 import '../../domain/usecases/save_excel_backup_usecase.dart';
+import '../../domain/usecases/upload_backup_to_cloud_usecase.dart';
 import '../bloc/account_bloc.dart';
 import '../bloc/account_event.dart';
 import '../utils/excel_restore_coordinator.dart';
@@ -40,6 +41,7 @@ class BackupAndExportPage extends StatefulWidget {
   final Future<void> Function(File file)? shareBackupOverride;
   final RestoreExcelBackupUseCase? excelRestoreUseCase;
   final SaveExcelBackupUseCase? excelSaveUseCase;
+  final UploadBackupToCloudUseCase? cloudUploadUseCase;
   final AutoBackupSettingsStore? autoSettingsStore;
   final BackupScheduler? backupScheduler;
 
@@ -49,6 +51,7 @@ class BackupAndExportPage extends StatefulWidget {
     this.shareBackupOverride,
     this.excelRestoreUseCase,
     this.excelSaveUseCase,
+    this.cloudUploadUseCase,
     this.autoSettingsStore,
     this.backupScheduler,
   });
@@ -779,6 +782,7 @@ class _BackupAndExportPageState extends State<BackupAndExportPage> {
             saveButtonKey: const ValueKey('save_excel_backup_button'),
             initialStatus: _excelBackupStatus,
             saveUseCase: widget.excelSaveUseCase,
+            cloudUploadUseCase: widget.cloudUploadUseCase,
             onStatusChanged: (updated) {
               if (mounted) {
                 setState(() => _excelBackupStatus = updated);
