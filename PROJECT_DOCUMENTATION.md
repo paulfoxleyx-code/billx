@@ -5,7 +5,7 @@
 > **Framework / SDK:** Flutter `3.47.1` (Dart SDK `^3.13.1`)  
 > **Architecture:** Clean Architecture (`data`, `domain`, `presentation`) + BLoC (`flutter_bloc`)  
 > **Local Persistence:** Drift SQLite (`schemaVersion => 2`, Application Support) + `SharedPreferences` + `FlutterSecureStorage`  
-> **Primary Branch Documented:** `feature/audit-fixes-and-barcode`
+> **Primary Branch Documented:** `feature/excel-backup-restore` (superseding `feature/audit-fixes-and-barcode`)
 
 ---
 
@@ -15,15 +15,19 @@
 
 | Documentation Scope | Branch / Location | Applicability |
 |---|---|---|
-| Architecture, local DB, tax engine, barcode labels, security, backups, feature gates, bundled fonts, mobile permissions, CI, known limitations, release checklist (Sections 1–12, 14–16) | `feature/audit-fixes-and-barcode` (`billx frontend/`) | **Current working codebase** described here |
+| Architecture, local DB, tax engine, barcode labels, security, **Excel (`.xlsx`) backups & restore**, storage plugin, triggers, cloud upload contract, feature gates, mobile permissions, CI, known limitations, release checklist (Sections 1–12, 14–16) | `feature/excel-backup-restore` (`billx frontend/`) | **Current working codebase** described here |
+| Security, Drift v2 migration, tax & barcode audit baseline | `feature/audit-fixes-and-barcode` (`billx frontend/`) | Merged base prior to Excel backup work |
 | Baseline mock-backed UI snapshot prior to persistence, security, and tax/barcode audit fixes | `dev` (`billx frontend/`) | Baseline reference only |
-| Remote HTTP onboarding / REST API integration and companion Node.js server (Section 13) | `feature/onboarding-api-integration` + sibling `billx backend/` | Isolated remote integration track; not wired on `feature/audit-fixes-and-barcode` |
+| Remote HTTP onboarding / REST API integration and companion Node.js server (Section 13) | `feature/onboarding-api-integration` + sibling `billx backend/` | Isolated remote integration track; not wired here |
 
-### Relationship to `PROJECT_CONTEXT.md` and `docs/DECISIONS.md`
+### Relationship to `PROJECT_CONTEXT.md` and `docs/`
 
-- **[PROJECT_CONTEXT.md](PROJECT_CONTEXT.md):** Pre-audit architectural overview documenting the initial baseline (early 3-table Drift schema, Helvetica PDFs, broad media permission flow, and baseline defaults). Retained for historical orientation; defer to `PROJECT_DOCUMENTATION.md` for `feature/audit-fixes-and-barcode`.
-- **`PROJECT_DOCUMENTATION.md` (this file):** Authoritative system documentation synchronized with `feature/audit-fixes-and-barcode` (plus a scoped overview of sibling `billx backend/` paired with `feature/onboarding-api-integration`).
-- **[docs/DECISIONS.md](docs/DECISIONS.md):** Architecture Decision Records explaining tradeoffs, defaults, schema rules, tax dates, security choices, and deferred items.
+- **[PROJECT_CONTEXT.md](PROJECT_CONTEXT.md):** Pre-audit architectural overview documenting the initial baseline. Retained for historical orientation; defer to `PROJECT_DOCUMENTATION.md` for `feature/excel-backup-restore`.
+- **`PROJECT_DOCUMENTATION.md` (this file):** Authoritative system documentation synchronized with `feature/excel-backup-restore`.
+- **[docs/DECISIONS.md](docs/DECISIONS.md):** Architecture Decision Records (#1–#39) explaining tradeoffs, defaults, schema rules, tax dates, security choices, storage spike, scheduling, and deferred items.
+- **[docs/BACKUP_FORMAT.md](docs/BACKUP_FORMAT.md):** Canonical `.xlsx` sheets, columns, data types, versioning policy, and end-user `"After reinstalling"` restore guide.
+- **[docs/BACKUP_TESTING.md](docs/BACKUP_TESTING.md):** Physical Android (API 28, 29, 33+) & iOS manual QA verification checklist.
+- **[docs/CLOUD_BACKUP_API.md](docs/CLOUD_BACKUP_API.md):** REST contract for future backend cloud backup endpoints (`/api/v1/backups`).
 
 ---
 
@@ -269,10 +273,14 @@ Run `Get-ChildItem lib -Recurse -Filter *_bloc.dart` to list every active BLoC:
 | `QuoteItems` (`QuoteItemEntry`) | `quoteId` (FK `Quotes`), `productId` (FK `Products`), `descriptionSnapshot`, `unitSnapshot`, `quantity`, `unitPriceMinor`, `gstRate`, `lineTotalMinor` |
 | `DocumentSeries` (`DocumentSeriesEntry`) | `(series, financialYear)` unique counter table. Invoices increment atomically per `(series, FY)` using India Apr–Mar FY (`InvoiceNumberFormatter`, <= 16 chars max). Barcodes reuse `series: 'barcode', financialYear: ''` without FY reset. |
 
-### Backup & Restore (`lib/core/backup/backup_service.dart`)
-- **Codec:** Pure-Dart PKZIP/deflate archive (`ZipArchive`).
-- **Backup Bundle Contents:** Atomic SQLite snapshot (`VACUUM INTO` via `AppDatabase.createVacuumSnapshot`), typed non-secret `billx_*` preferences JSON, optional merchant store logo asset, and `manifest.json` (`appVersion`, `schemaVersion`, SHA-256 entry digests). PIN hashes in `flutter_secure_storage` are excluded by design.
-- **Verified Restore:** Extracts to temporary staging, validates CRC-32, SHA-256 digests, schema version bounds, and `PRAGMA quick_check`, migrates older `v1` backups cleanly to `v2`, creates an automatic `pre_restore_*.zip` safety snapshot before live file swap, and rolls back on failure.
+### Backup & Restore (`lib/core/backup/` & `packages/billx_storage/`)
+- **Excel Full-Snapshot Pipeline (Primary — Uninstall/Reinstall Survival):**
+  - **Format & Codecs (`lib/core/backup/excel/`):** Pure-Dart OOXML `.xlsx` writer/reader (`OoxmlWorkbookWriter` / `OoxmlWorkbookReader` using `archive` + `xml`) verified against `AppDatabase.allTables`. Produces `Info`, `Business`, chunked base64 `_Assets` logo (`<= 512 px`, 30,000-char chunks), and all 9 SQLite table sheets referenced strictly by `uuid` / `*Uuid` (soft-deletes included). See [docs/BACKUP_FORMAT.md](docs/BACKUP_FORMAT.md).
+  - **Consistent Export & Safe Replace Restore:** `ExcelBackupExporter` snapshots all tables inside one read transaction (1,000-row paging), builds `.xlsx` in `Isolate.run`, and verifies sheet row counts in memory before write. `ExcelBackupImporter` validates format/schema bounds, headers, types, UUID uniqueness, and foreign keys in `Isolate.run`, tolerates spreadsheet edits/re-saves cleanly, saves an automatic pre-restore safety snapshot when local data exists, restores atomically in one transaction with regenerated local IDs and advancing `DocumentSeries` counters, and sets onboarding completed when a complete profile exists. Excludes PINs, auth tokens/flags, Bluetooth printer MACs, and local backup status/schedule settings.
+  - **Storage & Retention (`BackupStorage` + `packages/billx_storage`):** Manual `"Save to..."` uses `file_picker` (`BackupManualSaver`). Auto-saves write via the Kotlin `FlutterPlugin` `packages/billx_storage` (`MediaStore.Files` -> `Documents/BillX/` without runtime permission on Android 10+; public `Documents/BillX/` with `WRITE_EXTERNAL_STORAGE` `maxSdkVersion="28"` on Android 7–9; `<AppDocuments>/BillX Backups` on iOS), replacing same-day files and pruning owned auto-saves to 14 newest files while persisting `BackupStatus`.
+  - **Triggers & Scheduling (`BackupScheduler`, `BackupExecutionMutex`):** Pre-logout blocking export on `ConfirmLogoutPage` (`"Backup failed. Log out anyway?"` fallback; logout never deletes business data); app-start & `AppLifecycleState.resumed` non-blocking catch-up; daily Android scheduling policy (`AutoBackupSettingsStore`, default ON at `5:00 PM`) with `@pragma('vm:entry-point')` headless worker isolate (failure notifications only on `billx_backup_channel`) behind `BackupTaskScheduler` (`WorkmanagerStubTaskScheduler` while `workmanager` `pub.dev` resolution is TLS-blocked per Decision #37). Cross-isolate atomic lock (`BackupExecutionMutex`) serializes interactive runs and drops duplicate background triggers.
+  - **Unified Backup UI & Cloud Upload Pipeline:** Reusable `BackupActions` widget (`compact` in Dashboard `SyncStatusCard` opening `SyncPage`; `full` in `SyncPage` and `BackupAndExportPage`; `"Restore from backup"` text button alone on `WelcomePage`). `UploadBackupToCloudUseCase` + `CloudBackupRepository` (`NotConfiguredCloudBackupRepository` default, debug `FakeCloudBackupRepository`) expose `"Upload to cloud"` only when `FeatureFlags.enableCloudUpload && AccountPlanProvider.current == AccountPlan.pro`.
+- **Legacy Local `.zip` Snapshots (`BackupService`):** Pure-Dart PKZIP/deflate bundle retained alongside Excel backup inside `BackupAndExportPage`.
 
 ### Core Platform Services (`lib/core/services/`)
 - **`ThermalPrinterService`:** Bluetooth thermal printing via `print_bluetooth_thermal` (`58mm` / `80mm` ESC/POS via `esc_pos_utils_plus`), background watchdog reconnect, and receipt + barcode label printing. Guarded for Android and iOS only; exposes `isIosBleOnly` and BLE-only guidance because `print_bluetooth_thermal` on iOS uses CoreBluetooth (`CBCentralManager`), supporting BLE peripherals only and not generic Bluetooth Classic (`SPP`/`RFCOMM`) printers.
@@ -325,8 +333,9 @@ Opt-in barcode support applies strictly to non-service products whose category t
 
 *Applies to branch: `feature/audit-fixes-and-barcode`.*
 
-- **`FeatureFlags` (`lib/core/config/feature_flags.dart`):** Reads `--dart-define` switches `ENABLE_SYNC`, `ENABLE_AI_ASSISTANT`, `ENABLE_USB_PRINTING`, and `ENABLE_DEMO_DATA`. All default to `false` and evaluate strictly to `false` whenever `!kDebugMode` (`isReleaseBuild == true`).
-  - `!enableSync`: hides `SyncStatusCard`, makes `TriggerSyncEvent` a no-op.
+- **`FeatureFlags` (`lib/core/config/feature_flags.dart`):** Reads `--dart-define` switches `ENABLE_SYNC`, `ENABLE_AI_ASSISTANT`, `ENABLE_USB_PRINTING`, `ENABLE_DEMO_DATA`, and `ENABLE_CLOUD_UPLOAD`. All default to `false` and evaluate strictly to `false` whenever `!kDebugMode` (`isReleaseBuild == true`).
+  - `ENABLE_SYNC`: `DashboardPage` always renders real local Excel `SyncStatusCard` (compact `BackupActions` opening `SyncPage`) with zero fake sync copy; legacy `DashboardBloc._onTriggerSync` remains gated on `enableSync`.
+  - `!enableCloudUpload` / Free `AccountPlan` (`AccountPlanProvider`): hides `"Upload to cloud"` across `BackupActions` (shown only when `enableCloudUpload == true && AccountPlan == AccountPlan.pro`; server enforces `403` in production).
   - `!enableAiAssistant`: hides AI assistant entry points and causes `AiVisionRepositoryImpl` to throw `UnsupportedError`.
   - `!enableUsbPrinting`: hides USB/network POS options and coerces stored `'usb'` printer preferences safely to `'bluetooth'`.
   - `!enableDemoData`: disables demo fallback rows in `*MockDataSource` classes and `CategoryProductsPage`.
@@ -341,11 +350,11 @@ Opt-in barcode support applies strictly to non-service products whose category t
 ### Android (`android/app/build.gradle.kts` & `AndroidManifest.xml`)
 - `applicationId` / `namespace`: `com.salesmarker.in`, Java `17` with core library desugaring (`desugar_jdk_libs:2.1.4`), `compileSdk = 37`, `targetSdk = flutter.targetSdkVersion` (`36`).
 - Security & Backup: `android:allowBackup="false"`, `android:fullBackupContent="@xml/backup_rules"`, `android:dataExtractionRules="@xml/data_extraction_rules"`.
-- Manifest Permissions: `CAMERA`, `BLUETOOTH` (`maxSdkVersion="30"`), `BLUETOOTH_ADMIN` (`maxSdkVersion="30"`), `BLUETOOTH_SCAN` (`usesPermissionFlags="neverForLocation"`), `BLUETOOTH_CONNECT`, `ACCESS_FINE_LOCATION` (`maxSdkVersion="30"`), `POST_NOTIFICATIONS`, `VIBRATE`. Storage, `READ_MEDIA_IMAGES`, and `RECEIVE_BOOT_COMPLETED` permissions are absent.
+- Manifest Permissions: `CAMERA`, `BLUETOOTH` (`maxSdkVersion="30"`), `BLUETOOTH_ADMIN` (`maxSdkVersion="30"`), `BLUETOOTH_SCAN` (`usesPermissionFlags="neverForLocation"`), `BLUETOOTH_CONNECT`, `ACCESS_FINE_LOCATION` (`maxSdkVersion="30"`), `POST_NOTIFICATIONS`, `VIBRATE`, and legacy `WRITE_EXTERNAL_STORAGE` (`android:maxSdkVersion="28"` for Android 7–9 auto-backup compatibility). `READ_MEDIA_IMAGES` and `RECEIVE_BOOT_COMPLETED` permissions are absent (`All files access` / `MANAGE_EXTERNAL_STORAGE` is never used).
 
 ### iOS (`ios/Runner/Info.plist`)
 - Display name: `Billx`.
-- File Exposure Prevention: `UIFileSharingEnabled = false`, `LSSupportsOpeningDocumentsInPlace = false`.
+- File Sharing Scoped to Backups: `UIFileSharingEnabled = true`, `LSSupportsOpeningDocumentsInPlace = true` specifically to surface `<AppDocuments>/BillX Backups` in the Files app while `billx_database.sqlite` and internal snapshots stay isolated in `Application Support`. Background task modes (`UIBackgroundModes`) remain disabled.
 - Permissions & Schemes: Bluetooth (`NSBluetoothAlwaysUsageDescription`, `NSBluetoothPeripheralUsageDescription`), Camera/Photo Library usage strings (`NSCameraUsageDescription`, `NSPhotoLibraryUsageDescription`, `NSPhotoLibraryAddUsageDescription`), and `LSApplicationQueriesSchemes` (`whatsapp`, `mailto`).
 
 ### Firebase (`firebase.json` & `lib/firebase_options.dart`)
@@ -373,6 +382,7 @@ Triggered on `push` (`main`, `dev`, `feature/**`) and `pull_request` (`main`, `d
 - **Printing, Barcodes, PDF & Sharing:** `print_bluetooth_thermal: ^1.2.1`, `esc_pos_utils_plus: ^2.0.4`, `pdf: ^3.13.1`, `barcode_widget: ^2.0.4`, `share_plus: ^13.3.0`, `whatsapp_share_plus: ^2.0.0`, `flutter_email_sender: ^10.0.1`, `url_launcher: ^6.3.2`
 - **Firebase & Notifications:** `firebase_core: ^4.15.0`, `firebase_messaging: ^16.7.0`, `flutter_local_notifications: ^22.3.1`
 - **UI, Media & Utilities:** `google_fonts: ^8.2.1`, `intl: ^0.20.3`, `intl_phone_field: ^3.2.0`, `image_picker: ^1.1.2`, `flutter_colorpicker: ^1.1.0`, `permission_handler: ^13.0.2`, `package_info_plus: ^10.2.2`, `cupertino_icons: ^1.0.8`
+- **Excel Backup, Storage & Workbooks:** `archive: ^4.3.0`, `xml: ^7.0.1`, `image: ^4.10.1`, `file_picker: ^12.2.0`, local path plugin `billx_storage` (`packages/billx_storage`) (`dio` intentionally omitted)
 
 ---
 
@@ -408,7 +418,7 @@ flutter run --dart-define=ENABLE_DEMO_DATA=true
 
 ## 15. Known Limitations
 
-1. **Offline-Only / No Cloud Sync on This Branch:** Multi-device cloud sync, remote auth OTP delivery, and remote database conflict resolution are not implemented on `feature/audit-fixes-and-barcode`. `ENABLE_SYNC` is gated off and `SyncStatusCard` is hidden in release.
+1. **Offline-Only / Server Cloud Upload Contract Pending Deployment:** Local Excel (`.xlsx`) backup, restore, pre-logout export, start/resume catch-up, and `UploadBackupToCloudUseCase` are wired client-side with `NotConfiguredCloudBackupRepository` as default; backend `/api/v1/backups` storage (`docs/CLOUD_BACKUP_API.md`) and `billx backend/` integration come in the server rollout track. Also, `workmanager` OS scheduling is behind `WorkmanagerStubTaskScheduler` until `flutter pub add workmanager` is executed on a network without `pub.dev` TLS errors (see [docs/DECISIONS.md](docs/DECISIONS.md) Decision #37).
 2. **Single-Device Document & Barcode Counters:** `DocumentSeries` (`INV` / `QT` / `barcode`) generates sequential counters locally on one device. Supporting multiple concurrent offline POS terminals will require adding a per-device prefix/range or server-allocated counter blocks.
 3. **iOS Bluetooth Classic Printers Unsupported:** On iOS, `print_bluetooth_thermal` uses `CoreBluetooth` (`CBCentralManager`), supporting **BLE thermal printers only**. Generic Bluetooth Classic (`SPP` / `RFCOMM`) printers do not work on iPhone or iPad.
 4. **USB/Network POS & Label Printer Drivers Deferred:** USB/LAN printing (`ENABLE_USB_PRINTING`) and dedicated `TSPL` / `ZPL` barcode-label printer protocols (plus camera/HID live barcode scanning workflows) are not yet implemented.
@@ -431,14 +441,14 @@ flutter run --dart-define=ENABLE_DEMO_DATA=true
 - [ ] Confirm `flutter build apk --debug` and release `flutter build appbundle` / `flutter build ipa` succeed cleanly.
 
 ### Security, Feature Gates & Data Safety
-- [ ] Verify release build omits dev `--dart-define` overrides (`ENABLE_DEMO_DATA`, `ENABLE_SYNC`, `ENABLE_AI_ASSISTANT`, `ENABLE_USB_PRINTING` default `false`, and along with `DEMO_AUTH`, all stay forced `false` in `!kDebugMode`).
+- [ ] Verify release build omits dev `--dart-define` overrides (`ENABLE_DEMO_DATA`, `ENABLE_SYNC`, `ENABLE_CLOUD_UPLOAD`, `ENABLE_AI_ASSISTANT`, `ENABLE_USB_PRINTING` default `false`, and along with `DEMO_AUTH` / debug `AccountPlanProvider` overrides, stay forced `false`/`free` in `!kDebugMode`).
 - [ ] If releasing with live authentication, wire remote auth endpoints and build with `--dart-define=HAS_BACKEND_AUTH=true`.
 - [ ] Confirm PIN lock (`PinStorageService` via `flutter_secure_storage`) and biometric fallback (`local_auth`) operate cleanly on physical Android Keystore and iOS Keychain hardware.
 - [ ] Verify Android signing keystore (`signingConfigs.release` in `android/app/build.gradle.kts` currently points to debug keys—replace with production upload keystore before Play Console upload).
-- [ ] Test `.zip` backup export and verified restore (including `v1` -> `v2` backup migration and pre-restore rollback protection) on physical devices.
+- [ ] Complete [docs/BACKUP_TESTING.md](docs/BACKUP_TESTING.md) physical-device QA (`Save to...`, uninstall/reinstall `.xlsx` restore, `workmanager` daily 5 PM run after online linking, storage-full, battery saver, airplane mode).
 
 ### Store Compliance & Hardware Smoke Tests
-- [ ] Confirm Google Play Console **Photo and Video Permissions** declaration matches OS Photo Picker usage (no `READ_MEDIA_IMAGES`, `READ_EXTERNAL_STORAGE`, or `WRITE_EXTERNAL_STORAGE` in `AndroidManifest.xml`), and verify `targetSdk` meets current Play requirement.
+- [ ] Confirm Google Play Console **Photo and Video Permissions** declaration matches OS Photo Picker usage (`WRITE_EXTERNAL_STORAGE` strictly capped at `android:maxSdkVersion="28"`; zero `READ_MEDIA_IMAGES`, `READ_EXTERNAL_STORAGE`, or `MANAGE_EXTERNAL_STORAGE` in `AndroidManifest.xml`), and verify `targetSdk` meets current Play requirement.
 - [ ] Confirm Firebase push/config credentials (`lib/firebase_options.dart` plus native `android/app/google-services.json` / `ios/Runner/GoogleService-Info.plist` when enabled for release builds) target the production `billx-82daa` project.
-- [ ] Verify iOS `Info.plist` retains `UIFileSharingEnabled = false` and `LSSupportsOpeningDocumentsInPlace = false`.
+- [ ] Verify iOS `Info.plist` keeps `UIFileSharingEnabled = true` and `LSSupportsOpeningDocumentsInPlace = true` strictly for `Documents/BillX Backups` while `billx_database.sqlite` resides in `Application Support` (no `UIBackgroundModes`).
 - [ ] Smoke-test PDF and Canvas PNG invoice rendering (`₹`, `AED`, `SAR`/Arabic), gallery logo upload, Android Bluetooth thermal receipt/barcode printing, and iOS BLE thermal discovery/error messaging on real devices.
