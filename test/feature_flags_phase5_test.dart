@@ -121,7 +121,7 @@ void main() {
       expect(trackingDs.syncCalls, 1);
     });
 
-    testWidgets('DashboardPage hides SyncStatusCard by default and shows it only when enableSync is true', (tester) async {
+    testWidgets('DashboardPage renders real Excel Backup SyncStatusCard and hides fake offline sales sync copy', (tester) async {
       await tester.pumpWidget(
         MultiBlocProvider(
           providers: [
@@ -139,9 +139,12 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.byType(SyncStatusCard), findsNothing);
+      expect(find.byType(SyncStatusCard), findsOneWidget);
+      expect(find.text('Excel Backup'), findsOneWidget);
+      expect(find.text('All sales synced'), findsNothing);
+      expect(find.textContaining('offline sales queued'), findsNothing);
 
-      FeatureFlags.setTestOverrides(isReleaseOverride: false, enableSync: true);
+      FeatureFlags.setTestOverrides(isReleaseOverride: true, enableSync: false);
       await tester.pumpWidget(
         MultiBlocProvider(
           key: UniqueKey(),
@@ -161,6 +164,8 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.byType(SyncStatusCard), findsOneWidget);
+      expect(find.text('Excel Backup'), findsOneWidget);
+      expect(find.text('All sales synced'), findsNothing);
     });
   });
 

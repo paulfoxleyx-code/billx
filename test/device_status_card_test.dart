@@ -1,10 +1,13 @@
+import 'package:billx/core/backup/excel/backup_status.dart';
 import 'package:billx/core/di/injection_container.dart';
 import 'package:billx/core/services/thermal_printer_service.dart';
-import 'package:billx/features/dashboard/domain/entities/sync_status_info.dart';
+import 'package:billx/features/account/presentation/widgets/backup_actions.dart';
+import 'package:billx/features/dashboard/presentation/pages/sync_page.dart';
 import 'package:billx/features/dashboard/presentation/widgets/device_status_card.dart';
 import 'package:billx/features/dashboard/presentation/widgets/sync_status_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   setUp(() {
@@ -97,46 +100,58 @@ void main() {
   });
 
   group('SyncStatusCard tests', () {
-    testWidgets('renders Synced pill with success style when not pending',
+    testWidgets('renders Excel Backup compact Not saved yet and action buttons',
         (tester) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+
       await tester.pumpWidget(
-        const MaterialApp(
+        MaterialApp(
           home: Scaffold(
             body: SyncStatusCard(
-              syncStatus: SyncStatusInfo(
-                offlineQueuedSalesCount: 0,
-                isPending: false,
-              ),
+              initialBackupStatus: BackupStatus.empty,
+              clock: () => DateTime(2026, 12, 7, 17, 30),
             ),
           ),
         ),
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Sync status'), findsOneWidget);
-      expect(find.text('All sales synced'), findsOneWidget);
-      expect(find.text('Synced'), findsOneWidget);
+      expect(find.text('Excel Backup'), findsOneWidget);
+      expect(find.text('Not saved yet'), findsOneWidget);
+      expect(find.text('All sales synced'), findsNothing);
+      final compact = tester.widget<BackupActions>(find.byType(BackupActions));
+      expect(compact.layout, BackupActionsLayout.compact);
+      expect(find.byTooltip('Save to...'), findsOneWidget);
+      expect(find.byTooltip('Upload to cloud'), findsOneWidget);
     });
 
-    testWidgets('renders Pending pill when isPending is true',
+    testWidgets('renders Last saved time and opens SyncPage on card tap',
         (tester) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final now = DateTime(2026, 12, 7, 17, 30);
+
       await tester.pumpWidget(
-        const MaterialApp(
+        MaterialApp(
           home: Scaffold(
             body: SyncStatusCard(
-              syncStatus: SyncStatusInfo(
-                offlineQueuedSalesCount: 3,
-                isPending: true,
+              initialBackupStatus: BackupStatus(
+                lastSuccessAt: DateTime(2026, 12, 7, 17, 0).toUtc(),
+                lastAttemptAt: DateTime(2026, 12, 7, 17, 0).toUtc(),
+                lastTrigger: BackupTrigger.daily,
               ),
+              clock: () => now,
             ),
           ),
         ),
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Sync status'), findsOneWidget);
-      expect(find.text('3 offline sales queued'), findsOneWidget);
-      expect(find.text('Pending'), findsOneWidget);
+      expect(find.text('Last saved: Today 5:00 PM'), findsOneWidget);
+
+      await tester.tap(find.text('Excel Backup'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SyncPage), findsOneWidget);
     });
   });
 }
