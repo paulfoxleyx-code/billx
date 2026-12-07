@@ -221,3 +221,11 @@ This file records product and architectural defaults chosen during the BillX aud
 ### 38. Replacing Fake `SyncStatusCard` UI With Compact `BackupActions` & Unconditional Dashboard Visibility
 - **Decision:** Replace the fake offline-sales text (`All sales synced` / `N offline sales queued`) and fake `TriggerSyncEvent` / `"Syncing offline sales..."` tap action on `SyncStatusCard` with the reusable `BackupActions` widget (`compact` mode: one-line `"Last saved: ..."` / red `"Not saved yet"` plus `"Save to..."` and `"Upload to cloud"` icon buttons) under the title `"Excel Backup"`, opening `SyncPage` on card tap, and render `SyncStatusCard` unconditionally on `DashboardPage` instead of hiding it behind `FeatureFlags.enableSync`. Keep `FeatureFlags.enableSync` guarding legacy `DashboardBloc._onTriggerSync` cleanly until Phase 6 cloud upload ships.
 - **Rationale:** Showing real device Excel backup status and direct manual save/sync navigation on Dashboard is no longer fake offline sync telemetry, so gating the card behind `ENABLE_SYNC=false` would hide both `BackupActions` and `SyncPage` from users. Passing `loadStatus` via `BackupStatusStore.revision` keeps Dashboard, `SyncPage`, and `Backup & Export` synchronized automatically.
+
+---
+
+## Excel Backup & Restore Phase 6 Decisions
+
+### 39. Server-Free Cloud Backup Pipeline (`CloudBackupRepository` + `enableCloudUpload` + `AccountPlan.pro`)
+- **Decision:** Default `InjectionContainer.cloudBackupRepository` to `NotConfiguredCloudBackupRepository` and gate `"Upload to cloud"` button visibility strictly behind `FeatureFlags.enableCloudUpload && AccountPlanProvider.current == AccountPlan.pro` (both forced `false`/`AccountPlan.free` in release builds), keeping HTTP dependencies (`dio`) out of `pubspec.yaml` and backend implementation deferred to [CLOUD_BACKUP_API.md](./CLOUD_BACKUP_API.md).
+- **Rationale:** Matches server-enforced Pro authorization (`403` on backend) cleanly without exposing non-functional upload UI in release or Free accounts, while enabling full end-to-end debug UX testing via `FakeCloudBackupRepository` (copies `.xlsx` + `.meta.json` into a temp directory with progress & cancellation support).
