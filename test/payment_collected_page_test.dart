@@ -162,7 +162,8 @@ void main() {
     expect(find.textContaining('Standard A4 invoice option is hidden'), findsOneWidget);
   });
 
-  testWidgets('Tapping Print Thermal Receipt opens receipt preview sheet',
+  testWidgets(
+      'Tapping Print Thermal Receipt opens printer readiness sheet and allows previewing receipt',
       (WidgetTester tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1.0;
@@ -176,6 +177,13 @@ void main() {
     final printButton = find.text('Print Thermal Receipt');
     await tester.ensureVisible(printButton);
     await tester.tap(printButton);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Connect Thermal Printer'), findsOneWidget);
+    final previewBtn = find.text('Preview Receipt');
+    expect(previewBtn, findsOneWidget);
+
+    await tester.tap(previewBtn);
     await tester.pumpAndSettle();
 
     expect(find.text('Thermal Receipt Preview'), findsOneWidget);

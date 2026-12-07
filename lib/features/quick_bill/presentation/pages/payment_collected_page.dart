@@ -9,6 +9,7 @@ import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/responsive_scaler.dart';
 import '../../../../core/services/app_permission_service.dart';
 import '../../../../core/services/thermal_printer_service.dart';
+import '../../../../core/widgets/thermal_printer_connect_sheet.dart';
 import '../../../../core/di/injection_container.dart';
 import '../../../account/domain/entities/invoice_layout_template.dart';
 import '../../../account/domain/entities/onboarding_preferences.dart';
@@ -1156,7 +1157,7 @@ class _PaymentCollectedPageState extends State<PaymentCollectedPage> {
                   switch (state) {
                     case PrinterConnectionState.bluetoothOff:
                       dotColor = const Color(0xFFDC2626);
-                      text = 'Bluetooth is OFF · Turn on Bluetooth to print';
+                      text = 'Bluetooth is OFF · Tap to turn on Bluetooth';
                       badgeText = 'BLUETOOTH OFF';
                       badgeBg = const Color(0xFFFEE2E2);
                       badgeTextColor = const Color(0xFF991B1B);
@@ -1174,7 +1175,7 @@ class _PaymentCollectedPageState extends State<PaymentCollectedPage> {
                       break;
                     case PrinterConnectionState.noPrinterConfigured:
                       dotColor = const Color(0xFFD97706);
-                      text = 'No printer paired · Tap Settings to pair first';
+                      text = 'No printer connected · Tap to search & pair';
                       badgeText = 'NOT PAIRED';
                       badgeBg = const Color(0xFFFEF3C7);
                       badgeTextColor = const Color(0xFF92400E);
@@ -1217,6 +1218,19 @@ class _PaymentCollectedPageState extends State<PaymentCollectedPage> {
                           context,
                         );
                         if (mounted) setState(() {});
+                      } else if (ThermalPrinterService
+                          .instance.isPlatformSupported) {
+                        await showThermalPrinterConnectSheet(
+                          context,
+                          title: state == PrinterConnectionState.bluetoothOff
+                              ? 'Turn On Bluetooth'
+                              : 'Connect Thermal Printer',
+                          onOpenSettings: () =>
+                              _openThermalPrinterSettings(context),
+                          onConnectionChanged: () {
+                            if (mounted) setState(() {});
+                          },
+                        );
                       } else {
                         _openThermalPrinterSettings(context);
                       }
@@ -1428,6 +1442,43 @@ class _PaymentCollectedPageState extends State<PaymentCollectedPage> {
     );
   }
 
+  Future<bool> _dispatchReceiptPrintJob({
+    required String storeName,
+    required String gstin,
+    required String dateStr,
+    required List<ThermalReceiptItem> items,
+    required String upiId,
+    required PaperSize paperSize,
+    required String layout,
+    required String? footer,
+    required bool printGstBreakdown,
+    required int copies,
+  }) async {
+    final bytes = await ThermalPrinterService.instance.generateInvoiceReceiptBytes(
+      storeName: storeName,
+      gstin: gstin,
+      invoiceNo: widget.draft.invoiceNumber,
+      date: dateStr,
+      customerName: widget.draft.customer.name,
+      items: items,
+      subtotal: widget.draft.subtotal,
+      taxAmount: widget.draft.gstAmount,
+      grandTotal: widget.draft.grandTotal,
+      upiId: upiId,
+      paperSize: paperSize,
+      layout: layout,
+      receiptFooter: footer,
+      printGstBreakdown: printGstBreakdown,
+    );
+
+    bool printSuccess = true;
+    for (int i = 0; i < copies; i++) {
+      final res = await ThermalPrinterService.instance.printBytes(bytes);
+      if (!res) printSuccess = false;
+    }
+    return printSuccess;
+  }
+
   Future<void> _handleThermalPrint(BuildContext context) async {
     final scaffoldMessenger = ScaffoldMessenger.of(context);
 
@@ -1477,65 +1528,93 @@ class _PaymentCollectedPageState extends State<PaymentCollectedPage> {
           .toList();
 
       final dateStr = DateFormat('dd-MM-yyyy HH:mm').format(widget.draft.date);
+      final paperSize =
+          paperSizeStr.contains('80') ? PaperSize.mm80 : PaperSize.mm58;
+
+      Future<bool> runPrintJob() => _dispatchReceiptPrintJob(
+            storeName: storeName,
+            gstin: gstin,
+            dateStr: dateStr,
+            items: items,
+            upiId: upiId,
+            paperSize: paperSize,
+            layout: layout,
+            footer: footer,
+            printGstBreakdown: printGstBreakdown,
+            copies: copies,
+          );
 
       // Verify thermal printer readiness with comprehensive checks
-      final readiness = await ThermalPrinterService.instance.ensureReadyForPrinting();
+      final readiness =
+          await ThermalPrinterService.instance.ensureReadyForPrinting();
 
       if (!readiness.success) {
-        if (mounted) {
-          scaffoldMessenger.hideCurrentSnackBar();
-          scaffoldMessenger.showSnackBar(
-            SnackBar(
-              content: Text(readiness.message),
-              backgroundColor: readiness.state == PrinterConnectionState.bluetoothOff
-                  ? const Color(0xFFDC2626)
-                  : AppColors.statusOverdueText,
-              behavior: SnackBarBehavior.floating,
-              duration: const Duration(seconds: 4),
-              action: (readiness.state == PrinterConnectionState.noPrinterConfigured ||
-                      readiness.state == PrinterConnectionState.disconnected ||
-                      readiness.state == PrinterConnectionState.permissionDenied)
-                  ? SnackBarAction(
-                      label: 'Settings',
-                      textColor: Colors.white,
-                      onPressed: () => _openThermalPrinterSettings(this.context),
-                    )
-                  : null,
-            ),
+        if (!mounted) return;
+        setState(() => _isPrinting = false);
+
+        if (ThermalPrinterService.instance.isPlatformSupported) {
+          final outcome = await showThermalPrinterConnectSheet(
+            this.context,
+            title: readiness.state == PrinterConnectionState.bluetoothOff
+                ? 'Turn On Bluetooth to Print'
+                : 'Connect Thermal Printer',
+            contextNotice: readiness.message,
+            primaryPrintLabel: 'Print Thermal Receipt',
+            onPrintNow: runPrintJob,
+            onPreviewReceipt: () =>
+                _showThermalReceiptPreview(this.context, dateStr, items),
+            onOpenSettings: () => _openThermalPrinterSettings(this.context),
+            onConnectionChanged: () {
+              if (mounted) setState(() {});
+            },
           );
+          if (outcome == ThermalConnectSheetResult.printed && mounted) {
+            scaffoldMessenger.hideCurrentSnackBar();
+            scaffoldMessenger.showSnackBar(
+              SnackBar(
+                content: Text(
+                  copies > 1
+                      ? 'Printed $copies receipt copies successfully!'
+                      : 'Thermal receipt printed successfully!',
+                ),
+                backgroundColor: const Color(0xFF16A34A),
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+          }
+          return;
         }
 
-        // Show simulated receipt modal as digital preview fallback
-        if (!mounted) return;
+        scaffoldMessenger.hideCurrentSnackBar();
+        scaffoldMessenger.showSnackBar(
+          SnackBar(
+            content: Text(readiness.message),
+            backgroundColor:
+                readiness.state == PrinterConnectionState.bluetoothOff
+                    ? const Color(0xFFDC2626)
+                    : AppColors.statusOverdueText,
+            behavior: SnackBarBehavior.floating,
+            duration: const Duration(seconds: 4),
+            action: (readiness.state ==
+                        PrinterConnectionState.noPrinterConfigured ||
+                    readiness.state == PrinterConnectionState.disconnected ||
+                    readiness.state == PrinterConnectionState.permissionDenied)
+                ? SnackBarAction(
+                    label: 'Settings',
+                    textColor: Colors.white,
+                    onPressed: () =>
+                        _openThermalPrinterSettings(this.context),
+                  )
+                : null,
+          ),
+        );
+
+        // Show simulated receipt modal as digital preview fallback on desktop/web
         _showThermalReceiptPreview(this.context, dateStr, items);
         return;
       }
 
-      final paperSize = paperSizeStr.contains('80') ? PaperSize.mm80 : PaperSize.mm58;
-
-      // Generate formatted thermal receipt bytes
-      final bytes = await ThermalPrinterService.instance.generateInvoiceReceiptBytes(
-        storeName: storeName,
-        gstin: gstin,
-        invoiceNo: widget.draft.invoiceNumber,
-        date: dateStr,
-        customerName: widget.draft.customer.name,
-        items: items,
-        subtotal: widget.draft.subtotal,
-        taxAmount: widget.draft.gstAmount,
-        grandTotal: widget.draft.grandTotal,
-        upiId: upiId,
-        paperSize: paperSize,
-        layout: layout,
-        receiptFooter: footer,
-        printGstBreakdown: printGstBreakdown,
-      );
-
-      bool printSuccess = true;
-      for (int i = 0; i < copies; i++) {
-        final res = await ThermalPrinterService.instance.printBytes(bytes);
-        if (!res) printSuccess = false;
-      }
+      final printSuccess = await runPrintJob();
 
       if (mounted) {
         if (printSuccess) {
@@ -1551,6 +1630,35 @@ class _PaymentCollectedPageState extends State<PaymentCollectedPage> {
               behavior: SnackBarBehavior.floating,
             ),
           );
+        } else if (ThermalPrinterService.instance.isPlatformSupported) {
+          final outcome = await showThermalPrinterConnectSheet(
+            this.context,
+            title: 'Connect Thermal Printer',
+            contextNotice:
+                'No printing machine responded. Check printer power or connect another printer below.',
+            primaryPrintLabel: 'Print Thermal Receipt',
+            onPrintNow: runPrintJob,
+            onPreviewReceipt: () =>
+                _showThermalReceiptPreview(this.context, dateStr, items),
+            onOpenSettings: () => _openThermalPrinterSettings(this.context),
+            onConnectionChanged: () {
+              if (mounted) setState(() {});
+            },
+          );
+          if (outcome == ThermalConnectSheetResult.printed && mounted) {
+            scaffoldMessenger.hideCurrentSnackBar();
+            scaffoldMessenger.showSnackBar(
+              SnackBar(
+                content: Text(
+                  copies > 1
+                      ? 'Printed $copies receipt copies successfully!'
+                      : 'Thermal receipt printed successfully!',
+                ),
+                backgroundColor: const Color(0xFF16A34A),
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+          }
         } else {
           scaffoldMessenger.hideCurrentSnackBar();
           scaffoldMessenger.showSnackBar(
@@ -1749,9 +1857,21 @@ class _PaymentCollectedPageState extends State<PaymentCollectedPage> {
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: () {
+                    onPressed: () async {
                       Navigator.of(ctx).pop();
-                      _openThermalPrinterSettings(context);
+                      if (ThermalPrinterService.instance.isPlatformSupported) {
+                        await showThermalPrinterConnectSheet(
+                          context,
+                          title: 'Connect Thermal Printer',
+                          onOpenSettings: () =>
+                              _openThermalPrinterSettings(context),
+                          onConnectionChanged: () {
+                            if (mounted) setState(() {});
+                          },
+                        );
+                      } else {
+                        _openThermalPrinterSettings(context);
+                      }
                     },
                     icon: const Icon(Icons.bluetooth_searching, size: 16),
                     label: const Text('Pair Printer'),

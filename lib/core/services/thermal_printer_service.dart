@@ -4,6 +4,7 @@ import 'package:barcode_widget/barcode_widget.dart' as bw;
 import 'package:esc_pos_utils_plus/esc_pos_utils_plus.dart' as esc;
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kIsWeb, visibleForTesting;
+import 'package:flutter/services.dart' show MethodChannel, PlatformException;
 import 'package:flutter/widgets.dart';
 // ignore: depend_on_referenced_packages
 import 'package:image/image.dart' as img;
@@ -95,6 +96,25 @@ class ThermalPrinterService with WidgetsBindingObserver {
   static Future<bool> Function()? debugBluetoothEnabledOverride;
 
   @visibleForTesting
+  static Future<bool> Function()? debugRequestEnableBluetoothOverride;
+
+  @visibleForTesting
+  static Future<bool> Function()? debugOpenBluetoothSettingsOverride;
+
+  @visibleForTesting
+  static Future<List<BluetoothInfo>> Function()? debugPairedPrintersOverride;
+
+  @visibleForTesting
+  static Future<bool> Function(String macAddress, {String? name})?
+      debugConnectOverride;
+
+  @visibleForTesting
+  static Future<bool> Function()? debugConnectionStatusOverride;
+
+  @visibleForTesting
+  static Future<bool> Function(List<int> bytes)? debugWriteBytesOverride;
+
+  @visibleForTesting
   static void resetTestOverrides() {
     debugPlatformOverride = null;
     debugIsWebOverride = null;
@@ -102,6 +122,12 @@ class ThermalPrinterService with WidgetsBindingObserver {
     debugPermissionRequestOverride = null;
     debugPermissionPermanentlyDeniedOverride = null;
     debugBluetoothEnabledOverride = null;
+    debugRequestEnableBluetoothOverride = null;
+    debugOpenBluetoothSettingsOverride = null;
+    debugPairedPrintersOverride = null;
+    debugConnectOverride = null;
+    debugConnectionStatusOverride = null;
+    debugWriteBytesOverride = null;
   }
 
   bool get _effectiveIsWeb => debugIsWebOverride ?? kIsWeb;
@@ -125,6 +151,12 @@ class ThermalPrinterService with WidgetsBindingObserver {
       ? 'Bluetooth Low Energy (BLE) Only'
       : (isPlatformSupported ? 'Bluetooth Classic & BLE' : 'Unsupported Platform');
 
+  String get platformSupportBadge => isIosBleOnly
+      ? 'iOS · Bluetooth LE (BLE) Only'
+      : (isPlatformSupported
+          ? 'Android · Classic (SPP) & BLE Supported'
+          : 'Mobile Required (Android / iOS)');
+
   String get discoveryHelpMessage {
     if (!isPlatformSupported) {
       return 'Bluetooth thermal printing is only supported on Android and iOS mobile devices.';
@@ -136,9 +168,14 @@ class ThermalPrinterService with WidgetsBindingObserver {
     return 'Make sure your printer is powered ON and paired in your phone Bluetooth settings (PIN is usually 0000 or 1234).';
   }
 
+  static const MethodChannel _bluetoothControlChannel =
+      MethodChannel('com.billx.app/bluetooth');
+
   static const String _keySavedPrinterMac = 'billx_pref_thermal_printer_mac';
   static const String _keySavedPrinterName = 'billx_pref_thermal_printer_name';
   static const String _keyAutoReconnectEnabled = 'billx_pref_thermal_auto_reconnect';
+  static const String _keyFirstTimeGuideSeen =
+      'billx_pref_thermal_first_time_guide_seen';
 
   /// Real-time ValueNotifier indicating whether a printer is actively connected.
   final ValueNotifier<bool> connectionNotifier = ValueNotifier<bool>(false);
@@ -159,6 +196,7 @@ class ThermalPrinterService with WidgetsBindingObserver {
   bool _isExplicitlyDisconnected = false;
   Timer? _watchdogTimer;
   bool _isInitialized = false;
+  esc.CapabilityProfile? _cachedCapabilityProfile;
 
   String? get connectedPrinterMac => _connectedMac;
   String? get connectedPrinterName => _connectedName;
@@ -419,12 +457,116 @@ class ThermalPrinterService with WidgetsBindingObserver {
     if (!isPlatformSupported || !await isPermissionGranted()) {
       return const [];
     }
+    if (debugPairedPrintersOverride != null) {
+      return await debugPairedPrintersOverride!();
+    }
     try {
       final List<BluetoothInfo> devices = await PrintBluetoothThermal.pairedBluetooths;
       return devices;
     } catch (_) {
       return [];
     }
+  }
+
+  /// Requests the OS to turn on Bluetooth directly from inside the app.
+  ///
+  /// On Android, launches the native `ACTION_REQUEST_ENABLE` system dialog
+  /// after verifying runtime Bluetooth permissions. On iOS, third-party apps
+  /// cannot flip the Bluetooth hardware radio directly, so callers can guide
+  /// the user via [openBluetoothSettings] if still off.
+  Future<bool> requestEnableBluetooth() async {
+    if (!isPlatformSupported) {
+      isBluetoothEnabledNotifier.value = false;
+      return false;
+    }
+
+    var granted = await isPermissionGranted();
+    if (!granted) {
+      granted = await requestPermissions();
+    }
+    if (!granted) {
+      return false;
+    }
+
+    if (debugRequestEnableBluetoothOverride != null) {
+      final enabled = await debugRequestEnableBluetoothOverride!();
+      isBluetoothEnabledNotifier.value = enabled;
+      if (enabled) {
+        await _maybeResumeAutoReconnectAfterEnable();
+      }
+      return enabled;
+    }
+
+    if (await isBluetoothEnabled()) {
+      return true;
+    }
+
+    if (_effectivePlatform == TargetPlatform.android && Platform.isAndroid) {
+      try {
+        final bool? enabled = await _bluetoothControlChannel.invokeMethod<bool>(
+          'requestEnableBluetooth',
+        );
+        final isOn = enabled == true || await isBluetoothEnabled();
+        isBluetoothEnabledNotifier.value = isOn;
+        if (isOn) {
+          await _maybeResumeAutoReconnectAfterEnable();
+        }
+        return isOn;
+      } on PlatformException {
+        return false;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    return await isBluetoothEnabled();
+  }
+
+  Future<void> _maybeResumeAutoReconnectAfterEnable() async {
+    if (!_isAutoReconnectEnabled || _isExplicitlyDisconnected) return;
+    final savedMac = await getSavedPrinterMac();
+    if (savedMac == null || savedMac.isEmpty) return;
+    startAutoReconnectWatcher();
+    unawaited(checkAndAutoReconnect());
+  }
+
+  /// Opens the device's Bluetooth settings page (Android) or app/system
+  /// Settings (iOS) so users can enable Bluetooth or pair a new printer.
+  Future<bool> openBluetoothSettings() async {
+    if (!isPlatformSupported) {
+      return false;
+    }
+    if (debugOpenBluetoothSettingsOverride != null) {
+      return await debugOpenBluetoothSettingsOverride!();
+    }
+    try {
+      if (_effectivePlatform == TargetPlatform.android && Platform.isAndroid) {
+        final opened = await _bluetoothControlChannel.invokeMethod<bool>(
+          'openBluetoothSettings',
+        );
+        if (opened == true) return true;
+      }
+      return await openAppSettings();
+    } catch (_) {
+      try {
+        return await openAppSettings();
+      } catch (_) {
+        return false;
+      }
+    }
+  }
+
+  /// Returns `true` after the first-time thermal printer setup guide has been
+  /// acknowledged by the merchant.
+  Future<bool> hasSeenFirstTimeGuide() async {
+    final prefs = await _getPrefs();
+    return prefs?.getBool(_keyFirstTimeGuideSeen) ?? false;
+  }
+
+  /// Persists whether the first-time pairing walkthrough has been seen.
+  Future<void> markFirstTimeGuideSeen({bool seen = true}) async {
+    final prefs = await _getPrefs();
+    await prefs?.setBool(_keyFirstTimeGuideSeen, seen);
   }
 
   /// Connect to thermal printer by its MAC/BLE UUID address and track its name.
@@ -434,7 +576,9 @@ class ThermalPrinterService with WidgetsBindingObserver {
       return false;
     }
     try {
-      final bool connected = await PrintBluetoothThermal.connect(macPrinterAddress: macAddress);
+      final bool connected = debugConnectOverride != null
+          ? await debugConnectOverride!(macAddress, name: name)
+          : await PrintBluetoothThermal.connect(macPrinterAddress: macAddress);
       if (connected) {
         _connectedMac = macAddress;
         _connectedName = name ?? _connectedName ?? 'POS Thermal Printer';
@@ -493,7 +637,9 @@ class ThermalPrinterService with WidgetsBindingObserver {
       return false;
     }
     try {
-      final bool status = await PrintBluetoothThermal.connectionStatus;
+      final bool status = debugConnectionStatusOverride != null
+          ? await debugConnectionStatusOverride!()
+          : await PrintBluetoothThermal.connectionStatus;
       if (!status) {
         _connectedMac = null;
         _connectedName = null;
@@ -696,7 +842,9 @@ class ThermalPrinterService with WidgetsBindingObserver {
   Future<bool> printBytes(List<int> bytes) async {
     if (!isPlatformSupported || !await isPermissionGranted()) return false;
     try {
-      final bool result = await PrintBluetoothThermal.writeBytes(bytes);
+      final bool result = debugWriteBytesOverride != null
+          ? await debugWriteBytesOverride!(bytes)
+          : await PrintBluetoothThermal.writeBytes(bytes);
       return result;
     } catch (_) {
       return false;
@@ -770,11 +918,17 @@ class ThermalPrinterService with WidgetsBindingObserver {
   }
 
   Future<esc.CapabilityProfile?> _loadCapabilityProfile() async {
+    if (_cachedCapabilityProfile != null) {
+      return _cachedCapabilityProfile;
+    }
     try {
-      return await esc.CapabilityProfile.load();
+      _cachedCapabilityProfile = await esc.CapabilityProfile.load();
+      return _cachedCapabilityProfile;
     } catch (_) {
       try {
-        return await esc.CapabilityProfile.load(name: 'default');
+        _cachedCapabilityProfile =
+            await esc.CapabilityProfile.load(name: 'default');
+        return _cachedCapabilityProfile;
       } catch (_) {
         return null;
       }
@@ -1096,8 +1250,9 @@ class ThermalPrinterService with WidgetsBindingObserver {
     final doubleDivider = is80mm ? '================================================' : '================================';
 
     // Store Header
+    final safeStoreName = sanitizeThermalText(storeName);
     bytes += generator.text(
-      storeName,
+      safeStoreName.isNotEmpty ? safeStoreName : 'BillX Store',
       styles: const esc.PosStyles(
         align: esc.PosAlign.center,
         bold: true,
@@ -1106,8 +1261,12 @@ class ThermalPrinterService with WidgetsBindingObserver {
       ),
     );
 
-    if (gstin.isNotEmpty) {
-      bytes += generator.text('GSTIN: $gstin', styles: const esc.PosStyles(align: esc.PosAlign.center));
+    final safeGstin = sanitizeThermalText(gstin);
+    if (safeGstin.isNotEmpty) {
+      bytes += generator.text(
+        'GSTIN: $safeGstin',
+        styles: const esc.PosStyles(align: esc.PosAlign.center),
+      );
     }
 
     bytes += generator.text(
@@ -1117,12 +1276,15 @@ class ThermalPrinterService with WidgetsBindingObserver {
     bytes += generator.text(dividerChar, styles: const esc.PosStyles(align: esc.PosAlign.center));
 
     // Invoice Meta
+    final safeInvoiceNo = sanitizeThermalText(invoiceNo);
+    final safeDate = sanitizeThermalText(date);
     bytes += generator.row([
-      esc.PosColumn(text: 'Inv: $invoiceNo', width: 6),
-      esc.PosColumn(text: date, width: 6, styles: const esc.PosStyles(align: esc.PosAlign.right)),
+      esc.PosColumn(text: 'Inv: $safeInvoiceNo', width: 6),
+      esc.PosColumn(text: safeDate, width: 6, styles: const esc.PosStyles(align: esc.PosAlign.right)),
     ]);
-    if (customerName.isNotEmpty) {
-      bytes += generator.text('To: $customerName');
+    final safeCustomer = sanitizeThermalText(customerName);
+    if (safeCustomer.isNotEmpty) {
+      bytes += generator.text('To: $safeCustomer');
     }
     bytes += generator.text(dividerChar, styles: const esc.PosStyles(align: esc.PosAlign.center));
 
@@ -1136,10 +1298,11 @@ class ThermalPrinterService with WidgetsBindingObserver {
 
     // Item Rows
     for (final item in items) {
+      final safeItemName = sanitizeThermalText(item.name);
       bytes += generator.row([
-        esc.PosColumn(text: item.name, width: 6),
+        esc.PosColumn(text: safeItemName.isNotEmpty ? safeItemName : 'Item', width: 6),
         esc.PosColumn(text: '${item.quantity}', width: 2, styles: const esc.PosStyles(align: esc.PosAlign.center)),
-        esc.PosColumn(text: '₹${item.total.toStringAsFixed(2)}', width: 4, styles: const esc.PosStyles(align: esc.PosAlign.right)),
+        esc.PosColumn(text: formatThermalPrice(item.total), width: 4, styles: const esc.PosStyles(align: esc.PosAlign.right)),
       ]);
     }
     bytes += generator.text(dividerChar, styles: const esc.PosStyles(align: esc.PosAlign.center));
@@ -1147,13 +1310,13 @@ class ThermalPrinterService with WidgetsBindingObserver {
     // Totals
     bytes += generator.row([
       esc.PosColumn(text: 'Subtotal:', width: 6),
-      esc.PosColumn(text: '₹${subtotal.toStringAsFixed(2)}', width: 6, styles: const esc.PosStyles(align: esc.PosAlign.right)),
+      esc.PosColumn(text: formatThermalPrice(subtotal), width: 6, styles: const esc.PosStyles(align: esc.PosAlign.right)),
     ]);
 
     if (printGstBreakdown && taxAmount > 0) {
       bytes += generator.row([
         esc.PosColumn(text: 'GST Tax:', width: 6),
-        esc.PosColumn(text: '₹${taxAmount.toStringAsFixed(2)}', width: 6, styles: const esc.PosStyles(align: esc.PosAlign.right)),
+        esc.PosColumn(text: formatThermalPrice(taxAmount), width: 6, styles: const esc.PosStyles(align: esc.PosAlign.right)),
       ]);
     }
 
@@ -1165,7 +1328,7 @@ class ThermalPrinterService with WidgetsBindingObserver {
         styles: const esc.PosStyles(bold: true, height: esc.PosTextSize.size2),
       ),
       esc.PosColumn(
-        text: '₹${grandTotal.toStringAsFixed(2)}',
+        text: formatThermalPrice(grandTotal),
         width: 6,
         styles: const esc.PosStyles(bold: true, align: esc.PosAlign.right, height: esc.PosTextSize.size2),
       ),
@@ -1173,16 +1336,21 @@ class ThermalPrinterService with WidgetsBindingObserver {
     bytes += generator.text(doubleDivider, styles: const esc.PosStyles(align: esc.PosAlign.center));
 
     // Payment / UPI Info
-    if (upiId != null && upiId.isNotEmpty) {
-      bytes += generator.text('UPI ID: $upiId', styles: const esc.PosStyles(align: esc.PosAlign.center));
+    final safeUpiId = upiId == null ? '' : sanitizeThermalText(upiId);
+    if (safeUpiId.isNotEmpty) {
+      bytes += generator.text('UPI ID: $safeUpiId', styles: const esc.PosStyles(align: esc.PosAlign.center));
       bytes += generator.text('Scan & Pay via GPay / PhonePe / Paytm', styles: const esc.PosStyles(align: esc.PosAlign.center));
     }
 
     // Custom Footer
-    final footerText = (receiptFooter != null && receiptFooter.isNotEmpty)
+    final rawFooter = (receiptFooter != null && receiptFooter.isNotEmpty)
         ? receiptFooter
         : 'Thank You! Visit Again.';
-    bytes += generator.text(footerText, styles: const esc.PosStyles(align: esc.PosAlign.center, bold: true));
+    final safeFooter = sanitizeThermalText(rawFooter);
+    bytes += generator.text(
+      safeFooter.isNotEmpty ? safeFooter : 'Thank You! Visit Again.',
+      styles: const esc.PosStyles(align: esc.PosAlign.center, bold: true),
+    );
 
     // Feed and Cut
     bytes += generator.feed(2);
