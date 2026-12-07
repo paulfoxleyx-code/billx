@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Deliberately exclude private business databases, prefs, and local files
-     from Android 12+ cloud backup and device-to-device transfer. Users back up
-     and restore explicitly via Backup & Export (.zip). -->
+     from Android 12+ cloud backup and device-to-device transfer so BillX has
+     strictly one deterministic backup and restore path via Excel (.xlsx) Backup & Export. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="database" path="." />
