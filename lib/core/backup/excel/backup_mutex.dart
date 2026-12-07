@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/services.dart' show MissingPluginException;
 import 'package:path_provider/path_provider.dart';
 
 /// Outcome returned by [BackupExecutionMutex.runIfIdle].
@@ -64,7 +65,15 @@ class BackupExecutionMutex {
   }
 
   static Future<Directory?> _defaultSupportDirProvider() async {
-    return getApplicationSupportDirectory();
+    try {
+      return await getApplicationSupportDirectory();
+    } on MissingPluginException {
+      // Fallback cleanly to in-isolate locking when path_provider is absent in
+      // widget/unit tests.
+      return null;
+    } on UnimplementedError {
+      return null;
+    }
   }
 
   bool get isBusy => _heldInIsolate;

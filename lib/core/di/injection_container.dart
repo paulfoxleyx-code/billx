@@ -164,12 +164,14 @@ class InjectionContainer {
   static late AddPartyUseCase addPartyUseCase;
   static late DeletePartyUseCase deletePartyUseCase;
 
-  // Drift Database
+  // Drift Database & environment mode
   static AppDatabase? _database;
+  static bool _isProductionMode = false;
   static AppDatabase get database => _database ??= AppDatabase();
   static set database(AppDatabase db) => _database = db;
 
   static Future<void> closeDatabase() async {
+    _isProductionMode = false;
     final db = _database;
     _database = null;
     if (db != null) {
@@ -260,6 +262,7 @@ class InjectionContainer {
     BiometricAuthService? biometricAuthServiceParam,
     BackupService? backupServiceParam,
   }) {
+    _isProductionMode = true;
     _sharedPreferences = sharedPreferences;
     if (db != null) {
       _database = db;
@@ -324,6 +327,7 @@ class InjectionContainer {
     BiometricAuthService? biometricAuthServiceParam,
     BackupService? backupServiceParam,
   }) {
+    _isProductionMode = false;
     _sharedPreferences = null;
     if (db != null) {
       _database = db;
@@ -561,7 +565,7 @@ class InjectionContainer {
   static BackupScheduler? _defaultBackupScheduler;
 
   static bool get shouldRunAutoBackupTriggers =>
-      _backupSchedulerOverride != null || _database != null;
+      _backupSchedulerOverride != null || _isProductionMode;
 
   @visibleForTesting
   static void setExcelBackupOverrides({
