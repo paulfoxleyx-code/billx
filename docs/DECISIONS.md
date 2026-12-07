@@ -186,3 +186,14 @@ This file records product and architectural defaults chosen during the BillX aud
 ### 33. Preserve Restored Business Profile Across Fresh-Install Sign-In
 - **Decision:** Only treat sign-in in `OnboardingNavigator.completeAuthenticatedSignIn` as a cross-account switch (wiping local business data) when `getLastAuthenticatedPhone()` is already populated and differs from the newly verified phone number—never fall back to `profile.phoneNumber` when `lastAuthenticatedPhone` is empty. Additionally, resolve post-restore navigation using the exact same stored onboarding-state router as app startup (`OnboardingNavigator.resolveAppStartScreen`).
 - **Rationale:** When a user reinstalls BillX, restores a `.xlsx` backup from `WelcomePage` (`lastAuthenticatedPhone` is `null`), and subsequently signs in (potentially with an updated/different phone number), falling back to `profile.phoneNumber` previously wiped the restored database and pushed the user back into onboarding.
+
+---
+
+## Excel Backup & Restore Phase 3 Decisions
+
+### 34. Storage Plugin Spike: Local `packages/billx_storage` (`FlutterPlugin` via `applicationContext`) Over `media_store_plus` / `public_file_saver`
+- **Decision:** Build the dedicated local Flutter plugin package `packages/billx_storage` (Kotlin `BillxStoragePlugin : FlutterPlugin`) rather than depending on `media_store_plus` or `public_file_saver`. Keep `WRITE_EXTERNAL_STORAGE` with `android:maxSdkVersion="28"` for legacy Android 7–9 because `android/app/build.gradle.kts` (`minSdk = flutter.minSdkVersion`) resolves to API `24` (`< 29`).
+- **Rationale:**
+  1. **Background engine / WorkManager safety:** `media_store_plus` retains a `lateinit var` `Activity` via `ActivityAware` and requires `MediaStore.ensureInitialized()` with an active Activity, throwing `UninitializedPropertyAccessException` when invoked from a headless background FlutterEngine (such as `workmanager` when the app has been swiped away). `public_file_saver` likewise targets save-only helpers (e.g. Downloads) and lacks owned-file listing/deletion primitives.
+  2. **14-day retention & ownership isolation:** Implementing our own `FlutterPlugin` against `applicationContext.contentResolver` + `MediaStore.Files` (`Documents/BillX/`, filtered by `OWNER_PACKAGE_NAME`) and API 24–28 legacy `Environment.DIRECTORY_DOCUMENTS/BillX` provides foreground + headless-background `save`, `listOwned`, and `deleteOwned` in one place (`ActivityAware` is strictly optional for runtime API <= 28 permission requests only, never touched by background storage I/O).
+  3. **Build environment offline constraint:** Neither `media_store_plus` nor `public_file_saver` is present in the local Pub cache, and direct `pub.dev` HTTPS downloads fail TLS validation (`CERTIFICATE_VERIFY_FAILED` / `SEC_E_UNTRUSTED_ROOT`) behind the local proxy; keeping `packages/billx_storage` as a local path plugin also keeps builds deterministic offline.

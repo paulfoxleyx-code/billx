@@ -15,6 +15,11 @@
     <!-- Notification Permissions -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Legacy external storage write permission strictly for Android 9 (API <= 28)
+         since Flutter minSdkVersion is 24. Android 10+ uses MediaStore with zero permission. -->
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
     <application
         android:label="billx"
         android:name="${applicationName}"

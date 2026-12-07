@@ -1,0 +1,23 @@
+name: billx_storage
+description: Internal BillX Android storage plugin using MediaStore.Files via applicationContext for foreground and WorkManager background backups.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ">=3.10.0 <4.0.0"
+  flutter: ">=3.38.0"
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: com.salesmarker.billx.storage
+        pluginClass: BillxStoragePlugin
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

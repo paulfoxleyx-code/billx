@@ -81,6 +81,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.0.13"
+  billx_storage:
+    dependency: "direct main"
+    description:
+      path: "packages/billx_storage"
+      relative: true
+    source: path
+    version: "0.1.0"
   bloc:
     dependency: transitive
     description:
