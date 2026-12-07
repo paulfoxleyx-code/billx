@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 /// - `ENABLE_AI_ASSISTANT`
 /// - `ENABLE_USB_PRINTING`
 /// - `ENABLE_DEMO_DATA`
+/// - `ENABLE_CLOUD_UPLOAD`
 class FeatureFlags {
   const FeatureFlags._();
 
@@ -20,12 +21,15 @@ class FeatureFlags {
       bool.fromEnvironment('ENABLE_USB_PRINTING', defaultValue: false);
   static const bool _enableDemoDataEnv =
       bool.fromEnvironment('ENABLE_DEMO_DATA', defaultValue: false);
+  static const bool _enableCloudUploadEnv =
+      bool.fromEnvironment('ENABLE_CLOUD_UPLOAD', defaultValue: false);
 
   static bool? _isReleaseOverride;
   static bool? _enableSyncOverride;
   static bool? _enableAiAssistantOverride;
   static bool? _enableUsbPrintingOverride;
   static bool? _enableDemoDataOverride;
+  static bool? _enableCloudUploadOverride;
 
   /// Overrides flags in unit/widget tests to exercise gated vs enabled paths
   /// and verify release-build suppression.
@@ -36,12 +40,14 @@ class FeatureFlags {
     bool? enableAiAssistant,
     bool? enableUsbPrinting,
     bool? enableDemoData,
+    bool? enableCloudUpload,
   }) {
     _isReleaseOverride = isReleaseOverride;
     _enableSyncOverride = enableSync;
     _enableAiAssistantOverride = enableAiAssistant;
     _enableUsbPrintingOverride = enableUsbPrinting;
     _enableDemoDataOverride = enableDemoData;
+    _enableCloudUploadOverride = enableCloudUpload;
   }
 
   @visibleForTesting
@@ -51,6 +57,7 @@ class FeatureFlags {
     _enableAiAssistantOverride = null;
     _enableUsbPrintingOverride = null;
     _enableDemoDataOverride = null;
+    _enableCloudUploadOverride = null;
   }
 
   static bool get isReleaseBuild => _isReleaseOverride ?? !kDebugMode;
@@ -80,5 +87,12 @@ class FeatureFlags {
   static bool get enableDemoData {
     if (isReleaseBuild) return false;
     return _enableDemoDataOverride ?? _enableDemoDataEnv;
+  }
+
+  /// Cloud Excel backup upload UI gate (`--dart-define=ENABLE_CLOUD_UPLOAD`,
+  /// always OFF by default in release until server storage is integrated).
+  static bool get enableCloudUpload {
+    if (isReleaseBuild) return false;
+    return _enableCloudUploadOverride ?? _enableCloudUploadEnv;
   }
 }
