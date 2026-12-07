@@ -33,6 +33,18 @@ class _AppStartupGateState extends State<AppStartupGate> {
   bool _stepLoaded = false;
   bool _requiresPinUnlock = false;
   bool _pinUnlocked = false;
+  bool _startupBackupChecked = false;
+
+  void _scheduleInitialAutoBackupCheck() {
+    if (_startupBackupChecked) return;
+    if (!InjectionContainer.shouldRunAutoBackupTriggers) return;
+    _startupBackupChecked = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      InjectionContainer.backupScheduler
+          .triggerNonBlockingStartOrResumeCheck();
+    });
+  }
 
   @override
   void initState() {
@@ -75,6 +87,9 @@ class _AppStartupGateState extends State<AppStartupGate> {
   @override
   Widget build(BuildContext context) {
     if (widget.isAuthenticated != null) {
+      if (widget.isAuthenticated!) {
+        _scheduleInitialAutoBackupCheck();
+      }
       return widget.isAuthenticated!
           ? const MainNavigationShell()
           : const WelcomePage();
@@ -97,6 +112,9 @@ class _AppStartupGateState extends State<AppStartupGate> {
             profile: state.profile,
             step: _persistedOnboardingStep,
           );
+          if (target is MainNavigationShell) {
+            _scheduleInitialAutoBackupCheck();
+          }
           if (_requiresPinUnlock &&
               !_pinUnlocked &&
               target is MainNavigationShell) {

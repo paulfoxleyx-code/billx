@@ -2,8 +2,11 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../backup/backup_service.dart';
+import '../backup/excel/auto_backup_settings.dart';
 import '../backup/excel/backup_file_picker.dart';
 import '../backup/excel/backup_manual_saver.dart';
+import '../backup/excel/backup_mutex.dart';
+import '../backup/excel/backup_scheduler.dart';
 import '../backup/excel/backup_status.dart';
 import '../backup/excel/backup_storage.dart';
 import '../backup/excel/excel_backup_exporter.dart';
@@ -549,6 +552,16 @@ class InjectionContainer {
   static BackupManualSaver? _backupManualSaverOverride;
   static BackupStorage? _autoBackupStorageOverride;
   static BackupStatusStore? _backupStatusStoreOverride;
+  static AutoBackupSettingsStore? _autoBackupSettingsStoreOverride;
+  static BackupExecutionMutex? _backupExecutionMutexOverride;
+  static BackupScheduler? _backupSchedulerOverride;
+
+  static AutoBackupSettingsStore? _defaultAutoBackupSettingsStore;
+  static BackupExecutionMutex? _defaultBackupExecutionMutex;
+  static BackupScheduler? _defaultBackupScheduler;
+
+  static bool get shouldRunAutoBackupTriggers =>
+      _backupSchedulerOverride != null || _database != null;
 
   @visibleForTesting
   static void setExcelBackupOverrides({
@@ -558,6 +571,9 @@ class InjectionContainer {
     BackupManualSaver? manualSaver,
     BackupStorage? autoStorage,
     BackupStatusStore? statusStore,
+    AutoBackupSettingsStore? autoSettingsStore,
+    BackupExecutionMutex? executionMutex,
+    BackupScheduler? scheduler,
   }) {
     _excelBackupExporterOverride = exporter;
     _excelBackupImporterOverride = importer;
@@ -565,6 +581,12 @@ class InjectionContainer {
     _backupManualSaverOverride = manualSaver;
     _autoBackupStorageOverride = autoStorage;
     _backupStatusStoreOverride = statusStore;
+    _autoBackupSettingsStoreOverride = autoSettingsStore;
+    _backupExecutionMutexOverride = executionMutex;
+    _backupSchedulerOverride = scheduler;
+    _defaultAutoBackupSettingsStore = null;
+    _defaultBackupExecutionMutex = null;
+    _defaultBackupScheduler = null;
   }
 
   static ExcelBackupExporter get excelBackupExporter {
@@ -589,8 +611,35 @@ class InjectionContainer {
     return _backupManualSaverOverride ?? const BackupManualSaver();
   }
 
+  static Future<SharedPreferences> _resolveSharedPreferences() async {
+    return _sharedPreferences ?? SharedPreferences.getInstance();
+  }
+
   static BackupStatusStore get backupStatusStore {
-    return _backupStatusStoreOverride ?? BackupStatusStore();
+    return _backupStatusStoreOverride ??
+        BackupStatusStore(getSharedPreferences: _resolveSharedPreferences);
+  }
+
+  static AutoBackupSettingsStore get autoBackupSettingsStore {
+    return _autoBackupSettingsStoreOverride ??
+        (_defaultAutoBackupSettingsStore ??= AutoBackupSettingsStore(
+          getSharedPreferences: _resolveSharedPreferences,
+        ));
+  }
+
+  static BackupExecutionMutex get backupExecutionMutex {
+    return _backupExecutionMutexOverride ??
+        (_defaultBackupExecutionMutex ??= BackupExecutionMutex());
+  }
+
+  static BackupScheduler get backupScheduler {
+    return _backupSchedulerOverride ??
+        (_defaultBackupScheduler ??= BackupScheduler(
+          settingsStore: autoBackupSettingsStore,
+          statusStore: backupStatusStore,
+          mutex: backupExecutionMutex,
+          saveUseCaseFactory: createSaveExcelBackupUseCase,
+        ));
   }
 
   static BackupStorage resolveAutoBackupStorage({
@@ -611,6 +660,7 @@ class InjectionContainer {
         allowInteractivePermissionPrompt: allowInteractivePermissionPrompt,
       ),
       statusStore: backupStatusStore,
+      mutex: backupExecutionMutex,
     );
   }
 

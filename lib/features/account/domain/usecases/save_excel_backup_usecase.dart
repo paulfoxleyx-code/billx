@@ -1,4 +1,5 @@
 import '../../../../core/backup/excel/backup_manual_saver.dart';
+import '../../../../core/backup/excel/backup_mutex.dart';
 import '../../../../core/backup/excel/backup_retention.dart';
 import '../../../../core/backup/excel/backup_status.dart';
 import '../../../../core/backup/excel/backup_storage.dart';
@@ -44,6 +45,7 @@ class SaveExcelBackupUseCase {
       autoStorageFactory;
   final BackupRetentionManager retentionManager;
   final BackupStatusStore statusStore;
+  final BackupExecutionMutex? mutex;
 
   const SaveExcelBackupUseCase({
     required this.exporter,
@@ -51,6 +53,7 @@ class SaveExcelBackupUseCase {
     this.autoStorageFactory = PlatformAutoBackupStorage.resolve,
     this.retentionManager = const BackupRetentionManager(),
     required this.statusStore,
+    this.mutex,
   });
 
   /// Generates a fresh `.xlsx` snapshot and prompts the user via the OS file
@@ -62,41 +65,49 @@ class SaveExcelBackupUseCase {
   Future<ExcelManualSaveOutcome> saveManual({
     void Function()? onBeforePrompt,
   }) async {
-    try {
-      final exported = await exporter.exportBytes();
-      onBeforePrompt?.call();
-      final saveResult = await manualSaver.saveToUserPickedLocation(
-        fileName: exported.fileName,
-        bytes: exported.bytes,
-      );
-      if (!saveResult.saved) {
-        final current = await statusStore.load();
+    Future<ExcelManualSaveOutcome> execute() async {
+      try {
+        final exported = await exporter.exportBytes();
+        onBeforePrompt?.call();
+        final saveResult = await manualSaver.saveToUserPickedLocation(
+          fileName: exported.fileName,
+          bytes: exported.bytes,
+        );
+        if (!saveResult.saved) {
+          final current = await statusStore.load();
+          return ExcelManualSaveOutcome(
+            cancelled: true,
+            exported: exported,
+            saveResult: saveResult,
+            status: current,
+          );
+        }
+
+        final updatedStatus = await statusStore.recordSuccess(
+          trigger: BackupTrigger.manual,
+          locationLabel: saveResult.locationLabel ?? exported.fileName,
+          timestamp: exported.exportedAtUtc,
+        );
         return ExcelManualSaveOutcome(
-          cancelled: true,
+          cancelled: false,
           exported: exported,
           saveResult: saveResult,
-          status: current,
+          status: updatedStatus,
         );
+      } catch (e) {
+        await statusStore.recordFailure(
+          trigger: BackupTrigger.manual,
+          error: e.toString(),
+        );
+        rethrow;
       }
-
-      final updatedStatus = await statusStore.recordSuccess(
-        trigger: BackupTrigger.manual,
-        locationLabel: saveResult.locationLabel ?? exported.fileName,
-        timestamp: exported.exportedAtUtc,
-      );
-      return ExcelManualSaveOutcome(
-        cancelled: false,
-        exported: exported,
-        saveResult: saveResult,
-        status: updatedStatus,
-      );
-    } catch (e) {
-      await statusStore.recordFailure(
-        trigger: BackupTrigger.manual,
-        error: e.toString(),
-      );
-      rethrow;
     }
+
+    final guard = mutex;
+    if (guard != null) {
+      return guard.runExclusive(execute);
+    }
+    return execute();
   }
 
   /// Generates a fresh `.xlsx` snapshot, writes it to the platform auto-backup
@@ -106,36 +117,45 @@ class SaveExcelBackupUseCase {
   Future<ExcelAutoSaveOutcome> runAutoBackup({
     required BackupTrigger trigger,
     bool allowInteractivePermissionPrompt = false,
+    bool skipMutex = false,
   }) async {
-    final storage = autoStorageFactory(
-      allowInteractivePermissionPrompt: allowInteractivePermissionPrompt,
-    );
-    try {
-      final exported = await exporter.exportBytes();
-      final retention = await retentionManager.saveAutoBackupWithRetention(
-        storage: storage,
-        fileName: exported.fileName,
-        bytes: exported.bytes,
-        localDate: exported.exportedAtUtc.toLocal(),
+    Future<ExcelAutoSaveOutcome> execute() async {
+      final storage = autoStorageFactory(
+        allowInteractivePermissionPrompt: allowInteractivePermissionPrompt,
       );
-      final updatedStatus = await statusStore.recordSuccess(
-        trigger: trigger,
-        locationLabel: retention.saved.locationLabel,
-        timestamp: exported.exportedAtUtc,
-      );
-      return ExcelAutoSaveOutcome(
-        exported: exported,
-        retention: retention,
-        status: updatedStatus,
-      );
-    } catch (e) {
-      await statusStore.recordFailure(
-        trigger: trigger,
-        error: e.toString(),
-        locationLabel: storage.locationLabel,
-      );
-      rethrow;
+      try {
+        final exported = await exporter.exportBytes();
+        final retention = await retentionManager.saveAutoBackupWithRetention(
+          storage: storage,
+          fileName: exported.fileName,
+          bytes: exported.bytes,
+          localDate: exported.exportedAtUtc.toLocal(),
+        );
+        final updatedStatus = await statusStore.recordSuccess(
+          trigger: trigger,
+          locationLabel: retention.saved.locationLabel,
+          timestamp: exported.exportedAtUtc,
+        );
+        return ExcelAutoSaveOutcome(
+          exported: exported,
+          retention: retention,
+          status: updatedStatus,
+        );
+      } catch (e) {
+        await statusStore.recordFailure(
+          trigger: trigger,
+          error: e.toString(),
+          locationLabel: storage.locationLabel,
+        );
+        rethrow;
+      }
     }
+
+    final guard = skipMutex ? null : mutex;
+    if (guard != null) {
+      return guard.runExclusive(execute);
+    }
+    return execute();
   }
 
   Future<BackupStatus> loadStatus() => statusStore.load();

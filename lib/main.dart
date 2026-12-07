@@ -12,6 +12,8 @@ import 'core/di/injection_container.dart';
 import 'core/services/app_info_service.dart';
 import 'core/theme/app_theme.dart';
 import 'features/account/data/datasources/preferences_local_datasource.dart';
+import 'features/account/presentation/bloc/account_bloc.dart';
+import 'features/account/presentation/bloc/account_state.dart';
 import 'features/account/presentation/widgets/app_startup_gate.dart';
 
 void main() async {
@@ -74,11 +76,68 @@ class BillXApp extends StatelessWidget {
         BlocProvider(create: (_) => InjectionContainer.createAccountBloc()),
         BlocProvider(create: (_) => InjectionContainer.createAiVisionBloc()),
       ],
-      child: MaterialApp(
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.lightTheme,
-        home: home ?? AppStartupGate(isAuthenticated: isAuthenticated),
+      child: _AutoBackupLifecycleWatcher(
+        isAuthenticatedOverride: isAuthenticated,
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.lightTheme,
+          home: home ?? AppStartupGate(isAuthenticated: isAuthenticated),
+        ),
       ),
     );
   }
+}
+
+/// Observes app foreground resume events to run silent auto-backup catch-up
+/// and keep the Android daily schedule aligned without blocking the UI.
+class _AutoBackupLifecycleWatcher extends StatefulWidget {
+  final bool? isAuthenticatedOverride;
+  final Widget child;
+
+  const _AutoBackupLifecycleWatcher({
+    required this.isAuthenticatedOverride,
+    required this.child,
+  });
+
+  @override
+  State<_AutoBackupLifecycleWatcher> createState() =>
+      _AutoBackupLifecycleWatcherState();
+}
+
+class _AutoBackupLifecycleWatcherState
+    extends State<_AutoBackupLifecycleWatcher> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    if (!InjectionContainer.shouldRunAutoBackupTriggers) return;
+
+    var isEligible = widget.isAuthenticatedOverride == true;
+    if (!isEligible) {
+      try {
+        final accountState = context.read<AccountBloc>().state;
+        isEligible = accountState is AccountLoadedState &&
+            accountState.preferences.isOnboardingCompleted;
+      } catch (_) {}
+    }
+
+    if (isEligible) {
+      InjectionContainer.backupScheduler
+          .triggerNonBlockingStartOrResumeCheck();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
