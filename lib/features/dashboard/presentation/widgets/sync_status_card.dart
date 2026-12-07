@@ -1,27 +1,63 @@
 import 'package:flutter/material.dart';
+
+import '../../../../core/backup/excel/backup_status.dart';
+import '../../../../core/backup/excel/backup_status_formatter.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../account/domain/usecases/save_excel_backup_usecase.dart';
+import '../../../account/presentation/widgets/backup_actions.dart';
 import '../../domain/entities/sync_status_info.dart';
+import '../pages/sync_page.dart';
 
-/// Card showing offline synchronization state with pending indicator.
+/// Dashboard card surfacing real local Excel backup status and compact
+/// Save / Cloud actions, opening [SyncPage] on tap.
 class SyncStatusCard extends StatelessWidget {
-  final SyncStatusInfo syncStatus;
+  final SyncStatusInfo? syncStatus;
   final VoidCallback? onSyncTap;
+  final VoidCallback? onTap;
+  final BackupStatus? initialBackupStatus;
+  final Future<BackupStatus> Function()? loadBackupStatus;
+  final SaveExcelBackupUseCase? saveUseCase;
+  final FirstManualSaveNoticeStore? noticeStore;
+  final VoidCallback? onUploadToCloud;
+  final DateTime Function()? clock;
 
   const SyncStatusCard({
     super.key,
-    required this.syncStatus,
+    this.syncStatus,
     this.onSyncTap,
+    this.onTap,
+    this.initialBackupStatus,
+    this.loadBackupStatus,
+    this.saveUseCase,
+    this.noticeStore,
+    this.onUploadToCloud,
+    this.clock,
   });
 
   @override
   Widget build(BuildContext context) {
+    final handleTap = onTap ??
+        onSyncTap ??
+        () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => SyncPage(
+                  initialStatus: initialBackupStatus,
+                  saveUseCase: saveUseCase,
+                  noticeStore: noticeStore,
+                  onUploadToCloud: onUploadToCloud,
+                  clock: clock,
+                ),
+              ),
+            );
+
     return InkWell(
-      onTap: onSyncTap,
+      key: const ValueKey('sync_status_card'),
+      onTap: handleTap,
       borderRadius: AppDimensions.borderRadiusLarge,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 14.0),
+        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
         decoration: BoxDecoration(
           color: AppColors.background,
           borderRadius: AppDimensions.borderRadiusLarge,
@@ -39,7 +75,6 @@ class SyncStatusCard extends StatelessWidget {
         ),
         child: Row(
           children: [
-            // Cloud Icon inside soft blue circle
             Container(
               width: 44,
               height: 44,
@@ -54,66 +89,26 @@ class SyncStatusCard extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 14),
-
-            // Middle Text Info
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'Sync status',
+                    'Excel Backup',
                     style: AppTextStyles.cardTitle,
                   ),
                   const SizedBox(height: 2),
-                  Text(
-                    syncStatus.offlineQueuedSalesCount > 0
-                        ? '${syncStatus.offlineQueuedSalesCount} offline sales queued'
-                        : 'All sales synced',
-                    style: AppTextStyles.cardSubtitle,
+                  BackupActions(
+                    layout: BackupActionsLayout.compact,
+                    initialStatus: initialBackupStatus,
+                    loadStatus: loadBackupStatus,
+                    saveUseCase: saveUseCase,
+                    noticeStore: noticeStore,
+                    onUploadToCloud: onUploadToCloud,
+                    clock: clock,
                   ),
                 ],
-              ),
-            ),
-
-            const SizedBox(width: 8),
-
-            // Status Pill (e.g. • Pending or • Synced)
-            Flexible(
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 6.0),
-                decoration: BoxDecoration(
-                  color: syncStatus.isPending ? AppColors.statusPendingBg : const Color(0xFFF0FDF4),
-                  borderRadius: AppDimensions.borderRadiusPill,
-                  border: Border.all(
-                    color: syncStatus.isPending ? AppColors.statusPendingBorder : const Color(0xFF86EFAC),
-                    width: 1.2,
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 7,
-                      height: 7,
-                      decoration: BoxDecoration(
-                        color: syncStatus.isPending ? AppColors.statusPendingDot : const Color(0xFF16A34A),
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        syncStatus.isPending ? 'Pending' : 'Synced',
-                        style: AppTextStyles.pillBadgeText.copyWith(
-                          color: syncStatus.isPending ? AppColors.statusPendingText : const Color(0xFF15803D),
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
               ),
             ),
           ],

@@ -31,6 +31,7 @@ import '../../../quick_bill/presentation/bloc/quick_bill_bloc.dart';
 import '../../../quick_bill/presentation/bloc/quick_bill_event.dart';
 import '../../../quick_bill/presentation/pages/quick_counter_bill_page.dart';
 import 'sales_report_page.dart';
+import 'sync_page.dart';
 
 class DashboardPage extends StatefulWidget {
   final bool showHeader;
@@ -234,19 +235,9 @@ class _DashboardPageState extends State<DashboardPage>
           ),
           const SizedBox(height: 14),
 
-          // Sync Status Card (gated until real sync & Pro pending queue are shipped)
-          if (FeatureFlags.enableSync) ...[
-            SyncStatusCard(
-              syncStatus: state.data.syncStatus,
-              onSyncTap: () {
-                context.read<DashboardBloc>().add(const TriggerSyncEvent());
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Syncing offline sales...')),
-                );
-              },
-            ),
-            const SizedBox(height: 12),
-          ],
+          // Real local Excel Backup Status Card
+          _buildBackupStatusCard(context),
+          const SizedBox(height: 12),
 
           // Language Card
           LanguageCard(
@@ -329,22 +320,13 @@ class _DashboardPageState extends State<DashboardPage>
                     ),
                     const SizedBox(width: 20),
 
-                    // Right Column: Sync, Language, Recent Bills
+                    // Right Column: Backup, Language, Recent Bills
                     Expanded(
                       flex: 5,
                       child: Column(
                         children: [
-                          if (FeatureFlags.enableSync) ...[
-                            SyncStatusCard(
-                              syncStatus: state.data.syncStatus,
-                              onSyncTap: () {
-                                context.read<DashboardBloc>().add(
-                                  const TriggerSyncEvent(),
-                                );
-                              },
-                            ),
-                            const SizedBox(height: 12),
-                          ],
+                          _buildBackupStatusCard(context),
+                          const SizedBox(height: 12),
                           LanguageCard(
                             onLanguageTap: () => _navigateToLanguage(context),
                           ),
@@ -453,17 +435,8 @@ class _DashboardPageState extends State<DashboardPage>
                   flex: 4,
                   child: Column(
                     children: [
-                      if (FeatureFlags.enableSync) ...[
-                        SyncStatusCard(
-                          syncStatus: state.data.syncStatus,
-                          onSyncTap: () {
-                            context.read<DashboardBloc>().add(
-                              const TriggerSyncEvent(),
-                            );
-                          },
-                        ),
-                        const SizedBox(height: 16),
-                      ],
+                      _buildBackupStatusCard(context),
+                      const SizedBox(height: 16),
                       LanguageCard(
                         onLanguageTap: () => _navigateToLanguage(context),
                       ),
@@ -545,6 +518,14 @@ class _DashboardPageState extends State<DashboardPage>
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => InvoicePreviewPage(invoiceNumber: formatted),
+      ),
+    );
+  }
+
+  Widget _buildBackupStatusCard(BuildContext context) {
+    return SyncStatusCard(
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const SyncPage()),
       ),
     );
   }

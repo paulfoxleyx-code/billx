@@ -32,6 +32,7 @@ import '../../domain/usecases/save_excel_backup_usecase.dart';
 import '../bloc/account_bloc.dart';
 import '../bloc/account_event.dart';
 import '../utils/excel_restore_coordinator.dart';
+import '../widgets/backup_actions.dart';
 import 'export_data_page.dart';
 
 class BackupAndExportPage extends StatefulWidget {
@@ -136,24 +137,6 @@ class _BackupAndExportPageState extends State<BackupAndExportPage> {
         setState(() => _excelBackupStatus = status);
       }
     } catch (_) {}
-  }
-
-  Future<void> _saveExcelBackupToPickedLocation() async {
-    if (_isBusyBackup) return;
-    setState(() => _isBusyBackup = true);
-    try {
-      final updated = await ExcelRestoreCoordinator.runInteractiveSaveTo(
-        context,
-        useCase: widget.excelSaveUseCase,
-      );
-      if (mounted && updated != null) {
-        setState(() => _excelBackupStatus = updated);
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _isBusyBackup = false);
-      }
-    }
   }
 
   Future<void> _loadBusinessDataCounts() async {
@@ -791,23 +774,16 @@ class _BackupAndExportPageState extends State<BackupAndExportPage> {
             ),
             const SizedBox(height: 8),
           ],
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton.icon(
-              key: const ValueKey('save_excel_backup_button'),
-              onPressed:
-                  _isBusyBackup ? null : _saveExcelBackupToPickedLocation,
-              icon: const Icon(Icons.save_alt_outlined, size: 18),
-              label: const Text('Save to... (.xlsx)'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF0F3E99),
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: AppDimensions.borderRadiusLarge,
-                ),
-              ),
-            ),
+          BackupActions(
+            layout: BackupActionsLayout.full,
+            saveButtonKey: const ValueKey('save_excel_backup_button'),
+            initialStatus: _excelBackupStatus,
+            saveUseCase: widget.excelSaveUseCase,
+            onStatusChanged: (updated) {
+              if (mounted) {
+                setState(() => _excelBackupStatus = updated);
+              }
+            },
           ),
           const SizedBox(height: 10),
           SizedBox(
