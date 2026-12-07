@@ -21,7 +21,7 @@ void main() {
   });
 
   group('Phase 6.3 Android Permissions & Photo Picker', () {
-    test('AndroidManifest removes storage/media/boot and caps legacy BT at SDK 30',
+    test('AndroidManifest excludes media/read-external/boot and caps WRITE_EXTERNAL_STORAGE at SDK 28 and BT at SDK 30',
         () {
       final xmlText =
           File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
@@ -45,16 +45,22 @@ void main() {
           .toList();
 
       final names = permissions.map((p) => p.name).toSet();
+      expect(names.contains('android.permission.MANAGE_EXTERNAL_STORAGE'),
+          isFalse);
       expect(names.contains('android.permission.READ_MEDIA_IMAGES'), isFalse);
       expect(
           names.contains('android.permission.READ_EXTERNAL_STORAGE'), isFalse);
-      expect(
-          names.contains('android.permission.WRITE_EXTERNAL_STORAGE'), isFalse);
       expect(
           names.contains('android.permission.RECEIVE_BOOT_COMPLETED'), isFalse);
       expect(names.contains('android.permission.CAMERA'), isTrue);
       expect(names.contains('android.permission.BLUETOOTH_SCAN'), isTrue);
       expect(names.contains('android.permission.BLUETOOTH_CONNECT'), isTrue);
+
+      final writeExt = permissions
+          .where((p) => p.name == 'android.permission.WRITE_EXTERNAL_STORAGE')
+          .toList();
+      expect(writeExt, hasLength(1));
+      expect(writeExt.single.maxSdk, '28');
 
       final bt = permissions
           .firstWhere((p) => p.name == 'android.permission.BLUETOOTH');

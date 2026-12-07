@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/backup/excel/backup_file_picker.dart';
+import '../../../../core/backup/excel/backup_status.dart';
 import '../../../../core/backup/excel/excel_backup_importer.dart';
 import '../../../../core/di/injection_container.dart';
 import '../../../billing/presentation/bloc/billing_bloc.dart';
@@ -16,6 +17,7 @@ import '../../../products/presentation/bloc/products_event.dart';
 import '../../../quick_bill/presentation/bloc/quick_bill_bloc.dart';
 import '../../../quick_bill/presentation/bloc/quick_bill_event.dart';
 import '../../domain/usecases/restore_excel_backup_usecase.dart';
+import '../../domain/usecases/save_excel_backup_usecase.dart';
 import '../bloc/account_bloc.dart';
 import '../bloc/account_event.dart';
 import '../pages/sign_in_page.dart';
@@ -34,6 +36,77 @@ class ExcelRestoreCoordinator {
       filePicker: InjectionContainer.backupFilePicker,
       importer: InjectionContainer.excelBackupImporter,
     );
+  }
+
+  /// Exports a full `.xlsx` snapshot and opens the OS `"Save to..."` dialog
+  /// via `file_picker` (`SaveExcelBackupUseCase.saveManual`), updating stored
+  /// [BackupStatus] cleanly on success or failure.
+  static Future<BackupStatus?> runInteractiveSaveTo(
+    BuildContext context, {
+    SaveExcelBackupUseCase? useCase,
+  }) async {
+    final effectiveUseCase =
+        useCase ?? InjectionContainer.createSaveExcelBackupUseCase();
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final navigator = Navigator.of(context);
+
+    var progressOpen = true;
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const PopScope(
+        canPop: false,
+        child: AlertDialog(
+          content: Row(
+            children: [
+              CircularProgressIndicator(),
+              SizedBox(width: 20),
+              Expanded(child: Text('Preparing Excel backup (.xlsx)...')),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    void closeProgressDialog() {
+      if (!progressOpen) return;
+      progressOpen = false;
+      if (context.mounted && navigator.canPop()) {
+        navigator.pop();
+      }
+    }
+
+    try {
+      final outcome = await effectiveUseCase.saveManual(
+        onBeforePrompt: closeProgressDialog,
+      );
+      closeProgressDialog();
+      if (!context.mounted) return outcome.status;
+      if (outcome.saved) {
+        messenger?.hideCurrentSnackBar();
+        messenger?.showSnackBar(
+          SnackBar(
+            content: Text(
+              'Saved ${outcome.exported.fileName} to ${outcome.status.lastLocationLabel ?? 'selected folder'}.',
+            ),
+            backgroundColor: const Color(0xFF16A34A),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+      return outcome.status;
+    } catch (e) {
+      closeProgressDialog();
+      final failedStatus = await effectiveUseCase.loadStatus();
+      if (context.mounted) {
+        await _showErrorDialog(
+          context,
+          title: 'Could not save backup',
+          message: e.toString(),
+        );
+      }
+      return failedStatus;
+    }
   }
 
   /// Runs the end-to-end interactive Excel restore flow.

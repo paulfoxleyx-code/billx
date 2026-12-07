@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../../core/backup/backup_service.dart';
+import '../../../../core/backup/excel/backup_status.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
@@ -25,6 +26,7 @@ import '../../../products/presentation/bloc/products_event.dart';
 import '../../../quick_bill/presentation/bloc/quick_bill_bloc.dart';
 import '../../../quick_bill/presentation/bloc/quick_bill_event.dart';
 import '../../domain/usecases/restore_excel_backup_usecase.dart';
+import '../../domain/usecases/save_excel_backup_usecase.dart';
 import '../bloc/account_bloc.dart';
 import '../bloc/account_event.dart';
 import '../utils/excel_restore_coordinator.dart';
@@ -34,12 +36,14 @@ class BackupAndExportPage extends StatefulWidget {
   final BackupService? backupService;
   final Future<void> Function(File file)? shareBackupOverride;
   final RestoreExcelBackupUseCase? excelRestoreUseCase;
+  final SaveExcelBackupUseCase? excelSaveUseCase;
 
   const BackupAndExportPage({
     super.key,
     this.backupService,
     this.shareBackupOverride,
     this.excelRestoreUseCase,
+    this.excelSaveUseCase,
   });
 
   @override
@@ -56,6 +60,7 @@ class _BackupAndExportPageState extends State<BackupAndExportPage> {
   bool _isBusyBackup = false;
   List<File> _localBackups = const [];
   BackupCreationResult? _lastBackupResult;
+  BackupStatus _excelBackupStatus = BackupStatus.empty;
   String? _statusNotice;
 
   BackupService get _backupService =>
@@ -66,6 +71,35 @@ class _BackupAndExportPageState extends State<BackupAndExportPage> {
     super.initState();
     _loadBusinessDataCounts();
     _loadLocalBackups();
+    _loadExcelBackupStatus();
+  }
+
+  Future<void> _loadExcelBackupStatus() async {
+    try {
+      final status = await (widget.excelSaveUseCase?.loadStatus() ??
+          InjectionContainer.backupStatusStore.load());
+      if (mounted) {
+        setState(() => _excelBackupStatus = status);
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _saveExcelBackupToPickedLocation() async {
+    if (_isBusyBackup) return;
+    setState(() => _isBusyBackup = true);
+    try {
+      final updated = await ExcelRestoreCoordinator.runInteractiveSaveTo(
+        context,
+        useCase: widget.excelSaveUseCase,
+      );
+      if (mounted && updated != null) {
+        setState(() => _excelBackupStatus = updated);
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isBusyBackup = false);
+      }
+    }
   }
 
   Future<void> _loadBusinessDataCounts() async {
@@ -610,6 +644,41 @@ class _BackupAndExportPageState extends State<BackupAndExportPage> {
           const SizedBox(height: 12),
           const Divider(height: 1),
           const SizedBox(height: 12),
+          if (_excelBackupStatus.hasAttempt) ...[
+            Text(
+              _excelBackupStatus.lastError != null
+                  ? 'Last backup attempt failed (${_excelBackupStatus.lastTrigger?.name ?? 'auto'}): ${_excelBackupStatus.lastError}'
+                  : 'Last saved (${_excelBackupStatus.lastTrigger?.name ?? 'manual'}): '
+                      '${_excelBackupStatus.lastLocationLabel ?? 'Device storage'}',
+              key: const ValueKey('excel_backup_status_label'),
+              style: TextStyle(
+                fontSize: 12,
+                color: _excelBackupStatus.lastError != null
+                    ? const Color(0xFFB91C1C)
+                    : const Color(0xFF15803D),
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              key: const ValueKey('save_excel_backup_button'),
+              onPressed:
+                  _isBusyBackup ? null : _saveExcelBackupToPickedLocation,
+              icon: const Icon(Icons.save_alt_outlined, size: 18),
+              label: const Text('Save to... (.xlsx)'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF0F3E99),
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                shape: RoundedRectangleBorder(
+                  borderRadius: AppDimensions.borderRadiusLarge,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
           SizedBox(
             width: double.infinity,
             child: OutlinedButton.icon(
