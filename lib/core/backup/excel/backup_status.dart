@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// How a backup snapshot save was triggered.
@@ -77,6 +78,10 @@ class BackupStatus {
 class BackupStatusStore {
   static const String prefsKey = 'billx_excel_backup_status_v1';
 
+  /// Broadcasts changes whenever any isolate/screen updates [BackupStatus] in
+  /// this process so dashboard cards and settings stay synchronized.
+  static final ValueNotifier<int> revision = ValueNotifier<int>(0);
+
   final Future<SharedPreferences> Function() _getSharedPreferences;
   final DateTime Function() _clock;
 
@@ -144,5 +149,6 @@ class BackupStatusStore {
   Future<void> _save(BackupStatus status) async {
     final prefs = await _getSharedPreferences();
     await prefs.setString(prefsKey, jsonEncode(status.toJson()));
+    revision.value += 1;
   }
 }
