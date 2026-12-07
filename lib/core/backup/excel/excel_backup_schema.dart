@@ -347,6 +347,7 @@ class ExcelBackupSchema {
     'billx_pref_first_launch_permissions_prompted',
     'billx_quick_bill_draft_v1',
     'billx_quick_bill_last_sale_v1',
+    'billx_excel_backup_status_v1',
     'billx_pin_hash_v1',
     'billx_pin_salt_v1',
     'pin',

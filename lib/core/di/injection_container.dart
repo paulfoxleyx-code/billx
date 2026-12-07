@@ -3,8 +3,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../backup/backup_service.dart';
 import '../backup/excel/backup_file_picker.dart';
+import '../backup/excel/backup_manual_saver.dart';
+import '../backup/excel/backup_status.dart';
+import '../backup/excel/backup_storage.dart';
 import '../backup/excel/excel_backup_exporter.dart';
 import '../backup/excel/excel_backup_importer.dart';
+import '../../features/account/domain/usecases/save_excel_backup_usecase.dart';
 import '../database/app_database.dart';
 import '../security/biometric_auth_service.dart';
 import '../security/pin_storage_service.dart';
@@ -542,16 +546,25 @@ class InjectionContainer {
   static ExcelBackupExporter? _excelBackupExporterOverride;
   static ExcelBackupImporter? _excelBackupImporterOverride;
   static BackupFilePickerService? _backupFilePickerOverride;
+  static BackupManualSaver? _backupManualSaverOverride;
+  static BackupStorage? _autoBackupStorageOverride;
+  static BackupStatusStore? _backupStatusStoreOverride;
 
   @visibleForTesting
   static void setExcelBackupOverrides({
     ExcelBackupExporter? exporter,
     ExcelBackupImporter? importer,
     BackupFilePickerService? filePicker,
+    BackupManualSaver? manualSaver,
+    BackupStorage? autoStorage,
+    BackupStatusStore? statusStore,
   }) {
     _excelBackupExporterOverride = exporter;
     _excelBackupImporterOverride = importer;
     _backupFilePickerOverride = filePicker;
+    _backupManualSaverOverride = manualSaver;
+    _autoBackupStorageOverride = autoStorage;
+    _backupStatusStoreOverride = statusStore;
   }
 
   static ExcelBackupExporter get excelBackupExporter {
@@ -570,6 +583,35 @@ class InjectionContainer {
 
   static BackupFilePickerService get backupFilePicker {
     return _backupFilePickerOverride ?? const BackupFilePickerService();
+  }
+
+  static BackupManualSaver get backupManualSaver {
+    return _backupManualSaverOverride ?? const BackupManualSaver();
+  }
+
+  static BackupStatusStore get backupStatusStore {
+    return _backupStatusStoreOverride ?? BackupStatusStore();
+  }
+
+  static BackupStorage resolveAutoBackupStorage({
+    bool allowInteractivePermissionPrompt = false,
+  }) {
+    return _autoBackupStorageOverride ??
+        PlatformAutoBackupStorage.resolve(
+          allowInteractivePermissionPrompt: allowInteractivePermissionPrompt,
+        );
+  }
+
+  static SaveExcelBackupUseCase createSaveExcelBackupUseCase() {
+    return SaveExcelBackupUseCase(
+      exporter: excelBackupExporter,
+      manualSaver: backupManualSaver,
+      autoStorageFactory: ({allowInteractivePermissionPrompt = false}) =>
+          resolveAutoBackupStorage(
+        allowInteractivePermissionPrompt: allowInteractivePermissionPrompt,
+      ),
+      statusStore: backupStatusStore,
+    );
   }
 
   static AiVisionBloc createAiVisionBloc() {
