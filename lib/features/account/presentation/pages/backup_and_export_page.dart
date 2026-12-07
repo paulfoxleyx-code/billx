@@ -5,6 +5,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../../core/backup/backup_service.dart';
+import '../../../../core/backup/excel/auto_backup_settings.dart';
+import '../../../../core/backup/excel/backup_scheduler.dart';
 import '../../../../core/backup/excel/backup_status.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
@@ -37,6 +39,8 @@ class BackupAndExportPage extends StatefulWidget {
   final Future<void> Function(File file)? shareBackupOverride;
   final RestoreExcelBackupUseCase? excelRestoreUseCase;
   final SaveExcelBackupUseCase? excelSaveUseCase;
+  final AutoBackupSettingsStore? autoSettingsStore;
+  final BackupScheduler? backupScheduler;
 
   const BackupAndExportPage({
     super.key,
@@ -44,6 +48,8 @@ class BackupAndExportPage extends StatefulWidget {
     this.shareBackupOverride,
     this.excelRestoreUseCase,
     this.excelSaveUseCase,
+    this.autoSettingsStore,
+    this.backupScheduler,
   });
 
   @override
@@ -61,10 +67,17 @@ class _BackupAndExportPageState extends State<BackupAndExportPage> {
   List<File> _localBackups = const [];
   BackupCreationResult? _lastBackupResult;
   BackupStatus _excelBackupStatus = BackupStatus.empty;
+  AutoBackupSettings _autoBackupSettings = const AutoBackupSettings();
   String? _statusNotice;
 
   BackupService get _backupService =>
       widget.backupService ?? InjectionContainer.backupService;
+
+  AutoBackupSettingsStore get _autoSettingsStore =>
+      widget.autoSettingsStore ?? InjectionContainer.autoBackupSettingsStore;
+
+  BackupScheduler get _backupScheduler =>
+      widget.backupScheduler ?? InjectionContainer.backupScheduler;
 
   @override
   void initState() {
@@ -72,6 +85,47 @@ class _BackupAndExportPageState extends State<BackupAndExportPage> {
     _loadBusinessDataCounts();
     _loadLocalBackups();
     _loadExcelBackupStatus();
+    _loadAutoBackupSettings();
+  }
+
+  Future<void> _loadAutoBackupSettings() async {
+    try {
+      final loaded = await _autoSettingsStore.load();
+      if (mounted) {
+        setState(() => _autoBackupSettings = loaded);
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _setAutoBackupEnabled(bool enabled) async {
+    final updated = await _autoSettingsStore.setEnabled(enabled);
+    if (mounted) {
+      setState(() => _autoBackupSettings = updated);
+    }
+    try {
+      await _backupScheduler.syncSchedule();
+    } catch (_) {}
+  }
+
+  Future<void> _pickAutoBackupTime() async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(
+        hour: _autoBackupSettings.hour,
+        minute: _autoBackupSettings.minute,
+      ),
+    );
+    if (picked == null || !mounted) return;
+    final updated = await _autoSettingsStore.setScheduledTime(
+      hour: picked.hour,
+      minute: picked.minute,
+    );
+    if (mounted) {
+      setState(() => _autoBackupSettings = updated);
+    }
+    try {
+      await _backupScheduler.syncSchedule();
+    } catch (_) {}
   }
 
   Future<void> _loadExcelBackupStatus() async {
@@ -642,6 +696,83 @@ class _BackupAndExportPageState extends State<BackupAndExportPage> {
             ],
           ),
           const SizedBox(height: 12),
+          const Divider(height: 1),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Auto-save daily',
+                      style: AppTextStyles.cardTitle.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Save an Excel snapshot once a day around '
+                      '${_autoBackupSettings.formattedTime12h()}',
+                      style: AppTextStyles.cardSubtitle,
+                    ),
+                  ],
+                ),
+              ),
+              Switch(
+                key: const ValueKey('auto_save_daily_switch'),
+                value: _autoBackupSettings.enabled,
+                onChanged: _setAutoBackupEnabled,
+                activeTrackColor: AppColors.primaryBlue,
+                activeThumbColor: AppColors.textWhite,
+                inactiveTrackColor: AppColors.cardBorder,
+                inactiveThumbColor: AppColors.textWhite,
+              ),
+            ],
+          ),
+          InkWell(
+            key: const ValueKey('auto_save_time_tile'),
+            borderRadius: AppDimensions.borderRadiusMedium,
+            onTap: _autoBackupSettings.enabled ? _pickAutoBackupTime : null,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.schedule_outlined,
+                    size: 18,
+                    color: _autoBackupSettings.enabled
+                        ? AppColors.primaryBlue
+                        : AppColors.textSecondary,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Daily backup time',
+                      style: AppTextStyles.cardSubtitle.copyWith(
+                        color: _autoBackupSettings.enabled
+                            ? AppColors.textPrimary
+                            : AppColors.textSecondary,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    _autoBackupSettings.formattedTime12h(),
+                    key: const ValueKey('auto_save_time_value'),
+                    style: AppTextStyles.cardTitle.copyWith(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: _autoBackupSettings.enabled
+                          ? AppColors.primaryBlue
+                          : AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
           const Divider(height: 1),
           const SizedBox(height: 12),
           if (_excelBackupStatus.hasAttempt) ...[
