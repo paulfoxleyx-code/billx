@@ -3,8 +3,14 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'notification_channels.dart';
 
 class LocalNotificationService {
-  final FlutterLocalNotificationsPlugin _notificationsPlugin =
-      FlutterLocalNotificationsPlugin();
+  static const int backupFailureNotificationId = 9042;
+
+  final FlutterLocalNotificationsPlugin _notificationsPlugin;
+
+  LocalNotificationService({
+    FlutterLocalNotificationsPlugin? notificationsPlugin,
+  }) : _notificationsPlugin =
+            notificationsPlugin ?? FlutterLocalNotificationsPlugin();
 
   bool _isInitialized = false;
   bool get isInitialized => _isInitialized;
@@ -76,6 +82,16 @@ class LocalNotificationService {
               NotificationChannels.adminChannelId,
               NotificationChannels.adminChannelName,
               description: NotificationChannels.adminChannelDesc,
+              importance: Importance.high,
+              playSound: true,
+            ),
+          );
+
+          await androidImpl.createNotificationChannel(
+            const AndroidNotificationChannel(
+              NotificationChannels.backupChannelId,
+              NotificationChannels.backupChannelName,
+              description: NotificationChannels.backupChannelDesc,
               importance: Importance.high,
               playSound: true,
             ),
@@ -211,6 +227,31 @@ class LocalNotificationService {
       channelName: NotificationChannels.salesChannelName,
       channelDescription: NotificationChannels.salesChannelDesc,
       payload: 'payment_$customerName',
+    );
+  }
+
+  /// Failure alert shown ONLY when a background or scheduled Excel backup fails.
+  Future<void> showBackupFailureNotification({
+    required String reason,
+  }) async {
+    if (!isSupportedPlatform) return;
+    if (!_isInitialized) {
+      await initialize();
+    }
+    final normalized = reason.replaceAll(RegExp(r'\s+'), ' ').trim();
+    final summary = normalized.isEmpty
+        ? 'Automatic Excel backup failed. Open BillX to save a backup manually.'
+        : (normalized.length > 140
+            ? '${normalized.substring(0, 137)}...'
+            : normalized);
+    await showNotification(
+      id: backupFailureNotificationId,
+      title: 'Automatic Backup Failed',
+      body: summary,
+      channelId: NotificationChannels.backupChannelId,
+      channelName: NotificationChannels.backupChannelName,
+      channelDescription: NotificationChannels.backupChannelDesc,
+      payload: 'backup_failed',
     );
   }
 }

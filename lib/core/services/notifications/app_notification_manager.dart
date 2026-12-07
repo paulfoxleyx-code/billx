@@ -69,6 +69,13 @@ class AppNotificationManager {
     );
   }
 
+  /// Trigger local notification ONLY when an automatic or scheduled Excel backup fails.
+  Future<void> notifyBackupFailed({
+    required String reason,
+  }) async {
+    await localService.showBackupFailureNotification(reason: reason);
+  }
+
   // --- Admin & Firebase Cloud Messaging ---
 
   /// Get device FCM token for server registration

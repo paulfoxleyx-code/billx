@@ -16,4 +16,10 @@ class NotificationChannels {
   static const String salesChannelName = 'Sales & Billing Alerts';
   static const String salesChannelDesc =
       'Notifications when invoices are generated, payments collected, and settlements recorded';
+
+  // Automatic Background Excel Backups (failure alerts only)
+  static const String backupChannelId = 'billx_backup_channel';
+  static const String backupChannelName = 'Backup Alerts';
+  static const String backupChannelDesc =
+      'Alerts when an automatic or scheduled BillX Excel backup fails';
 }
