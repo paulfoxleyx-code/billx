@@ -11,7 +11,10 @@ import '../backup/excel/backup_status.dart';
 import '../backup/excel/backup_storage.dart';
 import '../backup/excel/excel_backup_exporter.dart';
 import '../backup/excel/excel_backup_importer.dart';
+import '../../features/account/data/repositories/not_configured_cloud_backup_repository.dart';
+import '../../features/account/domain/repositories/cloud_backup_repository.dart';
 import '../../features/account/domain/usecases/save_excel_backup_usecase.dart';
+import '../../features/account/domain/usecases/upload_backup_to_cloud_usecase.dart';
 import '../database/app_database.dart';
 import '../security/biometric_auth_service.dart';
 import '../security/pin_storage_service.dart';
@@ -559,6 +562,7 @@ class InjectionContainer {
   static AutoBackupSettingsStore? _autoBackupSettingsStoreOverride;
   static BackupExecutionMutex? _backupExecutionMutexOverride;
   static BackupScheduler? _backupSchedulerOverride;
+  static CloudBackupRepository? _cloudBackupRepositoryOverride;
 
   static AutoBackupSettingsStore? _defaultAutoBackupSettingsStore;
   static BackupExecutionMutex? _defaultBackupExecutionMutex;
@@ -578,6 +582,7 @@ class InjectionContainer {
     AutoBackupSettingsStore? autoSettingsStore,
     BackupExecutionMutex? executionMutex,
     BackupScheduler? scheduler,
+    CloudBackupRepository? cloudBackupRepository,
   }) {
     _excelBackupExporterOverride = exporter;
     _excelBackupImporterOverride = importer;
@@ -588,6 +593,7 @@ class InjectionContainer {
     _autoBackupSettingsStoreOverride = autoSettingsStore;
     _backupExecutionMutexOverride = executionMutex;
     _backupSchedulerOverride = scheduler;
+    _cloudBackupRepositoryOverride = cloudBackupRepository;
     _defaultAutoBackupSettingsStore = null;
     _defaultBackupExecutionMutex = null;
     _defaultBackupScheduler = null;
@@ -664,6 +670,19 @@ class InjectionContainer {
         allowInteractivePermissionPrompt: allowInteractivePermissionPrompt,
       ),
       statusStore: backupStatusStore,
+      mutex: backupExecutionMutex,
+    );
+  }
+
+  static CloudBackupRepository get cloudBackupRepository {
+    return _cloudBackupRepositoryOverride ??
+        const NotConfiguredCloudBackupRepository();
+  }
+
+  static UploadBackupToCloudUseCase createUploadBackupToCloudUseCase() {
+    return UploadBackupToCloudUseCase(
+      exporter: excelBackupExporter,
+      repository: cloudBackupRepository,
       mutex: backupExecutionMutex,
     );
   }
