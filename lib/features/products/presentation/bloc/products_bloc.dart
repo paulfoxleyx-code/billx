@@ -378,7 +378,9 @@ class ProductsBloc extends Bloc<ProductsEvent, ProductsState> {
           (p.subCategory != null &&
               p.subCategory!.toLowerCase().contains(query)) ||
           (p.description != null &&
-              p.description!.toLowerCase().contains(query));
+              p.description!.toLowerCase().contains(query)) ||
+          (p.barcode != null && p.barcode!.toLowerCase().contains(query)) ||
+          (p.itemCode != null && p.itemCode!.toLowerCase().contains(query));
       return matchesCategory && matchesSubCategory && matchesQuery;
     }).toList();
   }

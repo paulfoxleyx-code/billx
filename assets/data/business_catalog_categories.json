@@ -1,0 +1,4506 @@
+{
+  "version": 1,
+  "business_models": {
+    "vendor": {
+      "Grocery & Supermarket": {
+        "business_type_image": "🌾",
+        "categories": [
+          {
+            "cat_id": 101,
+            "category_name": "Fresh Vegetables",
+            "category_image": "🥦",
+            "section_title": "Fresh items",
+            "filter_key": "Fresh Vegetables",
+            "background_color": "#DCFCE7",
+            "badge": "FRESH",
+            "legacy_id": "fresh_veg"
+          },
+          {
+            "cat_id": 102,
+            "category_name": "Fresh Fruits",
+            "category_image": "🍎",
+            "section_title": "Fresh items",
+            "filter_key": "Fresh Fruits",
+            "background_color": "#FEE2E2",
+            "legacy_id": "fresh_fruit"
+          },
+          {
+            "cat_id": 103,
+            "category_name": "Dairy, Bread & Eggs",
+            "category_image": "🥛",
+            "section_title": "Fresh items",
+            "filter_key": "Dairy & Eggs",
+            "background_color": "#EFF6FF",
+            "legacy_id": "dairy_eggs"
+          },
+          {
+            "cat_id": 104,
+            "category_name": "Meat and Seafood",
+            "category_image": "🥩",
+            "section_title": "Fresh items",
+            "filter_key": "Meat and Seafood",
+            "background_color": "#FFEDD5",
+            "legacy_id": "meat_seafood"
+          },
+          {
+            "cat_id": 105,
+            "category_name": "Atta, Rice and Dal",
+            "category_image": "🌾",
+            "section_title": "Grocery & Kitchen",
+            "filter_key": "Grains & Staples",
+            "background_color": "#FEF3C7",
+            "legacy_id": "atta_rice"
+          },
+          {
+            "cat_id": 106,
+            "category_name": "Masalas & Spices",
+            "category_image": "🌶️",
+            "section_title": "Grocery & Kitchen",
+            "filter_key": "Oils & Spices",
+            "background_color": "#FFE4E6",
+            "legacy_id": "masalas"
+          },
+          {
+            "cat_id": 107,
+            "category_name": "Oils and Ghee",
+            "category_image": "🌻",
+            "section_title": "Grocery & Kitchen",
+            "filter_key": "Oils & Spices",
+            "background_color": "#FEF9C3",
+            "legacy_id": "oils_ghee"
+          },
+          {
+            "cat_id": 108,
+            "category_name": "Cereals & Breakfast",
+            "category_image": "🥣",
+            "section_title": "Grocery & Kitchen",
+            "filter_key": "Beverages & Snacks",
+            "background_color": "#E0F2FE",
+            "legacy_id": "cereals"
+          },
+          {
+            "cat_id": 109,
+            "category_name": "Biscuits & Cookies",
+            "category_image": "🍪",
+            "section_title": "Snacks & drinks",
+            "filter_key": "Beverages & Snacks",
+            "background_color": "#F3E8FF",
+            "legacy_id": "biscuits"
+          },
+          {
+            "cat_id": 110,
+            "category_name": "Tea & Coffee",
+            "category_image": "☕",
+            "section_title": "Snacks & drinks",
+            "filter_key": "Beverages & Snacks",
+            "background_color": "#FEF3C7",
+            "legacy_id": "tea_coffee"
+          },
+          {
+            "cat_id": 111,
+            "category_name": "Cold Drinks & Juices",
+            "category_image": "🥤",
+            "section_title": "Snacks & drinks",
+            "filter_key": "Beverages & Snacks",
+            "background_color": "#CCFBF1",
+            "legacy_id": "cold_drinks"
+          },
+          {
+            "cat_id": 112,
+            "category_name": "Namkeen & Chips",
+            "category_image": "🍿",
+            "section_title": "Snacks & drinks",
+            "filter_key": "Beverages & Snacks",
+            "background_color": "#FED7AA",
+            "legacy_id": "namkeen"
+          },
+          {
+            "cat_id": 113,
+            "category_name": "Soaps & Body Wash",
+            "category_image": "🧼",
+            "section_title": "Personal & Home Care",
+            "filter_key": "Household & Cleaning",
+            "background_color": "#E0F2FE",
+            "legacy_id": "soaps"
+          },
+          {
+            "cat_id": 114,
+            "category_name": "Cleaning Essentials",
+            "category_image": "🧹",
+            "section_title": "Personal & Home Care",
+            "filter_key": "Household & Cleaning",
+            "background_color": "#F3E8FF",
+            "legacy_id": "cleaning"
+          },
+          {
+            "cat_id": 115,
+            "category_name": "Oral Care & Health",
+            "category_image": "🪥",
+            "section_title": "Personal & Home Care",
+            "filter_key": "Household & Cleaning",
+            "background_color": "#DCFCE7",
+            "legacy_id": "oral_care"
+          },
+          {
+            "cat_id": 116,
+            "category_name": "Hair & Skin Care",
+            "category_image": "💆",
+            "section_title": "Personal & Home Care",
+            "filter_key": "Household & Cleaning",
+            "background_color": "#FCE7F3",
+            "legacy_id": "hair_skin"
+          }
+        ],
+        "subcategories": [
+          {
+            "sub_cat_id": 10101,
+            "cat_id": 101,
+            "subcategory_name": "Fresh Vegetables",
+            "sub_cat_image": "🥦"
+          },
+          {
+            "sub_cat_id": 10102,
+            "cat_id": 101,
+            "subcategory_name": "Leafy and Seasonings",
+            "sub_cat_image": "🥬"
+          },
+          {
+            "sub_cat_id": 10103,
+            "cat_id": 101,
+            "subcategory_name": "Exotic Vegetables",
+            "sub_cat_image": "🥑"
+          },
+          {
+            "sub_cat_id": 10104,
+            "cat_id": 101,
+            "subcategory_name": "Roots & Daily",
+            "sub_cat_image": "🥕"
+          },
+          {
+            "sub_cat_id": 10105,
+            "cat_id": 101,
+            "subcategory_name": "Pooja & Festive",
+            "sub_cat_image": "🌺"
+          },
+          {
+            "sub_cat_id": 10106,
+            "cat_id": 101,
+            "subcategory_name": "Frozen Vegetables",
+            "sub_cat_image": "❄️"
+          },
+          {
+            "sub_cat_id": 10201,
+            "cat_id": 102,
+            "subcategory_name": "Fresh Fruits",
+            "sub_cat_image": "🍎"
+          },
+          {
+            "sub_cat_id": 10202,
+            "cat_id": 102,
+            "subcategory_name": "Citrus & Apples",
+            "sub_cat_image": "🍊"
+          },
+          {
+            "sub_cat_id": 10203,
+            "cat_id": 102,
+            "subcategory_name": "Melons & Papaya",
+            "sub_cat_image": "🍉"
+          },
+          {
+            "sub_cat_id": 10204,
+            "cat_id": 102,
+            "subcategory_name": "Bananas & Pears",
+            "sub_cat_image": "🍌"
+          },
+          {
+            "sub_cat_id": 10205,
+            "cat_id": 102,
+            "subcategory_name": "Exotic Fruits",
+            "sub_cat_image": "🥝"
+          },
+          {
+            "sub_cat_id": 10301,
+            "cat_id": 103,
+            "subcategory_name": "Dairy & Eggs",
+            "sub_cat_image": "🥛"
+          },
+          {
+            "sub_cat_id": 10302,
+            "cat_id": 103,
+            "subcategory_name": "Milk & Curd",
+            "sub_cat_image": "🥛"
+          },
+          {
+            "sub_cat_id": 10303,
+            "cat_id": 103,
+            "subcategory_name": "Bread & Buns",
+            "sub_cat_image": "🍞"
+          },
+          {
+            "sub_cat_id": 10304,
+            "cat_id": 103,
+            "subcategory_name": "Farm Eggs",
+            "sub_cat_image": "🥚"
+          },
+          {
+            "sub_cat_id": 10305,
+            "cat_id": 103,
+            "subcategory_name": "Butter & Cheese",
+            "sub_cat_image": "🧀"
+          },
+          {
+            "sub_cat_id": 10401,
+            "cat_id": 104,
+            "subcategory_name": "Fresh Chicken",
+            "sub_cat_image": "🍗"
+          },
+          {
+            "sub_cat_id": 10402,
+            "cat_id": 104,
+            "subcategory_name": "Mutton & Lamb",
+            "sub_cat_image": "🥩"
+          },
+          {
+            "sub_cat_id": 10403,
+            "cat_id": 104,
+            "subcategory_name": "Fresh Fish & Seafood",
+            "sub_cat_image": "🐟"
+          },
+          {
+            "sub_cat_id": 10501,
+            "cat_id": 105,
+            "subcategory_name": "Grains & Staples",
+            "sub_cat_image": "🌾"
+          },
+          {
+            "sub_cat_id": 10502,
+            "cat_id": 105,
+            "subcategory_name": "Atta & Flours",
+            "sub_cat_image": "🌾"
+          },
+          {
+            "sub_cat_id": 10503,
+            "cat_id": 105,
+            "subcategory_name": "Rice & Grains",
+            "sub_cat_image": "🍚"
+          },
+          {
+            "sub_cat_id": 10504,
+            "cat_id": 105,
+            "subcategory_name": "Dals & Pulses",
+            "sub_cat_image": "🫘"
+          },
+          {
+            "sub_cat_id": 10505,
+            "cat_id": 105,
+            "subcategory_name": "Sugar & Salt",
+            "sub_cat_image": "🧂"
+          },
+          {
+            "sub_cat_id": 10601,
+            "cat_id": 106,
+            "subcategory_name": "Oils & Spices",
+            "sub_cat_image": "🌶️"
+          },
+          {
+            "sub_cat_id": 10602,
+            "cat_id": 106,
+            "subcategory_name": "Whole Spices",
+            "sub_cat_image": "🫚"
+          },
+          {
+            "sub_cat_id": 10603,
+            "cat_id": 106,
+            "subcategory_name": "Powdered Masala",
+            "sub_cat_image": "🌶️"
+          },
+          {
+            "sub_cat_id": 10604,
+            "cat_id": 106,
+            "subcategory_name": "Cooking Pastes",
+            "sub_cat_image": "🧄"
+          },
+          {
+            "sub_cat_id": 10701,
+            "cat_id": 107,
+            "subcategory_name": "Oils & Spices",
+            "sub_cat_image": "🌶️"
+          },
+          {
+            "sub_cat_id": 10702,
+            "cat_id": 107,
+            "subcategory_name": "Sunflower Oil",
+            "sub_cat_image": "🌻"
+          },
+          {
+            "sub_cat_id": 10703,
+            "cat_id": 107,
+            "subcategory_name": "Mustard Oil",
+            "sub_cat_image": "🟡"
+          },
+          {
+            "sub_cat_id": 10704,
+            "cat_id": 107,
+            "subcategory_name": "Pure Desi Ghee",
+            "sub_cat_image": "🧈"
+          },
+          {
+            "sub_cat_id": 10801,
+            "cat_id": 108,
+            "subcategory_name": "Oats & Muesli",
+            "sub_cat_image": "🥣"
+          },
+          {
+            "sub_cat_id": 10802,
+            "cat_id": 108,
+            "subcategory_name": "Corn Flakes",
+            "sub_cat_image": "🌽"
+          },
+          {
+            "sub_cat_id": 10803,
+            "cat_id": 108,
+            "subcategory_name": "Poha & Vermicelli",
+            "sub_cat_image": "🍜"
+          },
+          {
+            "sub_cat_id": 10901,
+            "cat_id": 109,
+            "subcategory_name": "Glucose & Marie",
+            "sub_cat_image": "🍪"
+          },
+          {
+            "sub_cat_id": 10902,
+            "cat_id": 109,
+            "subcategory_name": "Cream Biscuits",
+            "sub_cat_image": "🧁"
+          },
+          {
+            "sub_cat_id": 10903,
+            "cat_id": 109,
+            "subcategory_name": "Bakery Cookies",
+            "sub_cat_image": "🥐"
+          },
+          {
+            "sub_cat_id": 11001,
+            "cat_id": 110,
+            "subcategory_name": "Leaf Tea",
+            "sub_cat_image": "🍵"
+          },
+          {
+            "sub_cat_id": 11002,
+            "cat_id": 110,
+            "subcategory_name": "Instant Coffee",
+            "sub_cat_image": "☕"
+          },
+          {
+            "sub_cat_id": 11003,
+            "cat_id": 110,
+            "subcategory_name": "Green Tea",
+            "sub_cat_image": "🌿"
+          },
+          {
+            "sub_cat_id": 11101,
+            "cat_id": 111,
+            "subcategory_name": "Soft Drinks",
+            "sub_cat_image": "🥤"
+          },
+          {
+            "sub_cat_id": 11102,
+            "cat_id": 111,
+            "subcategory_name": "Real Fruit Juices",
+            "sub_cat_image": "🧃"
+          },
+          {
+            "sub_cat_id": 11103,
+            "cat_id": 111,
+            "subcategory_name": "Energy Drinks",
+            "sub_cat_image": "⚡"
+          },
+          {
+            "sub_cat_id": 11201,
+            "cat_id": 112,
+            "subcategory_name": "Potato Chips",
+            "sub_cat_image": "🥔"
+          },
+          {
+            "sub_cat_id": 11202,
+            "cat_id": 112,
+            "subcategory_name": "Traditional Namkeen",
+            "sub_cat_image": "🥨"
+          },
+          {
+            "sub_cat_id": 11203,
+            "cat_id": 112,
+            "subcategory_name": "Roasted Snacks",
+            "sub_cat_image": "🍿"
+          },
+          {
+            "sub_cat_id": 11301,
+            "cat_id": 113,
+            "subcategory_name": "Bathing Soaps",
+            "sub_cat_image": "🧼"
+          },
+          {
+            "sub_cat_id": 11302,
+            "cat_id": 113,
+            "subcategory_name": "Body Wash",
+            "sub_cat_image": "🧴"
+          },
+          {
+            "sub_cat_id": 11303,
+            "cat_id": 113,
+            "subcategory_name": "Handwash",
+            "sub_cat_image": "🫧"
+          },
+          {
+            "sub_cat_id": 11401,
+            "cat_id": 114,
+            "subcategory_name": "Detergent",
+            "sub_cat_image": "🧺"
+          },
+          {
+            "sub_cat_id": 11402,
+            "cat_id": 114,
+            "subcategory_name": "Dishwash",
+            "sub_cat_image": "🍽️"
+          },
+          {
+            "sub_cat_id": 11403,
+            "cat_id": 114,
+            "subcategory_name": "Floor Cleaners",
+            "sub_cat_image": "🧹"
+          },
+          {
+            "sub_cat_id": 11501,
+            "cat_id": 115,
+            "subcategory_name": "Toothpaste",
+            "sub_cat_image": "🪥"
+          },
+          {
+            "sub_cat_id": 11502,
+            "cat_id": 115,
+            "subcategory_name": "Toothbrushes",
+            "sub_cat_image": "🪥"
+          },
+          {
+            "sub_cat_id": 11503,
+            "cat_id": 115,
+            "subcategory_name": "Mouthwash",
+            "sub_cat_image": "💧"
+          },
+          {
+            "sub_cat_id": 11601,
+            "cat_id": 116,
+            "subcategory_name": "Shampoos",
+            "sub_cat_image": "🧴"
+          },
+          {
+            "sub_cat_id": 11602,
+            "cat_id": 116,
+            "subcategory_name": "Hair Oil",
+            "sub_cat_image": "💧"
+          },
+          {
+            "sub_cat_id": 11603,
+            "cat_id": 116,
+            "subcategory_name": "Face Creams",
+            "sub_cat_image": "✨"
+          }
+        ],
+        "banners": [
+          {
+            "title": "Fresh Wednesday\nBazaar",
+            "image": "🥬",
+            "colors": [
+              "#10B981",
+              "#047857"
+            ],
+            "target_cat_id": 101,
+            "target_item_id": "fresh_veg"
+          },
+          {
+            "title": "The Daily\nStore",
+            "image": "🌾",
+            "colors": [
+              "#F59E0B",
+              "#D97706"
+            ],
+            "target_cat_id": 105,
+            "target_item_id": "atta_rice"
+          },
+          {
+            "title": "Dairy, Breads\n& Breakfast",
+            "image": "🥛",
+            "colors": [
+              "#3B82F6",
+              "#1D4ED8"
+            ],
+            "target_cat_id": 103,
+            "target_item_id": "dairy_eggs"
+          },
+          {
+            "title": "Snacks &\nBeverage Bar",
+            "image": "🍪",
+            "colors": [
+              "#8B5CF6",
+              "#6D28D9"
+            ],
+            "target_cat_id": 109,
+            "target_item_id": "biscuits"
+          }
+        ]
+      },
+      "Mobile, Electronics & Computers": {
+        "business_type_image": "📱",
+        "categories": [
+          {
+            "cat_id": 201,
+            "category_name": "Mobiles & Tabs",
+            "category_image": "📱",
+            "section_title": "Mobiles & Accessories",
+            "filter_key": "Chargers & Cables",
+            "background_color": "#EFF6FF",
+            "badge": "POPULAR",
+            "legacy_id": "elec_mobiles"
+          },
+          {
+            "cat_id": 202,
+            "category_name": "Chargers & Cables",
+            "category_image": "🔌",
+            "section_title": "Mobiles & Accessories",
+            "filter_key": "Chargers & Cables",
+            "background_color": "#FEF3C7",
+            "legacy_id": "elec_chargers"
+          },
+          {
+            "cat_id": 203,
+            "category_name": "Covers & Glass",
+            "category_image": "🛡️",
+            "section_title": "Mobiles & Accessories",
+            "filter_key": "Cases & Screen Guards",
+            "background_color": "#DCFCE7",
+            "legacy_id": "elec_cases"
+          },
+          {
+            "cat_id": 204,
+            "category_name": "Power Banks",
+            "category_image": "🔋",
+            "section_title": "Mobiles & Accessories",
+            "filter_key": "Chargers & Cables",
+            "background_color": "#FFEDD5",
+            "legacy_id": "elec_power"
+          },
+          {
+            "cat_id": 205,
+            "category_name": "Laptop Accessories",
+            "category_image": "💻",
+            "section_title": "Computers & Peripherals",
+            "filter_key": "Computer Peripherals",
+            "background_color": "#EDE9FE",
+            "legacy_id": "elec_laptop_acc"
+          },
+          {
+            "cat_id": 206,
+            "category_name": "Mice & Keyboards",
+            "category_image": "⌨️",
+            "section_title": "Computers & Peripherals",
+            "filter_key": "Computer Peripherals",
+            "background_color": "#F1F5F9",
+            "legacy_id": "elec_mice_kbd"
+          },
+          {
+            "cat_id": 207,
+            "category_name": "Storage & Drives",
+            "category_image": "💾",
+            "section_title": "Computers & Peripherals",
+            "filter_key": "Storage & Memory",
+            "background_color": "#E0F2FE",
+            "legacy_id": "elec_storage"
+          },
+          {
+            "cat_id": 208,
+            "category_name": "Audio & Wearables",
+            "category_image": "🎧",
+            "section_title": "Computers & Peripherals",
+            "filter_key": "Audio & Wearables",
+            "background_color": "#FCE7F3",
+            "legacy_id": "elec_audio"
+          }
+        ],
+        "subcategories": [
+          {
+            "sub_cat_id": 20101,
+            "cat_id": 201,
+            "subcategory_name": "Smartphones",
+            "sub_cat_image": "📱"
+          },
+          {
+            "sub_cat_id": 20102,
+            "cat_id": 201,
+            "subcategory_name": "Tablets",
+            "sub_cat_image": "📲"
+          },
+          {
+            "sub_cat_id": 20103,
+            "cat_id": 201,
+            "subcategory_name": "Feature Phones",
+            "sub_cat_image": "☎️"
+          },
+          {
+            "sub_cat_id": 20201,
+            "cat_id": 202,
+            "subcategory_name": "Fast Chargers",
+            "sub_cat_image": "⚡"
+          },
+          {
+            "sub_cat_id": 20202,
+            "cat_id": 202,
+            "subcategory_name": "Type-C Cables",
+            "sub_cat_image": "🔌"
+          },
+          {
+            "sub_cat_id": 20203,
+            "cat_id": 202,
+            "subcategory_name": "Wireless Pads",
+            "sub_cat_image": "🔋"
+          },
+          {
+            "sub_cat_id": 20301,
+            "cat_id": 203,
+            "subcategory_name": "Tempered Glass",
+            "sub_cat_image": "🪟"
+          },
+          {
+            "sub_cat_id": 20302,
+            "cat_id": 203,
+            "subcategory_name": "Back Covers",
+            "sub_cat_image": "🛡️"
+          },
+          {
+            "sub_cat_id": 20303,
+            "cat_id": 203,
+            "subcategory_name": "Camera Rings",
+            "sub_cat_image": "📷"
+          },
+          {
+            "sub_cat_id": 20401,
+            "cat_id": 204,
+            "subcategory_name": "10000mAh",
+            "sub_cat_image": "🔋"
+          },
+          {
+            "sub_cat_id": 20402,
+            "cat_id": 204,
+            "subcategory_name": "20000mAh",
+            "sub_cat_image": "⚡"
+          },
+          {
+            "sub_cat_id": 20403,
+            "cat_id": 204,
+            "subcategory_name": "Magnetic Banks",
+            "sub_cat_image": "🧲"
+          },
+          {
+            "sub_cat_id": 20501,
+            "cat_id": 205,
+            "subcategory_name": "Laptop Stands",
+            "sub_cat_image": "💻"
+          },
+          {
+            "sub_cat_id": 20502,
+            "cat_id": 205,
+            "subcategory_name": "Cooling Pads",
+            "sub_cat_image": "❄️"
+          },
+          {
+            "sub_cat_id": 20503,
+            "cat_id": 205,
+            "subcategory_name": "Sleeves & Bags",
+            "sub_cat_image": "🎒"
+          },
+          {
+            "sub_cat_id": 20601,
+            "cat_id": 206,
+            "subcategory_name": "Wireless Mice",
+            "sub_cat_image": "🖱️"
+          },
+          {
+            "sub_cat_id": 20602,
+            "cat_id": 206,
+            "subcategory_name": "Mechanical Keyboards",
+            "sub_cat_image": "⌨️"
+          },
+          {
+            "sub_cat_id": 20603,
+            "cat_id": 206,
+            "subcategory_name": "Mouse Pads",
+            "sub_cat_image": "⬛"
+          },
+          {
+            "sub_cat_id": 20701,
+            "cat_id": 207,
+            "subcategory_name": "MicroSD Cards",
+            "sub_cat_image": "💾"
+          },
+          {
+            "sub_cat_id": 20702,
+            "cat_id": 207,
+            "subcategory_name": "Pen Drives",
+            "sub_cat_image": "💽"
+          },
+          {
+            "sub_cat_id": 20703,
+            "cat_id": 207,
+            "subcategory_name": "External SSDs",
+            "sub_cat_image": "💿"
+          },
+          {
+            "sub_cat_id": 20801,
+            "cat_id": 208,
+            "subcategory_name": "TWS Earbuds",
+            "sub_cat_image": "🎧"
+          },
+          {
+            "sub_cat_id": 20802,
+            "cat_id": 208,
+            "subcategory_name": "Neckbands",
+            "sub_cat_image": "🎵"
+          },
+          {
+            "sub_cat_id": 20803,
+            "cat_id": 208,
+            "subcategory_name": "Smartwatches",
+            "sub_cat_image": "⌚"
+          }
+        ],
+        "banners": [
+          {
+            "title": "Mobile Hub &\nFlagships",
+            "image": "📱",
+            "colors": [
+              "#2563EB",
+              "#1D4ED8"
+            ],
+            "target_cat_id": 201,
+            "target_item_id": "elec_mobiles"
+          },
+          {
+            "title": "Audio &\nWearables",
+            "image": "🎧",
+            "colors": [
+              "#8B5CF6",
+              "#6D28D9"
+            ],
+            "target_cat_id": 208,
+            "target_item_id": "elec_audio"
+          },
+          {
+            "title": "Power &\nCables",
+            "image": "🔌",
+            "colors": [
+              "#F59E0B",
+              "#D97706"
+            ],
+            "target_cat_id": 202,
+            "target_item_id": "elec_chargers"
+          },
+          {
+            "title": "PC, Laptops\n& Drives",
+            "image": "💻",
+            "colors": [
+              "#10B981",
+              "#047857"
+            ],
+            "target_cat_id": 205,
+            "target_item_id": "elec_laptop_acc"
+          }
+        ]
+      },
+      "Clothing, Apparel & Footwear": {
+        "business_type_image": "👕",
+        "categories": [
+          {
+            "cat_id": 301,
+            "category_name": "Shirts & Tees",
+            "category_image": "👔",
+            "section_title": "Men & Women Apparel",
+            "filter_key": "Men's Wear",
+            "background_color": "#EFF6FF",
+            "legacy_id": "app_m_shirts"
+          },
+          {
+            "cat_id": 302,
+            "category_name": "Pants & Jeans",
+            "category_image": "👖",
+            "section_title": "Men & Women Apparel",
+            "filter_key": "Men's Wear",
+            "background_color": "#EDE9FE",
+            "legacy_id": "app_m_jeans"
+          },
+          {
+            "cat_id": 303,
+            "category_name": "Kurtis & Ethnic",
+            "category_image": "👗",
+            "section_title": "Men & Women Apparel",
+            "filter_key": "Women's Wear",
+            "background_color": "#FCE7F3",
+            "legacy_id": "app_w_ethnic"
+          },
+          {
+            "cat_id": 304,
+            "category_name": "Sarees & Dresses",
+            "category_image": "👘",
+            "section_title": "Men & Women Apparel",
+            "filter_key": "Women's Wear",
+            "background_color": "#FEF3C7",
+            "legacy_id": "app_w_sarees"
+          },
+          {
+            "cat_id": 305,
+            "category_name": "Kids & Infants",
+            "category_image": "👶",
+            "section_title": "Kids Wear & Footwear",
+            "filter_key": "Kids & Infants",
+            "background_color": "#DCFCE7",
+            "legacy_id": "app_kids"
+          },
+          {
+            "cat_id": 306,
+            "category_name": "Casual Shoes",
+            "category_image": "👟",
+            "section_title": "Kids Wear & Footwear",
+            "filter_key": "Footwear & Accessories",
+            "background_color": "#FFEDD5",
+            "legacy_id": "app_shoes"
+          },
+          {
+            "cat_id": 307,
+            "category_name": "Sandals & Flats",
+            "category_image": "🩴",
+            "section_title": "Kids Wear & Footwear",
+            "filter_key": "Footwear & Accessories",
+            "background_color": "#CCFBF1",
+            "legacy_id": "app_sandals"
+          },
+          {
+            "cat_id": 308,
+            "category_name": "Bags & Belts",
+            "category_image": "👜",
+            "section_title": "Kids Wear & Footwear",
+            "filter_key": "Footwear & Accessories",
+            "background_color": "#E0F2FE",
+            "legacy_id": "app_acc"
+          }
+        ],
+        "subcategories": [
+          {
+            "sub_cat_id": 30101,
+            "cat_id": 301,
+            "subcategory_name": "Formal Shirts",
+            "sub_cat_image": "👔"
+          },
+          {
+            "sub_cat_id": 30102,
+            "cat_id": 301,
+            "subcategory_name": "Casual Tees",
+            "sub_cat_image": "👕"
+          },
+          {
+            "sub_cat_id": 30103,
+            "cat_id": 301,
+            "subcategory_name": "Polo T-Shirts",
+            "sub_cat_image": "👕"
+          },
+          {
+            "sub_cat_id": 30201,
+            "cat_id": 302,
+            "subcategory_name": "Denim Jeans",
+            "sub_cat_image": "👖"
+          },
+          {
+            "sub_cat_id": 30202,
+            "cat_id": 302,
+            "subcategory_name": "Chinos",
+            "sub_cat_image": "🩳"
+          },
+          {
+            "sub_cat_id": 30203,
+            "cat_id": 302,
+            "subcategory_name": "Formal Trousers",
+            "sub_cat_image": "👖"
+          },
+          {
+            "sub_cat_id": 30301,
+            "cat_id": 303,
+            "subcategory_name": "Cotton Kurtis",
+            "sub_cat_image": "👗"
+          },
+          {
+            "sub_cat_id": 30302,
+            "cat_id": 303,
+            "subcategory_name": "Anarkali",
+            "sub_cat_image": "💃"
+          },
+          {
+            "sub_cat_id": 30303,
+            "cat_id": 303,
+            "subcategory_name": "Party Wear",
+            "sub_cat_image": "✨"
+          },
+          {
+            "sub_cat_id": 30401,
+            "cat_id": 304,
+            "subcategory_name": "Silk Sarees",
+            "sub_cat_image": "👘"
+          },
+          {
+            "sub_cat_id": 30402,
+            "cat_id": 304,
+            "subcategory_name": "Casual Tops",
+            "sub_cat_image": "👚"
+          },
+          {
+            "sub_cat_id": 30403,
+            "cat_id": 304,
+            "subcategory_name": "Maxi Dresses",
+            "sub_cat_image": "👗"
+          },
+          {
+            "sub_cat_id": 30501,
+            "cat_id": 305,
+            "subcategory_name": "Infant Bodysuits",
+            "sub_cat_image": "👶"
+          },
+          {
+            "sub_cat_id": 30502,
+            "cat_id": 305,
+            "subcategory_name": "Boys Wear",
+            "sub_cat_image": "🧒"
+          },
+          {
+            "sub_cat_id": 30503,
+            "cat_id": 305,
+            "subcategory_name": "Girls Frocks",
+            "sub_cat_image": "👧"
+          },
+          {
+            "sub_cat_id": 30601,
+            "cat_id": 306,
+            "subcategory_name": "Sneakers",
+            "sub_cat_image": "👟"
+          },
+          {
+            "sub_cat_id": 30602,
+            "cat_id": 306,
+            "subcategory_name": "Loafers",
+            "sub_cat_image": "👞"
+          },
+          {
+            "sub_cat_id": 30603,
+            "cat_id": 306,
+            "subcategory_name": "Running Shoes",
+            "sub_cat_image": "🏃"
+          },
+          {
+            "sub_cat_id": 30701,
+            "cat_id": 307,
+            "subcategory_name": "Leather Slippers",
+            "sub_cat_image": "🩴"
+          },
+          {
+            "sub_cat_id": 30702,
+            "cat_id": 307,
+            "subcategory_name": "Flip Flops",
+            "sub_cat_image": "🩴"
+          },
+          {
+            "sub_cat_id": 30703,
+            "cat_id": 307,
+            "subcategory_name": "Ethnic Juttis",
+            "sub_cat_image": "🥿"
+          },
+          {
+            "sub_cat_id": 30801,
+            "cat_id": 308,
+            "subcategory_name": "Leather Belts",
+            "sub_cat_image": "〰️"
+          },
+          {
+            "sub_cat_id": 30802,
+            "cat_id": 308,
+            "subcategory_name": "Wallets",
+            "sub_cat_image": "👛"
+          },
+          {
+            "sub_cat_id": 30803,
+            "cat_id": 308,
+            "subcategory_name": "Handbags",
+            "sub_cat_image": "👜"
+          }
+        ],
+        "banners": [
+          {
+            "title": "Men's Trend\nCollection",
+            "image": "👔",
+            "colors": [
+              "#2563EB",
+              "#1D4ED8"
+            ],
+            "target_cat_id": 301,
+            "target_item_id": "app_m_shirts"
+          },
+          {
+            "title": "Women's Ethnic\n& Western",
+            "image": "👗",
+            "colors": [
+              "#8B5CF6",
+              "#6D28D9"
+            ],
+            "target_cat_id": 303,
+            "target_item_id": "app_w_ethnic"
+          },
+          {
+            "title": "Kids & Daily\nFootwear",
+            "image": "👟",
+            "colors": [
+              "#10B981",
+              "#047857"
+            ],
+            "target_cat_id": 306,
+            "target_item_id": "app_shoes"
+          }
+        ]
+      },
+      "Hardware, Electrical & Sanitary": {
+        "business_type_image": "🔧",
+        "categories": [
+          {
+            "cat_id": 401,
+            "category_name": "Hand Tools",
+            "category_image": "🔨",
+            "section_title": "Tools & Fasteners",
+            "filter_key": "Hand & Power Tools",
+            "background_color": "#EFF6FF",
+            "legacy_id": "hard_hand_tools"
+          },
+          {
+            "cat_id": 402,
+            "category_name": "Power Tools",
+            "category_image": "🪚",
+            "section_title": "Tools & Fasteners",
+            "filter_key": "Hand & Power Tools",
+            "background_color": "#FEF3C7",
+            "legacy_id": "hard_power_tools"
+          },
+          {
+            "cat_id": 403,
+            "category_name": "Fasteners & Bolts",
+            "category_image": "🔩",
+            "section_title": "Tools & Fasteners",
+            "filter_key": "Hand & Power Tools",
+            "background_color": "#DCFCE7",
+            "legacy_id": "hard_fasteners"
+          },
+          {
+            "cat_id": 404,
+            "category_name": "Locks & Handles",
+            "category_image": "🔐",
+            "section_title": "Tools & Fasteners",
+            "filter_key": "Hand & Power Tools",
+            "background_color": "#FFEDD5",
+            "legacy_id": "hard_locks"
+          },
+          {
+            "cat_id": 405,
+            "category_name": "Wires & Switches",
+            "category_image": "⚡",
+            "section_title": "Electricals, Paints & Sanitary",
+            "filter_key": "Electrical & Lighting",
+            "background_color": "#EDE9FE",
+            "legacy_id": "hard_wires"
+          },
+          {
+            "cat_id": 406,
+            "category_name": "LED & Lighting",
+            "category_image": "💡",
+            "section_title": "Electricals, Paints & Sanitary",
+            "filter_key": "Electrical & Lighting",
+            "background_color": "#FEF9C3",
+            "legacy_id": "hard_lighting"
+          },
+          {
+            "cat_id": 407,
+            "category_name": "Paints & Adhesives",
+            "category_image": "🎨",
+            "section_title": "Electricals, Paints & Sanitary",
+            "filter_key": "Paints & Adhesives",
+            "background_color": "#FCE7F3",
+            "legacy_id": "hard_paints"
+          },
+          {
+            "cat_id": 408,
+            "category_name": "Pipes & Sanitary",
+            "category_image": "🚿",
+            "section_title": "Electricals, Paints & Sanitary",
+            "filter_key": "Pipes & Sanitary",
+            "background_color": "#CCFBF1",
+            "legacy_id": "hard_plumbing"
+          }
+        ],
+        "subcategories": [
+          {
+            "sub_cat_id": 40101,
+            "cat_id": 401,
+            "subcategory_name": "Hammers",
+            "sub_cat_image": "🔨"
+          },
+          {
+            "sub_cat_id": 40102,
+            "cat_id": 401,
+            "subcategory_name": "Screwdrivers",
+            "sub_cat_image": "🪛"
+          },
+          {
+            "sub_cat_id": 40103,
+            "cat_id": 401,
+            "subcategory_name": "Pliers & Wrenches",
+            "sub_cat_image": "🔧"
+          },
+          {
+            "sub_cat_id": 40201,
+            "cat_id": 402,
+            "subcategory_name": "Drill Machines",
+            "sub_cat_image": "🔩"
+          },
+          {
+            "sub_cat_id": 40202,
+            "cat_id": 402,
+            "subcategory_name": "Angle Grinders",
+            "sub_cat_image": "⚙️"
+          },
+          {
+            "sub_cat_id": 40203,
+            "cat_id": 402,
+            "subcategory_name": "Cutting Wheels",
+            "sub_cat_image": "💿"
+          },
+          {
+            "sub_cat_id": 40301,
+            "cat_id": 403,
+            "subcategory_name": "Drywall Screws",
+            "sub_cat_image": "🔩"
+          },
+          {
+            "sub_cat_id": 40302,
+            "cat_id": 403,
+            "subcategory_name": "Anchor Bolts",
+            "sub_cat_image": "🔩"
+          },
+          {
+            "sub_cat_id": 40303,
+            "cat_id": 403,
+            "subcategory_name": "Washers & Nuts",
+            "sub_cat_image": "⚙️"
+          },
+          {
+            "sub_cat_id": 40401,
+            "cat_id": 404,
+            "subcategory_name": "Padlocks",
+            "sub_cat_image": "🔒"
+          },
+          {
+            "sub_cat_id": 40402,
+            "cat_id": 404,
+            "subcategory_name": "Mortise Handles",
+            "sub_cat_image": "🚪"
+          },
+          {
+            "sub_cat_id": 40403,
+            "cat_id": 404,
+            "subcategory_name": "Hinges & Tower Bolts",
+            "sub_cat_image": "🔐"
+          },
+          {
+            "sub_cat_id": 40501,
+            "cat_id": 405,
+            "subcategory_name": "Copper Wires",
+            "sub_cat_image": "🧵"
+          },
+          {
+            "sub_cat_id": 40502,
+            "cat_id": 405,
+            "subcategory_name": "Modular Switches",
+            "sub_cat_image": "🎛️"
+          },
+          {
+            "sub_cat_id": 40503,
+            "cat_id": 405,
+            "subcategory_name": "MCB & Distribution",
+            "sub_cat_image": "⚡"
+          },
+          {
+            "sub_cat_id": 40601,
+            "cat_id": 406,
+            "subcategory_name": "LED Bulbs",
+            "sub_cat_image": "💡"
+          },
+          {
+            "sub_cat_id": 40602,
+            "cat_id": 406,
+            "subcategory_name": "Battens & Tubes",
+            "sub_cat_image": "🔦"
+          },
+          {
+            "sub_cat_id": 40603,
+            "cat_id": 406,
+            "subcategory_name": "Ceiling Fans",
+            "sub_cat_image": "🌀"
+          },
+          {
+            "sub_cat_id": 40701,
+            "cat_id": 407,
+            "subcategory_name": "Emulsion Paints",
+            "sub_cat_image": "🎨"
+          },
+          {
+            "sub_cat_id": 40702,
+            "cat_id": 407,
+            "subcategory_name": "Primer & Putty",
+            "sub_cat_image": "🪣"
+          },
+          {
+            "sub_cat_id": 40703,
+            "cat_id": 407,
+            "subcategory_name": "Silicone & Fevicol",
+            "sub_cat_image": "🧴"
+          },
+          {
+            "sub_cat_id": 40801,
+            "cat_id": 408,
+            "subcategory_name": "CPVC/UPVC Pipes",
+            "sub_cat_image": "📏"
+          },
+          {
+            "sub_cat_id": 40802,
+            "cat_id": 408,
+            "subcategory_name": "Brass Taps",
+            "sub_cat_image": "🚰"
+          },
+          {
+            "sub_cat_id": 40803,
+            "cat_id": 408,
+            "subcategory_name": "Showers & Drains",
+            "sub_cat_image": "🚿"
+          }
+        ],
+        "banners": [
+          {
+            "title": "Power Tools &\nHardware",
+            "image": "🔨",
+            "colors": [
+              "#F59E0B",
+              "#D97706"
+            ],
+            "target_cat_id": 402,
+            "target_item_id": "hard_power_tools"
+          },
+          {
+            "title": "Electricals &\nLED Lighting",
+            "image": "💡",
+            "colors": [
+              "#2563EB",
+              "#1D4ED8"
+            ],
+            "target_cat_id": 406,
+            "target_item_id": "hard_lighting"
+          },
+          {
+            "title": "Paints & Sanitary\nFittings",
+            "image": "🚿",
+            "colors": [
+              "#10B981",
+              "#047857"
+            ],
+            "target_cat_id": 408,
+            "target_item_id": "hard_plumbing"
+          }
+        ]
+      },
+      "Pharmacy & Medical Store": {
+        "business_type_image": "💊",
+        "categories": [
+          {
+            "cat_id": 501,
+            "category_name": "Prescription Rx",
+            "category_image": "💊",
+            "section_title": "Medicines & Relief",
+            "filter_key": "Prescription Medicines",
+            "background_color": "#EFF6FF",
+            "legacy_id": "rx_medicines"
+          },
+          {
+            "cat_id": 502,
+            "category_name": "Pain & Fever",
+            "category_image": "🌡️",
+            "section_title": "Medicines & Relief",
+            "filter_key": "OTC & First Aid",
+            "background_color": "#FEE2E2",
+            "legacy_id": "rx_fever"
+          },
+          {
+            "cat_id": 503,
+            "category_name": "Cold & Cough",
+            "category_image": "🍵",
+            "section_title": "Medicines & Relief",
+            "filter_key": "OTC & First Aid",
+            "background_color": "#FEF3C7",
+            "legacy_id": "rx_cold"
+          },
+          {
+            "cat_id": 504,
+            "category_name": "Digestive Care",
+            "category_image": "🍃",
+            "section_title": "Medicines & Relief",
+            "filter_key": "OTC & First Aid",
+            "background_color": "#DCFCE7",
+            "legacy_id": "rx_digestion"
+          },
+          {
+            "cat_id": 505,
+            "category_name": "Vitamins & Zinc",
+            "category_image": "🌿",
+            "section_title": "Wellness & First Aid",
+            "filter_key": "Supplements & Vitamins",
+            "background_color": "#EDE9FE",
+            "legacy_id": "rx_vitamins"
+          },
+          {
+            "cat_id": 506,
+            "category_name": "First Aid & Cotton",
+            "category_image": "🩹",
+            "section_title": "Wellness & First Aid",
+            "filter_key": "OTC & First Aid",
+            "background_color": "#FFEDD5",
+            "legacy_id": "rx_first_aid"
+          },
+          {
+            "cat_id": 507,
+            "category_name": "Mother & Baby",
+            "category_image": "🍼",
+            "section_title": "Wellness & First Aid",
+            "filter_key": "Personal Hygiene",
+            "background_color": "#FCE7F3",
+            "legacy_id": "rx_baby"
+          },
+          {
+            "cat_id": 508,
+            "category_name": "Medical Devices",
+            "category_image": "🩺",
+            "section_title": "Wellness & First Aid",
+            "filter_key": "Personal Hygiene",
+            "background_color": "#CCFBF1",
+            "legacy_id": "rx_devices"
+          }
+        ],
+        "subcategories": [
+          {
+            "sub_cat_id": 50101,
+            "cat_id": 501,
+            "subcategory_name": "Antibiotics",
+            "sub_cat_image": "💊"
+          },
+          {
+            "sub_cat_id": 50102,
+            "cat_id": 501,
+            "subcategory_name": "BP & Cardiac",
+            "sub_cat_image": "❤️"
+          },
+          {
+            "sub_cat_id": 50103,
+            "cat_id": 501,
+            "subcategory_name": "Diabetes Care",
+            "sub_cat_image": "🩸"
+          },
+          {
+            "sub_cat_id": 50201,
+            "cat_id": 502,
+            "subcategory_name": "Paracetamol",
+            "sub_cat_image": "💊"
+          },
+          {
+            "sub_cat_id": 50202,
+            "cat_id": 502,
+            "subcategory_name": "Pain Relief Sprays",
+            "sub_cat_image": "🧴"
+          },
+          {
+            "sub_cat_id": 50203,
+            "cat_id": 502,
+            "subcategory_name": "Ointments",
+            "sub_cat_image": "🩹"
+          },
+          {
+            "sub_cat_id": 50301,
+            "cat_id": 503,
+            "subcategory_name": "Cough Syrups",
+            "sub_cat_image": "🍵"
+          },
+          {
+            "sub_cat_id": 50302,
+            "cat_id": 503,
+            "subcategory_name": "Vaporubs",
+            "sub_cat_image": "🫧"
+          },
+          {
+            "sub_cat_id": 50303,
+            "cat_id": 503,
+            "subcategory_name": "Lozenges & Inhalers",
+            "sub_cat_image": "💨"
+          },
+          {
+            "sub_cat_id": 50401,
+            "cat_id": 504,
+            "subcategory_name": "Antacid Liquids",
+            "sub_cat_image": "🧪"
+          },
+          {
+            "sub_cat_id": 50402,
+            "cat_id": 504,
+            "subcategory_name": "Gas Relief Tabs",
+            "sub_cat_image": "💊"
+          },
+          {
+            "sub_cat_id": 50403,
+            "cat_id": 504,
+            "subcategory_name": "Probiotics",
+            "sub_cat_image": "🌿"
+          },
+          {
+            "sub_cat_id": 50501,
+            "cat_id": 505,
+            "subcategory_name": "Multivitamins",
+            "sub_cat_image": "🍊"
+          },
+          {
+            "sub_cat_id": 50502,
+            "cat_id": 505,
+            "subcategory_name": "Vitamin C & D3",
+            "sub_cat_image": "☀️"
+          },
+          {
+            "sub_cat_id": 50503,
+            "cat_id": 505,
+            "subcategory_name": "Calcium Tablets",
+            "sub_cat_image": "🦴"
+          },
+          {
+            "sub_cat_id": 50601,
+            "cat_id": 506,
+            "subcategory_name": "Band-Aids",
+            "sub_cat_image": "🩹"
+          },
+          {
+            "sub_cat_id": 50602,
+            "cat_id": 506,
+            "subcategory_name": "Crepe Bandages",
+            "sub_cat_image": "🧻"
+          },
+          {
+            "sub_cat_id": 50603,
+            "cat_id": 506,
+            "subcategory_name": "Antiseptic Liquid",
+            "sub_cat_image": "🧴"
+          },
+          {
+            "sub_cat_id": 50701,
+            "cat_id": 507,
+            "subcategory_name": "Baby Diapers",
+            "sub_cat_image": "👶"
+          },
+          {
+            "sub_cat_id": 50702,
+            "cat_id": 507,
+            "subcategory_name": "Baby Lotion",
+            "sub_cat_image": "🍼"
+          },
+          {
+            "sub_cat_id": 50703,
+            "cat_id": 507,
+            "subcategory_name": "Feeding Bottles",
+            "sub_cat_image": "🍼"
+          },
+          {
+            "sub_cat_id": 50801,
+            "cat_id": 508,
+            "subcategory_name": "BP Monitor",
+            "sub_cat_image": "🩺"
+          },
+          {
+            "sub_cat_id": 50802,
+            "cat_id": 508,
+            "subcategory_name": "Digital Thermometer",
+            "sub_cat_image": "🌡️"
+          },
+          {
+            "sub_cat_id": 50803,
+            "cat_id": 508,
+            "subcategory_name": "Pulse Oximeter",
+            "sub_cat_image": "🩻"
+          }
+        ],
+        "banners": [
+          {
+            "title": "Medicines &\nPrescriptions",
+            "image": "💊",
+            "colors": [
+              "#2563EB",
+              "#1D4ED8"
+            ],
+            "target_cat_id": 501,
+            "target_item_id": "rx_medicines"
+          },
+          {
+            "title": "Wellness &\nVitamins",
+            "image": "🌿",
+            "colors": [
+              "#10B981",
+              "#047857"
+            ],
+            "target_cat_id": 505,
+            "target_item_id": "rx_vitamins"
+          },
+          {
+            "title": "First Aid &\nCare",
+            "image": "🩹",
+            "colors": [
+              "#F59E0B",
+              "#D97706"
+            ],
+            "target_cat_id": 506,
+            "target_item_id": "rx_first_aid"
+          }
+        ]
+      },
+      "Restaurant, Bakery & Cafe": {
+        "business_type_image": "☕",
+        "categories": [
+          {
+            "cat_id": 601,
+            "category_name": "Teas & Coffees",
+            "category_image": "☕",
+            "section_title": "Beverages & Quick Bites",
+            "filter_key": "Hot & Cold Beverages",
+            "background_color": "#FEF3C7",
+            "legacy_id": "rest_hot_drinks"
+          },
+          {
+            "cat_id": 602,
+            "category_name": "Shakes & Juices",
+            "category_image": "🥤",
+            "section_title": "Beverages & Quick Bites",
+            "filter_key": "Hot & Cold Beverages",
+            "background_color": "#EFF6FF",
+            "legacy_id": "rest_cold_drinks"
+          },
+          {
+            "cat_id": 603,
+            "category_name": "Burgers & Sandwiches",
+            "category_image": "🥪",
+            "section_title": "Beverages & Quick Bites",
+            "filter_key": "Quick Bites & Fast Food",
+            "background_color": "#FFEDD5",
+            "legacy_id": "rest_burgers"
+          },
+          {
+            "cat_id": 604,
+            "category_name": "Fries & Starters",
+            "category_image": "🍟",
+            "section_title": "Beverages & Quick Bites",
+            "filter_key": "Quick Bites & Fast Food",
+            "background_color": "#FEE2E2",
+            "legacy_id": "rest_starters"
+          },
+          {
+            "cat_id": 605,
+            "category_name": "Pizzas & Pastas",
+            "category_image": "🍕",
+            "section_title": "Meals & Bakery",
+            "filter_key": "Main Courses",
+            "background_color": "#FEF9C3",
+            "legacy_id": "rest_pizza"
+          },
+          {
+            "cat_id": 606,
+            "category_name": "Biryani & Meals",
+            "category_image": "🍲",
+            "section_title": "Meals & Bakery",
+            "filter_key": "Main Courses",
+            "background_color": "#DCFCE7",
+            "legacy_id": "rest_biryani"
+          },
+          {
+            "cat_id": 607,
+            "category_name": "Breads & Pastries",
+            "category_image": "🥐",
+            "section_title": "Meals & Bakery",
+            "filter_key": "Bakery & Pastries",
+            "background_color": "#EDE9FE",
+            "legacy_id": "rest_bakery"
+          },
+          {
+            "cat_id": 608,
+            "category_name": "Desserts & Cakes",
+            "category_image": "🍰",
+            "section_title": "Meals & Bakery",
+            "filter_key": "Desserts",
+            "background_color": "#FCE7F3",
+            "legacy_id": "rest_desserts"
+          }
+        ],
+        "subcategories": [
+          {
+            "sub_cat_id": 60101,
+            "cat_id": 601,
+            "subcategory_name": "Filter Coffee",
+            "sub_cat_image": "☕"
+          },
+          {
+            "sub_cat_id": 60102,
+            "cat_id": 601,
+            "subcategory_name": "Masala Chai",
+            "sub_cat_image": "🍵"
+          },
+          {
+            "sub_cat_id": 60103,
+            "cat_id": 601,
+            "subcategory_name": "Cappuccino",
+            "sub_cat_image": "🧋"
+          },
+          {
+            "sub_cat_id": 60104,
+            "cat_id": 601,
+            "subcategory_name": "Green Tea",
+            "sub_cat_image": "🌿"
+          },
+          {
+            "sub_cat_id": 60201,
+            "cat_id": 602,
+            "subcategory_name": "Cold Coffee",
+            "sub_cat_image": "🥤"
+          },
+          {
+            "sub_cat_id": 60202,
+            "cat_id": 602,
+            "subcategory_name": "Fruit Juices",
+            "sub_cat_image": "🧃"
+          },
+          {
+            "sub_cat_id": 60203,
+            "cat_id": 602,
+            "subcategory_name": "Thick Shakes",
+            "sub_cat_image": "🥛"
+          },
+          {
+            "sub_cat_id": 60301,
+            "cat_id": 603,
+            "subcategory_name": "Veg Club Sandwich",
+            "sub_cat_image": "🥪"
+          },
+          {
+            "sub_cat_id": 60302,
+            "cat_id": 603,
+            "subcategory_name": "Grilled Cheese",
+            "sub_cat_image": "🧀"
+          },
+          {
+            "sub_cat_id": 60303,
+            "cat_id": 603,
+            "subcategory_name": "Crispy Burger",
+            "sub_cat_image": "🍔"
+          },
+          {
+            "sub_cat_id": 60401,
+            "cat_id": 604,
+            "subcategory_name": "French Fries",
+            "sub_cat_image": "🍟"
+          },
+          {
+            "sub_cat_id": 60402,
+            "cat_id": 604,
+            "subcategory_name": "Paneer Tikka",
+            "sub_cat_image": "🍢"
+          },
+          {
+            "sub_cat_id": 60403,
+            "cat_id": 604,
+            "subcategory_name": "Chicken Wings",
+            "sub_cat_image": "🍗"
+          },
+          {
+            "sub_cat_id": 60501,
+            "cat_id": 605,
+            "subcategory_name": "Margherita Pizza",
+            "sub_cat_image": "🍕"
+          },
+          {
+            "sub_cat_id": 60502,
+            "cat_id": 605,
+            "subcategory_name": "Veggie Feast",
+            "sub_cat_image": "🍕"
+          },
+          {
+            "sub_cat_id": 60503,
+            "cat_id": 605,
+            "subcategory_name": "White Sauce Pasta",
+            "sub_cat_image": "🍝"
+          },
+          {
+            "sub_cat_id": 60601,
+            "cat_id": 606,
+            "subcategory_name": "Hyderabadi Biryani",
+            "sub_cat_image": "🍲"
+          },
+          {
+            "sub_cat_id": 60602,
+            "cat_id": 606,
+            "subcategory_name": "Butter Naan",
+            "sub_cat_image": "🫓"
+          },
+          {
+            "sub_cat_id": 60603,
+            "cat_id": 606,
+            "subcategory_name": "Paneer Butter Masala",
+            "sub_cat_image": "🍛"
+          },
+          {
+            "sub_cat_id": 60701,
+            "cat_id": 607,
+            "subcategory_name": "Croissants",
+            "sub_cat_image": "🥐"
+          },
+          {
+            "sub_cat_id": 60702,
+            "cat_id": 607,
+            "subcategory_name": "Garlic Bread",
+            "sub_cat_image": "🥖"
+          },
+          {
+            "sub_cat_id": 60703,
+            "cat_id": 607,
+            "subcategory_name": "Muffins & Puffs",
+            "sub_cat_image": "🧁"
+          },
+          {
+            "sub_cat_id": 60801,
+            "cat_id": 608,
+            "subcategory_name": "Chocolate Pastry",
+            "sub_cat_image": "🍰"
+          },
+          {
+            "sub_cat_id": 60802,
+            "cat_id": 608,
+            "subcategory_name": "Cheesecake",
+            "sub_cat_image": "🍮"
+          },
+          {
+            "sub_cat_id": 60803,
+            "cat_id": 608,
+            "subcategory_name": "Ice Cream Sundae",
+            "sub_cat_image": "🍨"
+          }
+        ],
+        "banners": [
+          {
+            "title": "Fresh Brews &\nBeverages",
+            "image": "☕",
+            "colors": [
+              "#F59E0B",
+              "#D97706"
+            ],
+            "target_cat_id": 601,
+            "target_item_id": "rest_hot_drinks"
+          },
+          {
+            "title": "Artisan Bakery\n& Cakes",
+            "image": "🥐",
+            "colors": [
+              "#8B5CF6",
+              "#6D28D9"
+            ],
+            "target_cat_id": 607,
+            "target_item_id": "rest_bakery"
+          },
+          {
+            "title": "Hot Bites &\nMeals",
+            "image": "🍕",
+            "colors": [
+              "#2563EB",
+              "#1D4ED8"
+            ],
+            "target_cat_id": 605,
+            "target_item_id": "rest_pizza"
+          }
+        ]
+      },
+      "Wholesale Distributor & FMCG": {
+        "business_type_image": "📦",
+        "categories": [
+          {
+            "cat_id": 701,
+            "category_name": "Grain Sacks",
+            "category_image": "🌾",
+            "section_title": "Bulk Staples & Grains",
+            "filter_key": "Bulk Staples & Grains",
+            "background_color": "#FEF3C7",
+            "legacy_id": "wh_grain_bags"
+          },
+          {
+            "cat_id": 702,
+            "category_name": "Pulses & Dals",
+            "category_image": "🥜",
+            "section_title": "Bulk Staples & Grains",
+            "filter_key": "Bulk Staples & Grains",
+            "background_color": "#FFEDD5",
+            "legacy_id": "wh_pulses"
+          },
+          {
+            "cat_id": 703,
+            "category_name": "Oil Tins & Jars",
+            "category_image": "🛢️",
+            "section_title": "Bulk Staples & Grains",
+            "filter_key": "Bulk Staples & Grains",
+            "background_color": "#FEF9C3",
+            "legacy_id": "wh_oils"
+          },
+          {
+            "cat_id": 704,
+            "category_name": "Sugar & Salt Sacks",
+            "category_image": "🧂",
+            "section_title": "Bulk Staples & Grains",
+            "filter_key": "Bulk Staples & Grains",
+            "background_color": "#EFF6FF",
+            "legacy_id": "wh_sugar"
+          },
+          {
+            "cat_id": 705,
+            "category_name": "Snack Cartons",
+            "category_image": "📦",
+            "section_title": "FMCG Cartons & Cases",
+            "filter_key": "Packaged Food Cartons",
+            "background_color": "#EDE9FE",
+            "legacy_id": "wh_biscuits"
+          },
+          {
+            "cat_id": 706,
+            "category_name": "Noodles & Pasta",
+            "category_image": "🍜",
+            "section_title": "FMCG Cartons & Cases",
+            "filter_key": "Packaged Food Cartons",
+            "background_color": "#DCFCE7",
+            "legacy_id": "wh_noodles"
+          },
+          {
+            "cat_id": 707,
+            "category_name": "Beverage Crates",
+            "category_image": "🥤",
+            "section_title": "FMCG Cartons & Cases",
+            "filter_key": "Beverage Crates",
+            "background_color": "#E0F2FE",
+            "legacy_id": "wh_drinks"
+          },
+          {
+            "cat_id": 708,
+            "category_name": "Soaps & Cases",
+            "category_image": "🧼",
+            "section_title": "FMCG Cartons & Cases",
+            "filter_key": "Personal Care Cases",
+            "background_color": "#FCE7F3",
+            "legacy_id": "wh_soaps"
+          }
+        ],
+        "subcategories": [
+          {
+            "sub_cat_id": 70101,
+            "cat_id": 701,
+            "subcategory_name": "Basmati Sacks",
+            "sub_cat_image": "🌾"
+          },
+          {
+            "sub_cat_id": 70102,
+            "cat_id": 701,
+            "subcategory_name": "Raw Rice 25kg",
+            "sub_cat_image": "🍚"
+          },
+          {
+            "sub_cat_id": 70103,
+            "cat_id": 701,
+            "subcategory_name": "Atta 50kg Bags",
+            "sub_cat_image": "🛍️"
+          },
+          {
+            "sub_cat_id": 70201,
+            "cat_id": 702,
+            "subcategory_name": "Toor Dal 30kg",
+            "sub_cat_image": "🫘"
+          },
+          {
+            "sub_cat_id": 70202,
+            "cat_id": 702,
+            "subcategory_name": "Moong Dal 30kg",
+            "sub_cat_image": "🥜"
+          },
+          {
+            "sub_cat_id": 70203,
+            "cat_id": 702,
+            "subcategory_name": "Chana Wholesale",
+            "sub_cat_image": "🌰"
+          },
+          {
+            "sub_cat_id": 70301,
+            "cat_id": 703,
+            "subcategory_name": "Sunflower 15L Tin",
+            "sub_cat_image": "🛢️"
+          },
+          {
+            "sub_cat_id": 70302,
+            "cat_id": 703,
+            "subcategory_name": "Mustard 15L Tin",
+            "sub_cat_image": "🧴"
+          },
+          {
+            "sub_cat_id": 70303,
+            "cat_id": 703,
+            "subcategory_name": "Palm Oil Cans",
+            "sub_cat_image": "🏺"
+          },
+          {
+            "sub_cat_id": 70401,
+            "cat_id": 704,
+            "subcategory_name": "Sugar 50kg Sack",
+            "sub_cat_image": "🍬"
+          },
+          {
+            "sub_cat_id": 70402,
+            "cat_id": 704,
+            "subcategory_name": "Salt 25kg Bag",
+            "sub_cat_image": "🧂"
+          },
+          {
+            "sub_cat_id": 70403,
+            "cat_id": 704,
+            "subcategory_name": "Jaggery Boxes",
+            "sub_cat_image": "🍯"
+          },
+          {
+            "sub_cat_id": 70501,
+            "cat_id": 705,
+            "subcategory_name": "Parle-G Master Box",
+            "sub_cat_image": "📦"
+          },
+          {
+            "sub_cat_id": 70502,
+            "cat_id": 705,
+            "subcategory_name": "Britannia Cases",
+            "sub_cat_image": "🍪"
+          },
+          {
+            "sub_cat_id": 70503,
+            "cat_id": 705,
+            "subcategory_name": "Chips Crates",
+            "sub_cat_image": "🥔"
+          },
+          {
+            "sub_cat_id": 70601,
+            "cat_id": 706,
+            "subcategory_name": "Maggi 96-Pack Carton",
+            "sub_cat_image": "🍜"
+          },
+          {
+            "sub_cat_id": 70602,
+            "cat_id": 706,
+            "subcategory_name": "Pasta 10kg Carton",
+            "sub_cat_image": "🍝"
+          },
+          {
+            "sub_cat_id": 70603,
+            "cat_id": 706,
+            "subcategory_name": "Sauce Cases",
+            "sub_cat_image": "🍅"
+          },
+          {
+            "sub_cat_id": 70701,
+            "cat_id": 707,
+            "subcategory_name": "Cola Pet Crates",
+            "sub_cat_image": "🥤"
+          },
+          {
+            "sub_cat_id": 70702,
+            "cat_id": 707,
+            "subcategory_name": "Fruit Juice Cases",
+            "sub_cat_image": "🧃"
+          },
+          {
+            "sub_cat_id": 70703,
+            "cat_id": 707,
+            "subcategory_name": "Energy Drink Packs",
+            "sub_cat_image": "⚡"
+          },
+          {
+            "sub_cat_id": 70801,
+            "cat_id": 708,
+            "subcategory_name": "Detergent 50kg Sack",
+            "sub_cat_image": "🧺"
+          },
+          {
+            "sub_cat_id": 70802,
+            "cat_id": 708,
+            "subcategory_name": "Bathing Soap Cases",
+            "sub_cat_image": "🧼"
+          },
+          {
+            "sub_cat_id": 70803,
+            "cat_id": 708,
+            "subcategory_name": "Floor Cleaner Cans",
+            "sub_cat_image": "🧹"
+          }
+        ],
+        "banners": [
+          {
+            "title": "Bulk Grains &\nCommodities",
+            "image": "🌾",
+            "colors": [
+              "#10B981",
+              "#047857"
+            ],
+            "target_cat_id": 701,
+            "target_item_id": "wh_grain_bags"
+          },
+          {
+            "title": "FMCG Food\nCartons",
+            "image": "📦",
+            "colors": [
+              "#2563EB",
+              "#1D4ED8"
+            ],
+            "target_cat_id": 705,
+            "target_item_id": "wh_biscuits"
+          },
+          {
+            "title": "Beverage Crates\n& Cases",
+            "image": "🥤",
+            "colors": [
+              "#F59E0B",
+              "#D97706"
+            ],
+            "target_cat_id": 707,
+            "target_item_id": "wh_drinks"
+          }
+        ]
+      },
+      "Books & Stationery Store": {
+        "business_type_image": "📚",
+        "categories": [
+          {
+            "cat_id": 801,
+            "category_name": "Copier Paper",
+            "category_image": "📄",
+            "section_title": "Paper & Notebooks",
+            "filter_key": "Paper",
+            "background_color": "#EFF6FF",
+            "legacy_id": "bs_copier"
+          },
+          {
+            "cat_id": 802,
+            "category_name": "Notebooks & Registers",
+            "category_image": "📓",
+            "section_title": "Paper & Notebooks",
+            "filter_key": "Notebooks & Registers",
+            "background_color": "#FEF3C7",
+            "legacy_id": "bs_notebooks"
+          },
+          {
+            "cat_id": 803,
+            "category_name": "Files & Folders",
+            "category_image": "📁",
+            "section_title": "Paper & Notebooks",
+            "filter_key": "Stationery",
+            "background_color": "#EDE9FE",
+            "legacy_id": "bs_files"
+          },
+          {
+            "cat_id": 804,
+            "category_name": "Account Ledgers",
+            "category_image": "📑",
+            "section_title": "Paper & Notebooks",
+            "filter_key": "Notebooks & Registers",
+            "background_color": "#DCFCE7",
+            "legacy_id": "bs_ledgers"
+          },
+          {
+            "cat_id": 805,
+            "category_name": "Pens & Markers",
+            "category_image": "✏️",
+            "section_title": "Writing, Art & Supplies",
+            "filter_key": "Stationery",
+            "background_color": "#FFEDD5",
+            "legacy_id": "bs_pens"
+          },
+          {
+            "cat_id": 806,
+            "category_name": "Art & Drawing Kits",
+            "category_image": "🎨",
+            "section_title": "Writing, Art & Supplies",
+            "filter_key": "Art & Craft",
+            "background_color": "#FCE7F3",
+            "legacy_id": "bs_art"
+          },
+          {
+            "cat_id": 807,
+            "category_name": "Tapes & Glues",
+            "category_image": "📦",
+            "section_title": "Writing, Art & Supplies",
+            "filter_key": "Stationery",
+            "background_color": "#FEF9C3",
+            "legacy_id": "bs_adhesives"
+          },
+          {
+            "cat_id": 808,
+            "category_name": "Calculators & Tools",
+            "category_image": "📐",
+            "section_title": "Writing, Art & Supplies",
+            "filter_key": "Stationery",
+            "background_color": "#CCFBF1",
+            "legacy_id": "bs_tools"
+          }
+        ],
+        "subcategories": [
+          {
+            "sub_cat_id": 80101,
+            "cat_id": 801,
+            "subcategory_name": "A4 75GSM Ream",
+            "sub_cat_image": "📄"
+          },
+          {
+            "sub_cat_id": 80102,
+            "cat_id": 801,
+            "subcategory_name": "A4 80GSM Ream",
+            "sub_cat_image": "📃"
+          },
+          {
+            "sub_cat_id": 80103,
+            "cat_id": 801,
+            "subcategory_name": "A3 Ream",
+            "sub_cat_image": "🗒️"
+          },
+          {
+            "sub_cat_id": 80104,
+            "cat_id": 801,
+            "subcategory_name": "Legal Size",
+            "sub_cat_image": "📜"
+          },
+          {
+            "sub_cat_id": 80201,
+            "cat_id": 802,
+            "subcategory_name": "Long Notebooks",
+            "sub_cat_image": "📓"
+          },
+          {
+            "sub_cat_id": 80202,
+            "cat_id": 802,
+            "subcategory_name": "Hardbound Registers",
+            "sub_cat_image": "📕"
+          },
+          {
+            "sub_cat_id": 80203,
+            "cat_id": 802,
+            "subcategory_name": "Spiral Diaries",
+            "sub_cat_image": "📒"
+          },
+          {
+            "sub_cat_id": 80301,
+            "cat_id": 803,
+            "subcategory_name": "Ring Binders",
+            "sub_cat_image": "📁"
+          },
+          {
+            "sub_cat_id": 80302,
+            "cat_id": 803,
+            "subcategory_name": "Clip Boards",
+            "sub_cat_image": "📋"
+          },
+          {
+            "sub_cat_id": 80303,
+            "cat_id": 803,
+            "subcategory_name": "Display Folders",
+            "sub_cat_image": "🗂️"
+          },
+          {
+            "sub_cat_id": 80304,
+            "cat_id": 803,
+            "subcategory_name": "Document Bags",
+            "sub_cat_image": "💼"
+          },
+          {
+            "sub_cat_id": 80401,
+            "cat_id": 804,
+            "subcategory_name": "Cash Books",
+            "sub_cat_image": "📘"
+          },
+          {
+            "sub_cat_id": 80402,
+            "cat_id": 804,
+            "subcategory_name": "Day Books",
+            "sub_cat_image": "📗"
+          },
+          {
+            "sub_cat_id": 80403,
+            "cat_id": 804,
+            "subcategory_name": "Stock Register",
+            "sub_cat_image": "📙"
+          },
+          {
+            "sub_cat_id": 80501,
+            "cat_id": 805,
+            "subcategory_name": "Ballpoint Pens",
+            "sub_cat_image": "🖊️"
+          },
+          {
+            "sub_cat_id": 80502,
+            "cat_id": 805,
+            "subcategory_name": "Gel Pens",
+            "sub_cat_image": "🖋️"
+          },
+          {
+            "sub_cat_id": 80503,
+            "cat_id": 805,
+            "subcategory_name": "Whiteboard Markers",
+            "sub_cat_image": "🖍️"
+          },
+          {
+            "sub_cat_id": 80504,
+            "cat_id": 805,
+            "subcategory_name": "Highlighters",
+            "sub_cat_image": "✏️"
+          },
+          {
+            "sub_cat_id": 80601,
+            "cat_id": 806,
+            "subcategory_name": "Acrylic Paints",
+            "sub_cat_image": "🎨"
+          },
+          {
+            "sub_cat_id": 80602,
+            "cat_id": 806,
+            "subcategory_name": "Watercolor Cakes",
+            "sub_cat_image": "🖌️"
+          },
+          {
+            "sub_cat_id": 80603,
+            "cat_id": 806,
+            "subcategory_name": "Canvas Boards",
+            "sub_cat_image": "🖼️"
+          },
+          {
+            "sub_cat_id": 80604,
+            "cat_id": 806,
+            "subcategory_name": "Sketch Pens",
+            "sub_cat_image": "🖍️"
+          },
+          {
+            "sub_cat_id": 80701,
+            "cat_id": 807,
+            "subcategory_name": "Packing Brown Tape",
+            "sub_cat_image": "📦"
+          },
+          {
+            "sub_cat_id": 80702,
+            "cat_id": 807,
+            "subcategory_name": "Transparent Tape",
+            "sub_cat_image": "🎞️"
+          },
+          {
+            "sub_cat_id": 80703,
+            "cat_id": 807,
+            "subcategory_name": "Fevicol Glue",
+            "sub_cat_image": "🧴"
+          },
+          {
+            "sub_cat_id": 80704,
+            "cat_id": 807,
+            "subcategory_name": "Sticky Notes",
+            "sub_cat_image": "📝"
+          },
+          {
+            "sub_cat_id": 80801,
+            "cat_id": 808,
+            "subcategory_name": "Citizen Calculators",
+            "sub_cat_image": "🧮"
+          },
+          {
+            "sub_cat_id": 80802,
+            "cat_id": 808,
+            "subcategory_name": "Geometry Boxes",
+            "sub_cat_image": "📐"
+          },
+          {
+            "sub_cat_id": 80803,
+            "cat_id": 808,
+            "subcategory_name": "Craft Scissors",
+            "sub_cat_image": "✂️"
+          },
+          {
+            "sub_cat_id": 80804,
+            "cat_id": 808,
+            "subcategory_name": "Staplers & Pins",
+            "sub_cat_image": "📎"
+          }
+        ],
+        "banners": [
+          {
+            "title": "Office & School\nStationery",
+            "image": "📚",
+            "colors": [
+              "#2563EB",
+              "#1D4ED8"
+            ],
+            "target_cat_id": 801,
+            "target_item_id": "bs_copier"
+          },
+          {
+            "title": "Art, Craft &\nColors",
+            "image": "🎨",
+            "colors": [
+              "#8B5CF6",
+              "#6D28D9"
+            ],
+            "target_cat_id": 806,
+            "target_item_id": "bs_art"
+          },
+          {
+            "title": "Notebooks &\nRegisters",
+            "image": "📓",
+            "colors": [
+              "#F59E0B",
+              "#D97706"
+            ],
+            "target_cat_id": 802,
+            "target_item_id": "bs_notebooks"
+          }
+        ]
+      }
+    },
+    "services": {
+      "Salon, Spa & Personal Care": {
+        "business_type_image": "✂️",
+        "categories": [
+          {
+            "cat_id": 901,
+            "category_name": "Men's Styling",
+            "category_image": "✂️",
+            "section_title": "Hair Styling & Treatments",
+            "filter_key": "Hair Styling",
+            "background_color": "#EFF6FF",
+            "legacy_id": "serv_men_style"
+          },
+          {
+            "cat_id": 902,
+            "category_name": "Women's Styling",
+            "category_image": "💇‍♀️",
+            "section_title": "Hair Styling & Treatments",
+            "filter_key": "Hair Styling",
+            "background_color": "#FCE7F3",
+            "legacy_id": "serv_women_style"
+          },
+          {
+            "cat_id": 903,
+            "category_name": "Hair Spa & Care",
+            "category_image": "💆‍♂️",
+            "section_title": "Hair Styling & Treatments",
+            "filter_key": "Hair Spa & Care",
+            "background_color": "#EDE9FE",
+            "legacy_id": "serv_hair_spa"
+          },
+          {
+            "cat_id": 904,
+            "category_name": "Color & Highlights",
+            "category_image": "🎨",
+            "section_title": "Hair Styling & Treatments",
+            "filter_key": "Hair Spa & Care",
+            "background_color": "#FEF3C7",
+            "legacy_id": "serv_hair_color"
+          },
+          {
+            "cat_id": 905,
+            "category_name": "Glow Facials",
+            "category_image": "🌟",
+            "section_title": "Facial, Skin & Wellness",
+            "filter_key": "Facial & Skin",
+            "background_color": "#FEF9C3",
+            "legacy_id": "serv_facial"
+          },
+          {
+            "cat_id": 906,
+            "category_name": "Clean-up & Detan",
+            "category_image": "✨",
+            "section_title": "Facial, Skin & Wellness",
+            "filter_key": "Facial & Skin",
+            "background_color": "#DCFCE7",
+            "legacy_id": "serv_cleanup"
+          },
+          {
+            "cat_id": 907,
+            "category_name": "Nail Care & Mani",
+            "category_image": "💅",
+            "section_title": "Facial, Skin & Wellness",
+            "filter_key": "Nail Care & Massage",
+            "background_color": "#FFE4E6",
+            "legacy_id": "serv_pedicure"
+          },
+          {
+            "cat_id": 908,
+            "category_name": "Head & Neck Spa",
+            "category_image": "💆",
+            "section_title": "Facial, Skin & Wellness",
+            "filter_key": "Nail Care & Massage",
+            "background_color": "#E0E7FF",
+            "legacy_id": "serv_massage"
+          }
+        ],
+        "subcategories": [
+          {
+            "sub_cat_id": 90101,
+            "cat_id": 901,
+            "subcategory_name": "Haircut",
+            "sub_cat_image": "✂️"
+          },
+          {
+            "sub_cat_id": 90102,
+            "cat_id": 901,
+            "subcategory_name": "Hair Wash",
+            "sub_cat_image": "🚿"
+          },
+          {
+            "sub_cat_id": 90103,
+            "cat_id": 901,
+            "subcategory_name": "Styling Tonic",
+            "sub_cat_image": "💈"
+          },
+          {
+            "sub_cat_id": 90201,
+            "cat_id": 902,
+            "subcategory_name": "Layered Cut",
+            "sub_cat_image": "💇‍♀️"
+          },
+          {
+            "sub_cat_id": 90202,
+            "cat_id": 902,
+            "subcategory_name": "Blow Dry",
+            "sub_cat_image": "💨"
+          },
+          {
+            "sub_cat_id": 90203,
+            "cat_id": 902,
+            "subcategory_name": "Feather Finish",
+            "sub_cat_image": "✨"
+          },
+          {
+            "sub_cat_id": 90301,
+            "cat_id": 903,
+            "subcategory_name": "Argan Spa",
+            "sub_cat_image": "💆‍♂️"
+          },
+          {
+            "sub_cat_id": 90302,
+            "cat_id": 903,
+            "subcategory_name": "Keratin Therapy",
+            "sub_cat_image": "🧴"
+          },
+          {
+            "sub_cat_id": 90303,
+            "cat_id": 903,
+            "subcategory_name": "Anti-Dandruff",
+            "sub_cat_image": "🌿"
+          },
+          {
+            "sub_cat_id": 90401,
+            "cat_id": 904,
+            "subcategory_name": "Global Color",
+            "sub_cat_image": "🎨"
+          },
+          {
+            "sub_cat_id": 90402,
+            "cat_id": 904,
+            "subcategory_name": "Root Touch-up",
+            "sub_cat_image": "🖌️"
+          },
+          {
+            "sub_cat_id": 90403,
+            "cat_id": 904,
+            "subcategory_name": "Highlights",
+            "sub_cat_image": "🌟"
+          },
+          {
+            "sub_cat_id": 90501,
+            "cat_id": 905,
+            "subcategory_name": "Hydra Glow",
+            "sub_cat_image": "💧"
+          },
+          {
+            "sub_cat_id": 90502,
+            "cat_id": 905,
+            "subcategory_name": "24K Gold",
+            "sub_cat_image": "🥇"
+          },
+          {
+            "sub_cat_id": 90503,
+            "cat_id": 905,
+            "subcategory_name": "Detox Cleanup",
+            "sub_cat_image": "🧖‍♀️"
+          },
+          {
+            "sub_cat_id": 90601,
+            "cat_id": 906,
+            "subcategory_name": "Charcoal Detox",
+            "sub_cat_image": "🖤"
+          },
+          {
+            "sub_cat_id": 90602,
+            "cat_id": 906,
+            "subcategory_name": "Herbal Cleanup",
+            "sub_cat_image": "🌿"
+          },
+          {
+            "sub_cat_id": 90603,
+            "cat_id": 906,
+            "subcategory_name": "Oxy Detan",
+            "sub_cat_image": "✨"
+          },
+          {
+            "sub_cat_id": 90701,
+            "cat_id": 907,
+            "subcategory_name": "Deluxe Pedicure",
+            "sub_cat_image": "🦶"
+          },
+          {
+            "sub_cat_id": 90702,
+            "cat_id": 907,
+            "subcategory_name": "Gel Manicure",
+            "sub_cat_image": "💅"
+          },
+          {
+            "sub_cat_id": 90703,
+            "cat_id": 907,
+            "subcategory_name": "Nail Art",
+            "sub_cat_image": "🎨"
+          },
+          {
+            "sub_cat_id": 90801,
+            "cat_id": 908,
+            "subcategory_name": "Head Massage",
+            "sub_cat_image": "💆"
+          },
+          {
+            "sub_cat_id": 90802,
+            "cat_id": 908,
+            "subcategory_name": "Neck & Shoulder",
+            "sub_cat_image": "🧘"
+          },
+          {
+            "sub_cat_id": 90803,
+            "cat_id": 908,
+            "subcategory_name": "Reflexology",
+            "sub_cat_image": "🌿"
+          }
+        ],
+        "banners": [
+          {
+            "title": "Hair & Scalp\nSpecialist",
+            "image": "✂️",
+            "colors": [
+              "#3B82F6",
+              "#1D4ED8"
+            ],
+            "target_cat_id": 901,
+            "target_item_id": "serv_men_style"
+          },
+          {
+            "title": "Glow & Bridal\nFacials",
+            "image": "🌟",
+            "colors": [
+              "#F59E0B",
+              "#D97706"
+            ],
+            "target_cat_id": 905,
+            "target_item_id": "serv_facial"
+          },
+          {
+            "title": "Full Body\nRelax Spa",
+            "image": "🌿",
+            "colors": [
+              "#10B981",
+              "#047857"
+            ],
+            "target_cat_id": 908,
+            "target_item_id": "serv_massage"
+          }
+        ]
+      },
+      "IT, Creative, Freelance & Web": {
+        "business_type_image": "💻",
+        "categories": [
+          {
+            "cat_id": 1001,
+            "category_name": "Web Development",
+            "category_image": "💻",
+            "section_title": "Web & Software Development",
+            "filter_key": "Web Development",
+            "background_color": "#EFF6FF",
+            "badge": "POPULAR",
+            "legacy_id": "it_web"
+          },
+          {
+            "cat_id": 1002,
+            "category_name": "Mobile App Dev",
+            "category_image": "📱",
+            "section_title": "Web & Software Development",
+            "filter_key": "Web Development",
+            "background_color": "#EDE9FE",
+            "legacy_id": "it_mobile"
+          },
+          {
+            "cat_id": 1003,
+            "category_name": "Custom Software",
+            "category_image": "🧑‍💻",
+            "section_title": "Web & Software Development",
+            "filter_key": "Web Development",
+            "background_color": "#E0F2FE",
+            "legacy_id": "it_software"
+          },
+          {
+            "cat_id": 1004,
+            "category_name": "Cloud & DevOps",
+            "category_image": "☁️",
+            "section_title": "Web & Software Development",
+            "filter_key": "Web Development",
+            "background_color": "#CCFBF1",
+            "legacy_id": "it_cloud"
+          },
+          {
+            "cat_id": 1005,
+            "category_name": "UI/UX Design",
+            "category_image": "🎨",
+            "section_title": "Design & Marketing Services",
+            "filter_key": "UI/UX & Graphic Design",
+            "background_color": "#FCE7F3",
+            "legacy_id": "it_uiux"
+          },
+          {
+            "cat_id": 1006,
+            "category_name": "Brand & Logo Kit",
+            "category_image": "✨",
+            "section_title": "Design & Marketing Services",
+            "filter_key": "UI/UX & Graphic Design",
+            "background_color": "#FEF3C7",
+            "legacy_id": "it_brand"
+          },
+          {
+            "cat_id": 1007,
+            "category_name": "Digital Marketing",
+            "category_image": "🚀",
+            "section_title": "Design & Marketing Services",
+            "filter_key": "Digital Marketing & SEO",
+            "background_color": "#FFEDD5",
+            "legacy_id": "it_marketing"
+          },
+          {
+            "cat_id": 1008,
+            "category_name": "IT Support & Security",
+            "category_image": "🔒",
+            "section_title": "Design & Marketing Services",
+            "filter_key": "IT Support & Security",
+            "background_color": "#DCFCE7",
+            "legacy_id": "it_support"
+          }
+        ],
+        "subcategories": [
+          {
+            "sub_cat_id": 100101,
+            "cat_id": 1001,
+            "subcategory_name": "Frontend",
+            "sub_cat_image": "🖥️"
+          },
+          {
+            "sub_cat_id": 100102,
+            "cat_id": 1001,
+            "subcategory_name": "Backend",
+            "sub_cat_image": "🗄️"
+          },
+          {
+            "sub_cat_id": 100103,
+            "cat_id": 1001,
+            "subcategory_name": "Fullstack",
+            "sub_cat_image": "💻"
+          },
+          {
+            "sub_cat_id": 100104,
+            "cat_id": 1001,
+            "subcategory_name": "WordPress",
+            "sub_cat_image": "🌐"
+          },
+          {
+            "sub_cat_id": 100105,
+            "cat_id": 1001,
+            "subcategory_name": "Landing Page",
+            "sub_cat_image": "📄"
+          },
+          {
+            "sub_cat_id": 100201,
+            "cat_id": 1002,
+            "subcategory_name": "Flutter App",
+            "sub_cat_image": "🦋"
+          },
+          {
+            "sub_cat_id": 100202,
+            "cat_id": 1002,
+            "subcategory_name": "iOS App",
+            "sub_cat_image": "🍏"
+          },
+          {
+            "sub_cat_id": 100203,
+            "cat_id": 1002,
+            "subcategory_name": "Android App",
+            "sub_cat_image": "🤖"
+          },
+          {
+            "sub_cat_id": 100204,
+            "cat_id": 1002,
+            "subcategory_name": "React Native",
+            "sub_cat_image": "📱"
+          },
+          {
+            "sub_cat_id": 100301,
+            "cat_id": 1003,
+            "subcategory_name": "SaaS App",
+            "sub_cat_image": "☁️"
+          },
+          {
+            "sub_cat_id": 100302,
+            "cat_id": 1003,
+            "subcategory_name": "REST API",
+            "sub_cat_image": "🔗"
+          },
+          {
+            "sub_cat_id": 100303,
+            "cat_id": 1003,
+            "subcategory_name": "Database Design",
+            "sub_cat_image": "🗃️"
+          },
+          {
+            "sub_cat_id": 100401,
+            "cat_id": 1004,
+            "subcategory_name": "AWS Setup",
+            "sub_cat_image": "☁️"
+          },
+          {
+            "sub_cat_id": 100402,
+            "cat_id": 1004,
+            "subcategory_name": "Docker",
+            "sub_cat_image": "🐳"
+          },
+          {
+            "sub_cat_id": 100403,
+            "cat_id": 1004,
+            "subcategory_name": "CI/CD Pipeline",
+            "sub_cat_image": "🚀"
+          },
+          {
+            "sub_cat_id": 100404,
+            "cat_id": 1004,
+            "subcategory_name": "Domain & SSL",
+            "sub_cat_image": "🔐"
+          },
+          {
+            "sub_cat_id": 100501,
+            "cat_id": 1005,
+            "subcategory_name": "Figma Design",
+            "sub_cat_image": "🎨"
+          },
+          {
+            "sub_cat_id": 100502,
+            "cat_id": 1005,
+            "subcategory_name": "Mobile UI",
+            "sub_cat_image": "📱"
+          },
+          {
+            "sub_cat_id": 100503,
+            "cat_id": 1005,
+            "subcategory_name": "Web Wireframes",
+            "sub_cat_image": "📐"
+          },
+          {
+            "sub_cat_id": 100504,
+            "cat_id": 1005,
+            "subcategory_name": "Design System",
+            "sub_cat_image": "🧩"
+          },
+          {
+            "sub_cat_id": 100601,
+            "cat_id": 1006,
+            "subcategory_name": "Logo Design",
+            "sub_cat_image": "✒️"
+          },
+          {
+            "sub_cat_id": 100602,
+            "cat_id": 1006,
+            "subcategory_name": "Brand Identity",
+            "sub_cat_image": "🏷️"
+          },
+          {
+            "sub_cat_id": 100603,
+            "cat_id": 1006,
+            "subcategory_name": "Social Media Kit",
+            "sub_cat_image": "📣"
+          },
+          {
+            "sub_cat_id": 100604,
+            "cat_id": 1006,
+            "subcategory_name": "Brochures",
+            "sub_cat_image": "📰"
+          },
+          {
+            "sub_cat_id": 100701,
+            "cat_id": 1007,
+            "subcategory_name": "SEO Audit",
+            "sub_cat_image": "🔍"
+          },
+          {
+            "sub_cat_id": 100702,
+            "cat_id": 1007,
+            "subcategory_name": "Google Ads",
+            "sub_cat_image": "📈"
+          },
+          {
+            "sub_cat_id": 100703,
+            "cat_id": 1007,
+            "subcategory_name": "Meta Ads",
+            "sub_cat_image": "📲"
+          },
+          {
+            "sub_cat_id": 100704,
+            "cat_id": 1007,
+            "subcategory_name": "Social Media Management",
+            "sub_cat_image": "💬"
+          },
+          {
+            "sub_cat_id": 100801,
+            "cat_id": 1008,
+            "subcategory_name": "Security Audit",
+            "sub_cat_image": "🛡️"
+          },
+          {
+            "sub_cat_id": 100802,
+            "cat_id": 1008,
+            "subcategory_name": "Server Maintenance",
+            "sub_cat_image": "🖥️"
+          },
+          {
+            "sub_cat_id": 100803,
+            "cat_id": 1008,
+            "subcategory_name": "Bug Fixing",
+            "sub_cat_image": "🐛"
+          },
+          {
+            "sub_cat_id": 100804,
+            "cat_id": 1008,
+            "subcategory_name": "Data Backup",
+            "sub_cat_image": "💾"
+          }
+        ],
+        "banners": [
+          {
+            "title": "Web & App\nDevelopment",
+            "image": "💻",
+            "colors": [
+              "#2563EB",
+              "#1D4ED8"
+            ],
+            "target_cat_id": 1001,
+            "target_item_id": "it_web"
+          },
+          {
+            "title": "UI/UX & Brand\nDesign",
+            "image": "🎨",
+            "colors": [
+              "#8B5CF6",
+              "#6D28D9"
+            ],
+            "target_cat_id": 1005,
+            "target_item_id": "it_uiux"
+          },
+          {
+            "title": "Digital Marketing\n& SEO",
+            "image": "🚀",
+            "colors": [
+              "#F59E0B",
+              "#D97706"
+            ],
+            "target_cat_id": 1007,
+            "target_item_id": "it_marketing"
+          },
+          {
+            "title": "Cloud, DevOps\n& Security",
+            "image": "🔒",
+            "colors": [
+              "#10B981",
+              "#047857"
+            ],
+            "target_cat_id": 1008,
+            "target_item_id": "it_support"
+          }
+        ]
+      },
+      "Repair & Maintenance (Auto/Home)": {
+        "business_type_image": "🛠️",
+        "categories": [
+          {
+            "cat_id": 1101,
+            "category_name": "Car Full Service",
+            "category_image": "🚗",
+            "section_title": "Automotive & Mechanical",
+            "filter_key": "Vehicle Service",
+            "background_color": "#EFF6FF",
+            "legacy_id": "rep_car"
+          },
+          {
+            "cat_id": 1102,
+            "category_name": "Bike Service",
+            "category_image": "🏍️",
+            "section_title": "Automotive & Mechanical",
+            "filter_key": "Vehicle Service",
+            "background_color": "#FEF3C7",
+            "legacy_id": "rep_bike"
+          },
+          {
+            "cat_id": 1103,
+            "category_name": "Battery & Electrical",
+            "category_image": "🔋",
+            "section_title": "Automotive & Mechanical",
+            "filter_key": "Vehicle Service",
+            "background_color": "#DCFCE7",
+            "legacy_id": "rep_battery"
+          },
+          {
+            "cat_id": 1104,
+            "category_name": "Tire & Wheel Care",
+            "category_image": "🛞",
+            "section_title": "Automotive & Mechanical",
+            "filter_key": "Vehicle Service",
+            "background_color": "#FFEDD5",
+            "legacy_id": "rep_tire"
+          },
+          {
+            "cat_id": 1105,
+            "category_name": "AC Repair & Gas",
+            "category_image": "❄️",
+            "section_title": "Home & Appliance Repair",
+            "filter_key": "Home Appliance Repair",
+            "background_color": "#E0F2FE",
+            "legacy_id": "rep_ac"
+          },
+          {
+            "cat_id": 1106,
+            "category_name": "Appliance Service",
+            "category_image": "🧊",
+            "section_title": "Home & Appliance Repair",
+            "filter_key": "Home Appliance Repair",
+            "background_color": "#EDE9FE",
+            "legacy_id": "rep_appliance"
+          },
+          {
+            "cat_id": 1107,
+            "category_name": "Plumbing Service",
+            "category_image": "🔧",
+            "section_title": "Home & Appliance Repair",
+            "filter_key": "Plumbing & Electrical",
+            "background_color": "#CCFBF1",
+            "legacy_id": "rep_plumbing"
+          },
+          {
+            "cat_id": 1108,
+            "category_name": "Electrician Works",
+            "category_image": "⚡",
+            "section_title": "Home & Appliance Repair",
+            "filter_key": "Plumbing & Electrical",
+            "background_color": "#FEE2E2",
+            "legacy_id": "rep_electric"
+          }
+        ],
+        "subcategories": [
+          {
+            "sub_cat_id": 110101,
+            "cat_id": 1101,
+            "subcategory_name": "Periodic Service",
+            "sub_cat_image": "🔧"
+          },
+          {
+            "sub_cat_id": 110102,
+            "cat_id": 1101,
+            "subcategory_name": "Oil Change",
+            "sub_cat_image": "🛢️"
+          },
+          {
+            "sub_cat_id": 110103,
+            "cat_id": 1101,
+            "subcategory_name": "Wheel Alignment",
+            "sub_cat_image": "🛞"
+          },
+          {
+            "sub_cat_id": 110201,
+            "cat_id": 1102,
+            "subcategory_name": "General Service",
+            "sub_cat_image": "🏍️"
+          },
+          {
+            "sub_cat_id": 110202,
+            "cat_id": 1102,
+            "subcategory_name": "Brake Pads",
+            "sub_cat_image": "🛑"
+          },
+          {
+            "sub_cat_id": 110203,
+            "cat_id": 1102,
+            "subcategory_name": "Engine Tuning",
+            "sub_cat_image": "⚙️"
+          },
+          {
+            "sub_cat_id": 110301,
+            "cat_id": 1103,
+            "subcategory_name": "Battery Jumpstart",
+            "sub_cat_image": "🔋"
+          },
+          {
+            "sub_cat_id": 110302,
+            "cat_id": 1103,
+            "subcategory_name": "Wiring Repair",
+            "sub_cat_image": "⚡"
+          },
+          {
+            "sub_cat_id": 110303,
+            "cat_id": 1103,
+            "subcategory_name": "Headlights",
+            "sub_cat_image": "💡"
+          },
+          {
+            "sub_cat_id": 110401,
+            "cat_id": 1104,
+            "subcategory_name": "Puncture Repair",
+            "sub_cat_image": "🩹"
+          },
+          {
+            "sub_cat_id": 110402,
+            "cat_id": 1104,
+            "subcategory_name": "Tire Rotation",
+            "sub_cat_image": "🔄"
+          },
+          {
+            "sub_cat_id": 110403,
+            "cat_id": 1104,
+            "subcategory_name": "Air/Nitrogen",
+            "sub_cat_image": "💨"
+          },
+          {
+            "sub_cat_id": 110501,
+            "cat_id": 1105,
+            "subcategory_name": "AC Servicing",
+            "sub_cat_image": "❄️"
+          },
+          {
+            "sub_cat_id": 110502,
+            "cat_id": 1105,
+            "subcategory_name": "Gas Refill",
+            "sub_cat_image": "🧪"
+          },
+          {
+            "sub_cat_id": 110503,
+            "cat_id": 1105,
+            "subcategory_name": "Installation",
+            "sub_cat_image": "🛠️"
+          },
+          {
+            "sub_cat_id": 110601,
+            "cat_id": 1106,
+            "subcategory_name": "Refrigerator",
+            "sub_cat_image": "🧊"
+          },
+          {
+            "sub_cat_id": 110602,
+            "cat_id": 1106,
+            "subcategory_name": "Washing Machine",
+            "sub_cat_image": "🫧"
+          },
+          {
+            "sub_cat_id": 110603,
+            "cat_id": 1106,
+            "subcategory_name": "Microwave",
+            "sub_cat_image": "📻"
+          },
+          {
+            "sub_cat_id": 110701,
+            "cat_id": 1107,
+            "subcategory_name": "Pipe Leakage",
+            "sub_cat_image": "💧"
+          },
+          {
+            "sub_cat_id": 110702,
+            "cat_id": 1107,
+            "subcategory_name": "Tap Fitting",
+            "sub_cat_image": "🚰"
+          },
+          {
+            "sub_cat_id": 110703,
+            "cat_id": 1107,
+            "subcategory_name": "Drainage",
+            "sub_cat_image": "🔧"
+          },
+          {
+            "sub_cat_id": 110801,
+            "cat_id": 1108,
+            "subcategory_name": "Switchboard",
+            "sub_cat_image": "🎛️"
+          },
+          {
+            "sub_cat_id": 110802,
+            "cat_id": 1108,
+            "subcategory_name": "Fan Installation",
+            "sub_cat_image": "🌀"
+          },
+          {
+            "sub_cat_id": 110803,
+            "cat_id": 1108,
+            "subcategory_name": "Short Circuit",
+            "sub_cat_image": "⚡"
+          }
+        ],
+        "banners": [
+          {
+            "title": "Auto & Bike\nCare Center",
+            "image": "🚗",
+            "colors": [
+              "#2563EB",
+              "#1D4ED8"
+            ],
+            "target_cat_id": 1101,
+            "target_item_id": "rep_car"
+          },
+          {
+            "title": "Appliance Repair\n& Service",
+            "image": "🧊",
+            "colors": [
+              "#F59E0B",
+              "#D97706"
+            ],
+            "target_cat_id": 1106,
+            "target_item_id": "rep_appliance"
+          },
+          {
+            "title": "Plumbing &\nElectrical",
+            "image": "⚡",
+            "colors": [
+              "#10B981",
+              "#047857"
+            ],
+            "target_cat_id": 1108,
+            "target_item_id": "rep_electric"
+          }
+        ]
+      },
+      "Accounting, Legal & Consulting": {
+        "business_type_image": "💼",
+        "categories": [
+          {
+            "cat_id": 1201,
+            "category_name": "GST Return Filing",
+            "category_image": "📑",
+            "section_title": "Taxation & Accounting",
+            "filter_key": "GST & Tax Filing",
+            "background_color": "#EFF6FF",
+            "legacy_id": "acc_gst"
+          },
+          {
+            "cat_id": 1202,
+            "category_name": "Income Tax / ITR",
+            "category_image": "🧾",
+            "section_title": "Taxation & Accounting",
+            "filter_key": "GST & Tax Filing",
+            "background_color": "#FEF3C7",
+            "legacy_id": "acc_itr"
+          },
+          {
+            "cat_id": 1203,
+            "category_name": "Bookkeeping",
+            "category_image": "📚",
+            "section_title": "Taxation & Accounting",
+            "filter_key": "Auditing & Bookkeeping",
+            "background_color": "#EDE9FE",
+            "legacy_id": "acc_bookkeeping"
+          },
+          {
+            "cat_id": 1204,
+            "category_name": "Financial Auditing",
+            "category_image": "📊",
+            "section_title": "Taxation & Accounting",
+            "filter_key": "Auditing & Bookkeeping",
+            "background_color": "#DCFCE7",
+            "legacy_id": "acc_audit"
+          },
+          {
+            "cat_id": 1205,
+            "category_name": "Company Setup",
+            "category_image": "🏢",
+            "section_title": "Corporate & Legal Advisory",
+            "filter_key": "Company Registration",
+            "background_color": "#E0F2FE",
+            "legacy_id": "acc_company"
+          },
+          {
+            "cat_id": 1206,
+            "category_name": "Trademark & IP",
+            "category_image": "🛡️",
+            "section_title": "Corporate & Legal Advisory",
+            "filter_key": "Company Registration",
+            "background_color": "#FCE7F3",
+            "legacy_id": "acc_trademark"
+          },
+          {
+            "cat_id": 1207,
+            "category_name": "Legal Drafting",
+            "category_image": "✍️",
+            "section_title": "Corporate & Legal Advisory",
+            "filter_key": "Legal Drafting",
+            "background_color": "#FFEDD5",
+            "legacy_id": "acc_legal_doc"
+          },
+          {
+            "cat_id": 1208,
+            "category_name": "Business Advisory",
+            "category_image": "💼",
+            "section_title": "Corporate & Legal Advisory",
+            "filter_key": "Accounting, Legal & Consulting",
+            "background_color": "#CCFBF1",
+            "legacy_id": "acc_consult"
+          }
+        ],
+        "subcategories": [
+          {
+            "sub_cat_id": 120101,
+            "cat_id": 1201,
+            "subcategory_name": "GSTR-1",
+            "sub_cat_image": "📑"
+          },
+          {
+            "sub_cat_id": 120102,
+            "cat_id": 1201,
+            "subcategory_name": "GSTR-3B",
+            "sub_cat_image": "📊"
+          },
+          {
+            "sub_cat_id": 120103,
+            "cat_id": 1201,
+            "subcategory_name": "Annual Return",
+            "sub_cat_image": "📅"
+          },
+          {
+            "sub_cat_id": 120201,
+            "cat_id": 1202,
+            "subcategory_name": "Individual ITR",
+            "sub_cat_image": "🧾"
+          },
+          {
+            "sub_cat_id": 120202,
+            "cat_id": 1202,
+            "subcategory_name": "Business ITR",
+            "sub_cat_image": "🏢"
+          },
+          {
+            "sub_cat_id": 120203,
+            "cat_id": 1202,
+            "subcategory_name": "Tax Audit",
+            "sub_cat_image": "🔍"
+          },
+          {
+            "sub_cat_id": 120301,
+            "cat_id": 1203,
+            "subcategory_name": "Ledger Updates",
+            "sub_cat_image": "📒"
+          },
+          {
+            "sub_cat_id": 120302,
+            "cat_id": 1203,
+            "subcategory_name": "Bank Reconcile",
+            "sub_cat_image": "🏦"
+          },
+          {
+            "sub_cat_id": 120303,
+            "cat_id": 1203,
+            "subcategory_name": "Tally Entry",
+            "sub_cat_image": "💻"
+          },
+          {
+            "sub_cat_id": 120401,
+            "cat_id": 1204,
+            "subcategory_name": "Internal Audit",
+            "sub_cat_image": "📋"
+          },
+          {
+            "sub_cat_id": 120402,
+            "cat_id": 1204,
+            "subcategory_name": "Statutory Audit",
+            "sub_cat_image": "⚖️"
+          },
+          {
+            "sub_cat_id": 120403,
+            "cat_id": 1204,
+            "subcategory_name": "Stock Audit",
+            "sub_cat_image": "📦"
+          },
+          {
+            "sub_cat_id": 120501,
+            "cat_id": 1205,
+            "subcategory_name": "Pvt Ltd",
+            "sub_cat_image": "🏢"
+          },
+          {
+            "sub_cat_id": 120502,
+            "cat_id": 1205,
+            "subcategory_name": "LLP Registration",
+            "sub_cat_image": "🤝"
+          },
+          {
+            "sub_cat_id": 120503,
+            "cat_id": 1205,
+            "subcategory_name": "MSME/Udyam",
+            "sub_cat_image": "🪪"
+          },
+          {
+            "sub_cat_id": 120601,
+            "cat_id": 1206,
+            "subcategory_name": "Trademark Search",
+            "sub_cat_image": "🔍"
+          },
+          {
+            "sub_cat_id": 120602,
+            "cat_id": 1206,
+            "subcategory_name": "Brand Filing",
+            "sub_cat_image": "™️"
+          },
+          {
+            "sub_cat_id": 120603,
+            "cat_id": 1206,
+            "subcategory_name": "Copyright",
+            "sub_cat_image": "©️"
+          },
+          {
+            "sub_cat_id": 120701,
+            "cat_id": 1207,
+            "subcategory_name": "Vendor Contract",
+            "sub_cat_image": "📝"
+          },
+          {
+            "sub_cat_id": 120702,
+            "cat_id": 1207,
+            "subcategory_name": "NDA Agreement",
+            "sub_cat_image": "🔒"
+          },
+          {
+            "sub_cat_id": 120703,
+            "cat_id": 1207,
+            "subcategory_name": "Employment Terms",
+            "sub_cat_image": "📄"
+          },
+          {
+            "sub_cat_id": 120801,
+            "cat_id": 1208,
+            "subcategory_name": "Startup Pitch",
+            "sub_cat_image": "🚀"
+          },
+          {
+            "sub_cat_id": 120802,
+            "cat_id": 1208,
+            "subcategory_name": "Valuation",
+            "sub_cat_image": "💹"
+          },
+          {
+            "sub_cat_id": 120803,
+            "cat_id": 1208,
+            "subcategory_name": "Compliance Review",
+            "sub_cat_image": "✅"
+          }
+        ],
+        "banners": [
+          {
+            "title": "GST & Tax\nFiling",
+            "image": "📑",
+            "colors": [
+              "#2563EB",
+              "#1D4ED8"
+            ],
+            "target_cat_id": 1201,
+            "target_item_id": "acc_gst"
+          },
+          {
+            "title": "Auditing &\nBookkeeping",
+            "image": "📊",
+            "colors": [
+              "#10B981",
+              "#047857"
+            ],
+            "target_cat_id": 1204,
+            "target_item_id": "acc_audit"
+          },
+          {
+            "title": "Company Setup\n& Legal",
+            "image": "🏢",
+            "colors": [
+              "#8B5CF6",
+              "#6D28D9"
+            ],
+            "target_cat_id": 1205,
+            "target_item_id": "acc_company"
+          }
+        ]
+      },
+      "Education, Tuition & Coaching": {
+        "business_type_image": "🎓",
+        "categories": [
+          {
+            "cat_id": 1301,
+            "category_name": "Maths & Science",
+            "category_image": "📐",
+            "section_title": "Academic Tutoring & Prep",
+            "filter_key": "Academic Tutoring",
+            "background_color": "#EFF6FF",
+            "legacy_id": "edu_math"
+          },
+          {
+            "cat_id": 1302,
+            "category_name": "Board Exam Prep",
+            "category_image": "📝",
+            "section_title": "Academic Tutoring & Prep",
+            "filter_key": "Academic Tutoring",
+            "background_color": "#FEF3C7",
+            "legacy_id": "edu_board"
+          },
+          {
+            "cat_id": 1303,
+            "category_name": "Test Preparation",
+            "category_image": "🎯",
+            "section_title": "Academic Tutoring & Prep",
+            "filter_key": "Test Preparation",
+            "background_color": "#EDE9FE",
+            "legacy_id": "edu_test"
+          },
+          {
+            "cat_id": 1304,
+            "category_name": "Online Classes",
+            "category_image": "💻",
+            "section_title": "Academic Tutoring & Prep",
+            "filter_key": "Academic Tutoring",
+            "background_color": "#DCFCE7",
+            "legacy_id": "edu_online"
+          },
+          {
+            "cat_id": 1305,
+            "category_name": "Spoken English",
+            "category_image": "🗣️",
+            "section_title": "Languages & Special Skills",
+            "filter_key": "Language Learning",
+            "background_color": "#E0F2FE",
+            "legacy_id": "edu_english"
+          },
+          {
+            "cat_id": 1306,
+            "category_name": "Coding for Students",
+            "category_image": "🧑‍💻",
+            "section_title": "Languages & Special Skills",
+            "filter_key": "Education, Tuition & Coaching",
+            "background_color": "#FCE7F3",
+            "legacy_id": "edu_coding"
+          },
+          {
+            "cat_id": 1307,
+            "category_name": "Music & Instruments",
+            "category_image": "🎸",
+            "section_title": "Languages & Special Skills",
+            "filter_key": "Music & Performing Arts",
+            "background_color": "#FFEDD5",
+            "legacy_id": "edu_music"
+          },
+          {
+            "cat_id": 1308,
+            "category_name": "Arts & Creative",
+            "category_image": "🎨",
+            "section_title": "Languages & Special Skills",
+            "filter_key": "Music & Performing Arts",
+            "background_color": "#CCFBF1",
+            "legacy_id": "edu_arts"
+          }
+        ],
+        "subcategories": [
+          {
+            "sub_cat_id": 130101,
+            "cat_id": 1301,
+            "subcategory_name": "High School",
+            "sub_cat_image": "🎓"
+          },
+          {
+            "sub_cat_id": 130102,
+            "cat_id": 1301,
+            "subcategory_name": "Middle School",
+            "sub_cat_image": "📐"
+          },
+          {
+            "sub_cat_id": 130103,
+            "cat_id": 1301,
+            "subcategory_name": "Primary",
+            "sub_cat_image": "✏️"
+          },
+          {
+            "sub_cat_id": 130201,
+            "cat_id": 1302,
+            "subcategory_name": "CBSE/ICSE",
+            "sub_cat_image": "📘"
+          },
+          {
+            "sub_cat_id": 130202,
+            "cat_id": 1302,
+            "subcategory_name": "State Board",
+            "sub_cat_image": "📗"
+          },
+          {
+            "sub_cat_id": 130203,
+            "cat_id": 1302,
+            "subcategory_name": "Mock Tests",
+            "sub_cat_image": "📝"
+          },
+          {
+            "sub_cat_id": 130301,
+            "cat_id": 1303,
+            "subcategory_name": "JEE / NEET",
+            "sub_cat_image": "🎯"
+          },
+          {
+            "sub_cat_id": 130302,
+            "cat_id": 1303,
+            "subcategory_name": "Civil Services",
+            "sub_cat_image": "🏛️"
+          },
+          {
+            "sub_cat_id": 130303,
+            "cat_id": 1303,
+            "subcategory_name": "Foundation",
+            "sub_cat_image": "🧱"
+          },
+          {
+            "sub_cat_id": 130401,
+            "cat_id": 1304,
+            "subcategory_name": "1-on-1 Mentoring",
+            "sub_cat_image": "👨‍🏫"
+          },
+          {
+            "sub_cat_id": 130402,
+            "cat_id": 1304,
+            "subcategory_name": "Batch Classes",
+            "sub_cat_image": "👥"
+          },
+          {
+            "sub_cat_id": 130403,
+            "cat_id": 1304,
+            "subcategory_name": "Doubt Clearing",
+            "sub_cat_image": "💡"
+          },
+          {
+            "sub_cat_id": 130501,
+            "cat_id": 1305,
+            "subcategory_name": "Beginner English",
+            "sub_cat_image": "🗣️"
+          },
+          {
+            "sub_cat_id": 130502,
+            "cat_id": 1305,
+            "subcategory_name": "IELTS / TOEFL",
+            "sub_cat_image": "🌍"
+          },
+          {
+            "sub_cat_id": 130503,
+            "cat_id": 1305,
+            "subcategory_name": "Business Communication",
+            "sub_cat_image": "💼"
+          },
+          {
+            "sub_cat_id": 130601,
+            "cat_id": 1306,
+            "subcategory_name": "Python Basics",
+            "sub_cat_image": "🐍"
+          },
+          {
+            "sub_cat_id": 130602,
+            "cat_id": 1306,
+            "subcategory_name": "Scratch & Logic",
+            "sub_cat_image": "🧩"
+          },
+          {
+            "sub_cat_id": 130603,
+            "cat_id": 1306,
+            "subcategory_name": "Web Basics",
+            "sub_cat_image": "🌐"
+          },
+          {
+            "sub_cat_id": 130701,
+            "cat_id": 1307,
+            "subcategory_name": "Guitar",
+            "sub_cat_image": "🎸"
+          },
+          {
+            "sub_cat_id": 130702,
+            "cat_id": 1307,
+            "subcategory_name": "Keyboard / Piano",
+            "sub_cat_image": "🎹"
+          },
+          {
+            "sub_cat_id": 130703,
+            "cat_id": 1307,
+            "subcategory_name": "Vocal Music",
+            "sub_cat_image": "🎤"
+          },
+          {
+            "sub_cat_id": 130801,
+            "cat_id": 1308,
+            "subcategory_name": "Drawing & Painting",
+            "sub_cat_image": "🎨"
+          },
+          {
+            "sub_cat_id": 130802,
+            "cat_id": 1308,
+            "subcategory_name": "Calligraphy",
+            "sub_cat_image": "🖋️"
+          },
+          {
+            "sub_cat_id": 130803,
+            "cat_id": 1308,
+            "subcategory_name": "Drama & Speech",
+            "sub_cat_image": "🎭"
+          }
+        ],
+        "banners": [
+          {
+            "title": "Academic Coaching\n& Tuition",
+            "image": "📚",
+            "colors": [
+              "#2563EB",
+              "#1D4ED8"
+            ],
+            "target_cat_id": 1301,
+            "target_item_id": "edu_math"
+          },
+          {
+            "title": "Exam Prep &\nEntrance",
+            "image": "🎯",
+            "colors": [
+              "#8B5CF6",
+              "#6D28D9"
+            ],
+            "target_cat_id": 1303,
+            "target_item_id": "edu_test"
+          },
+          {
+            "title": "Languages &\nEnglish",
+            "image": "🗣️",
+            "colors": [
+              "#F59E0B",
+              "#D97706"
+            ],
+            "target_cat_id": 1305,
+            "target_item_id": "edu_english"
+          }
+        ]
+      },
+      "Healthcare, Clinic & Diagnostics": {
+        "business_type_image": "🏥",
+        "categories": [
+          {
+            "cat_id": 1401,
+            "category_name": "General OPD",
+            "category_image": "🩺",
+            "section_title": "Doctor & Clinical OPD",
+            "filter_key": "Doctor Consultation",
+            "background_color": "#EFF6FF",
+            "legacy_id": "health_opd"
+          },
+          {
+            "cat_id": 1402,
+            "category_name": "Specialist Consult",
+            "category_image": "👨‍⚕️",
+            "section_title": "Doctor & Clinical OPD",
+            "filter_key": "Doctor Consultation",
+            "background_color": "#EDE9FE",
+            "legacy_id": "health_specialist"
+          },
+          {
+            "cat_id": 1403,
+            "category_name": "Health Checkup",
+            "category_image": "📋",
+            "section_title": "Doctor & Clinical OPD",
+            "filter_key": "Doctor Consultation",
+            "background_color": "#DCFCE7",
+            "legacy_id": "health_checkup"
+          },
+          {
+            "cat_id": 1404,
+            "category_name": "Emergency Care",
+            "category_image": "🚑",
+            "section_title": "Doctor & Clinical OPD",
+            "filter_key": "Doctor Consultation",
+            "background_color": "#FEE2E2",
+            "legacy_id": "health_emergency"
+          },
+          {
+            "cat_id": 1405,
+            "category_name": "Lab & Blood Tests",
+            "category_image": "🔬",
+            "section_title": "Diagnostics & Specialized Care",
+            "filter_key": "Diagnostic Lab Tests",
+            "background_color": "#FEF3C7",
+            "legacy_id": "health_lab"
+          },
+          {
+            "cat_id": 1406,
+            "category_name": "Dental Clinic",
+            "category_image": "🦷",
+            "section_title": "Diagnostics & Specialized Care",
+            "filter_key": "Dental Procedures",
+            "background_color": "#E0F2FE",
+            "legacy_id": "health_dental"
+          },
+          {
+            "cat_id": 1407,
+            "category_name": "Physiotherapy",
+            "category_image": "🏃‍♂️",
+            "section_title": "Diagnostics & Specialized Care",
+            "filter_key": "Physiotherapy",
+            "background_color": "#FFEDD5",
+            "legacy_id": "health_physio"
+          },
+          {
+            "cat_id": 1408,
+            "category_name": "Eye & Vision Care",
+            "category_image": "👓",
+            "section_title": "Diagnostics & Specialized Care",
+            "filter_key": "Doctor Consultation",
+            "background_color": "#CCFBF1",
+            "legacy_id": "health_eye"
+          }
+        ],
+        "subcategories": [
+          {
+            "sub_cat_id": 140101,
+            "cat_id": 1401,
+            "subcategory_name": "Physician Consult",
+            "sub_cat_image": "🩺"
+          },
+          {
+            "sub_cat_id": 140102,
+            "cat_id": 1401,
+            "subcategory_name": "Fever & Infection",
+            "sub_cat_image": "🌡️"
+          },
+          {
+            "sub_cat_id": 140103,
+            "cat_id": 1401,
+            "subcategory_name": "Follow-up",
+            "sub_cat_image": "📋"
+          },
+          {
+            "sub_cat_id": 140201,
+            "cat_id": 1402,
+            "subcategory_name": "Cardiologist",
+            "sub_cat_image": "❤️"
+          },
+          {
+            "sub_cat_id": 140202,
+            "cat_id": 1402,
+            "subcategory_name": "Dermatologist",
+            "sub_cat_image": "🧴"
+          },
+          {
+            "sub_cat_id": 140203,
+            "cat_id": 1402,
+            "subcategory_name": "Pediatrician",
+            "sub_cat_image": "👶"
+          },
+          {
+            "sub_cat_id": 140301,
+            "cat_id": 1403,
+            "subcategory_name": "Executive Check",
+            "sub_cat_image": "📋"
+          },
+          {
+            "sub_cat_id": 140302,
+            "cat_id": 1403,
+            "subcategory_name": "Senior Citizen",
+            "sub_cat_image": "👴"
+          },
+          {
+            "sub_cat_id": 140303,
+            "cat_id": 1403,
+            "subcategory_name": "Women Health",
+            "sub_cat_image": "👩"
+          },
+          {
+            "sub_cat_id": 140401,
+            "cat_id": 1404,
+            "subcategory_name": "Wound Dressing",
+            "sub_cat_image": "🩹"
+          },
+          {
+            "sub_cat_id": 140402,
+            "cat_id": 1404,
+            "subcategory_name": "IV Infusion",
+            "sub_cat_image": "💉"
+          },
+          {
+            "sub_cat_id": 140403,
+            "cat_id": 1404,
+            "subcategory_name": "Nebulization",
+            "sub_cat_image": "💨"
+          },
+          {
+            "sub_cat_id": 140501,
+            "cat_id": 1405,
+            "subcategory_name": "CBC Blood Test",
+            "sub_cat_image": "🩸"
+          },
+          {
+            "sub_cat_id": 140502,
+            "cat_id": 1405,
+            "subcategory_name": "Lipid Profile",
+            "sub_cat_image": "🧪"
+          },
+          {
+            "sub_cat_id": 140503,
+            "cat_id": 1405,
+            "subcategory_name": "Thyroid Profile",
+            "sub_cat_image": "🔬"
+          },
+          {
+            "sub_cat_id": 140504,
+            "cat_id": 1405,
+            "subcategory_name": "Blood Sugar",
+            "sub_cat_image": "🩸"
+          },
+          {
+            "sub_cat_id": 140601,
+            "cat_id": 1406,
+            "subcategory_name": "Root Canal",
+            "sub_cat_image": "🦷"
+          },
+          {
+            "sub_cat_id": 140602,
+            "cat_id": 1406,
+            "subcategory_name": "Teeth Cleaning",
+            "sub_cat_image": "🪥"
+          },
+          {
+            "sub_cat_id": 140603,
+            "cat_id": 1406,
+            "subcategory_name": "Extraction",
+            "sub_cat_image": "🦷"
+          },
+          {
+            "sub_cat_id": 140604,
+            "cat_id": 1406,
+            "subcategory_name": "Fillings",
+            "sub_cat_image": "✨"
+          },
+          {
+            "sub_cat_id": 140701,
+            "cat_id": 1407,
+            "subcategory_name": "Back Pain Rehab",
+            "sub_cat_image": "🦴"
+          },
+          {
+            "sub_cat_id": 140702,
+            "cat_id": 1407,
+            "subcategory_name": "Post Surgery",
+            "sub_cat_image": "🩹"
+          },
+          {
+            "sub_cat_id": 140703,
+            "cat_id": 1407,
+            "subcategory_name": "Sports Injury",
+            "sub_cat_image": "🏃‍♂️"
+          },
+          {
+            "sub_cat_id": 140801,
+            "cat_id": 1408,
+            "subcategory_name": "Refraction Check",
+            "sub_cat_image": "👓"
+          },
+          {
+            "sub_cat_id": 140802,
+            "cat_id": 1408,
+            "subcategory_name": "Eye Drop Test",
+            "sub_cat_image": "👁️"
+          },
+          {
+            "sub_cat_id": 140803,
+            "cat_id": 1408,
+            "subcategory_name": "Spectacle Check",
+            "sub_cat_image": "🕶️"
+          }
+        ],
+        "banners": [
+          {
+            "title": "Doctor & Clinic\nConsultations",
+            "image": "🩺",
+            "colors": [
+              "#2563EB",
+              "#1D4ED8"
+            ],
+            "target_cat_id": 1401,
+            "target_item_id": "health_opd"
+          },
+          {
+            "title": "Lab Tests &\nDiagnostics",
+            "image": "🔬",
+            "colors": [
+              "#8B5CF6",
+              "#6D28D9"
+            ],
+            "target_cat_id": 1405,
+            "target_item_id": "health_lab"
+          },
+          {
+            "title": "Dental & Therapy\nCare",
+            "image": "🦷",
+            "colors": [
+              "#10B981",
+              "#047857"
+            ],
+            "target_cat_id": 1406,
+            "target_item_id": "health_dental"
+          }
+        ]
+      },
+      "Logistics, Transport & Delivery": {
+        "business_type_image": "🚚",
+        "categories": [
+          {
+            "cat_id": 1501,
+            "category_name": "Local Express",
+            "category_image": "⚡",
+            "section_title": "Courier & Delivery Services",
+            "filter_key": "Local Delivery",
+            "background_color": "#EFF6FF",
+            "legacy_id": "log_express"
+          },
+          {
+            "cat_id": 1502,
+            "category_name": "Parcel Dispatch",
+            "category_image": "📬",
+            "section_title": "Courier & Delivery Services",
+            "filter_key": "Local Delivery",
+            "background_color": "#FEF3C7",
+            "legacy_id": "log_parcel"
+          },
+          {
+            "cat_id": 1503,
+            "category_name": "Fleet Booking",
+            "category_image": "🚚",
+            "section_title": "Courier & Delivery Services",
+            "filter_key": "Local Delivery",
+            "background_color": "#DCFCE7",
+            "legacy_id": "log_fleet"
+          },
+          {
+            "cat_id": 1504,
+            "category_name": "Intercity Freight",
+            "category_image": "🚛",
+            "section_title": "Courier & Delivery Services",
+            "filter_key": "Intercity Freight",
+            "background_color": "#FFEDD5",
+            "legacy_id": "log_freight"
+          },
+          {
+            "cat_id": 1505,
+            "category_name": "Home Relocation",
+            "category_image": "📦",
+            "section_title": "Relocation & Warehousing",
+            "filter_key": "Packing & Moving",
+            "background_color": "#EDE9FE",
+            "legacy_id": "log_home_move"
+          },
+          {
+            "cat_id": 1506,
+            "category_name": "Office Shifting",
+            "category_image": "🏢",
+            "section_title": "Relocation & Warehousing",
+            "filter_key": "Packing & Moving",
+            "background_color": "#E0F2FE",
+            "legacy_id": "log_office_move"
+          },
+          {
+            "cat_id": 1507,
+            "category_name": "Warehouse Storage",
+            "category_image": "🏭",
+            "section_title": "Relocation & Warehousing",
+            "filter_key": "Warehousing",
+            "background_color": "#CCFBF1",
+            "legacy_id": "log_storage"
+          },
+          {
+            "cat_id": 1508,
+            "category_name": "Cold Chain Cargo",
+            "category_image": "❄️",
+            "section_title": "Relocation & Warehousing",
+            "filter_key": "Intercity Freight",
+            "background_color": "#FEE2E2",
+            "legacy_id": "log_cold"
+          }
+        ],
+        "subcategories": [
+          {
+            "sub_cat_id": 150101,
+            "cat_id": 1501,
+            "subcategory_name": "2-Hour Delivery",
+            "sub_cat_image": "⚡"
+          },
+          {
+            "sub_cat_id": 150102,
+            "cat_id": 1501,
+            "subcategory_name": "Same Day",
+            "sub_cat_image": "📦"
+          },
+          {
+            "sub_cat_id": 150103,
+            "cat_id": 1501,
+            "subcategory_name": "Document Dispatch",
+            "sub_cat_image": "✉️"
+          },
+          {
+            "sub_cat_id": 150201,
+            "cat_id": 1502,
+            "subcategory_name": "Under 5kg",
+            "sub_cat_image": "📬"
+          },
+          {
+            "sub_cat_id": 150202,
+            "cat_id": 1502,
+            "subcategory_name": "5-20kg Box",
+            "sub_cat_image": "📦"
+          },
+          {
+            "sub_cat_id": 150203,
+            "cat_id": 1502,
+            "subcategory_name": "Fragile Goods",
+            "sub_cat_image": "🍷"
+          },
+          {
+            "sub_cat_id": 150301,
+            "cat_id": 1503,
+            "subcategory_name": "Mini Truck",
+            "sub_cat_image": "🚚"
+          },
+          {
+            "sub_cat_id": 150302,
+            "cat_id": 1503,
+            "subcategory_name": "Tempo 3-Wheeler",
+            "sub_cat_image": "🛺"
+          },
+          {
+            "sub_cat_id": 150303,
+            "cat_id": 1503,
+            "subcategory_name": "Pickup Truck",
+            "sub_cat_image": "🛻"
+          },
+          {
+            "sub_cat_id": 150401,
+            "cat_id": 1504,
+            "subcategory_name": "Full Truck Load",
+            "sub_cat_image": "🚛"
+          },
+          {
+            "sub_cat_id": 150402,
+            "cat_id": 1504,
+            "subcategory_name": "Part Load / LTL",
+            "sub_cat_image": "📦"
+          },
+          {
+            "sub_cat_id": 150403,
+            "cat_id": 1504,
+            "subcategory_name": "Container Freight",
+            "sub_cat_image": "🚢"
+          },
+          {
+            "sub_cat_id": 150501,
+            "cat_id": 1505,
+            "subcategory_name": "1BHK Shifting",
+            "sub_cat_image": "🏠"
+          },
+          {
+            "sub_cat_id": 150502,
+            "cat_id": 1505,
+            "subcategory_name": "2/3BHK Shifting",
+            "sub_cat_image": "🏡"
+          },
+          {
+            "sub_cat_id": 150503,
+            "cat_id": 1505,
+            "subcategory_name": "Furniture Packing",
+            "sub_cat_image": "🛋️"
+          },
+          {
+            "sub_cat_id": 150601,
+            "cat_id": 1506,
+            "subcategory_name": "IT Hardware Move",
+            "sub_cat_image": "💻"
+          },
+          {
+            "sub_cat_id": 150602,
+            "cat_id": 1506,
+            "subcategory_name": "Workstations",
+            "sub_cat_image": "🪑"
+          },
+          {
+            "sub_cat_id": 150603,
+            "cat_id": 1506,
+            "subcategory_name": "Files & Records",
+            "sub_cat_image": "🗂️"
+          },
+          {
+            "sub_cat_id": 150701,
+            "cat_id": 1507,
+            "subcategory_name": "Pallet Storage",
+            "sub_cat_image": "🏭"
+          },
+          {
+            "sub_cat_id": 150702,
+            "cat_id": 1507,
+            "subcategory_name": "Short-term Vault",
+            "sub_cat_image": "🔒"
+          },
+          {
+            "sub_cat_id": 150703,
+            "cat_id": 1507,
+            "subcategory_name": "Fulfillment",
+            "sub_cat_image": "📦"
+          },
+          {
+            "sub_cat_id": 150801,
+            "cat_id": 1508,
+            "subcategory_name": "Temperature Controlled",
+            "sub_cat_image": "❄️"
+          },
+          {
+            "sub_cat_id": 150802,
+            "cat_id": 1508,
+            "subcategory_name": "Pharma Cargo",
+            "sub_cat_image": "💊"
+          },
+          {
+            "sub_cat_id": 150803,
+            "cat_id": 1508,
+            "subcategory_name": "Dairy Transport",
+            "sub_cat_image": "🥛"
+          }
+        ],
+        "banners": [
+          {
+            "title": "Local & Express\nDelivery",
+            "image": "⚡",
+            "colors": [
+              "#F59E0B",
+              "#D97706"
+            ],
+            "target_cat_id": 1501,
+            "target_item_id": "log_express"
+          },
+          {
+            "title": "Intercity Freight\n& Cargo",
+            "image": "🚛",
+            "colors": [
+              "#2563EB",
+              "#1D4ED8"
+            ],
+            "target_cat_id": 1504,
+            "target_item_id": "log_freight"
+          },
+          {
+            "title": "Packers &\nMovers",
+            "image": "📦",
+            "colors": [
+              "#10B981",
+              "#047857"
+            ],
+            "target_cat_id": 1505,
+            "target_item_id": "log_home_move"
+          }
+        ]
+      },
+      "Cleaning & Facility Services": {
+        "business_type_image": "🧹",
+        "categories": [
+          {
+            "cat_id": 1601,
+            "category_name": "Full Home Clean",
+            "category_image": "✨",
+            "section_title": "Home & Residential Cleaning",
+            "filter_key": "Deep Cleaning",
+            "background_color": "#EFF6FF",
+            "legacy_id": "clean_home"
+          },
+          {
+            "cat_id": 1602,
+            "category_name": "Kitchen & Bath",
+            "category_image": "🧼",
+            "section_title": "Home & Residential Cleaning",
+            "filter_key": "Deep Cleaning",
+            "background_color": "#DCFCE7",
+            "legacy_id": "clean_kitchen"
+          },
+          {
+            "cat_id": 1603,
+            "category_name": "Sofa & Carpet",
+            "category_image": "🛋️",
+            "section_title": "Home & Residential Cleaning",
+            "filter_key": "Carpet & Sofa Shampoo",
+            "background_color": "#FEF3C7",
+            "legacy_id": "clean_sofa"
+          },
+          {
+            "cat_id": 1604,
+            "category_name": "Floor Polishing",
+            "category_image": "🪣",
+            "section_title": "Home & Residential Cleaning",
+            "filter_key": "Deep Cleaning",
+            "background_color": "#FFEDD5",
+            "legacy_id": "clean_floor"
+          },
+          {
+            "cat_id": 1605,
+            "category_name": "Pest Control",
+            "category_image": "🛡️",
+            "section_title": "Facility & Pest Management",
+            "filter_key": "Pest Control",
+            "background_color": "#E0F2FE",
+            "legacy_id": "clean_pest"
+          },
+          {
+            "cat_id": 1606,
+            "category_name": "Water Tank Clean",
+            "category_image": "💧",
+            "section_title": "Facility & Pest Management",
+            "filter_key": "Office Sanitization",
+            "background_color": "#CCFBF1",
+            "legacy_id": "clean_tank"
+          },
+          {
+            "cat_id": 1607,
+            "category_name": "Commercial Clean",
+            "category_image": "🏢",
+            "section_title": "Facility & Pest Management",
+            "filter_key": "Office Sanitization",
+            "background_color": "#EDE9FE",
+            "legacy_id": "clean_office"
+          },
+          {
+            "cat_id": 1608,
+            "category_name": "Glass & Windows",
+            "category_image": "🪟",
+            "section_title": "Facility & Pest Management",
+            "filter_key": "Deep Cleaning",
+            "background_color": "#FCE7F3",
+            "legacy_id": "clean_glass"
+          }
+        ],
+        "subcategories": [
+          {
+            "sub_cat_id": 160101,
+            "cat_id": 1601,
+            "subcategory_name": "Complete Villa",
+            "sub_cat_image": "🏡"
+          },
+          {
+            "sub_cat_id": 160102,
+            "cat_id": 1601,
+            "subcategory_name": "Apartment Deep Clean",
+            "sub_cat_image": "🏢"
+          },
+          {
+            "sub_cat_id": 160103,
+            "cat_id": 1601,
+            "subcategory_name": "Move-in Cleaning",
+            "sub_cat_image": "✨"
+          },
+          {
+            "sub_cat_id": 160201,
+            "cat_id": 1602,
+            "subcategory_name": "Chimney Degreasing",
+            "sub_cat_image": "🔥"
+          },
+          {
+            "sub_cat_id": 160202,
+            "cat_id": 1602,
+            "subcategory_name": "Tile Scrubbing",
+            "sub_cat_image": "🧽"
+          },
+          {
+            "sub_cat_id": 160203,
+            "cat_id": 1602,
+            "subcategory_name": "Sanitary Descaling",
+            "sub_cat_image": "🚿"
+          },
+          {
+            "sub_cat_id": 160301,
+            "cat_id": 1603,
+            "subcategory_name": "Fabric Sofa Shampoo",
+            "sub_cat_image": "🛋️"
+          },
+          {
+            "sub_cat_id": 160302,
+            "cat_id": 1603,
+            "subcategory_name": "Leather Care",
+            "sub_cat_image": "🪑"
+          },
+          {
+            "sub_cat_id": 160303,
+            "cat_id": 1603,
+            "subcategory_name": "Area Rug Deep Clean",
+            "sub_cat_image": "🧶"
+          },
+          {
+            "sub_cat_id": 160401,
+            "cat_id": 1604,
+            "subcategory_name": "Marble Buffing",
+            "sub_cat_image": "🪨"
+          },
+          {
+            "sub_cat_id": 160402,
+            "cat_id": 1604,
+            "subcategory_name": "Granite Polish",
+            "sub_cat_image": "✨"
+          },
+          {
+            "sub_cat_id": 160403,
+            "cat_id": 1604,
+            "subcategory_name": "Machine Scrubbing",
+            "sub_cat_image": "🪣"
+          },
+          {
+            "sub_cat_id": 160501,
+            "cat_id": 1605,
+            "subcategory_name": "Cockroach Herbal",
+            "sub_cat_image": "🌿"
+          },
+          {
+            "sub_cat_id": 160502,
+            "cat_id": 1605,
+            "subcategory_name": "Termite Treatment",
+            "sub_cat_image": "🪵"
+          },
+          {
+            "sub_cat_id": 160503,
+            "cat_id": 1605,
+            "subcategory_name": "Bedbug Eradication",
+            "sub_cat_image": "🛏️"
+          },
+          {
+            "sub_cat_id": 160601,
+            "cat_id": 1606,
+            "subcategory_name": "Overhead Tank",
+            "sub_cat_image": "💧"
+          },
+          {
+            "sub_cat_id": 160602,
+            "cat_id": 1606,
+            "subcategory_name": "Underground Sump",
+            "sub_cat_image": "🌊"
+          },
+          {
+            "sub_cat_id": 160603,
+            "cat_id": 1606,
+            "subcategory_name": "UV Sterilization",
+            "sub_cat_image": "🔆"
+          },
+          {
+            "sub_cat_id": 160701,
+            "cat_id": 1607,
+            "subcategory_name": "Daily Janitorial",
+            "sub_cat_image": "🧹"
+          },
+          {
+            "sub_cat_id": 160702,
+            "cat_id": 1607,
+            "subcategory_name": "Weekend Deep Clean",
+            "sub_cat_image": "✨"
+          },
+          {
+            "sub_cat_id": 160703,
+            "cat_id": 1607,
+            "subcategory_name": "Desk Sanitization",
+            "sub_cat_image": "🖥️"
+          },
+          {
+            "sub_cat_id": 160801,
+            "cat_id": 1608,
+            "subcategory_name": "Window Panes",
+            "sub_cat_image": "🪟"
+          },
+          {
+            "sub_cat_id": 160802,
+            "cat_id": 1608,
+            "subcategory_name": "Balcony Glass",
+            "sub_cat_image": "🏙️"
+          },
+          {
+            "sub_cat_id": 160803,
+            "cat_id": 1608,
+            "subcategory_name": "High Reach Glass",
+            "sub_cat_image": "🪜"
+          }
+        ],
+        "banners": [
+          {
+            "title": "Home & Villa\nDeep Clean",
+            "image": "✨",
+            "colors": [
+              "#2563EB",
+              "#1D4ED8"
+            ],
+            "target_cat_id": 1601,
+            "target_item_id": "clean_home"
+          },
+          {
+            "title": "Pest & Termite\nControl",
+            "image": "🛡️",
+            "colors": [
+              "#10B981",
+              "#047857"
+            ],
+            "target_cat_id": 1605,
+            "target_item_id": "clean_pest"
+          },
+          {
+            "title": "Sofa & Carpet\nShampoo",
+            "image": "🛋️",
+            "colors": [
+              "#F59E0B",
+              "#D97706"
+            ],
+            "target_cat_id": 1603,
+            "target_item_id": "clean_sofa"
+          }
+        ]
+      }
+    }
+  }
+}

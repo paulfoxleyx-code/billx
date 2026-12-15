@@ -34,6 +34,7 @@ import '../../features/dashboard/domain/usecases/get_dashboard_data_usecase.dart
 import '../../features/dashboard/domain/usecases/trigger_sync_usecase.dart';
 import '../../features/dashboard/presentation/bloc/dashboard_bloc.dart';
 import '../../features/dashboard/presentation/bloc/dashboard_event.dart';
+import '../../features/quick_bill/data/datasources/catalog_categories_datasource.dart';
 import '../../features/quick_bill/data/datasources/quick_bill_local_datasource.dart';
 import '../../features/quick_bill/data/datasources/quick_bill_mock_datasource.dart';
 import '../../features/quick_bill/data/repositories/quick_bill_repository_impl.dart';
@@ -54,6 +55,7 @@ import '../../features/invoice_preview/domain/usecases/get_invoice_preview_useca
 import '../../features/invoice_preview/domain/usecases/share_invoice_usecase.dart';
 import '../../features/invoice_preview/presentation/bloc/invoice_preview_bloc.dart';
 import '../../features/invoice_preview/presentation/bloc/invoice_preview_event.dart';
+import '../../features/products/data/datasources/barcode_catalog_datasource.dart';
 import '../../features/products/data/datasources/products_local_datasource.dart';
 import '../../features/products/data/datasources/products_mock_datasource.dart';
 import '../../features/products/data/repositories/products_repository_impl.dart';
@@ -64,6 +66,7 @@ import '../../features/products/domain/usecases/generate_barcode_usecase.dart';
 import '../../features/products/domain/usecases/generate_missing_barcodes_usecase.dart';
 import '../../features/products/domain/usecases/get_products_summary_usecase.dart';
 import '../../features/products/domain/usecases/get_products_usecase.dart';
+import '../../features/products/domain/usecases/lookup_barcode_product_usecase.dart';
 import '../../features/products/domain/usecases/update_product_usecase.dart';
 import '../../features/products/presentation/bloc/barcode_labels_bloc.dart';
 import '../../features/products/presentation/bloc/barcode_labels_event.dart';
@@ -133,6 +136,11 @@ class InjectionContainer {
   static late GetInvoicesUseCase getInvoicesUseCase;
 
   // Quick Counter Bill
+  static CatalogCategoriesDataSource? _catalogCategoriesDataSource;
+  static CatalogCategoriesDataSource get catalogCategoriesDataSource =>
+      _catalogCategoriesDataSource ??= CatalogCategoriesDataSource(
+        sharedPreferences: _sharedPreferences,
+      );
   static late QuickBillDataSource quickBillDataSource;
   static late QuickBillRepository quickBillRepository;
   static late GetQuickBillDraftUseCase getQuickBillDraftUseCase;
@@ -149,6 +157,11 @@ class InjectionContainer {
   static late ShareInvoiceUseCase shareInvoiceUseCase;
 
   // Products & Inventory
+  static BarcodeCatalogDataSource? _barcodeCatalogDataSource;
+  static BarcodeCatalogDataSource get barcodeCatalogDataSource =>
+      _barcodeCatalogDataSource ??= BarcodeCatalogDataSource(
+        sharedPreferences: _sharedPreferences,
+      );
   static late ProductsDataSource productsDataSource;
   static late ProductsRepository productsRepository;
   static late GetProductsUseCase getProductsUseCase;
@@ -158,6 +171,7 @@ class InjectionContainer {
   static late AddProductUseCase addProductUseCase;
   static late GenerateBarcodeUseCase generateBarcodeUseCase;
   static late GenerateMissingBarcodesUseCase generateMissingBarcodesUseCase;
+  static late LookupBarcodeProductUseCase lookupBarcodeProductUseCase;
 
   // Parties & Customers
   static late PartiesDataSource partiesDataSource;
@@ -267,6 +281,12 @@ class InjectionContainer {
   }) {
     _isProductionMode = true;
     _sharedPreferences = sharedPreferences;
+    _catalogCategoriesDataSource = CatalogCategoriesDataSource(
+      sharedPreferences: sharedPreferences,
+    );
+    _barcodeCatalogDataSource = BarcodeCatalogDataSource(
+      sharedPreferences: sharedPreferences,
+    );
     if (db != null) {
       _database = db;
     }
@@ -326,12 +346,16 @@ class InjectionContainer {
     ProductsDataSource? productsDataSourceParam,
     PartiesDataSource? partiesDataSourceParam,
     QuotesDataSource? quotesDataSourceParam,
+    BarcodeCatalogDataSource? barcodeCatalogDataSourceParam,
     PinStorageService? pinStorageServiceParam,
     BiometricAuthService? biometricAuthServiceParam,
     BackupService? backupServiceParam,
   }) {
     _isProductionMode = false;
     _sharedPreferences = null;
+    _catalogCategoriesDataSource = CatalogCategoriesDataSource();
+    _barcodeCatalogDataSource =
+        barcodeCatalogDataSourceParam ?? BarcodeCatalogDataSource();
     if (db != null) {
       _database = db;
     }
@@ -420,6 +444,10 @@ class InjectionContainer {
     generateBarcodeUseCase = GenerateBarcodeUseCase(productsRepository);
     generateMissingBarcodesUseCase =
         GenerateMissingBarcodesUseCase(productsRepository);
+    lookupBarcodeProductUseCase = LookupBarcodeProductUseCase(
+      repository: productsRepository,
+      catalogDataSource: barcodeCatalogDataSource,
+    );
 
     // Parties Data Sources & Repositories
     partiesDataSource = partiesDataSourceParam;

@@ -4,8 +4,10 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/di/injection_container.dart';
 import '../../../../core/responsive/responsive_layout.dart';
+import '../../../../core/services/barcode_scanner_service.dart';
 import '../../../../core/widgets/tablet_constrained_body.dart';
 import '../../data/datasources/catalog_json_loader.dart';
+import '../../domain/services/barcode_payload_parser.dart';
 import '../../domain/services/barcode_validator.dart';
 import '../bloc/barcode_labels_bloc.dart';
 import '../bloc/products_bloc.dart';
@@ -114,6 +116,26 @@ class _ProductsPageState extends State<ProductsPage> {
     }
   }
 
+  Future<void> _scanBarcodeToSearch(BuildContext context) async {
+    final scanned = await BarcodeScannerService.scanBarcode(
+      context,
+      title: 'Find Product by Barcode',
+      subtitle: 'Scan barcode or QR to filter your inventory',
+    );
+    if (scanned == null || !mounted || !context.mounted) return;
+    final parsed = BarcodePayloadParser.parseRaw(
+      scanned.code,
+      hintedType: scanned.type,
+    );
+    final code = parsed.barcode.trim();
+    if (code.isEmpty) return;
+
+    setState(() {
+      _searchController.text = code;
+    });
+    context.read<ProductsBloc>().add(SearchProductsEvent(code));
+  }
+
   Widget _buildAddWithOptionalBarcodeMenu(
     BuildContext context, {
     required bool showInlineMenu,
@@ -130,6 +152,7 @@ class _ProductsPageState extends State<ProductsPage> {
                 businessType:
                     isServices ? BusinessType.services : BusinessType.vendor,
                 category: _businessCategory(context),
+                isCustomCategory: _isCustomCategory(context),
               ),
             ),
           ),
@@ -204,6 +227,16 @@ class _ProductsPageState extends State<ProductsPage> {
     return null;
   }
 
+  bool _isCustomCategory(BuildContext context) {
+    try {
+      final accState = context.read<AccountBloc>().state;
+      if (accState is AccountLoadedState) {
+        return accState.preferences.isCustomCategory;
+      }
+    } catch (_) {}
+    return false;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -268,6 +301,7 @@ class _ProductsPageState extends State<ProductsPage> {
                           child: AddProductPage(
                             businessType: isServices ? BusinessType.services : BusinessType.vendor,
                             category: _businessCategory(context),
+                            isCustomCategory: _isCustomCategory(context),
                           ),
                         ),
                       ),
@@ -347,6 +381,9 @@ class _ProductsPageState extends State<ProductsPage> {
             onSearchChanged: (query) {
               context.read<ProductsBloc>().add(SearchProductsEvent(query));
             },
+            onScanBarcode: _isServices(context)
+                ? null
+                : () => _scanBarcodeToSearch(context),
           ),
           const SizedBox(height: 16),
 
@@ -388,6 +425,7 @@ class _ProductsPageState extends State<ProductsPage> {
                 final product = state.filteredProducts[index];
                 return ProductListTile(
                   product: product,
+                  hideFallbackIcon: _isCustomCategory(context),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => ProductDetailsPage(product: product)),
                   ),
@@ -474,6 +512,9 @@ class _ProductsPageState extends State<ProductsPage> {
                           onSearchChanged: (query) {
                             context.read<ProductsBloc>().add(SearchProductsEvent(query));
                           },
+                          onScanBarcode: _isServices(context)
+                              ? null
+                              : () => _scanBarcodeToSearch(context),
                         ),
                         const SizedBox(height: 16),
                         ProductCategoryChips(
@@ -523,6 +564,7 @@ class _ProductsPageState extends State<ProductsPage> {
                               final product = state.filteredProducts[index];
                               return ProductListTile(
                                 product: product,
+                                hideFallbackIcon: _isCustomCategory(context),
                                 onTap: () => Navigator.of(context).push(
                                   MaterialPageRoute(builder: (_) => ProductDetailsPage(product: product)),
                                 ),

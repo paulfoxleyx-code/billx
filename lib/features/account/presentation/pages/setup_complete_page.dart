@@ -107,6 +107,7 @@ class SetupCompletePage extends StatelessWidget {
   Widget _buildMainColumn(BuildContext context) {
     BusinessType resolvedBusinessType = businessType ?? BusinessType.vendor;
     String resolvedCategory = businessCategory ?? '';
+    bool resolvedIsCustom = false;
 
     try {
       final accountState = context.watch<AccountBloc>().state;
@@ -115,6 +116,7 @@ class SetupCompletePage extends StatelessWidget {
             businessType ?? accountState.preferences.businessType;
         resolvedCategory =
             businessCategory ?? accountState.preferences.businessCategory;
+        resolvedIsCustom = accountState.preferences.isCustomCategory;
       }
     } catch (_) {
       // In standalone tests where AccountBloc may not be in tree
@@ -143,6 +145,7 @@ class SetupCompletePage extends StatelessWidget {
                       category: resolvedCategory.isNotEmpty
                           ? resolvedCategory
                           : null,
+                      isCustomCategory: resolvedIsCustom,
                     ),
                   ),
                 );
@@ -155,6 +158,7 @@ class SetupCompletePage extends StatelessWidget {
                         initialCategory: resolvedCategory.isNotEmpty
                             ? resolvedCategory
                             : null,
+                        isCustomCategory: resolvedIsCustom,
                       ),
                     ),
                   );
@@ -190,6 +194,7 @@ class SetupCompletePage extends StatelessWidget {
                       initialCategory: resolvedCategory.isNotEmpty
                           ? resolvedCategory
                           : null,
+                      isCustomCategory: resolvedIsCustom,
                     ),
                   ),
                 );

@@ -11,34 +11,44 @@ import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/di/injection_container.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/screen_size.dart';
+import '../../../../core/services/barcode_scanner_service.dart';
 import '../../../../core/services/image_picker_service.dart';
 import '../../../../core/tax/tax_rules_catalog.dart';
+import '../../../../core/widgets/category_visual_widget.dart';
 import '../../../../core/widgets/common_app_bar.dart';
 import '../../../../core/widgets/responsive_bottom_bar.dart';
 import '../../../account/domain/entities/onboarding_preferences.dart';
 import '../../../account/presentation/bloc/account_bloc.dart';
 import '../../../account/presentation/bloc/account_state.dart';
 import '../../../ai_assistant/presentation/pages/ai_vision_prompt_page.dart';
+import '../../data/datasources/barcode_catalog_datasource.dart';
 import '../../data/datasources/catalog_json_loader.dart';
+import '../../domain/entities/barcode_lookup_result.dart';
 import '../../domain/entities/product_item.dart';
+import '../../domain/services/barcode_payload_parser.dart';
 import '../../domain/services/barcode_validator.dart';
 import '../bloc/products_bloc.dart';
 import '../bloc/products_event.dart';
 import '../bloc/products_state.dart';
 import '../widgets/product_barcode_field_section.dart';
+import 'edit_product_page.dart';
 
 /// Dynamic Add Product / Service page that adapts its fields, labels,
 /// units, subcategories, and icons to the selected category pattern.
 class AddProductPage extends StatefulWidget {
   final String? category;
   final BusinessType? businessType;
+  final bool? isCustomCategory;
   final String? initialName;
+  final String? initialBarcode;
 
   const AddProductPage({
     super.key,
     this.category,
     this.businessType,
+    this.isCustomCategory,
     this.initialName,
+    this.initialBarcode,
   });
 
   @override
@@ -70,6 +80,9 @@ class _AddProductPageState extends State<AddProductPage> {
 
   CategoryPattern? _pattern;
   bool _isLoadingPattern = true;
+  bool _isCustomCategory = false;
+  List<String> _resolvedSubcategories = const [];
+  Map<String, String> _subCategoryImages = const {};
 
   late String _selectedUnit;
   String? _selectedSubCategory;
@@ -81,6 +94,8 @@ class _AddProductPageState extends State<AddProductPage> {
   BarcodeType _barcodeType = BarcodeType.code128;
   String? _barcodeError;
   bool _isGeneratingBarcode = false;
+  bool _isLookingUpBarcode = false;
+  bool _scannedBarcodeConfirmed = false;
   bool _isSaving = false;
 
   @override
@@ -108,7 +123,12 @@ class _AddProductPageState extends State<AddProductPage> {
           ? initialTaxRate.toInt().toString()
           : initialTaxRate.toString(),
     );
-    _barcodeController = TextEditingController();
+    final initBarcode = (widget.initialBarcode ?? '').trim();
+    _barcodeController = TextEditingController(text: initBarcode);
+    if (initBarcode.isNotEmpty) {
+      _barcodeType = BarcodeValidator.detectType(initBarcode);
+      _scannedBarcodeConfirmed = true;
+    }
     _specialistController = TextEditingController();
     _descriptionController = TextEditingController();
 
@@ -136,52 +156,120 @@ class _AddProductPageState extends State<AddProductPage> {
   }
 
   Future<void> _loadCategoryPattern() async {
-    String? category = widget.category;
-    BusinessType? businessType = widget.businessType;
+    final prefs = _readOnboardingPreferences(context);
+    final BusinessType businessType = widget.businessType ?? prefs.businessType;
+    String category = (widget.category != null && widget.category!.isNotEmpty)
+        ? widget.category!
+        : prefs.businessCategory;
 
-    // Resolve from AccountBloc if not supplied in constructor
-    if (businessType == null || category == null || category.isEmpty) {
-      try {
-        final accState = context.read<AccountBloc>().state;
-        if (accState is AccountLoadedState) {
-          businessType ??= accState.preferences.businessType;
-          if (category == null || category.isEmpty) {
-            category = accState.preferences.businessCategory;
-          }
-        }
-      } catch (_) {}
+    if (category.isEmpty) {
+      category = businessType == BusinessType.services
+          ? 'IT, Creative, Freelance & Web'
+          : 'Grocery & Supermarket';
     }
 
-    category = (category != null && category.isNotEmpty)
-        ? category
-        : (businessType == BusinessType.services
-            ? 'IT, Creative, Freelance & Web'
-            : 'Grocery & Supermarket');
-    businessType ??= BusinessType.vendor;
+    final isCustom = widget.isCustomCategory ??
+        (prefs.isCustomCategory &&
+            prefs.businessCategory.toLowerCase().trim() ==
+                category.toLowerCase().trim());
 
     final pattern = await CatalogJsonLoader.getPatternFor(
       businessType: businessType,
       category: category,
     );
 
+    if (!mounted) return;
+    setState(() {
+      _pattern = pattern;
+      _isCustomCategory = isCustom;
+      _resolvedSubcategories = isCustom ? const [] : pattern.subcategories;
+      _subCategoryImages = const {};
+      _isLoadingPattern = false;
+      _selectedUnit = pattern.defaultUnit;
+      _unitController.text = _selectedUnit;
+      _selectedSubCategory = _resolvedSubcategories.contains(category)
+          ? category
+          : (_resolvedSubcategories.isNotEmpty
+              ? _resolvedSubcategories.first
+              : null);
+      _selectedIcon = isCustom ? '' : pattern.icon;
+      _mediaMode = pattern.isService ? 'icon' : 'photo';
+      if (pattern.durationOptions.isNotEmpty) {
+        _selectedDuration = pattern.durationOptions.first;
+      }
+      if (_barcodeController.text.isEmpty) {
+        _barcodeType = _readBarcodeSettings(context).defaultType;
+      }
+    });
+
+    // Hydrate subcategory images / custom categories non-blockingly.
+    final catalogDs = InjectionContainer.catalogCategoriesDataSource;
+    await catalogDs.ensureLoaded();
+    if (!mounted) return;
+
+    final subImages = <String, String>{};
+    List<String> subcategories = isCustom ? const [] : pattern.subcategories;
+
+    if (isCustom) {
+      final customBundle = await catalogDs.getCustomBundle(
+        businessType: businessType,
+        businessCategory: prefs.businessCategory.isNotEmpty
+            ? prefs.businessCategory
+            : category,
+      );
+      if (customBundle != null && !customBundle.isEmpty) {
+        final matchedCats = customBundle.categories.where(
+          (c) => c.categoryName.toLowerCase() == category.toLowerCase(),
+        );
+        if (matchedCats.isNotEmpty) {
+          final subs =
+              customBundle.subcategoriesForCategory(matchedCats.first.catId);
+          subcategories = subs.map((s) => s.subcategoryName).toList();
+          for (final s in subs) {
+            subImages[s.subcategoryName] = s.subCatImage;
+          }
+        } else {
+          final names = <String>[];
+          for (final c in customBundle.categories) {
+            final subs = customBundle.subcategoriesForCategory(c.catId);
+            if (subs.isEmpty) {
+              names.add(c.categoryName);
+              subImages[c.categoryName] = c.categoryImage;
+            } else {
+              for (final s in subs) {
+                names.add(s.subcategoryName);
+                subImages[s.subcategoryName] = s.subCatImage;
+              }
+            }
+          }
+          subcategories = names;
+        }
+      }
+    } else {
+      final businessCatName = prefs.businessCategory.isNotEmpty
+          ? prefs.businessCategory
+          : category;
+      final bundle = catalogDs.getCuratedBundle(businessCatName, businessType) ??
+          catalogDs.getCuratedBundle(category, businessType);
+      if (bundle != null) {
+        for (final s in bundle.subcategories) {
+          subImages.putIfAbsent(s.subcategoryName, () => s.subCatImage);
+        }
+        for (final c in bundle.categories) {
+          subImages.putIfAbsent(c.filterKey, () => c.categoryImage);
+        }
+      }
+    }
+
     if (mounted) {
       setState(() {
-        _pattern = pattern;
-        _isLoadingPattern = false;
-        _selectedUnit = pattern.defaultUnit;
-        _unitController.text = _selectedUnit;
-        _selectedSubCategory = pattern.subcategories.contains(category)
-            ? category
-            : (pattern.subcategories.isNotEmpty
-                ? pattern.subcategories.first
-                : null);
-        _selectedIcon = pattern.icon;
-        _mediaMode = pattern.isService ? 'icon' : 'photo';
-        if (pattern.durationOptions.isNotEmpty) {
-          _selectedDuration = pattern.durationOptions.first;
-        }
-        if (_barcodeController.text.isEmpty) {
-          _barcodeType = _readBarcodeSettings(context).defaultType;
+        _resolvedSubcategories = subcategories;
+        _subCategoryImages = subImages;
+        if (_selectedSubCategory == null ||
+            !subcategories.contains(_selectedSubCategory)) {
+          _selectedSubCategory = subcategories.contains(category)
+              ? category
+              : (subcategories.isNotEmpty ? subcategories.first : null);
         }
       });
     }
@@ -314,8 +402,249 @@ class _AddProductPageState extends State<AddProductPage> {
     setState(() {
       _barcodeController.clear();
       _barcodeError = null;
+      _scannedBarcodeConfirmed = false;
       _barcodeType = settings.defaultType;
     });
+  }
+
+  Future<void> _onScanBarcodeTap() async {
+    if (_isLookingUpBarcode) return;
+    final scanned = await BarcodeScannerService.scanBarcode(
+      context,
+      title: 'Scan Product Barcode',
+      subtitle: 'Point camera at barcode or QR to fill name & unit',
+    );
+    if (scanned == null || !mounted) return;
+
+    final effectiveType = _readEffectiveBusinessType(context);
+    final pattern = _pattern ??
+        CategoryPattern.fallback(
+          categoryName: widget.category,
+          isService: effectiveType == BusinessType.services,
+        );
+
+    setState(() => _isLookingUpBarcode = true);
+    final BarcodeLookupResult result;
+    try {
+      result = await InjectionContainer.lookupBarcodeProductUseCase(
+        scanned.code,
+        preferredType: scanned.type,
+        availableUnits: pattern.units,
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isLookingUpBarcode = false);
+      }
+    }
+    if (!mounted) return;
+
+    if (result.source == BarcodeLookupSource.localInventory &&
+        result.existingProduct != null) {
+      await _showExistingBarcodeMatchDialog(result.existingProduct!);
+      return;
+    }
+
+    _applyBarcodeLookupResult(result, pattern);
+  }
+
+  Future<void> _onScanIntoBarcodeFieldTap() async {
+    final scanned = await BarcodeScannerService.scanBarcode(
+      context,
+      title: 'Scan Barcode Label',
+      subtitle: 'Capture manufacturer barcode for this product',
+    );
+    if (scanned == null || !mounted) return;
+
+    final parsed = BarcodePayloadParser.parseRaw(
+      scanned.code,
+      hintedType: scanned.type,
+    );
+    final code = parsed.barcode.trim();
+    if (code.isEmpty) return;
+
+    final validation = BarcodeValidator.validate(
+      code,
+      expectedType:
+          parsed.barcodeType == BarcodeType.qr ? BarcodeType.qr : null,
+    );
+    setState(() {
+      _barcodeController.text = code;
+      _barcodeType = validation.detectedType ?? parsed.barcodeType;
+      _barcodeError = validation.isValid ? null : validation.errorMessage;
+      _scannedBarcodeConfirmed = validation.isValid;
+    });
+  }
+
+  void _applyBarcodeLookupResult(
+    BarcodeLookupResult result,
+    CategoryPattern pattern,
+  ) {
+    final validation = BarcodeValidator.validate(
+      result.barcode,
+      expectedType:
+          result.barcodeType == BarcodeType.qr ? BarcodeType.qr : null,
+    );
+
+    setState(() {
+      _barcodeController.text = result.barcode;
+      _barcodeType = validation.detectedType ?? result.barcodeType;
+      _barcodeError = validation.isValid ? null : validation.errorMessage;
+      _scannedBarcodeConfirmed = result.barcode.isNotEmpty;
+      _errorMessage = null;
+
+      if (result.suggestedName != null &&
+          result.suggestedName!.trim().isNotEmpty) {
+        _nameController.text = result.suggestedName!.trim();
+      }
+      if (result.suggestedUnit != null &&
+          result.suggestedUnit!.trim().isNotEmpty) {
+        _selectedUnit = result.suggestedUnit!.trim();
+        _unitController.text = _selectedUnit;
+      }
+      if (result.suggestedPrice != null &&
+          _priceController.text.trim().isEmpty) {
+        final p = result.suggestedPrice!;
+        _priceController.text =
+            p.truncateToDouble() == p ? p.toInt().toString() : p.toStringAsFixed(2);
+      }
+      if (result.suggestedMrp != null && _mrpController.text.trim().isEmpty) {
+        final m = result.suggestedMrp!;
+        _mrpController.text =
+            m.truncateToDouble() == m ? m.toInt().toString() : m.toStringAsFixed(2);
+      }
+      if (result.suggestedHsnSac != null &&
+          _hsnSacController.text.trim().isEmpty) {
+        _hsnSacController.text = result.suggestedHsnSac!.trim();
+      }
+      if (result.suggestedGstRate != null) {
+        final g = result.suggestedGstRate!;
+        _gstController.text =
+            g.truncateToDouble() == g ? g.toInt().toString() : g.toString();
+      }
+      if (result.suggestedSubCategory != null) {
+        for (final sub in _resolvedSubcategories) {
+          if (sub.toLowerCase() ==
+              result.suggestedSubCategory!.trim().toLowerCase()) {
+            _selectedSubCategory = sub;
+            break;
+          }
+        }
+      }
+    });
+
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    if (result.hasSuggestions) {
+      final filledName = result.suggestedName ?? _nameController.text.trim();
+      final filledUnit = result.suggestedUnit ?? _unitController.text.trim();
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            'Filled "$filledName" ($filledUnit) from barcode ${result.barcode}',
+          ),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } else {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            'Barcode ${result.barcode} (${_barcodeType.displayName}) attached. Enter name & unit to save.',
+          ),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      if (_nameController.text.trim().isEmpty) {
+        _nameFocusNode.requestFocus();
+      }
+    }
+  }
+
+  Future<void> _showExistingBarcodeMatchDialog(ProductItem existing) async {
+    final action = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        key: const ValueKey('barcode_existing_product_dialog'),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: const Text(
+          'Barcode Already in Inventory',
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '"${existing.name}" (${existing.unit}) already uses barcode ${existing.barcode ?? ''}.',
+              style: const TextStyle(fontSize: 14, height: 1.4),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Price: ₹${existing.price.toStringAsFixed(existing.price.truncateToDouble() == existing.price ? 0 : 2)} · Stock: ${existing.stockQuantity}',
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop('cancel'),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop('copy_details'),
+            child: const Text('Fill Name & Unit Only'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop('open_existing'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primaryBlue,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Edit Existing'),
+          ),
+        ],
+      ),
+    );
+
+    if (!mounted) return;
+    if (action == 'open_existing') {
+      await Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => EditProductPage(product: existing),
+        ),
+      );
+      return;
+    }
+
+    if (action == 'copy_details') {
+      setState(() {
+        _nameController.text = existing.name;
+        _selectedUnit = existing.unit;
+        _unitController.text = existing.unit;
+        if (_priceController.text.trim().isEmpty) {
+          _priceController.text =
+              existing.price.truncateToDouble() == existing.price
+                  ? existing.price.toInt().toString()
+                  : existing.price.toStringAsFixed(2);
+        }
+        if (existing.mrp != null && _mrpController.text.trim().isEmpty) {
+          _mrpController.text = existing.mrp!.truncateToDouble() == existing.mrp!
+              ? existing.mrp!.toInt().toString()
+              : existing.mrp!.toStringAsFixed(2);
+        }
+        if ((existing.hsnSac ?? '').isNotEmpty &&
+            _hsnSacController.text.trim().isEmpty) {
+          _hsnSacController.text = existing.hsnSac!;
+        }
+        _barcodeController.clear();
+        _barcodeError = null;
+        _scannedBarcodeConfirmed = false;
+      });
+    }
   }
 
   @override
@@ -349,15 +678,6 @@ class _AddProductPageState extends State<AddProductPage> {
       _selectedUnit = unit;
       _unitController.text = unit;
     });
-  }
-
-  void _showComingSoon() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Barcode scanning coming soon'),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
   }
 
   Future<void> _takePhoto() async {
@@ -450,8 +770,12 @@ class _AddProductPageState extends State<AddProductPage> {
         categoryHasItemCode: pattern.hasItemCode,
       );
 
-      if (showBarcode) {
-        final typedBarcode = _barcodeController.text.trim();
+      final typedBarcode = _barcodeController.text.trim();
+      final shouldPersistBarcode = !pattern.isService &&
+          pattern.hasItemCode &&
+          (showBarcode || (_scannedBarcodeConfirmed && typedBarcode.isNotEmpty));
+
+      if (shouldPersistBarcode) {
         if (typedBarcode.isNotEmpty) {
           final validation = BarcodeValidator.validate(
             typedBarcode,
@@ -474,7 +798,7 @@ class _AddProductPageState extends State<AddProductPage> {
           }
           finalBarcode = typedBarcode;
           finalBarcodeType = resolvedType.storageKey;
-        } else if (barcodeSettings.autoGenerateOnNewProduct) {
+        } else if (showBarcode && barcodeSettings.autoGenerateOnNewProduct) {
           final generated = await InjectionContainer.generateBarcodeUseCase(
             settings: barcodeSettings,
           );
@@ -488,13 +812,16 @@ class _AddProductPageState extends State<AddProductPage> {
       final parsedGst = double.tryParse(_gstController.text.trim());
       final effectiveTaxRate = (parsedGst ?? 18.0).clamp(0.0, 100.0);
       final trimmedHsnSac = _hsnSacController.text.trim();
+      final effectiveUnit = _unitController.text.trim().isNotEmpty
+          ? _unitController.text.trim()
+          : _selectedUnit;
 
       final product = ProductItem(
         id: 'prod_${DateTime.now().microsecondsSinceEpoch}',
         name: name,
         price: price,
         mrp: mrp,
-        unit: _selectedUnit,
+        unit: effectiveUnit,
         stockQuantity: stock ?? 0,
         category: pattern.categoryName,
         subCategory: _selectedSubCategory,
@@ -507,7 +834,7 @@ class _AddProductPageState extends State<AddProductPage> {
         itemCode: pattern.hasItemCode ? _itemCodeController.text.trim() : null,
         barcode: finalBarcode,
         barcodeType: finalBarcodeType,
-        iconEmoji: _selectedIcon,
+        iconEmoji: _selectedIcon.trim().isNotEmpty ? _selectedIcon.trim() : null,
         imagePath: _selectedImagePath,
         description: _descriptionController.text.trim().isNotEmpty
             ? _descriptionController.text.trim()
@@ -515,6 +842,21 @@ class _AddProductPageState extends State<AddProductPage> {
       );
 
       context.read<ProductsBloc>().add(AddProductEvent(product));
+
+      if (finalBarcode != null && finalBarcode.isNotEmpty) {
+        await InjectionContainer.barcodeCatalogDataSource.learnBarcode(
+          BarcodeCatalogEntry(
+            barcode: finalBarcode,
+            productName: name,
+            unit: effectiveUnit,
+            price: price,
+            mrp: mrp,
+            gstRate: effectiveTaxRate,
+            hsnSac: trimmedHsnSac.isNotEmpty ? trimmedHsnSac : null,
+            subCategory: _selectedSubCategory,
+          ),
+        );
+      }
 
       InjectionContainer.notificationManager.notifyProductAdded(
         productName: name,
@@ -528,6 +870,7 @@ class _AddProductPageState extends State<AddProductPage> {
         );
       }
 
+      if (!mounted) return;
       if (addAnother) {
         _nameController.clear();
         _priceController.clear();
@@ -542,10 +885,11 @@ class _AddProductPageState extends State<AddProductPage> {
           _selectedImagePath = null;
           _errorMessage = null;
           _barcodeError = null;
+          _scannedBarcodeConfirmed = false;
           _barcodeType = barcodeSettings.defaultType;
         });
       } else {
-        Navigator.of(context).maybePop();
+        Navigator.of(context).maybePop(product);
       }
     } finally {
       _isSaving = false;
@@ -574,11 +918,13 @@ class _AddProductPageState extends State<AddProductPage> {
             ? CommonAppBar(
                 title: pattern?.isService == true ? 'Add Service' : 'Add Product',
                 subtitle: pattern != null
-                    ? 'Adding to ${pattern.icon} ${pattern.categoryName}'
+                    ? (_isCustomCategory
+                        ? 'Adding to ${pattern.categoryName}'
+                        : 'Adding to ${pattern.icon} ${pattern.categoryName}')
                     : 'Catalogue item & pricing',
                 showBackButton: true,
                 backgroundColor: AppColors.background,
-                actions: pattern != null
+                actions: (pattern != null && !_isCustomCategory)
                     ? [
                         Padding(
                           padding: const EdgeInsets.only(right: 16),
@@ -622,7 +968,9 @@ class _AddProductPageState extends State<AddProductPage> {
   Widget _buildHeader(BuildContext context) {
     final pattern = _pattern!;
     final title = pattern.isService ? 'Add Service' : 'Add Product';
-    final subtitle = 'Adding to ${pattern.icon} ${pattern.categoryName}';
+    final subtitle = _isCustomCategory
+        ? 'Adding to ${pattern.categoryName}'
+        : 'Adding to ${pattern.icon} ${pattern.categoryName}';
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -657,21 +1005,22 @@ class _AddProductPageState extends State<AddProductPage> {
             ],
           ),
         ),
-        Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            color: pattern.isService
-                ? const Color(0xFFF3E8FF)
-                : const Color(0xFFE2E8F0),
-            shape: BoxShape.circle,
+        if (!_isCustomCategory)
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: pattern.isService
+                  ? const Color(0xFFF3E8FF)
+                  : const Color(0xFFE2E8F0),
+              shape: BoxShape.circle,
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              pattern.icon,
+              style: const TextStyle(fontSize: 22),
+            ),
           ),
-          alignment: Alignment.center,
-          child: Text(
-            pattern.icon,
-            style: const TextStyle(fontSize: 22),
-          ),
-        ),
       ],
     );
   }
@@ -731,8 +1080,10 @@ class _AddProductPageState extends State<AddProductPage> {
       ),
       child: Row(
         children: [
-          Text(pattern.icon, style: const TextStyle(fontSize: 20)),
-          const SizedBox(width: 10),
+          if (!_isCustomCategory) ...[
+            Text(pattern.icon, style: const TextStyle(fontSize: 20)),
+            const SizedBox(width: 10),
+          ],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -977,15 +1328,24 @@ class _AddProductPageState extends State<AddProductPage> {
               ],
 
               // Subcategory selection
-              if (pattern.subcategories.isNotEmpty) ...[
+              if (_resolvedSubcategories.isNotEmpty) ...[
                 Text('Subcategory', style: AppTextStyles.cardTitle),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
-                  children: pattern.subcategories.map((sub) {
+                  children: _resolvedSubcategories.map((sub) {
                     final isSel = _selectedSubCategory == sub;
+                    final subImg = _subCategoryImages[sub] ?? '';
                     return ChoiceChip(
+                      avatar: CategoryVisualWidget.hasVisual(subImg)
+                          ? CategoryVisualWidget(
+                              imageSource: subImg,
+                              size: 18,
+                              emojiSize: 14,
+                              borderRadius: 4,
+                            )
+                          : null,
                       label: Text(sub),
                       selected: isSel,
                       onSelected: (_) {
@@ -1042,6 +1402,7 @@ class _AddProductPageState extends State<AddProductPage> {
                   errorText: _barcodeError,
                   isGenerating: _isGeneratingBarcode,
                   onChanged: _onBarcodeChanged,
+                  onScanTap: _onScanIntoBarcodeFieldTap,
                   onGenerateTap: _onGenerateBarcode,
                   onClearTap: _onClearBarcode,
                 ),
@@ -1448,7 +1809,16 @@ class _AddProductPageState extends State<AddProductPage> {
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(color: const Color(0xFFBFDBFE)),
                       ),
-                      child: Text(_selectedIcon, style: const TextStyle(fontSize: 24)),
+                      child: _selectedIcon.trim().isNotEmpty
+                          ? Text(
+                              _selectedIcon,
+                              style: const TextStyle(fontSize: 24),
+                            )
+                          : const Icon(
+                              Icons.hide_image_outlined,
+                              size: 20,
+                              color: Color(0xFF94A3B8),
+                            ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -1594,26 +1964,98 @@ class _AddProductPageState extends State<AddProductPage> {
   }
 
   Widget _barcodeButton() {
-    return SizedBox(
-      width: double.infinity,
-      height: 48,
-      child: TextButton.icon(
-        onPressed: _showComingSoon,
-        icon: const Icon(Icons.crop_free, color: AppColors.primaryBlue, size: 20),
-        label: Align(
-          alignment: Alignment.centerLeft,
-          child: Text(
-            'Scan barcode to fill name and unit',
-            style: AppTextStyles.cardTitle.copyWith(fontSize: 13.5),
+    final scannedCode = _barcodeController.text.trim();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: double.infinity,
+          height: 48,
+          child: TextButton.icon(
+            key: const ValueKey('scan_barcode_fill_btn'),
+            onPressed: _isLookingUpBarcode ? null : _onScanBarcodeTap,
+            icon: _isLookingUpBarcode
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: AppColors.primaryBlue,
+                    ),
+                  )
+                : const Icon(
+                    Icons.crop_free,
+                    color: AppColors.primaryBlue,
+                    size: 20,
+                  ),
+            label: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                _isLookingUpBarcode
+                    ? 'Looking up barcode...'
+                    : 'Scan barcode to fill name and unit',
+                style: AppTextStyles.cardTitle.copyWith(fontSize: 13.5),
+              ),
+            ),
+            style: TextButton.styleFrom(
+              backgroundColor: AppColors.searchBarBg,
+              shape: RoundedRectangleBorder(
+                borderRadius: AppDimensions.borderRadiusLarge,
+              ),
+            ),
           ),
         ),
-        style: TextButton.styleFrom(
-          backgroundColor: AppColors.searchBarBg,
-          shape: RoundedRectangleBorder(
-            borderRadius: AppDimensions.borderRadiusLarge,
+        if (_scannedBarcodeConfirmed && scannedCode.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Container(
+            key: const ValueKey('scanned_barcode_badge'),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: const Color(0xFFEFF6FF),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: _barcodeError != null
+                    ? Colors.red.shade300
+                    : const Color(0xFFBFDBFE),
+              ),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.qr_code_2_rounded,
+                  size: 18,
+                  color: AppColors.primaryBlue,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    '$scannedCode (${_barcodeType.displayName})',
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.primaryBlue,
+                    ),
+                  ),
+                ),
+                InkWell(
+                  key: const ValueKey('clear_scanned_barcode_badge_btn'),
+                  onTap: _onClearBarcode,
+                  borderRadius: BorderRadius.circular(12),
+                  child: const Padding(
+                    padding: EdgeInsets.all(2),
+                    child: Icon(
+                      Icons.close,
+                      size: 16,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-      ),
+        ],
+      ],
     );
   }
 

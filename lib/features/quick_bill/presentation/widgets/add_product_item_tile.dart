@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/widgets/category_visual_widget.dart';
 import '../../../products/domain/entities/product_item.dart';
 
 /// Product and service catalogue card for Quick Bill.
@@ -16,6 +17,7 @@ class AddProductItemTile extends StatelessWidget {
   final VoidCallback onIncrement;
   final VoidCallback onDecrement;
   final bool isGridMode;
+  final bool hideFallbackIcon;
 
   const AddProductItemTile({
     super.key,
@@ -24,7 +26,16 @@ class AddProductItemTile extends StatelessWidget {
     required this.onIncrement,
     required this.onDecrement,
     this.isGridMode = false,
+    this.hideFallbackIcon = false,
   });
+
+  bool get _hasVisual {
+    final hasImg =
+        product.imagePath != null && File(product.imagePath!).existsSync();
+    final hasEmoji =
+        product.iconEmoji != null && product.iconEmoji!.trim().isNotEmpty;
+    return hasImg || hasEmoji || !hideFallbackIcon;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -64,6 +75,10 @@ class AddProductItemTile extends StatelessWidget {
     String fallbackEmoji = '📦',
   }) {
     final hasImg = product.imagePath != null && File(product.imagePath!).existsSync();
+    final emoji = product.iconEmoji?.trim() ?? '';
+    if (!hasImg && emoji.isEmpty && hideFallbackIcon) {
+      return const SizedBox.shrink();
+    }
     return Container(
       width: size,
       height: size,
@@ -82,9 +97,11 @@ class AddProductItemTile extends StatelessWidget {
                 fit: BoxFit.cover,
               ),
             )
-          : Text(
-              product.iconEmoji ?? fallbackEmoji,
-              style: TextStyle(fontSize: fontSize),
+          : CategoryVisualWidget(
+              imageSource: emoji.isNotEmpty ? emoji : fallbackEmoji,
+              size: size,
+              emojiSize: fontSize,
+              borderRadius: radius,
             ),
     );
   }
@@ -102,14 +119,16 @@ class AddProductItemTile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Service Icon Avatar / Photo
-            _buildThumbnail(
-              size: 48,
-              fontSize: 24,
-              radius: 12,
-              bgColor: const Color(0xFFF3E8FF),
-              fallbackEmoji: '✂️',
-            ),
-            const SizedBox(width: 12),
+            if (_hasVisual) ...[
+              _buildThumbnail(
+                size: 48,
+                fontSize: 24,
+                radius: 12,
+                bgColor: const Color(0xFFF3E8FF),
+                fallbackEmoji: '✂️',
+              ),
+              const SizedBox(width: 12),
+            ],
 
             // Service Title & Details
             Expanded(
@@ -234,14 +253,16 @@ class AddProductItemTile extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Product Emoji / Photo Thumbnail
-        _buildThumbnail(
-          size: 48,
-          fontSize: 24,
-          radius: 12,
-          bgColor: const Color(0xFFEEF4FF),
-          fallbackEmoji: '📦',
-        ),
-        const SizedBox(width: 12),
+        if (_hasVisual) ...[
+          _buildThumbnail(
+            size: 48,
+            fontSize: 24,
+            radius: 12,
+            bgColor: const Color(0xFFEEF4FF),
+            fallbackEmoji: '📦',
+          ),
+          const SizedBox(width: 12),
+        ],
 
         // Product Information
         Expanded(
@@ -511,43 +532,48 @@ class AddProductItemTile extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Top row: Emoji thumbnail + Save badge if applicable
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildThumbnail(
-              size: 44,
-              fontSize: 22,
-              radius: 10,
-              bgColor: const Color(0xFFEEF4FF),
-              fallbackEmoji: '📦',
-            ),
-            if (hasMrpDiscount)
-              Flexible(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE6F4EA),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Text(
-                    'SAVE ₹$savingsStr',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 9.5,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF137333),
+        if (_hasVisual || hasMrpDiscount) ...[
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (_hasVisual)
+                _buildThumbnail(
+                  size: 44,
+                  fontSize: 22,
+                  radius: 10,
+                  bgColor: const Color(0xFFEEF4FF),
+                  fallbackEmoji: '📦',
+                )
+              else
+                const SizedBox.shrink(),
+              if (hasMrpDiscount)
+                Flexible(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE6F4EA),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Text(
+                      'SAVE ₹$savingsStr',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF137333),
+                      ),
                     ),
                   ),
                 ),
-              ),
-          ],
-        ),
-        const SizedBox(height: 8),
+            ],
+          ),
+          const SizedBox(height: 8),
+        ],
 
         // Product Name (2 lines)
         SizedBox(

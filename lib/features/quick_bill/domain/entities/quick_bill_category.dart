@@ -1,25 +1,72 @@
 import 'package:flutter/material.dart';
 import '../../../account/domain/entities/onboarding_preferences.dart';
+import '../../data/datasources/catalog_categories_datasource.dart';
+import 'catalog_category_models.dart';
+
+/// Represents a single subcategory entry linked to a parent [catId] and carrying its own [image].
+class QuickBillSubCategoryItem {
+  final int subCatId;
+  final int catId;
+  final String name;
+  final String image;
+
+  const QuickBillSubCategoryItem({
+    required this.subCatId,
+    required this.catId,
+    required this.name,
+    required this.image,
+  });
+}
 
 /// Represents a single category item within a 4-column quick bill category section.
 class QuickBillCategoryItem {
   final String id;
+  final int? catId;
   final String title;
   final String iconEmoji;
+  final String? categoryImage;
   final Color backgroundColor;
   final String filterKey;
   final List<String> subCategories;
+  final List<QuickBillSubCategoryItem> subCategoryItems;
   final String? badge;
 
   const QuickBillCategoryItem({
     required this.id,
+    this.catId,
     required this.title,
     required this.iconEmoji,
+    this.categoryImage,
     required this.backgroundColor,
     required this.filterKey,
     this.subCategories = const ['All'],
+    this.subCategoryItems = const [],
     this.badge,
   });
+
+  /// Effective category image string (prefers JSON [categoryImage] over [iconEmoji]).
+  String get effectiveImage {
+    final img = categoryImage?.trim();
+    if (img != null && img.isNotEmpty) return img;
+    return iconEmoji;
+  }
+
+  /// Resolves the image string for a given [subCategoryName] from [subCategoryItems].
+  /// Returns empty string when a custom subcategory explicitly has no image.
+  String subCategoryImageFor(String subCategoryName) {
+    final lower = subCategoryName.toLowerCase().trim();
+    if (lower == 'all') {
+      return effectiveImage;
+    }
+    if (subCategoryItems.isNotEmpty) {
+      for (final sub in subCategoryItems) {
+        if (sub.name.toLowerCase().trim() == lower) {
+          return sub.image;
+        }
+      }
+    }
+    return effectiveImage;
+  }
 }
 
 /// Represents a banner item in the top horizontal carousel of AddProductsPage.
@@ -28,13 +75,17 @@ class QuickBillBannerItem {
   final String emoji;
   final List<Color> colors;
   final String targetItemId;
+  final int? targetCatId;
 
   const QuickBillBannerItem({
     required this.title,
     required this.emoji,
     required this.colors,
     required this.targetItemId,
+    this.targetCatId,
   });
+
+  String get image => emoji;
 }
 
 /// Represents a section of quick bill categories containing rows of 4 items each.
@@ -50,6 +101,49 @@ class QuickBillCategorySection {
 
 /// Curated category datasets for Retail/Vendor and Services models.
 class QuickBillCategoriesData {
+  static Map<String, BusinessCatalogBundle>? _externalBundles;
+
+  /// Registers parsed bundles from `assets/data/business_catalog_categories.json`.
+  static void registerExternalBundles(
+    Map<String, BusinessCatalogBundle> bundles,
+  ) {
+    _externalBundles = Map<String, BusinessCatalogBundle>.unmodifiable(bundles);
+  }
+
+  static void clearExternalBundles() {
+    _externalBundles = null;
+  }
+
+  static BusinessCatalogBundle? getExternalBundleFor(
+    String category,
+    BusinessType businessType, {
+    bool isCustomCategory = false,
+  }) {
+    if (isCustomCategory) return null;
+    final bundles = _externalBundles;
+    if (bundles == null) return null;
+    final resolvedKey = CatalogCategoriesDataSource.resolveCuratedCategoryKey(
+      category,
+      businessType,
+    );
+    if (resolvedKey == null) return null;
+    final modelKey =
+        businessType == BusinessType.services ? 'services' : 'vendor';
+    return bundles['$modelKey::${resolvedKey.toLowerCase()}'];
+  }
+
+  /// Returns `true` only when [category] is a hardcoded/curated business type.
+  static bool isCuratedBusinessCategory(
+    String category,
+    BusinessType businessType, {
+    bool isCustomCategory = false,
+  }) {
+    return CatalogCategoriesDataSource.isCuratedBusinessCategory(
+      category,
+      businessType,
+      isCustomCategory: isCustomCategory,
+    );
+  }
   // ──────────────────────────────────────────────────────────────────────────
   // VENDOR / RETAIL CATEGORIES
   // ──────────────────────────────────────────────────────────────────────────
@@ -1562,105 +1656,104 @@ class QuickBillCategoriesData {
 
   static List<QuickBillCategorySection> getSectionsForCategory(
     String category,
-    BusinessType businessType,
-  ) {
+    BusinessType businessType, {
+    bool isCustomCategory = false,
+  }) {
+    if (isCustomCategory) {
+      return const [];
+    }
+
+    final extBundle = getExternalBundleFor(
+      category,
+      businessType,
+      isCustomCategory: isCustomCategory,
+    );
+    if (extBundle != null) {
+      return CatalogCategoriesDataSource.bundleToSections(extBundle);
+    }
+
     final cat = category.toLowerCase().trim();
 
     if (businessType == BusinessType.services) {
-      if (cat.contains('it') ||
-          cat.contains('creative') ||
+      if (cat == 'it, creative, freelance & web' ||
+          cat.contains('it, creative') ||
           cat.contains('freelance') ||
-          cat.contains('web') ||
-          cat.contains('software')) {
+          cat == 'web development') {
         return getItCreativeSections();
       }
-      if (cat.contains('salon') ||
-          cat.contains('spa') ||
-          cat.contains('personal care') ||
-          cat.contains('beauty')) {
+      if (cat == 'salon, spa & personal care' ||
+          cat == 'salon & spa services' ||
+          cat.contains('salon') ||
+          cat.contains('spa')) {
         return getServicesSections();
       }
-      if (cat.contains('repair') ||
-          cat.contains('maintenance') ||
-          cat.contains('auto')) {
+      if (cat == 'repair & maintenance (auto/home)' ||
+          cat.contains('repair & maintenance')) {
         return getRepairSections();
       }
-      if (cat.contains('account') ||
-          cat.contains('legal') ||
-          cat.contains('consulting') ||
-          cat.contains('tax') ||
-          cat.contains('ca')) {
+      if (cat == 'accounting, legal & consulting' ||
+          cat.contains('accounting, legal')) {
         return getAccountingSections();
       }
-      if (cat.contains('education') ||
-          cat.contains('tuition') ||
-          cat.contains('coaching') ||
-          cat.contains('school')) {
+      if (cat == 'education, tuition & coaching' ||
+          cat.contains('education, tuition')) {
         return getEducationSections();
       }
-      if (cat.contains('health') ||
-          cat.contains('clinic') ||
-          cat.contains('diagnostic') ||
-          cat.contains('medical')) {
+      if (cat == 'healthcare, clinic & diagnostics' ||
+          cat.contains('healthcare, clinic')) {
         return getHealthcareSections();
       }
-      if (cat.contains('logistic') ||
-          cat.contains('transport') ||
-          cat.contains('delivery') ||
-          cat.contains('courier')) {
+      if (cat == 'logistics, transport & delivery' ||
+          cat.contains('logistics, transport')) {
         return getLogisticsSections();
       }
-      if (cat.contains('cleaning') ||
-          cat.contains('facility') ||
-          cat.contains('pest')) {
+      if (cat == 'cleaning & facility services' ||
+          cat.contains('cleaning & facility')) {
         return getCleaningSections();
       }
-      return getOtherServicesSections();
+      if (cat == 'other') {
+        return getOtherServicesSections();
+      }
+      return const [];
     }
 
     // Vendor / Retail model
-    if (cat.contains('mobile') ||
-        cat.contains('electronics') ||
-        cat.contains('computer')) {
+    if (cat == 'grocery & supermarket' || cat.contains('grocery')) {
+      return getGrocerySections();
+    }
+    if (cat == 'mobile, electronics & computers' ||
+        cat.contains('mobile, electronics')) {
       return getElectronicsSections();
     }
-    if (cat.contains('cloth') ||
-        cat.contains('apparel') ||
-        cat.contains('footwear') ||
-        cat.contains('fashion')) {
+    if (cat == 'clothing, apparel & footwear' ||
+        cat.contains('clothing, apparel')) {
       return getClothingSections();
     }
-    if (cat.contains('hardware') ||
-        cat.contains('electrical') ||
-        cat.contains('sanitary') ||
-        cat.contains('tools')) {
+    if (cat == 'hardware, electrical & sanitary' ||
+        cat.contains('hardware, electrical')) {
       return getHardwareSections();
     }
-    if (cat.contains('pharmacy') ||
-        cat.contains('medical') ||
-        cat.contains('chemist')) {
+    if (cat == 'pharmacy & medical store' ||
+        cat.contains('pharmacy & medical')) {
       return getPharmacySections();
     }
-    if (cat.contains('restaurant') ||
-        cat.contains('bakery') ||
-        cat.contains('cafe') ||
-        cat.contains('food')) {
+    if (cat == 'restaurant, bakery & cafe' ||
+        cat.contains('restaurant, bakery')) {
       return getRestaurantSections();
     }
-    if (cat.contains('wholesale') ||
-        cat.contains('fmcg') ||
-        cat.contains('distributor')) {
+    if (cat == 'wholesale distributor & fmcg' ||
+        cat.contains('wholesale distributor')) {
       return getWholesaleSections();
     }
-    if (cat.contains('book') ||
-        cat.contains('stationery')) {
+    if (cat == 'books & stationery store' ||
+        cat.contains('books & stationery')) {
       return getBooksStationerySections();
     }
-    if (cat.contains('other')) {
+    if (cat == 'other') {
       return getOtherVendorSections();
     }
 
-    return getGrocerySections();
+    return const [];
   }
 
   // ──────────────────────────────────────────────────────────────────────────
@@ -1669,16 +1762,29 @@ class QuickBillCategoriesData {
 
   static List<QuickBillBannerItem> getBannersForCategory(
     String category,
-    BusinessType businessType,
-  ) {
+    BusinessType businessType, {
+    bool isCustomCategory = false,
+  }) {
+    if (isCustomCategory) {
+      return const [];
+    }
+
+    final extBundle = getExternalBundleFor(
+      category,
+      businessType,
+      isCustomCategory: isCustomCategory,
+    );
+    if (extBundle != null) {
+      return CatalogCategoriesDataSource.bundleToBanners(extBundle);
+    }
+
     final cat = category.toLowerCase().trim();
 
     if (businessType == BusinessType.services) {
-      if (cat.contains('it') ||
-          cat.contains('creative') ||
+      if (cat == 'it, creative, freelance & web' ||
+          cat.contains('it, creative') ||
           cat.contains('freelance') ||
-          cat.contains('web') ||
-          cat.contains('software')) {
+          cat == 'web development') {
         return const [
           QuickBillBannerItem(
             title: 'Web & App\nDevelopment',
@@ -1707,10 +1813,10 @@ class QuickBillCategoriesData {
         ];
       }
 
-      if (cat.contains('salon') ||
-          cat.contains('spa') ||
-          cat.contains('personal care') ||
-          cat.contains('beauty')) {
+      if (cat == 'salon, spa & personal care' ||
+          cat == 'salon & spa services' ||
+          cat.contains('salon') ||
+          cat.contains('spa')) {
         return const [
           QuickBillBannerItem(
             title: 'Hair & Scalp\nSpecialist',
@@ -1733,9 +1839,8 @@ class QuickBillCategoriesData {
         ];
       }
 
-      if (cat.contains('repair') ||
-          cat.contains('maintenance') ||
-          cat.contains('auto')) {
+      if (cat == 'repair & maintenance (auto/home)' ||
+          cat.contains('repair & maintenance')) {
         return const [
           QuickBillBannerItem(
             title: 'Auto & Bike\nCare Center',
@@ -1758,11 +1863,8 @@ class QuickBillCategoriesData {
         ];
       }
 
-      if (cat.contains('account') ||
-          cat.contains('legal') ||
-          cat.contains('consulting') ||
-          cat.contains('tax') ||
-          cat.contains('ca')) {
+      if (cat == 'accounting, legal & consulting' ||
+          cat.contains('accounting, legal')) {
         return const [
           QuickBillBannerItem(
             title: 'GST & Tax\nFiling',
@@ -1785,10 +1887,8 @@ class QuickBillCategoriesData {
         ];
       }
 
-      if (cat.contains('education') ||
-          cat.contains('tuition') ||
-          cat.contains('coaching') ||
-          cat.contains('school')) {
+      if (cat == 'education, tuition & coaching' ||
+          cat.contains('education, tuition')) {
         return const [
           QuickBillBannerItem(
             title: 'Academic Coaching\n& Tuition',
@@ -1811,10 +1911,8 @@ class QuickBillCategoriesData {
         ];
       }
 
-      if (cat.contains('health') ||
-          cat.contains('clinic') ||
-          cat.contains('diagnostic') ||
-          cat.contains('medical')) {
+      if (cat == 'healthcare, clinic & diagnostics' ||
+          cat.contains('healthcare, clinic')) {
         return const [
           QuickBillBannerItem(
             title: 'Doctor & Clinic\nConsultations',
@@ -1837,10 +1935,8 @@ class QuickBillCategoriesData {
         ];
       }
 
-      if (cat.contains('logistic') ||
-          cat.contains('transport') ||
-          cat.contains('delivery') ||
-          cat.contains('courier')) {
+      if (cat == 'logistics, transport & delivery' ||
+          cat.contains('logistics, transport')) {
         return const [
           QuickBillBannerItem(
             title: 'Local & Express\nDelivery',
@@ -1863,9 +1959,8 @@ class QuickBillCategoriesData {
         ];
       }
 
-      if (cat.contains('cleaning') ||
-          cat.contains('facility') ||
-          cat.contains('pest')) {
+      if (cat == 'cleaning & facility services' ||
+          cat.contains('cleaning & facility')) {
         return const [
           QuickBillBannerItem(
             title: 'Home & Villa\nDeep Clean',
@@ -1888,32 +1983,63 @@ class QuickBillCategoriesData {
         ];
       }
 
+      if (cat == 'other') {
+        return const [
+          QuickBillBannerItem(
+            title: 'On-Demand Hourly\nAssistance',
+            emoji: '⏱️',
+            colors: [Color(0xFF2563EB), Color(0xFF1D4ED8)],
+            targetItemId: 'oth_s_hourly',
+          ),
+          QuickBillBannerItem(
+            title: 'Consultation &\nAdvisory',
+            emoji: '💼',
+            colors: [Color(0xFF8B5CF6), Color(0xFF6D28D9)],
+            targetItemId: 'oth_s_consult',
+          ),
+          QuickBillBannerItem(
+            title: 'Custom Milestone\nProjects',
+            emoji: '📋',
+            colors: [Color(0xFF10B981), Color(0xFF047857)],
+            targetItemId: 'oth_s_custom',
+          ),
+        ];
+      }
+      return const [];
+    }
+
+    // Vendor / Retail model
+    if (cat == 'grocery & supermarket' || cat.contains('grocery')) {
       return const [
         QuickBillBannerItem(
-          title: 'On-Demand Hourly\nAssistance',
-          emoji: '⏱️',
-          colors: [Color(0xFF2563EB), Color(0xFF1D4ED8)],
-          targetItemId: 'oth_s_hourly',
-        ),
-        QuickBillBannerItem(
-          title: 'Consultation &\nAdvisory',
-          emoji: '💼',
-          colors: [Color(0xFF8B5CF6), Color(0xFF6D28D9)],
-          targetItemId: 'oth_s_consult',
-        ),
-        QuickBillBannerItem(
-          title: 'Custom Milestone\nProjects',
-          emoji: '📋',
+          title: 'Fresh Wednesday\nBazaar',
+          emoji: '🥬',
           colors: [Color(0xFF10B981), Color(0xFF047857)],
-          targetItemId: 'oth_s_custom',
+          targetItemId: 'fresh_veg',
+        ),
+        QuickBillBannerItem(
+          title: 'The Daily\nStore',
+          emoji: '🌾',
+          colors: [Color(0xFFF59E0B), Color(0xFFD97706)],
+          targetItemId: 'atta_rice',
+        ),
+        QuickBillBannerItem(
+          title: 'Dairy, Breads\n& Breakfast',
+          emoji: '🥛',
+          colors: [Color(0xFF3B82F6), Color(0xFF1D4ED8)],
+          targetItemId: 'dairy_eggs',
+        ),
+        QuickBillBannerItem(
+          title: 'Snacks &\nBeverage Bar',
+          emoji: '🍪',
+          colors: [Color(0xFF8B5CF6), Color(0xFF6D28D9)],
+          targetItemId: 'biscuits',
         ),
       ];
     }
 
-    // Vendor / Retail model
-    if (cat.contains('mobile') ||
-        cat.contains('electronics') ||
-        cat.contains('computer')) {
+    if (cat == 'mobile, electronics & computers' ||
+        cat.contains('mobile, electronics')) {
       return const [
         QuickBillBannerItem(
           title: 'Mobile Hub &\nFlagships',
@@ -1942,10 +2068,8 @@ class QuickBillCategoriesData {
       ];
     }
 
-    if (cat.contains('cloth') ||
-        cat.contains('apparel') ||
-        cat.contains('footwear') ||
-        cat.contains('fashion')) {
+    if (cat == 'clothing, apparel & footwear' ||
+        cat.contains('clothing, apparel')) {
       return const [
         QuickBillBannerItem(
           title: 'Men\'s Trend\nCollection',
@@ -1968,10 +2092,8 @@ class QuickBillCategoriesData {
       ];
     }
 
-    if (cat.contains('hardware') ||
-        cat.contains('electrical') ||
-        cat.contains('sanitary') ||
-        cat.contains('tools')) {
+    if (cat == 'hardware, electrical & sanitary' ||
+        cat.contains('hardware, electrical')) {
       return const [
         QuickBillBannerItem(
           title: 'Power Tools &\nHardware',
@@ -1994,9 +2116,8 @@ class QuickBillCategoriesData {
       ];
     }
 
-    if (cat.contains('pharmacy') ||
-        cat.contains('medical') ||
-        cat.contains('chemist')) {
+    if (cat == 'pharmacy & medical store' ||
+        cat.contains('pharmacy & medical')) {
       return const [
         QuickBillBannerItem(
           title: 'Medicines &\nPrescriptions',
@@ -2019,10 +2140,8 @@ class QuickBillCategoriesData {
       ];
     }
 
-    if (cat.contains('restaurant') ||
-        cat.contains('bakery') ||
-        cat.contains('cafe') ||
-        cat.contains('food')) {
+    if (cat == 'restaurant, bakery & cafe' ||
+        cat.contains('restaurant, bakery')) {
       return const [
         QuickBillBannerItem(
           title: 'Fresh Brews &\nBeverages',
@@ -2094,7 +2213,7 @@ class QuickBillCategoriesData {
       ];
     }
 
-    if (cat.contains('other')) {
+    if (cat == 'other') {
       return const [
         QuickBillBannerItem(
           title: 'General Retail\nItems',
@@ -2111,33 +2230,7 @@ class QuickBillCategoriesData {
       ];
     }
 
-    // Default Grocery banners
-    return const [
-      QuickBillBannerItem(
-        title: 'Fresh Wednesday\nBazaar',
-        emoji: '🥬',
-        colors: [Color(0xFF10B981), Color(0xFF047857)],
-        targetItemId: 'fresh_veg',
-      ),
-      QuickBillBannerItem(
-        title: 'The Daily\nStore',
-        emoji: '🌾',
-        colors: [Color(0xFFF59E0B), Color(0xFFD97706)],
-        targetItemId: 'atta_rice',
-      ),
-      QuickBillBannerItem(
-        title: 'Dairy, Breads\n& Breakfast',
-        emoji: '🥛',
-        colors: [Color(0xFF3B82F6), Color(0xFF1D4ED8)],
-        targetItemId: 'dairy_eggs',
-      ),
-      QuickBillBannerItem(
-        title: 'Snacks &\nBeverage Bar',
-        emoji: '🍪',
-        colors: [Color(0xFF8B5CF6), Color(0xFF6D28D9)],
-        targetItemId: 'biscuits',
-      ),
-    ];
+    return const [];
   }
 }
 

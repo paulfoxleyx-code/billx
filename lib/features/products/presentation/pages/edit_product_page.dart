@@ -6,6 +6,7 @@ import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/di/injection_container.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/screen_size.dart';
+import '../../../../core/services/barcode_scanner_service.dart';
 import '../../../../core/tax/tax_rules_catalog.dart';
 import '../../../../core/widgets/common_app_bar.dart';
 import '../../../../core/widgets/unsaved_changes_dialog.dart';
@@ -14,6 +15,7 @@ import '../../../account/presentation/bloc/account_bloc.dart';
 import '../../../account/presentation/bloc/account_state.dart';
 import '../../data/datasources/catalog_json_loader.dart';
 import '../../domain/entities/product_item.dart';
+import '../../domain/services/barcode_payload_parser.dart';
 import '../../domain/services/barcode_validator.dart';
 import '../bloc/products_bloc.dart';
 import '../bloc/products_event.dart';
@@ -251,6 +253,24 @@ class _EditProductPageState extends State<EditProductPage> {
       _barcodeError = null;
       _barcodeType = settings.defaultType;
     });
+  }
+
+  Future<void> _onScanBarcode() async {
+    final scanned = await BarcodeScannerService.scanBarcode(
+      context,
+      title: 'Scan Product Barcode',
+      subtitle: 'Capture manufacturer or store barcode',
+    );
+    if (scanned == null || !mounted) return;
+    final parsed = BarcodePayloadParser.parseRaw(
+      scanned.code,
+      hintedType: scanned.type,
+    );
+    final code = parsed.barcode.trim();
+    if (code.isEmpty) return;
+
+    _barcodeController.text = code;
+    _onBarcodeChanged(code);
   }
 
   bool get _hasChanges {
@@ -678,6 +698,7 @@ class _EditProductPageState extends State<EditProductPage> {
             errorText: _barcodeError,
             isGenerating: _isGeneratingBarcode,
             onChanged: _onBarcodeChanged,
+            onScanTap: _onScanBarcode,
             onGenerateTap: _onGenerateBarcode,
             onClearTap: _onClearBarcode,
           ),

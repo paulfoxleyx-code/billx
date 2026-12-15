@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "schema": {
+    "barcode": "string",
+    "product_name": "string",
+    "unit": "string",
+    "brand": "string (optional)",
+    "mrp": "number (optional)",
+    "price": "number (optional)",
+    "gst_rate": "number (optional)",
+    "hsn_sac": "string (optional)",
+    "sub_category": "string (optional)"
+  },
+  "products": []
+}

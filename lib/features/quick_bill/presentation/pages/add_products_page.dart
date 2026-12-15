@@ -4,16 +4,22 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/di/injection_container.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/responsive_scaler.dart';
+import '../../../../core/services/barcode_scanner_service.dart';
+import '../../../../core/widgets/category_visual_widget.dart';
 import '../../../account/domain/entities/onboarding_preferences.dart';
 import '../../../account/presentation/bloc/account_bloc.dart';
 import '../../../account/presentation/bloc/account_state.dart';
 import '../../../account/presentation/pages/account_page.dart';
 import '../../../products/domain/entities/product_item.dart';
+import '../../../products/domain/services/barcode_payload_parser.dart';
 import '../../../products/presentation/bloc/products_bloc.dart';
 import '../../../products/presentation/bloc/products_event.dart';
 import '../../../products/presentation/bloc/products_state.dart';
+import '../../data/datasources/catalog_categories_datasource.dart';
+import '../../domain/entities/catalog_category_models.dart';
 import '../../domain/entities/quick_bill_category.dart';
 import '../../domain/entities/quick_bill_draft.dart';
 import '../bloc/quick_bill_bloc.dart';
@@ -21,6 +27,7 @@ import '../bloc/quick_bill_event.dart';
 import '../bloc/quick_bill_state.dart';
 import '../widgets/add_product_item_tile.dart';
 import '../widgets/add_products_search_bar.dart';
+import '../widgets/custom_categories_sheet.dart';
 import '../../../products/presentation/pages/add_product_page.dart';
 import 'category_products_page.dart';
 import 'quick_counter_bill_page.dart';
@@ -34,6 +41,7 @@ import 'quick_counter_bill_page.dart';
 class AddProductsPage extends StatefulWidget {
   final BusinessType? initialBusinessType;
   final String? initialCategory;
+  final bool? isCustomCategory;
   final bool showBackButton;
   final bool openedFromQuickBill;
   final VoidCallback? onAvatarTap;
@@ -43,6 +51,7 @@ class AddProductsPage extends StatefulWidget {
     super.key,
     this.initialBusinessType,
     this.initialCategory,
+    this.isCustomCategory,
     this.showBackButton = true,
     this.openedFromQuickBill = false,
     this.onAvatarTap,
@@ -56,6 +65,8 @@ class AddProductsPage extends StatefulWidget {
 class _AddProductsPageState extends State<AddProductsPage> {
   late BusinessType _activeBusinessType;
   late String _activeCategory;
+  bool _isCustomCategory = false;
+  BusinessCatalogBundle? _customCatalogBundle;
   late final TextEditingController _searchController;
   bool _initialized = false;
 
@@ -74,6 +85,29 @@ class _AddProductsPageState extends State<AddProductsPage> {
         (_activeBusinessType == BusinessType.services
             ? 'Salon, Spa & Personal Care'
             : 'Grocery & Supermarket');
+    _isCustomCategory = _resolveIsCustom(
+      _activeCategory,
+      _activeBusinessType,
+      explicitFlag: widget.isCustomCategory,
+    );
+  }
+
+  bool _resolveIsCustom(
+    String category,
+    BusinessType businessType, {
+    bool? explicitFlag,
+  }) {
+    if (explicitFlag == true) return true;
+    if (explicitFlag == false) {
+      return !QuickBillCategoriesData.isCuratedBusinessCategory(
+        category,
+        businessType,
+      );
+    }
+    return !QuickBillCategoriesData.isCuratedBusinessCategory(
+      category,
+      businessType,
+    );
   }
 
   @override
@@ -85,6 +119,25 @@ class _AddProductsPageState extends State<AddProductsPage> {
     }
   }
 
+  Future<void> _loadCatalogData() async {
+    final ds = InjectionContainer.catalogCategoriesDataSource;
+    if (!ds.isLoaded) {
+      await ds.ensureLoaded();
+      if (mounted) setState(() {});
+    }
+    if (_isCustomCategory) {
+      final customBundle = await ds.getCustomBundle(
+        businessType: _activeBusinessType,
+        businessCategory: _activeCategory,
+      );
+      if (mounted) {
+        setState(() => _customCatalogBundle = customBundle);
+      }
+    } else if (_customCatalogBundle != null) {
+      setState(() => _customCatalogBundle = null);
+    }
+  }
+
   void _checkAndInitFromBloc() {
     if (widget.initialBusinessType != null) {
       final bType = widget.initialBusinessType!;
@@ -92,9 +145,24 @@ class _AddProductsPageState extends State<AddProductsPage> {
           (bType == BusinessType.services
               ? 'Salon, Spa & Personal Care'
               : 'Grocery & Supermarket');
+      bool? accCustomFlag;
+      try {
+        final accState = context.read<AccountBloc>().state;
+        if (accState is AccountLoadedState &&
+            accState.preferences.businessCategory.toLowerCase().trim() ==
+                category.toLowerCase().trim()) {
+          accCustomFlag = accState.preferences.isCustomCategory;
+        }
+      } catch (_) {}
+
       setState(() {
         _activeBusinessType = bType;
         _activeCategory = category;
+        _isCustomCategory = _resolveIsCustom(
+          category,
+          bType,
+          explicitFlag: widget.isCustomCategory ?? accCustomFlag,
+        );
       });
       context.read<ProductsBloc>().add(
         LoadProductsEvent(
@@ -102,6 +170,7 @@ class _AddProductsPageState extends State<AddProductsPage> {
           category: category,
         ),
       );
+      _loadCatalogData();
       return;
     }
 
@@ -110,8 +179,9 @@ class _AddProductsPageState extends State<AddProductsPage> {
       if (accountState is AccountLoadedState) {
         final prefs = accountState.preferences;
         final bType = prefs.businessType;
-        final category = (widget.initialCategory != null &&
-                widget.initialCategory!.isNotEmpty)
+        final hasInitCat = widget.initialCategory != null &&
+            widget.initialCategory!.isNotEmpty;
+        final category = hasInitCat
             ? widget.initialCategory!
             : (prefs.businessCategory.isNotEmpty
                 ? prefs.businessCategory
@@ -122,6 +192,13 @@ class _AddProductsPageState extends State<AddProductsPage> {
         setState(() {
           _activeBusinessType = bType;
           _activeCategory = category;
+          _isCustomCategory = _resolveIsCustom(
+            category,
+            bType,
+            explicitFlag: hasInitCat
+                ? widget.isCustomCategory
+                : (widget.isCustomCategory ?? prefs.isCustomCategory),
+          );
         });
         context.read<ProductsBloc>().add(
           LoadProductsEvent(
@@ -129,10 +206,13 @@ class _AddProductsPageState extends State<AddProductsPage> {
             category: category,
           ),
         );
+        _loadCatalogData();
+        return;
       }
     } catch (_) {
       // In standalone tests where AccountBloc is not in widget tree
     }
+    _loadCatalogData();
   }
 
   @override
@@ -178,13 +258,16 @@ class _AddProductsPageState extends State<AddProductsPage> {
 
   Future<void> _openAddProductPage({
     String? initialName,
+    String? initialBarcode,
   }) async {
     final result = await Navigator.of(context).push<ProductItem>(
       MaterialPageRoute(
         builder: (_) => AddProductPage(
           category: _activeCategory,
           businessType: _activeBusinessType,
+          isCustomCategory: _isCustomCategory,
           initialName: initialName,
+          initialBarcode: initialBarcode,
         ),
       ),
     );
@@ -197,6 +280,71 @@ class _AddProductsPageState extends State<AddProductsPage> {
         ),
       );
     }
+  }
+
+  Future<void> _scanBarcodeForBilling(BuildContext context) async {
+    final scanned = await BarcodeScannerService.scanBarcode(
+      context,
+      title: 'Scan Product Barcode',
+      subtitle: 'Scan barcode to search or add item',
+    );
+    if (scanned == null || !mounted || !context.mounted) return;
+    final parsed = BarcodePayloadParser.parseRaw(
+      scanned.code,
+      hintedType: scanned.type,
+    );
+    final code = parsed.barcode.trim();
+    if (code.isEmpty) return;
+
+    setState(() {
+      _searchController.text = code;
+    });
+    context.read<ProductsBloc>().add(SearchProductsEvent(code));
+  }
+
+  Future<void> _openCustomCategoriesSheet() async {
+    final updated = await CustomCategoriesSheet.show(
+      context,
+      businessType: _activeBusinessType,
+      businessCategory: _activeCategory,
+      initialBundle: _customCatalogBundle,
+    );
+    if (updated != null && mounted) {
+      setState(() {
+        _customCatalogBundle = updated;
+      });
+    }
+  }
+
+  Widget _buildManageCustomCategoriesButton() {
+    final hasCustomCats =
+        _customCatalogBundle != null && _customCatalogBundle!.categories.isNotEmpty;
+    return SizedBox(
+      height: 38,
+      child: OutlinedButton.icon(
+        key: const Key('manage_custom_categories_btn'),
+        onPressed: _openCustomCategoriesSheet,
+        icon: Icon(
+          hasCustomCats ? Icons.category_outlined : Icons.data_object,
+          size: 16,
+        ),
+        label: Text(
+          hasCustomCats ? 'Manage Categories' : 'Set Categories / JSON',
+          style: const TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: const Color(0xFF0F3E99),
+          side: const BorderSide(color: Color(0xFFBFDBFE)),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(8),
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _buildAddProductButton(BuildContext context) {
@@ -256,12 +404,23 @@ class _AddProductsPageState extends State<AddProductsPage> {
             setState(() {});
             context.read<ProductsBloc>().add(SearchProductsEvent(query));
           },
+          onScanBarcode: _activeBusinessType == BusinessType.services
+              ? null
+              : () => _scanBarcodeForBilling(context),
         ),
         const SizedBox(height: 12),
 
         Align(
           alignment: Alignment.centerLeft,
-          child: _buildAddProductButton(context),
+          child: Wrap(
+            spacing: 10,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              _buildAddProductButton(context),
+              if (_isCustomCategory) _buildManageCustomCategoriesButton(),
+            ],
+          ),
         ),
         const SizedBox(height: 16),
 
@@ -327,10 +486,36 @@ class _AddProductsPageState extends State<AddProductsPage> {
     return category;
   }
 
+  List<QuickBillCategorySection> get _activeSections {
+    if (_isCustomCategory) {
+      final bundle = _customCatalogBundle;
+      if (bundle == null || bundle.categories.isEmpty) {
+        return const [];
+      }
+      return CatalogCategoriesDataSource.bundleToSections(bundle);
+    }
+    return QuickBillCategoriesData.getSectionsForCategory(
+      _activeCategory,
+      _activeBusinessType,
+    );
+  }
+
+  List<QuickBillBannerItem> get _activeBanners {
+    if (_isCustomCategory) {
+      return const [];
+    }
+    return QuickBillCategoriesData.getBannersForCategory(
+      _activeCategory,
+      _activeBusinessType,
+    );
+  }
+
+  bool get _hasAnyCatalogSections => _activeSections.isNotEmpty;
+
   // Business Category Badge showing user's selected business type
   Widget _buildBusinessCategoryBadge() {
     final isServices = _activeBusinessType == BusinessType.services;
-    final emoji = _getCategoryEmoji(_activeCategory);
+    final emoji = _isCustomCategory ? '' : _getCategoryEmoji(_activeCategory);
     final label = _getCategoryBadgeLabel(_activeCategory);
 
     return InkWell(
@@ -349,7 +534,13 @@ class _AddProductsPageState extends State<AddProductsPage> {
           crossAxisAlignment: WrapCrossAlignment.center,
           spacing: 6,
           children: [
-            Text(emoji, style: const TextStyle(fontSize: 13)),
+            if (CategoryVisualWidget.hasVisual(emoji))
+              CategoryVisualWidget(
+                imageSource: emoji,
+                size: 16,
+                emojiSize: 13,
+                borderRadius: 4,
+              ),
             Text(
               label,
               style: TextStyle(
@@ -375,7 +566,7 @@ class _AddProductsPageState extends State<AddProductsPage> {
 
   void _showCategoryPickerSheet(BuildContext context) {
     final isServices = _activeBusinessType == BusinessType.services;
-    final categories = isServices
+    final baseCategories = isServices
         ? const [
             'IT, Creative, Freelance & Web',
             'Salon, Spa & Personal Care',
@@ -398,6 +589,16 @@ class _AddProductsPageState extends State<AddProductsPage> {
             'Books & Stationery Store',
             'Other',
           ];
+
+    final categories = <String>[
+      if (_isCustomCategory &&
+          _activeCategory.trim().isNotEmpty &&
+          !baseCategories.any(
+            (c) => c.toLowerCase() == _activeCategory.toLowerCase().trim(),
+          ))
+        _activeCategory,
+      ...baseCategories,
+    ];
 
     showModalBottomSheet<void>(
       context: context,
@@ -446,10 +647,27 @@ class _AddProductsPageState extends State<AddProductsPage> {
                       final cat = categories[index];
                       final isSelected =
                           cat.toLowerCase() == _activeCategory.toLowerCase();
-                      final emoji = _getCategoryEmoji(cat);
+                      final isCustomChoice = !QuickBillCategoriesData
+                              .isCuratedBusinessCategory(
+                            cat,
+                            _activeBusinessType,
+                          ) ||
+                          cat == 'Other';
+                      final emoji = isCustomChoice ? '' : _getCategoryEmoji(cat);
 
                       return ListTile(
-                        leading: Text(emoji, style: const TextStyle(fontSize: 20)),
+                        leading: CategoryVisualWidget.hasVisual(emoji)
+                            ? CategoryVisualWidget(
+                                imageSource: emoji,
+                                size: 24,
+                                emojiSize: 20,
+                                borderRadius: 6,
+                              )
+                            : const Icon(
+                                Icons.storefront_outlined,
+                                size: 20,
+                                color: Color(0xFF64748B),
+                              ),
                         title: Text(
                           _getCategoryBadgeLabel(cat),
                           style: TextStyle(
@@ -475,6 +693,11 @@ class _AddProductsPageState extends State<AddProductsPage> {
                           if (!isSelected) {
                             setState(() {
                               _activeCategory = cat;
+                              _isCustomCategory = _resolveIsCustom(
+                                cat,
+                                _activeBusinessType,
+                                explicitFlag: cat == 'Other' ? true : null,
+                              );
                             });
                             context.read<ProductsBloc>().add(
                               LoadProductsEvent(
@@ -482,6 +705,7 @@ class _AddProductsPageState extends State<AddProductsPage> {
                                 category: cat,
                               ),
                             );
+                            _loadCatalogData();
                           }
                         },
                       );
@@ -513,6 +737,7 @@ class _AddProductsPageState extends State<AddProductsPage> {
           product: service,
           quantity: qty,
           isGridMode: false,
+          hideFallbackIcon: _isCustomCategory,
           onDecrement: () => _updateQuantity(context, service, qty - 1),
           onIncrement: () => _updateQuantity(context, service, qty + 1),
         );
@@ -553,6 +778,7 @@ class _AddProductsPageState extends State<AddProductsPage> {
                       product: product,
                       quantity: qty,
                       isGridMode: true,
+                      hideFallbackIcon: _isCustomCategory,
                       onDecrement: () =>
                           _updateQuantity(context, product, qty - 1),
                       onIncrement: () =>
@@ -584,22 +810,24 @@ class _AddProductsPageState extends State<AddProductsPage> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Container(
-            width: 58,
-            height: 58,
-            decoration: BoxDecoration(
-              color: const Color(0xFFEFF6FF),
-              shape: BoxShape.circle,
-              border: Border.all(color: const Color(0xFFBFDBFE)),
-            ),
-            child: Center(
-              child: Text(
-                _getCategoryEmoji(_activeCategory),
-                style: const TextStyle(fontSize: 28),
+          if (!_isCustomCategory) ...[
+            Container(
+              width: 58,
+              height: 58,
+              decoration: BoxDecoration(
+                color: const Color(0xFFEFF6FF),
+                shape: BoxShape.circle,
+                border: Border.all(color: const Color(0xFFBFDBFE)),
+              ),
+              child: Center(
+                child: Text(
+                  _getCategoryEmoji(_activeCategory),
+                  style: const TextStyle(fontSize: 28),
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 14),
+            const SizedBox(height: 14),
+          ],
           Text(
             isServices ? 'No Services Added Yet' : 'No Products Added Yet',
             style: const TextStyle(
@@ -672,7 +900,14 @@ class _AddProductsPageState extends State<AddProductsPage> {
           ),
           const SizedBox(height: 18),
           ElevatedButton.icon(
-            onPressed: () => _openAddProductPage(initialName: query),
+            onPressed: () {
+              final looksLikeBarcode =
+                  BarcodePayloadParser.isLookupEligibleManufacturerGtin(query);
+              _openAddProductPage(
+                initialName: looksLikeBarcode ? null : query,
+                initialBarcode: looksLikeBarcode ? query : null,
+              );
+            },
             icon: const Icon(Icons.add_rounded, size: 18),
             label: Text('Add "$query" as $label'),
             style: ElevatedButton.styleFrom(
@@ -709,6 +944,7 @@ class _AddProductsPageState extends State<AddProductsPage> {
         builder: (_) => CategoryProductsPage(
           category: category,
           businessType: _activeBusinessType,
+          isCustomCategory: _isCustomCategory,
         ),
       ),
     );
@@ -717,10 +953,10 @@ class _AddProductsPageState extends State<AddProductsPage> {
   /// Carousel of featured store / service banners
   Widget _buildShopByStoreCarousel(BuildContext context) {
     final isServices = _activeBusinessType == BusinessType.services;
-    final banners = QuickBillCategoriesData.getBannersForCategory(
-      _activeCategory,
-      _activeBusinessType,
-    );
+    final banners = _activeBanners;
+    if (banners.isEmpty) {
+      return const SizedBox.shrink();
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -747,17 +983,17 @@ class _AddProductsPageState extends State<AddProductsPage> {
               final colors = banner.colors;
               return InkWell(
                 onTap: () {
-                  final sections =
-                      QuickBillCategoriesData.getSectionsForCategory(
-                    _activeCategory,
-                    _activeBusinessType,
+                  final sections = _activeSections;
+                  if (sections.isEmpty) return;
+                  final allItems = sections.expand((s) => s.items).toList();
+                  if (allItems.isEmpty) return;
+                  final item = allItems.firstWhere(
+                    (i) =>
+                        (banner.targetCatId != null &&
+                            i.catId == banner.targetCatId) ||
+                        i.id == banner.targetItemId,
+                    orElse: () => allItems.first,
                   );
-                  final item = sections
-                      .expand((s) => s.items)
-                      .firstWhere(
-                        (i) => i.id == banner.targetItemId,
-                        orElse: () => sections.first.items.first,
-                      );
                   _openCategoryProductsPage(context, item);
                 },
                 borderRadius: BorderRadius.circular(16),
@@ -786,9 +1022,11 @@ class _AddProductsPageState extends State<AddProductsPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        banner.emoji,
-                        style: const TextStyle(fontSize: 24),
+                      CategoryVisualWidget(
+                        imageSource: banner.image,
+                        size: 32,
+                        emojiSize: 24,
+                        borderRadius: 8,
                       ),
                       Flexible(
                         child: Text(
@@ -816,10 +1054,10 @@ class _AddProductsPageState extends State<AddProductsPage> {
 
   /// 4-Column category sections (4 items per row)
   Widget _build4ColumnCategorySections(BuildContext context) {
-    final sections = QuickBillCategoriesData.getSectionsForCategory(
-      _activeCategory,
-      _activeBusinessType,
-    );
+    final sections = _activeSections;
+    if (sections.isEmpty) {
+      return const SizedBox.shrink();
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -865,6 +1103,39 @@ class _AddProductsPageState extends State<AddProductsPage> {
     BuildContext context,
     QuickBillCategoryItem item,
   ) {
+    final imageSource =
+        item.categoryImage ?? (_isCustomCategory ? '' : item.iconEmoji);
+    final hasImage = CategoryVisualWidget.hasVisual(imageSource);
+
+    if (!hasImage) {
+      // Custom category configured without an image -> render clean text-only tile
+      return InkWell(
+        onTap: () => _openCategoryProductsPage(context, item),
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF8FAFC),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            item.title,
+            textAlign: TextAlign.center,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF1E293B),
+              height: 1.2,
+            ),
+          ),
+        ),
+      );
+    }
+
     return InkWell(
       onTap: () => _openCategoryProductsPage(context, item),
       borderRadius: BorderRadius.circular(14),
@@ -891,9 +1162,11 @@ class _AddProductsPageState extends State<AddProductsPage> {
               child: Stack(
                 children: [
                   Center(
-                    child: Text(
-                      item.iconEmoji,
-                      style: const TextStyle(fontSize: 28),
+                    child: CategoryVisualWidget(
+                      imageSource: imageSource,
+                      size: 46,
+                      emojiSize: 28,
+                      borderRadius: 10,
                     ),
                   ),
                   if (item.badge != null)
@@ -983,13 +1256,17 @@ class _AddProductsPageState extends State<AddProductsPage> {
                 2,
               ),
           ] else ...[
-            // 1. Featured Shop by Store carousel
-            _buildShopByStoreCarousel(context),
-            const SizedBox(height: 20),
+            if (_activeBanners.isNotEmpty) ...[
+              // 1. Featured Shop by Store carousel
+              _buildShopByStoreCarousel(context),
+              const SizedBox(height: 20),
+            ],
 
-            // 2. 4-Column Category Hub
-            _build4ColumnCategorySections(context),
-            const SizedBox(height: 8),
+            if (_hasAnyCatalogSections) ...[
+              // 2. 4-Column Category Hub
+              _build4ColumnCategorySections(context),
+              const SizedBox(height: 8),
+            ],
 
             // 3. Quick Favorites / Frequently Billed Items
             Row(
@@ -1093,10 +1370,14 @@ class _AddProductsPageState extends State<AddProductsPage> {
                     2,
                   ),
               ] else ...[
-                _buildShopByStoreCarousel(context),
-                const SizedBox(height: 20),
-                _build4ColumnCategorySections(context),
-                const SizedBox(height: 12),
+                if (_activeBanners.isNotEmpty) ...[
+                  _buildShopByStoreCarousel(context),
+                  const SizedBox(height: 20),
+                ],
+                if (_hasAnyCatalogSections) ...[
+                  _build4ColumnCategorySections(context),
+                  const SizedBox(height: 12),
+                ],
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -1224,31 +1505,38 @@ class _AddProductsPageState extends State<AddProductsPage> {
                 ),
               ),
             ] else ...[
-              // 2-Column Split: Left = Shop by Store & Categories, Right = Frequently Billed Items
+              // 2-Column Split when curated/custom category sections exist;
+              // Full-width catalogue when custom business has no category sections.
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Left Column: Shop by Store & Categories Hub
-                  Expanded(
-                    flex: 5,
-                    child: Container(
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: AppColors.background,
-                        borderRadius: AppDimensions.borderRadiusLarge,
-                        border: Border.all(color: AppColors.cardBorder),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _buildShopByStoreCarousel(context),
-                          const SizedBox(height: 20),
-                          _build4ColumnCategorySections(context),
-                        ],
+                  if (_activeBanners.isNotEmpty || _hasAnyCatalogSections) ...[
+                    // Left Column: Shop by Store & Categories Hub
+                    Expanded(
+                      flex: 5,
+                      child: Container(
+                        padding: const EdgeInsets.all(20),
+                        decoration: BoxDecoration(
+                          color: AppColors.background,
+                          borderRadius: AppDimensions.borderRadiusLarge,
+                          border: Border.all(color: AppColors.cardBorder),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (_activeBanners.isNotEmpty) ...[
+                              _buildShopByStoreCarousel(context),
+                              if (_hasAnyCatalogSections)
+                                const SizedBox(height: 20),
+                            ],
+                            if (_hasAnyCatalogSections)
+                              _build4ColumnCategorySections(context),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 18),
+                    const SizedBox(width: 18),
+                  ],
 
                   // Right Column: Frequently Billed Items
                   Expanded(
@@ -1428,10 +1716,17 @@ class _AddProductsPageState extends State<AddProductsPage> {
                       SearchProductsEvent(query),
                     );
                   },
+                  onScanBarcode: _activeBusinessType == BusinessType.services
+                      ? null
+                      : () => _scanBarcodeForBilling(context),
                 ),
               ),
               const SizedBox(width: 10),
               _buildAddProductButton(context),
+              if (_isCustomCategory) ...[
+                const SizedBox(width: 8),
+                _buildManageCustomCategoriesButton(),
+              ],
               const SizedBox(width: 14),
               Container(
                 padding: const EdgeInsets.symmetric(

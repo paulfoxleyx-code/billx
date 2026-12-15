@@ -30,6 +30,7 @@ void main() async {
     sharedPreferences: prefs,
     preferencesDataSource: prefDataSource,
   );
+  await InjectionContainer.catalogCategoriesDataSource.ensureLoaded();
 
   if (!kIsWeb &&
       (defaultTargetPlatform == TargetPlatform.android ||

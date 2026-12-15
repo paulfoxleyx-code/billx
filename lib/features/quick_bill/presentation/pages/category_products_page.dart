@@ -1,8 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import '../../../../core/config/feature_flags.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/widgets/category_visual_widget.dart';
 import '../../../account/domain/entities/onboarding_preferences.dart';
 import '../../../account/presentation/bloc/account_bloc.dart';
 import '../../../account/presentation/bloc/account_state.dart';
@@ -27,11 +30,13 @@ import '../widgets/quick_bill_cart_bar.dart';
 class CategoryProductsPage extends StatefulWidget {
   final QuickBillCategoryItem category;
   final BusinessType? businessType;
+  final bool isCustomCategory;
 
   const CategoryProductsPage({
     super.key,
     required this.category,
     this.businessType,
+    this.isCustomCategory = false,
   });
 
   @override
@@ -685,6 +690,7 @@ class _CategoryProductsPageState extends State<CategoryProductsPage> {
                 builder: (_) => AddProductPage(
                   category: widget.category.title,
                   businessType: _effectiveBusinessType,
+                  isCustomCategory: widget.isCustomCategory,
                 ),
               ),
             );
@@ -723,6 +729,8 @@ class _CategoryProductsPageState extends State<CategoryProductsPage> {
         itemBuilder: (context, index) {
           final subCat = subcategories[index];
           final isSelected = subCat == _selectedSubCategory;
+          final subImage = widget.category.subCategoryImageFor(subCat);
+          final hasSubVisual = CategoryVisualWidget.hasVisual(subImage);
 
           return InkWell(
             onTap: () => setState(() => _selectedSubCategory = subCat),
@@ -748,24 +756,27 @@ class _CategoryProductsPageState extends State<CategoryProductsPage> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // Icon
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? widget.category.backgroundColor
-                          : const Color(0xFFF1F5F9),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Center(
-                      child: Text(
-                        widget.category.iconEmoji,
-                        style: const TextStyle(fontSize: 18),
+                  if (hasSubVisual) ...[
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? widget.category.backgroundColor
+                            : const Color(0xFFF1F5F9),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Center(
+                        child: CategoryVisualWidget(
+                          imageSource: subImage,
+                          size: 28,
+                          emojiSize: 18,
+                          borderRadius: 14,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 6),
+                    const SizedBox(height: 6),
+                  ],
 
                   // Label
                   Text(
@@ -835,6 +846,15 @@ class _CategoryProductsPageState extends State<CategoryProductsPage> {
         ? (((product.mrp! - product.price) / product.mrp!) * 100).round()
         : 0;
 
+    final hasFileImg = product.imagePath != null && File(product.imagePath!).existsSync();
+    final visual = (product.iconEmoji != null && product.iconEmoji!.trim().isNotEmpty)
+        ? product.iconEmoji!.trim()
+        : (widget.isCustomCategory
+            ? ''
+            : widget.category.subCategoryImageFor(product.subCategory ?? 'All'));
+    final showVisualHeader =
+        hasFileImg || CategoryVisualWidget.hasVisual(visual) || !widget.isCustomCategory;
+
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -851,74 +871,89 @@ class _CategoryProductsPageState extends State<CategoryProductsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Image / Emoji Display Box
-          Container(
-            height: 80,
-            width: double.infinity,
-            decoration: const BoxDecoration(
-              color: Color(0xFFF8FAFC),
-              borderRadius: BorderRadius.vertical(top: Radius.circular(13)),
-            ),
-            child: Stack(
-              children: [
-                Center(
-                  child: Text(
-                    product.iconEmoji ?? widget.category.iconEmoji,
-                    style: const TextStyle(fontSize: 36),
+          // Image / Emoji Display Box (omitted for custom categories without images)
+          if (showVisualHeader)
+            Container(
+              height: 80,
+              width: double.infinity,
+              decoration: const BoxDecoration(
+                color: Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.vertical(top: Radius.circular(13)),
+              ),
+              child: Stack(
+                children: [
+                  Center(
+                    child: hasFileImg
+                        ? ClipRRect(
+                            borderRadius: const BorderRadius.vertical(
+                              top: Radius.circular(13),
+                            ),
+                            child: Image.file(
+                              File(product.imagePath!),
+                              width: double.infinity,
+                              height: 80,
+                              fit: BoxFit.cover,
+                            ),
+                          )
+                        : CategoryVisualWidget(
+                            imageSource: visual,
+                            size: 64,
+                            emojiSize: 36,
+                            borderRadius: 10,
+                          ),
                   ),
-                ),
-                // Veg Indicator (for vendor/food products only, not services)
-                if (!_isServices && !product.isService)
-                  Positioned(
-                    top: 8,
-                    left: 8,
-                    child: Container(
-                      width: 14,
-                      height: 14,
-                      decoration: BoxDecoration(
-                        border: Border.all(color: const Color(0xFF16A34A)),
-                        borderRadius: BorderRadius.circular(3),
-                        color: Colors.white,
-                      ),
-                      child: Center(
-                        child: Container(
-                          width: 6,
-                          height: 6,
-                          decoration: const BoxDecoration(
-                            color: Color(0xFF16A34A),
-                            shape: BoxShape.circle,
+                  // Veg Indicator (for vendor/food products only, not services)
+                  if (!_isServices && !product.isService)
+                    Positioned(
+                      top: 8,
+                      left: 8,
+                      child: Container(
+                        width: 14,
+                        height: 14,
+                        decoration: BoxDecoration(
+                          border: Border.all(color: const Color(0xFF16A34A)),
+                          borderRadius: BorderRadius.circular(3),
+                          color: Colors.white,
+                        ),
+                        child: Center(
+                          child: Container(
+                            width: 6,
+                            height: 6,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFF16A34A),
+                              shape: BoxShape.circle,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                // Discount Badge
-                if (discountPercent > 0)
-                  Positioned(
-                    top: 8,
-                    right: 8,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFDCFCE7),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        '$discountPercent% OFF',
-                        style: const TextStyle(
-                          color: Color(0xFF15803D),
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w700,
+                  // Discount Badge
+                  if (discountPercent > 0)
+                    Positioned(
+                      top: 8,
+                      right: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFDCFCE7),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          '$discountPercent% OFF',
+                          style: const TextStyle(
+                            color: Color(0xFF15803D),
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
-          ),
 
           Expanded(
             child: Padding(
@@ -1144,6 +1179,7 @@ class _CategoryProductsPageState extends State<CategoryProductsPage> {
                     builder: (_) => AddProductPage(
                       category: widget.category.title,
                       businessType: _effectiveBusinessType,
+                      isCustomCategory: widget.isCustomCategory,
                     ),
                   ),
                 );

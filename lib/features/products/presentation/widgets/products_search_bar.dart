@@ -8,12 +8,14 @@ class ProductsSearchBar extends StatelessWidget {
   final TextEditingController? controller;
   final ValueChanged<String>? onSearchChanged;
   final VoidCallback? onClear;
+  final VoidCallback? onScanBarcode;
 
   const ProductsSearchBar({
     super.key,
     this.controller,
     this.onSearchChanged,
     this.onClear,
+    this.onScanBarcode,
   });
 
   @override
@@ -69,6 +71,19 @@ class ProductsSearchBar extends StatelessWidget {
                 Icons.close,
                 color: AppColors.textSecondary,
                 size: 18,
+              ),
+            ),
+          if (onScanBarcode != null)
+            IconButton(
+              key: const ValueKey('products_scan_barcode_btn'),
+              tooltip: 'Scan barcode',
+              onPressed: onScanBarcode,
+              constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+              padding: EdgeInsets.zero,
+              icon: const Icon(
+                Icons.qr_code_scanner_rounded,
+                color: AppColors.primaryBlue,
+                size: 20,
               ),
             ),
         ],

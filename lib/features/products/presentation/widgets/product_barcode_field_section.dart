@@ -34,6 +34,7 @@ class ProductBarcodeFieldSection extends StatelessWidget {
   final ValueChanged<String> onChanged;
   final VoidCallback onGenerateTap;
   final VoidCallback onClearTap;
+  final VoidCallback? onScanTap;
 
   const ProductBarcodeFieldSection({
     super.key,
@@ -42,6 +43,7 @@ class ProductBarcodeFieldSection extends StatelessWidget {
     required this.onChanged,
     required this.onGenerateTap,
     required this.onClearTap,
+    this.onScanTap,
     this.errorText,
     this.isGenerating = false,
   });
@@ -134,6 +136,17 @@ class ProductBarcodeFieldSection extends StatelessWidget {
             spacing: 8,
             runSpacing: 8,
             children: [
+              if (onScanTap != null)
+                OutlinedButton.icon(
+                  key: const ValueKey('product_barcode_scan_btn'),
+                  onPressed: onScanTap,
+                  icon: const Icon(Icons.qr_code_scanner_rounded, size: 16),
+                  label: const Text('Scan'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.primaryBlue,
+                    side: const BorderSide(color: AppColors.primaryBlue),
+                  ),
+                ),
               OutlinedButton.icon(
                 key: const ValueKey('product_barcode_generate_btn'),
                 onPressed: isGenerating ? null : onGenerateTap,
