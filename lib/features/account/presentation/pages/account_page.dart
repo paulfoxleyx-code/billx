@@ -13,12 +13,12 @@ import '../bloc/account_event.dart';
 import '../bloc/account_state.dart';
 import '../widgets/account_footer.dart';
 import '../widgets/account_menu_item_tile.dart';
+import '../widgets/confirm_logout_bottom_sheet.dart';
 import '../widgets/logout_tile.dart';
 import '../widgets/profile_hero_card.dart';
 import 'edit_profile_page.dart';
 import 'app_settings_page.dart';
 import 'barcode_settings_page.dart';
-import 'confirm_logout_page.dart';
 import 'my_details_page.dart';
 import 'my_logo_page.dart';
 import 'payment_details_page.dart';
@@ -108,16 +108,10 @@ class AccountPage extends StatelessWidget {
   }
 
   void _openConfirmLogout(BuildContext context, {UserProfile? profile}) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => BlocProvider.value(
-          value: context.read<AccountBloc>(),
-          child: ConfirmLogoutPage(
-            businessName: profile?.storeName ?? '',
-            email: profile?.email ?? '',
-          ),
-        ),
-      ),
+    ConfirmLogoutBottomSheet.show(
+      context,
+      businessName: profile?.storeName ?? '',
+      email: profile?.email ?? '',
     );
   }
 

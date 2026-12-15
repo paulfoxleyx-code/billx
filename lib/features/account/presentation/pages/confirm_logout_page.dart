@@ -1,20 +1,13 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../core/backup/excel/backup_status.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
-import '../../../../core/di/injection_container.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/responsive_scaler.dart';
 import '../../../../core/widgets/responsive_bottom_bar.dart';
 import '../../domain/usecases/save_excel_backup_usecase.dart';
-import '../bloc/account_bloc.dart';
-import '../bloc/account_event.dart';
-import 'welcome_page.dart';
+import '../utils/logout_flow_helper.dart';
 
 /// Screen displaying the Confirm Logout view (Screen 16)
 /// with full responsive support for Mobile, Tablet, and Desktop.
@@ -358,132 +351,17 @@ class _ConfirmLogoutPageState extends State<ConfirmLogoutPage> {
 
   Future<void> _handleLogoutTap() async {
     if (_isLoggingOut) return;
-
-    final shouldRunBackup = widget.runBackupBeforeLogoutOverride ??
-        (widget.saveBackupUseCase != null ||
-            InjectionContainer.shouldRunAutoBackupTriggers);
-    if (!shouldRunBackup) {
-      _performLogout();
-      return;
-    }
-
-    setState(() => _isLoggingOut = true);
-    final dialogBuilt = Completer<void>();
-    BuildContext? progressDialogContext;
-
-    unawaited(
-      showDialog<void>(
-        context: context,
-        barrierDismissible: false,
-        builder: (dialogCtx) {
-          progressDialogContext = dialogCtx;
-          if (!dialogBuilt.isCompleted) {
-            dialogBuilt.complete();
-          }
-          return PopScope(
-            canPop: false,
-            child: AlertDialog(
-              key: const ValueKey('logout_backup_progress_dialog'),
-              content: Row(
-                children: [
-                  const SizedBox(
-                    width: 24,
-                    height: 24,
-                    child: CircularProgressIndicator(strokeWidth: 2.5),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Text(
-                      'Backing up your data before logging out...',
-                      style: AppTextStyles.cardSubtitle.copyWith(
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
-    );
-
-    try {
-      await dialogBuilt.future;
-      final useCase = widget.saveBackupUseCase ??
-          InjectionContainer.createSaveExcelBackupUseCase();
-      await useCase.runAutoBackup(
-        trigger: BackupTrigger.logout,
-        allowInteractivePermissionPrompt: true,
-      );
-      if (progressDialogContext != null && progressDialogContext!.mounted) {
-        Navigator.of(progressDialogContext!).pop();
-      }
-      if (!mounted) return;
-      _performLogout();
-    } catch (error) {
-      if (progressDialogContext != null && progressDialogContext!.mounted) {
-        Navigator.of(progressDialogContext!).pop();
-      }
-      if (!mounted) return;
-      await _showBackupFailedPrompt(error.toString());
-    } finally {
-      if (mounted) {
-        setState(() => _isLoggingOut = false);
-      }
-    }
-  }
-
-  Future<void> _showBackupFailedPrompt(String errorMessage) async {
-    final logOutAnyway = await showDialog<bool>(
+    await LogoutFlowHelper.executeLogout(
       context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) => AlertDialog(
-        key: const ValueKey('logout_backup_failed_dialog'),
-        title: const Text('Backup failed. Log out anyway?'),
-        content: Text(
-          'Your Excel backup snapshot could not be saved ($errorMessage). Your existing data on this device will still be kept if you log out.',
-          style: AppTextStyles.cardSubtitle,
-        ),
-        actions: [
-          TextButton(
-            key: const ValueKey('logout_backup_failed_cancel_button'),
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            key: const ValueKey('logout_backup_failed_proceed_button'),
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryBlue,
-              foregroundColor: Colors.white,
-            ),
-            child: const Text('Log out anyway'),
-          ),
-        ],
-      ),
-    );
-
-    if (logOutAnyway == true && mounted) {
-      _performLogout();
-    }
-  }
-
-  void _performLogout() {
-    if (widget.onLogout != null) {
-      widget.onLogout!();
-      return;
-    }
-    try {
-      context.read<AccountBloc>().add(const LogoutEvent());
-    } catch (_) {
-      // In case AccountBloc is not in scope
-    }
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(
-        builder: (_) => const WelcomePage(),
-      ),
-      (route) => false,
+      onLogout: widget.onLogout,
+      saveBackupUseCase: widget.saveBackupUseCase,
+      runBackupBeforeLogoutOverride: widget.runBackupBeforeLogoutOverride,
+      isMounted: () => mounted,
+      onLoadingChanged: (loading) {
+        if (mounted) {
+          setState(() => _isLoggingOut = loading);
+        }
+      },
     );
   }
 }

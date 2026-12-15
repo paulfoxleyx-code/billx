@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:billx/core/di/injection_container.dart';
+import 'package:billx/features/account/data/datasources/preferences_local_datasource.dart';
 import 'package:billx/features/account/presentation/bloc/account_bloc.dart';
 import 'package:billx/features/account/presentation/pages/account_page.dart';
 import 'package:billx/features/account/presentation/pages/confirm_logout_page.dart';
+import 'package:billx/features/account/presentation/pages/welcome_page.dart';
+import 'package:billx/features/account/presentation/widgets/confirm_logout_bottom_sheet.dart';
+import 'package:billx/main.dart';
 
 void main() {
   setUp(() {
@@ -110,7 +115,20 @@ void main() {
     expect(logoutTriggered, isTrue);
   });
 
-  testWidgets('AccountPage opens ConfirmLogoutPage on tapping Log out tile', (WidgetTester tester) async {
+  testWidgets(
+      'AccountPage opens ConfirmLogoutBottomSheet on tapping Log out tile and Cancel hides sheet without logging out',
+      (WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues({
+      'billx_is_authenticated': true,
+      'billx_pref_onboarding_completed': true,
+    });
+    final sp = await SharedPreferences.getInstance();
+    final prefDs = PreferencesLocalDataSourceImpl(sp);
+    InjectionContainer.init(
+      isAuthenticated: true,
+      preferencesDataSource: prefDs,
+    );
+
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(() => tester.view.resetPhysicalSize());
@@ -128,16 +146,97 @@ void main() {
     await tester.tap(find.text('Log out'));
     await tester.pumpAndSettle();
 
-    // ConfirmLogoutPage should now be visible
-    expect(find.byType(ConfirmLogoutPage), findsOneWidget);
-    expect(find.text('Log out of SM BillX?'), findsOneWidget);
-    expect(find.text('All changes synced'), findsOneWidget);
-
-    // Tapping Stay Signed In returns to AccountPage
-    await tester.tap(find.text('Stay Signed In'));
-    await tester.pumpAndSettle();
-
+    // Must stay on AccountPage behind the modal bottom sheet (NOT navigate to ConfirmLogoutPage)
     expect(find.byType(ConfirmLogoutPage), findsNothing);
     expect(find.byType(AccountPage), findsOneWidget);
+    expect(find.byType(ConfirmLogoutBottomSheet), findsOneWidget);
+    expect(find.text('Do you really want to log out?'), findsOneWidget);
+
+    // Tapping Cancel hides the bottom sheet without logging out
+    await tester.tap(find.byKey(const ValueKey('logout_sheet_cancel_btn')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ConfirmLogoutBottomSheet), findsNothing);
+    expect(find.byType(AccountPage), findsOneWidget);
+    expect(await prefDs.isAuthenticated(), isTrue);
+  });
+
+  testWidgets(
+      'ConfirmLogoutBottomSheet Log Out executes current logout flow and navigates to WelcomePage',
+      (WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues({
+      'billx_is_authenticated': true,
+      'billx_pref_onboarding_completed': true,
+    });
+    final sp = await SharedPreferences.getInstance();
+    final prefDs = PreferencesLocalDataSourceImpl(sp);
+    InjectionContainer.init(
+      isAuthenticated: true,
+      preferencesDataSource: prefDs,
+    );
+
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+
+    await tester.pumpWidget(const BillXApp(home: AccountPage()));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Log out'));
+    await tester.tap(find.text('Log out'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ConfirmLogoutBottomSheet), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('logout_sheet_confirm_btn')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ConfirmLogoutBottomSheet), findsNothing);
+    expect(find.byType(WelcomePage), findsOneWidget);
+    expect(await prefDs.isAuthenticated(), isFalse);
+  });
+
+  testWidgets(
+      'AccountPage in Tablet/Landscape opens ConfirmLogoutBottomSheet and backdrop tap dismisses without logging out',
+      (WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues({
+      'billx_is_authenticated': true,
+      'billx_pref_onboarding_completed': true,
+    });
+    final sp = await SharedPreferences.getInstance();
+    final prefDs = PreferencesLocalDataSourceImpl(sp);
+    InjectionContainer.init(
+      isAuthenticated: true,
+      preferencesDataSource: prefDs,
+    );
+
+    tester.view.physicalSize = const Size(1024, 768);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+
+    await tester.pumpWidget(
+      BlocProvider<AccountBloc>(
+        create: (_) => InjectionContainer.createAccountBloc(),
+        child: const MaterialApp(home: AccountPage()),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Log out'));
+    await tester.tap(find.text('Log out'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ConfirmLogoutBottomSheet), findsOneWidget);
+    expect(find.byType(ConfirmLogoutPage), findsNothing);
+
+    // Tap dark barrier area at top-left outside bottom sheet -> closes without logout
+    await tester.tapAt(const Offset(20, 20));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ConfirmLogoutBottomSheet), findsNothing);
+    expect(find.byType(AccountPage), findsOneWidget);
+    expect(await prefDs.isAuthenticated(), isTrue);
   });
 }
