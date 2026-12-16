@@ -12,6 +12,7 @@ import '../../domain/entities/onboarding_preferences.dart';
 import '../bloc/account_bloc.dart';
 import '../bloc/account_event.dart';
 import '../bloc/account_state.dart';
+import '../widgets/inventory_capabilities_preview_card.dart';
 import 'select_printing_mode_page.dart';
 
 enum _FocusSection {
@@ -52,6 +53,8 @@ class _SelectBusinessTypePageState extends State<SelectBusinessTypePage> {
   int _focusedCategoryIndex = 0;
   DateTime? _lastContinueTime;
   String? _customCategoryError;
+  late InventoryCapabilities _selectedCapabilities;
+  bool _capabilitiesCustomized = false;
 
   // Curated categories for Vendor / Retail / Wholesale
   static const List<String> _vendorCategories = [
@@ -99,6 +102,7 @@ class _SelectBusinessTypePageState extends State<SelectBusinessTypePage> {
       _selectedCategory = initCat ?? 'Grocery & Supermarket';
     }
     _syncCategoryOnTypeChange();
+    _selectedCapabilities = _initialCapabilities();
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
@@ -122,6 +126,41 @@ class _SelectBusinessTypePageState extends State<SelectBusinessTypePage> {
         : _vendorCategories;
   }
 
+  String get _effectiveCategoryForCaps => _selectedCategory == 'Other'
+      ? (_customCategoryController.text.trim().isNotEmpty
+          ? _customCategoryController.text.trim()
+          : 'Other')
+      : _selectedCategory;
+
+  InventoryCapabilities _initialCapabilities() {
+    try {
+      final state = context.read<AccountBloc>().state;
+      if (state is AccountLoadedState) {
+        final prefs = state.preferences;
+        if (prefs.businessType == _selectedBusinessType &&
+            prefs.businessCategory == _effectiveCategoryForCaps &&
+            prefs.inventoryCapabilitiesCustomized &&
+            prefs.inventoryCapabilities != null) {
+          _capabilitiesCustomized = true;
+          return prefs.inventoryCapabilities!;
+        }
+      }
+    } catch (_) {}
+    _capabilitiesCustomized = false;
+    return InventoryCapabilities.minimalFor(
+      businessType: _selectedBusinessType,
+      category: _effectiveCategoryForCaps,
+    );
+  }
+
+  void _resetCapabilitiesForSelection() {
+    _capabilitiesCustomized = false;
+    _selectedCapabilities = InventoryCapabilities.minimalFor(
+      businessType: _selectedBusinessType,
+      category: _effectiveCategoryForCaps,
+    );
+  }
+
   void _syncCategoryOnTypeChange() {
     _customCategoryError = null;
     final list = _currentCategoryList;
@@ -136,6 +175,7 @@ class _SelectBusinessTypePageState extends State<SelectBusinessTypePage> {
     if (_focusedCategoryIndex < 0) {
       _focusedCategoryIndex = 0;
     }
+    _resetCapabilitiesForSelection();
   }
 
   void _scrollToCategorySection() {
@@ -159,6 +199,7 @@ class _SelectBusinessTypePageState extends State<SelectBusinessTypePage> {
         _focusedCategoryIndex = 0;
       }
       _focusSection = _FocusSection.category;
+      _resetCapabilitiesForSelection();
     });
 
     if (category == 'Other') {
@@ -443,6 +484,8 @@ class _SelectBusinessTypePageState extends State<SelectBusinessTypePage> {
         businessType: _selectedBusinessType,
         businessCategory: finalCategory,
         isCustomCategory: isOther,
+        inventoryCapabilities: _selectedCapabilities,
+        inventoryCapabilitiesCustomized: _capabilitiesCustomized,
       );
 
       accountBloc.add(SavePreferencesEvent(updatedPrefs));
@@ -853,6 +896,18 @@ class _SelectBusinessTypePageState extends State<SelectBusinessTypePage> {
             const SizedBox(height: 16),
             _buildCustomCategoryInput(),
           ],
+          const SizedBox(height: 16),
+          InventoryCapabilitiesPreviewCard(
+            businessType: _selectedBusinessType,
+            category: _effectiveCategoryForCaps,
+            capabilities: _selectedCapabilities,
+            onChanged: (next) {
+              setState(() {
+                _selectedCapabilities = next;
+                _capabilitiesCustomized = true;
+              });
+            },
+          ),
         ],
       ),
     );
@@ -917,11 +972,11 @@ class _SelectBusinessTypePageState extends State<SelectBusinessTypePage> {
                     isDense: true,
                   ),
                   onChanged: (_) {
-                    if (_customCategoryError != null) {
-                      setState(() {
+                    setState(() {
+                      if (_customCategoryError != null) {
                         _customCategoryError = null;
-                      });
-                    }
+                      }
+                    });
                   },
                   onSubmitted: (_) => _onContinuePressed(),
                 ),

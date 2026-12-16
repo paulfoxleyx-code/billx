@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/database/app_database_models.dart';
 import '../../domain/usecases/get_quick_bill_draft_usecase.dart';
 import '../../domain/usecases/repeat_last_sale_usecase.dart';
 import '../../domain/usecases/save_bill_draft_usecase.dart';
@@ -157,6 +158,7 @@ class QuickBillBloc extends Bloc<QuickBillEvent, QuickBillState> {
         final updated = await updateProductQuantityUseCase(
           productId: event.productId,
           quantity: event.quantity,
+          quantityMilli: event.quantityMilli,
           name: event.productName,
           unitPrice: event.unitPrice,
           isService: event.isService,
@@ -166,6 +168,16 @@ class QuickBillBloc extends Bloc<QuickBillEvent, QuickBillState> {
         emit(current.copyWith(
           draft: updated,
           isSavedSuccessfully: false,
+        ));
+      } on InsufficientStockException catch (e) {
+        emit(current.copyWith(
+          stockErrorMessage: e.message,
+          stockErrorNonce: current.stockErrorNonce + 1,
+        ));
+      } on ExpiredStockException catch (e) {
+        emit(current.copyWith(
+          stockErrorMessage: e.message,
+          stockErrorNonce: current.stockErrorNonce + 1,
         ));
       } catch (e) {
         emit(QuickBillErrorState(e.toString()));
@@ -190,8 +202,27 @@ class QuickBillBloc extends Bloc<QuickBillEvent, QuickBillState> {
         isSaving: false,
         isSavedSuccessfully: true,
       ));
+    } on InsufficientStockException catch (e) {
+      emit(current.copyWith(
+        isSaving: false,
+        isSavedSuccessfully: false,
+        stockErrorMessage: e.message,
+        stockErrorNonce: current.stockErrorNonce + 1,
+      ));
+    } on ExpiredStockException catch (e) {
+      emit(current.copyWith(
+        isSaving: false,
+        isSavedSuccessfully: false,
+        stockErrorMessage: e.message,
+        stockErrorNonce: current.stockErrorNonce + 1,
+      ));
     } catch (e) {
-      emit(current.copyWith(isSaving: false));
+      emit(current.copyWith(
+        isSaving: false,
+        isSavedSuccessfully: false,
+        stockErrorMessage: e.toString(),
+        stockErrorNonce: current.stockErrorNonce + 1,
+      ));
     }
   }
 

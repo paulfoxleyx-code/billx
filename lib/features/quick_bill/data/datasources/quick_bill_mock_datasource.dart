@@ -1,4 +1,5 @@
 import '../../../../core/config/feature_flags.dart';
+import '../../../../core/utils/quantity_formatter.dart';
 
 import '../../domain/entities/customer_selection.dart';
 import '../../domain/entities/quick_bill_draft.dart';
@@ -12,6 +13,7 @@ abstract class QuickBillDataSource {
   Future<QuickBillDraftModel> updateProductQuantity(
     String productId,
     int quantity, {
+    int? quantityMilli,
     String? name,
     double? unitPrice,
     bool? isService,
@@ -113,17 +115,24 @@ class QuickBillMockDataSource implements QuickBillDataSource {
   Future<QuickBillDraftModel> updateProductQuantity(
     String productId,
     int quantity, {
+    int? quantityMilli,
     String? name,
     double? unitPrice,
     bool? isService,
     int? durationMinutes,
     String? unit,
   }) async {
+    final effectiveMilli =
+        quantityMilli ?? (quantity * QuantityFormatter.scale);
+    final resolvedQty = QuantityFormatter.toLegacyInt(
+      effectiveMilli,
+      minimumOneIfPositive: true,
+    );
     final existingIndex = _draft.products.indexWhere((p) => p.id == productId);
     List<BillProductItemModel> updatedProducts;
 
     if (existingIndex != -1) {
-      if (quantity <= 0) {
+      if (effectiveMilli <= 0) {
         updatedProducts = _draft.products
             .where((p) => p.id != productId)
             .map((p) => p as BillProductItemModel)
@@ -134,11 +143,14 @@ class QuickBillMockDataSource implements QuickBillDataSource {
             return BillProductItemModel(
               id: p.id,
               name: name ?? p.name,
-              quantity: quantity,
+              quantity: resolvedQty,
+              quantityMilli: effectiveMilli,
               unitPrice: unitPrice ?? p.unitPrice,
               isService: isService ?? p.isService,
               durationMinutes: durationMinutes ?? p.durationMinutes,
               unit: unit ?? p.unit,
+              hsnSac: p.hsnSac,
+              gstRate: p.gstRate,
             );
           }
           return p as BillProductItemModel;
@@ -146,12 +158,13 @@ class QuickBillMockDataSource implements QuickBillDataSource {
       }
     } else {
       updatedProducts = List<BillProductItemModel>.from(_draft.products);
-      if (quantity > 0) {
+      if (effectiveMilli > 0) {
         updatedProducts.add(
           BillProductItemModel(
             id: productId,
             name: name ?? 'Item $productId',
-            quantity: quantity,
+            quantity: resolvedQty,
+            quantityMilli: effectiveMilli,
             unitPrice: unitPrice ?? 0.0,
             isService: isService ?? false,
             durationMinutes: durationMinutes,
@@ -222,10 +235,13 @@ class QuickBillMockDataSource implements QuickBillDataSource {
                 id: p.id,
                 name: p.name,
                 quantity: p.quantity,
+                quantityMilli: p.quantityMilli,
                 unitPrice: p.unitPrice,
                 isService: p.isService,
                 durationMinutes: p.durationMinutes,
                 unit: p.unit,
+                hsnSac: p.hsnSac,
+                gstRate: p.gstRate,
               ))
           .toList(),
       paymentMethod: draft.paymentMethod,

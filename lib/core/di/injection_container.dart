@@ -61,11 +61,16 @@ import '../../features/products/data/datasources/products_mock_datasource.dart';
 import '../../features/products/data/repositories/products_repository_impl.dart';
 import '../../features/products/domain/repositories/products_repository.dart';
 import '../../features/products/domain/usecases/add_product_usecase.dart';
+import '../../features/products/domain/usecases/adjust_stock_usecase.dart';
+import '../../features/products/domain/usecases/commit_cycle_count_usecase.dart';
+import '../../features/products/domain/usecases/delete_product_batch_usecase.dart';
 import '../../features/products/domain/usecases/delete_product_usecase.dart';
 import '../../features/products/domain/usecases/generate_barcode_usecase.dart';
 import '../../features/products/domain/usecases/generate_missing_barcodes_usecase.dart';
+import '../../features/products/domain/usecases/get_product_batches_usecase.dart';
 import '../../features/products/domain/usecases/get_products_summary_usecase.dart';
 import '../../features/products/domain/usecases/get_products_usecase.dart';
+import '../../features/products/domain/usecases/get_stock_movements_usecase.dart';
 import '../../features/products/domain/usecases/lookup_barcode_product_usecase.dart';
 import '../../features/products/domain/usecases/update_product_usecase.dart';
 import '../../features/products/presentation/bloc/barcode_labels_bloc.dart';
@@ -169,6 +174,11 @@ class InjectionContainer {
   static late DeleteProductUseCase deleteProductUseCase;
   static late UpdateProductUseCase updateProductUseCase;
   static late AddProductUseCase addProductUseCase;
+  static late AdjustStockUseCase adjustStockUseCase;
+  static late GetStockMovementsUseCase getStockMovementsUseCase;
+  static late GetProductBatchesUseCase getProductBatchesUseCase;
+  static late DeleteProductBatchUseCase deleteProductBatchUseCase;
+  static late CommitCycleCountUseCase commitCycleCountUseCase;
   static late GenerateBarcodeUseCase generateBarcodeUseCase;
   static late GenerateMissingBarcodesUseCase generateMissingBarcodesUseCase;
   static late LookupBarcodeProductUseCase lookupBarcodeProductUseCase;
@@ -310,6 +320,7 @@ class InjectionContainer {
         database: resolvedDb,
         accountDataSource: resolvedAccountDataSource,
         sharedPreferences: sharedPreferences,
+        notificationManagerProvider: () => notificationManager,
       ),
       invoicePreviewDataSourceParam: InvoicePreviewLocalDataSource(
         database: resolvedDb,
@@ -441,6 +452,11 @@ class InjectionContainer {
     deleteProductUseCase = DeleteProductUseCase(productsRepository);
     updateProductUseCase = UpdateProductUseCase(productsRepository);
     addProductUseCase = AddProductUseCase(productsRepository);
+    adjustStockUseCase = AdjustStockUseCase(productsRepository);
+    getStockMovementsUseCase = GetStockMovementsUseCase(productsRepository);
+    getProductBatchesUseCase = GetProductBatchesUseCase(productsRepository);
+    deleteProductBatchUseCase = DeleteProductBatchUseCase(productsRepository);
+    commitCycleCountUseCase = CommitCycleCountUseCase(productsRepository);
     generateBarcodeUseCase = GenerateBarcodeUseCase(productsRepository);
     generateMissingBarcodesUseCase =
         GenerateMissingBarcodesUseCase(productsRepository);
@@ -517,7 +533,12 @@ class InjectionContainer {
       deleteProductUseCase: deleteProductUseCase,
       updateProductUseCase: updateProductUseCase,
       addProductUseCase: addProductUseCase,
+      adjustStockUseCase: adjustStockUseCase,
+      commitCycleCountUseCase: commitCycleCountUseCase,
+      deleteProductBatchUseCase: deleteProductBatchUseCase,
       generateBarcodeUseCase: generateBarcodeUseCase,
+      getOnboardingPreferencesUseCase: getOnboardingPreferencesUseCase,
+      notificationManager: notificationManager,
     )..add(const LoadProductsEvent());
   }
 

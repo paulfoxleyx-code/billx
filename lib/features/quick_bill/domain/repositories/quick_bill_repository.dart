@@ -9,6 +9,7 @@ abstract class QuickBillRepository {
   Future<QuickBillDraft> updateProductQuantity(
     String productId,
     int quantity, {
+    int? quantityMilli,
     String? name,
     double? unitPrice,
     bool? isService,

@@ -1,8 +1,9 @@
 import 'package:equatable/equatable.dart';
 import '../../../../core/config/feature_flags.dart';
 import 'barcode_settings.dart';
-
+import 'inventory_capabilities.dart';
 export 'barcode_settings.dart';
+export 'inventory_capabilities.dart';
 export 'onboarding_step.dart';
 
 /// Supported billing output modes in BillX.
@@ -101,6 +102,10 @@ class OnboardingPreferences extends Equatable {
   final String taxPricingMode;
   final double? customTaxRate;
   final String language;
+  final bool lowStockAlertsEnabled;
+  final bool expiryAlertsEnabled;
+  final InventoryCapabilities? inventoryCapabilities;
+  final bool inventoryCapabilitiesCustomized;
 
   const OnboardingPreferences({
     this.billingType = BillingType.both,
@@ -133,7 +138,20 @@ class OnboardingPreferences extends Equatable {
     this.taxPricingMode = 'exclusive',
     this.customTaxRate,
     this.language = 'English',
+    this.lowStockAlertsEnabled = true,
+    this.expiryAlertsEnabled = true,
+    this.inventoryCapabilities,
+    this.inventoryCapabilitiesCustomized = false,
   });
+
+  /// Effective inventory capabilities resolved from explicit overrides or
+  /// the minimal baseline for [businessType] + [businessCategory].
+  InventoryCapabilities get effectiveInventoryCapabilities =>
+      inventoryCapabilities ??
+      InventoryCapabilities.minimalFor(
+        businessType: businessType,
+        category: businessCategory,
+      );
 
   OnboardingPreferences copyWith({
     BillingType? billingType,
@@ -167,6 +185,11 @@ class OnboardingPreferences extends Equatable {
     double? customTaxRate,
     bool clearCustomTaxRate = false,
     String? language,
+    bool? lowStockAlertsEnabled,
+    bool? expiryAlertsEnabled,
+    InventoryCapabilities? inventoryCapabilities,
+    bool clearInventoryCapabilities = false,
+    bool? inventoryCapabilitiesCustomized,
   }) {
     return OnboardingPreferences(
       billingType: billingType ?? this.billingType,
@@ -200,6 +223,14 @@ class OnboardingPreferences extends Equatable {
       customTaxRate:
           clearCustomTaxRate ? null : (customTaxRate ?? this.customTaxRate),
       language: language ?? this.language,
+      lowStockAlertsEnabled:
+          lowStockAlertsEnabled ?? this.lowStockAlertsEnabled,
+      expiryAlertsEnabled: expiryAlertsEnabled ?? this.expiryAlertsEnabled,
+      inventoryCapabilities: clearInventoryCapabilities
+          ? null
+          : (inventoryCapabilities ?? this.inventoryCapabilities),
+      inventoryCapabilitiesCustomized: inventoryCapabilitiesCustomized ??
+          this.inventoryCapabilitiesCustomized,
     );
   }
 
@@ -235,5 +266,9 @@ class OnboardingPreferences extends Equatable {
         taxPricingMode,
         customTaxRate,
         language,
+        lowStockAlertsEnabled,
+        expiryAlertsEnabled,
+        inventoryCapabilities,
+        inventoryCapabilitiesCustomized,
       ];
 }

@@ -58,7 +58,9 @@ class QuickBillPreviewDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final activeProducts = draft.products.where((p) => p.quantity > 0).toList();
+    final activeProducts = draft.products
+        .where((p) => p.effectiveQuantityMilli > 0)
+        .toList();
     final formattedDate = DateFormat('d MMM yyyy').format(draft.date);
 
     return Dialog(
@@ -356,7 +358,7 @@ class QuickBillPreviewDialog extends StatelessWidget {
                                               ),
                                               const SizedBox(height: 2),
                                               Text(
-                                                '₹${item.unitPrice.toStringAsFixed(2)} × ${item.quantity}$unitText$durationText',
+                                                '₹${item.unitPrice.toStringAsFixed(2)} × ${item.formattedQuantity}$unitText$durationText',
                                                 style: const TextStyle(
                                                   fontSize: 11,
                                                   color: Color(0xFF64748B),

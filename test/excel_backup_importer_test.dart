@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:billx/core/backup/excel/excel_backup_exporter.dart';
 import 'package:billx/core/backup/excel/excel_backup_importer.dart';
+import 'package:billx/core/backup/excel/excel_backup_schema.dart';
 import 'package:billx/core/backup/excel/ooxml_workbook.dart';
 import 'package:billx/core/database/app_database.dart';
 import 'package:billx/core/security/pin_storage_service.dart';
@@ -558,6 +559,14 @@ void main() {
       // - InvoiceDate converted to ISO text '2026-09-17' and isService to 'TRUE'
       // - DocumentSeries sheet cleared (stale/missing)
       // - Extra product added without updating Info.rows.Products
+      final invItemIsServiceCol = ExcelBackupSchema.schemaForSheet('InvoiceItems')!
+          .columns
+          .indexWhere((c) => c.name == 'isService');
+      final prodCols = ExcelBackupSchema.schemaForSheet('Products')!.columns;
+      final prodBarcodeCol = prodCols.indexWhere((c) => c.name == 'barcode');
+      final prodBarcodeTypeCol =
+          prodCols.indexWhere((c) => c.name == 'barcodeType');
+
       final editedBytes = mutateWorkbookBytes(sample.bytes, (sheets) {
         final payRow = sheets['Payments']!.firstWhere(
           (r) => r[1]?.value == sample.invoiceUuid,
@@ -568,7 +577,8 @@ void main() {
         );
         invRow[6] = const OoxmlCell.text('2026-09-17');
         invRow[15] = const OoxmlCell.text('OVERDUE');
-        sheets['InvoiceItems']!.first[7] = const OoxmlCell.text('TRUE');
+        sheets['InvoiceItems']!.first[invItemIsServiceCol] =
+            const OoxmlCell.text('TRUE');
         sheets['DocumentSeries']!.clear();
 
         final extraProd = List<OoxmlCell?>.from(
@@ -576,8 +586,8 @@ void main() {
         );
         extraProd[0] = const OoxmlCell.text('99999999-9999-4999-8999-999999999999');
         extraProd[1] = const OoxmlCell.text('Manual Excel Addition');
-        extraProd[19] = const OoxmlCell.text('MB000012');
-        extraProd[20] = const OoxmlCell.text('code128');
+        extraProd[prodBarcodeCol] = const OoxmlCell.text('MB000012');
+        extraProd[prodBarcodeTypeCol] = const OoxmlCell.text('code128');
         sheets['Products']!.add(extraProd);
       });
 

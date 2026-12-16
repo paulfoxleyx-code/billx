@@ -8,11 +8,13 @@ import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/screen_size.dart';
 import '../../../../core/services/barcode_scanner_service.dart';
 import '../../../../core/tax/tax_rules_catalog.dart';
+import '../../../../core/utils/quantity_formatter.dart';
 import '../../../../core/widgets/common_app_bar.dart';
 import '../../../../core/widgets/unsaved_changes_dialog.dart';
 import '../../../account/domain/entities/onboarding_preferences.dart';
 import '../../../account/presentation/bloc/account_bloc.dart';
 import '../../../account/presentation/bloc/account_state.dart';
+import '../../../account/presentation/utils/inventory_capabilities_helper.dart';
 import '../../data/datasources/catalog_json_loader.dart';
 import '../../domain/entities/product_item.dart';
 import '../../domain/services/barcode_payload_parser.dart';
@@ -23,6 +25,7 @@ import '../bloc/products_state.dart';
 import '../widgets/edit_product_bottom_bar.dart';
 import '../widgets/edit_product_text_field.dart';
 import '../widgets/product_barcode_field_section.dart';
+import '../widgets/retail_inventory_fields_section.dart';
 
 /// Dedicated Edit Product page matching the Figma design screenshot.
 class EditProductPage extends StatefulWidget {
@@ -42,10 +45,14 @@ class _EditProductPageState extends State<EditProductPage> {
   late final TextEditingController _priceController;
   late final TextEditingController _unitController;
   late final TextEditingController _stockController;
+  late final TextEditingController _lowStockThresholdController;
   late final TextEditingController _categoryController;
   late final TextEditingController _gstController;
   late final TextEditingController _hsnSacController;
   late final TextEditingController _barcodeController;
+  late final TextEditingController _costPriceController;
+  late final TextEditingController _shelfLocationController;
+  late final TextEditingController _maxStockController;
 
   bool _isSaving = false;
   bool _isSubmitting = false;
@@ -54,10 +61,14 @@ class _EditProductPageState extends State<EditProductPage> {
   late String _initialPrice;
   late String _initialUnit;
   late String _initialStock;
+  late String _initialLowStockThreshold;
   late String _initialCategory;
   late String _initialGst;
   late String _initialHsnSac;
   late String _initialBarcode;
+  late String _initialCostPrice;
+  late String _initialShelfLocation;
+  late String _initialMaxStock;
   late BarcodeType _initialBarcodeType;
   late BarcodeType _barcodeType;
   String? _barcodeError;
@@ -76,7 +87,16 @@ class _EditProductPageState extends State<EditProductPage> {
     _initialUnit = p.unit.isNotEmpty
         ? '${p.unit[0].toUpperCase()}${p.unit.substring(1)}'
         : '';
-    _initialStock = p.stockQuantity.toString();
+    _initialStock = p.formattedStockQuantity;
+    _initialLowStockThreshold =
+        QuantityFormatter.formatMilli(p.effectiveLowStockThresholdMilli);
+    _initialCostPrice = p.costPrice != null
+        ? (p.costPrice!.truncateToDouble() == p.costPrice!
+            ? p.costPrice!.toInt().toString()
+            : p.costPrice!.toStringAsFixed(2))
+        : '';
+    _initialShelfLocation = (p.shelfLocation ?? '').trim();
+    _initialMaxStock = p.maxStockLevel != null ? '${p.maxStockLevel}' : '';
     _initialCategory = p.category;
     _initialGst = p.gstRate.toStringAsFixed(
       p.gstRate.truncateToDouble() == p.gstRate ? 0 : 1,
@@ -95,20 +115,30 @@ class _EditProductPageState extends State<EditProductPage> {
     _priceController = TextEditingController(text: _initialPrice);
     _unitController = TextEditingController(text: _initialUnit);
     _stockController = TextEditingController(text: _initialStock);
+    _lowStockThresholdController =
+        TextEditingController(text: _initialLowStockThreshold);
     _categoryController = TextEditingController(text: _initialCategory);
     _gstController = TextEditingController(text: _initialGst);
     _hsnSacController = TextEditingController(text: _initialHsnSac);
     _barcodeController = TextEditingController(text: _initialBarcode);
+    _costPriceController = TextEditingController(text: _initialCostPrice);
+    _shelfLocationController =
+        TextEditingController(text: _initialShelfLocation);
+    _maxStockController = TextEditingController(text: _initialMaxStock);
 
     for (final c in [
       _nameController,
       _priceController,
       _unitController,
       _stockController,
+      _lowStockThresholdController,
       _categoryController,
       _gstController,
       _hsnSacController,
       _barcodeController,
+      _costPriceController,
+      _shelfLocationController,
+      _maxStockController,
     ]) {
       c.addListener(_onFieldChanged);
     }
@@ -287,9 +317,15 @@ class _EditProductPageState extends State<EditProductPage> {
         currentPriceClean != initialPriceClean ||
         _unitController.text.trim() != _initialUnit.trim() ||
         _stockController.text.trim() != _initialStock.trim() ||
+        (!widget.product.isService &&
+            _lowStockThresholdController.text.trim() !=
+                _initialLowStockThreshold.trim()) ||
         _categoryController.text.trim() != _initialCategory.trim() ||
         currentGstClean != initialGstClean ||
         _hsnSacController.text.trim() != _initialHsnSac ||
+        _costPriceController.text.trim() != _initialCostPrice ||
+        _shelfLocationController.text.trim() != _initialShelfLocation ||
+        _maxStockController.text.trim() != _initialMaxStock ||
         barcodeChanged;
   }
 
@@ -299,10 +335,14 @@ class _EditProductPageState extends State<EditProductPage> {
     _priceController.dispose();
     _unitController.dispose();
     _stockController.dispose();
+    _lowStockThresholdController.dispose();
     _categoryController.dispose();
     _gstController.dispose();
     _hsnSacController.dispose();
     _barcodeController.dispose();
+    _costPriceController.dispose();
+    _shelfLocationController.dispose();
+    _maxStockController.dispose();
     super.dispose();
   }
 
@@ -336,13 +376,55 @@ class _EditProductPageState extends State<EditProductPage> {
       final name = _nameController.text.trim();
       final priceText = _priceController.text.replaceAll('₹', '').trim();
       final price = double.tryParse(priceText);
+      final caps = resolveInventoryCapabilities(
+        context,
+        isServiceItem: widget.product.isService,
+        listen: false,
+      );
       final unit = _unitController.text.trim();
       final stockText = _stockController.text.trim();
-      final stock = int.tryParse(stockText);
+      final stockMilli = widget.product.isService
+          ? 0
+          : (stockText.isEmpty
+              ? 0
+              : QuantityFormatter.tryParseMilli(
+                  stockText,
+                  allowFractional: caps.allowFractionalQuantities,
+                ));
+      final thresholdText = _lowStockThresholdController.text.trim();
+      final thresholdMilli = widget.product.isService
+          ? widget.product.effectiveLowStockThresholdMilli
+          : (thresholdText.isEmpty
+              ? 5 * QuantityFormatter.scale
+              : QuantityFormatter.tryParseMilli(
+                  thresholdText,
+                  allowFractional: caps.allowFractionalQuantities,
+                ));
       final category = _categoryController.text.trim();
       final gstText = _gstController.text.replaceAll('%', '').trim();
       final gstRate = double.tryParse(gstText) ?? 18.0;
       final hsnSacText = _hsnSacController.text.trim();
+
+      final costText = _costPriceController.text.trim();
+      final costPrice =
+          costText.isEmpty ? null : double.tryParse(costText);
+      if (caps.trackCostAndMargin &&
+          costText.isNotEmpty &&
+          (costPrice == null || costPrice < 0)) {
+        setState(() => _errorMessage = 'Please enter a valid cost price');
+        return;
+      }
+
+      final shelfText = _shelfLocationController.text.trim();
+      final maxText = _maxStockController.text.trim();
+      final maxStockLevel = maxText.isEmpty ? null : int.tryParse(maxText);
+      if (caps.enableCycleCountAndShelfLocation &&
+          !widget.product.isService &&
+          maxText.isNotEmpty &&
+          (maxStockLevel == null || maxStockLevel < 0)) {
+        setState(() => _errorMessage = 'Please enter a valid max stock level');
+        return;
+      }
 
       if (name.isEmpty) {
         setState(() => _errorMessage = 'Please enter product name');
@@ -354,8 +436,16 @@ class _EditProductPageState extends State<EditProductPage> {
         return;
       }
 
-      if (stock == null || stock < 0) {
+      if (stockMilli == null || stockMilli < 0) {
         setState(() => _errorMessage = 'Please enter a valid stock quantity');
+        return;
+      }
+
+      if (!widget.product.isService &&
+          (thresholdMilli == null || thresholdMilli < 0)) {
+        setState(
+          () => _errorMessage = 'Please enter a valid low-stock threshold',
+        );
         return;
       }
 
@@ -403,7 +493,9 @@ class _EditProductPageState extends State<EditProductPage> {
       _initialName = name;
       _initialPrice = price.toStringAsFixed(2);
       _initialUnit = unit;
-      _initialStock = stock.toString();
+      _initialStock = QuantityFormatter.formatMilli(stockMilli);
+      _initialLowStockThreshold =
+          QuantityFormatter.formatMilli(thresholdMilli!);
       _initialCategory = category;
       _initialGst = gstRate.toString();
       _initialHsnSac = hsnSacText;
@@ -415,8 +507,30 @@ class _EditProductPageState extends State<EditProductPage> {
       final updated = widget.product.copyWith(
         name: name,
         price: price,
+        costPrice: caps.trackCostAndMargin ? costPrice : widget.product.costPrice,
+        clearCostPrice: caps.trackCostAndMargin && costText.isEmpty,
         unit: unit.isNotEmpty ? unit.toLowerCase() : widget.product.unit,
-        stockQuantity: stock,
+        stockQuantity: QuantityFormatter.toLegacyInt(
+          stockMilli,
+          minimumOneIfPositive: true,
+        ),
+        stockMilli: stockMilli,
+        lowStockThreshold: QuantityFormatter.toLegacyInt(thresholdMilli),
+        lowStockThresholdMilli: thresholdMilli,
+        maxStockLevel: caps.enableCycleCountAndShelfLocation &&
+                !widget.product.isService
+            ? maxStockLevel
+            : widget.product.maxStockLevel,
+        clearMaxStockLevel: caps.enableCycleCountAndShelfLocation &&
+            !widget.product.isService &&
+            maxText.isEmpty,
+        shelfLocation: caps.enableCycleCountAndShelfLocation &&
+                !widget.product.isService
+            ? (shelfText.isEmpty ? null : shelfText)
+            : widget.product.shelfLocation,
+        clearShelfLocation: caps.enableCycleCountAndShelfLocation &&
+            !widget.product.isService &&
+            shelfText.isEmpty,
         category: category.isNotEmpty ? category : widget.product.category,
         gstRate: gstRate,
         hsnSac: hsnSacText.isNotEmpty ? hsnSacText : null,
@@ -604,16 +718,68 @@ class _EditProductPageState extends State<EditProductPage> {
         const SizedBox(height: 18),
 
         // 4. Stock quantity
-        EditProductTextField(
-          label: 'Stock quantity',
-          placeholder: '42',
-          keyboardType: TextInputType.number,
-          controller: _stockController,
-          onChanged: (_) {
-            if (_errorMessage != null) setState(() => _errorMessage = null);
+        Builder(
+          builder: (ctx) {
+            final caps = resolveInventoryCapabilities(
+              ctx,
+              isServiceItem: widget.product.isService,
+              listen: true,
+            );
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (!widget.product.isService) ...[
+                  EditProductTextField(
+                    label: 'Stock quantity',
+                    placeholder: caps.allowFractionalQuantities ? '12.5' : '42',
+                    keyboardType: TextInputType.numberWithOptions(
+                      decimal: caps.allowFractionalQuantities,
+                    ),
+                    controller: _stockController,
+                    onChanged: (_) {
+                      if (_errorMessage != null) {
+                        setState(() => _errorMessage = null);
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 18),
+                  EditProductTextField(
+                    fieldKey:
+                        const ValueKey('edit_product_low_stock_threshold'),
+                    label: 'Low-stock alert threshold',
+                    placeholder: '5',
+                    keyboardType: TextInputType.numberWithOptions(
+                      decimal: caps.allowFractionalQuantities,
+                    ),
+                    controller: _lowStockThresholdController,
+                    onChanged: (_) {
+                      if (_errorMessage != null) {
+                        setState(() => _errorMessage = null);
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 18),
+                ],
+                RetailInventoryFieldsSection(
+                  capabilities: caps,
+                  isService: widget.product.isService,
+                  costPriceController: _costPriceController,
+                  sellingPrice: double.tryParse(
+                    _priceController.text.replaceAll('₹', '').trim(),
+                  ),
+                  shelfLocationController: _shelfLocationController,
+                  maxStockController: _maxStockController,
+                  showInitialBatchFields: false,
+                  onChanged: () {
+                    if (_errorMessage != null) {
+                      setState(() => _errorMessage = null);
+                    }
+                  },
+                ),
+              ],
+            );
           },
         ),
-        const SizedBox(height: 18),
 
         // 5. Category
         EditProductTextField(

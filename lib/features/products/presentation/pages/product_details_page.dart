@@ -1,6 +1,7 @@
 import 'package:barcode_widget/barcode_widget.dart' as bw;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
@@ -9,15 +10,20 @@ import '../../../../core/di/injection_container.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/screen_size.dart';
 import '../../../../core/services/thermal_printer_service.dart';
+import '../../../../core/utils/quantity_formatter.dart';
 import '../../../../core/widgets/common_app_bar.dart';
 import '../../../../core/widgets/responsive_bottom_bar.dart';
 import '../../../account/domain/entities/onboarding_preferences.dart';
 import '../../../account/presentation/bloc/account_bloc.dart';
 import '../../../account/presentation/bloc/account_state.dart';
+import '../../../account/presentation/utils/inventory_capabilities_helper.dart';
 import '../../data/datasources/catalog_json_loader.dart';
 import '../../data/services/barcode_label_pdf_service.dart';
 import '../../domain/entities/barcode_label_item.dart';
+import '../../domain/entities/product_batch_item.dart';
 import '../../domain/entities/product_item.dart';
+import '../../domain/entities/shrinkage_reason.dart';
+import '../../domain/entities/stock_movement_item.dart';
 import '../../domain/services/barcode_validator.dart';
 import '../bloc/barcode_labels_bloc.dart';
 import '../bloc/products_bloc.dart';
@@ -28,7 +34,7 @@ import 'adjust_stock_page.dart';
 import 'barcode_labels_page.dart';
 import 'edit_product_page.dart';
 
-class ProductDetailsPage extends StatelessWidget {
+class ProductDetailsPage extends StatefulWidget {
   final ProductItem product;
   final Future<bool> Function(BarcodeLabelItem item, BarcodeSettings settings)?
       onPrintLabelOverride;
@@ -42,28 +48,94 @@ class ProductDetailsPage extends StatelessWidget {
     this.onSharePdfOverride,
   });
 
+  @override
+  State<ProductDetailsPage> createState() => _ProductDetailsPageState();
+}
+
+class _ProductDetailsPageState extends State<ProductDetailsPage> {
+  List<StockMovementItem> _movements = const [];
+  List<ProductBatchItem> _batches = const [];
+  bool _isLoadingMovements = true;
+  int _lastStockMilli = -1;
+  int _lastAdjustmentNonce = -1;
+
+  @override
+  void initState() {
+    super.initState();
+    _lastStockMilli = widget.product.effectiveStockMilli;
+    _loadStockMovements();
+  }
+
+  Future<void> _loadStockMovements() async {
+    try {
+      final items = await InjectionContainer.getStockMovementsUseCase(
+        widget.product.id,
+      );
+      List<ProductBatchItem> batches = const [];
+      try {
+        batches = await InjectionContainer.getProductBatchesUseCase(
+          widget.product.id,
+        );
+      } catch (_) {}
+      if (!mounted) return;
+      setState(() {
+        _movements = items;
+        _batches = batches;
+        _isLoadingMovements = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _movements = const [];
+        _batches = const [];
+        _isLoadingMovements = false;
+      });
+    }
+  }
+
   ProductItem _resolveLiveProduct(BuildContext context) {
     try {
       final prodState = context.watch<ProductsBloc>().state;
       if (prodState is ProductsLoadedState) {
         for (final p in prodState.allProducts) {
-          if (p.id == product.id) return p;
+          if (p.id == widget.product.id) {
+            if (p.effectiveStockMilli != _lastStockMilli ||
+                prodState.stockAdjustmentNonce != _lastAdjustmentNonce) {
+              _lastStockMilli = p.effectiveStockMilli;
+              _lastAdjustmentNonce = prodState.stockAdjustmentNonce;
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) _loadStockMovements();
+              });
+            }
+            return p;
+          }
         }
       }
     } catch (_) {}
-    return product;
+    return widget.product;
+  }
+
+  String _pluralUnit(String unit) {
+    final u = unit.trim();
+    if (u.isEmpty) return 'units';
+    final lower = u.toLowerCase();
+    if (lower.endsWith('s')) return lower;
+    if (lower == 'box') return 'boxes';
+    return '${lower}s';
   }
 
   @override
   Widget build(BuildContext context) {
     final isDesktopTablet = !context.isMobile;
+    tryReadOnboardingPreferences(context, listen: true);
+    final liveProduct = _resolveLiveProduct(context);
 
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: isDesktopTablet
           ? CommonAppBar(
               title: 'Product Details',
-              subtitle: product.name,
+              subtitle: liveProduct.name,
               showBackButton: true,
               backgroundColor: AppColors.background,
             )
@@ -71,17 +143,30 @@ class ProductDetailsPage extends StatelessWidget {
       body: SafeArea(
         top: !isDesktopTablet,
         child: ResponsiveLayout(
-          mobile: (context) => _buildContent(context, isDesktop: false, isMobile: true),
-          tablet: (context) => _buildContent(context, isDesktop: false, isMobile: false),
-          desktop: (context) => _buildContent(context, isDesktop: true, isMobile: false),
+          mobile: (context) => _buildContent(context, liveProduct, isDesktop: false, isMobile: true),
+          tablet: (context) => _buildContent(context, liveProduct, isDesktop: false, isMobile: false),
+          desktop: (context) => _buildContent(context, liveProduct, isDesktop: true, isMobile: false),
         ),
       ),
-      bottomNavigationBar: _buildBottomBar(context),
+      bottomNavigationBar: _buildBottomBar(context, liveProduct),
     );
   }
 
-  Widget _buildContent(BuildContext context, {required bool isDesktop, required bool isMobile}) {
-    final liveProduct = _resolveLiveProduct(context);
+  Widget _buildContent(
+    BuildContext context,
+    ProductItem liveProduct, {
+    required bool isDesktop,
+    required bool isMobile,
+  }) {
+    final caps = resolveInventoryCapabilities(
+      context,
+      isServiceItem: liveProduct.isService,
+      listen: true,
+    );
+    final showBatches = !liveProduct.isService &&
+        caps.trackInventory &&
+        caps.trackExpiryAndBatches;
+
     final content = SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
         isDesktop ? 32 : 20,
@@ -93,7 +178,7 @@ class ProductDetailsPage extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (isMobile) ...[
-            _buildHeader(context),
+            _buildHeader(context, liveProduct),
             const SizedBox(height: 28),
           ],
           Text(
@@ -110,27 +195,86 @@ class ProductDetailsPage extends StatelessWidget {
             style: AppTextStyles.cardSubtitle.copyWith(fontSize: 13),
           ),
           const SizedBox(height: 20),
-          Text(
-            liveProduct.name,
-            style: AppTextStyles.cardTitle.copyWith(
-              fontSize: 17,
-              fontWeight: FontWeight.w700,
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  liveProduct.name,
+                  style: AppTextStyles.cardTitle.copyWith(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              if (liveProduct.isOutOfStock)
+                _statusPill(
+                  'Out of stock',
+                  AppColors.statusOverdueBg,
+                  AppColors.statusOverdueText,
+                )
+              else if (liveProduct.isLowStockWarning)
+                _statusPill(
+                  'Low stock',
+                  AppColors.statusPendingBg,
+                  AppColors.statusPendingText,
+                ),
+            ],
           ),
           const SizedBox(height: 16),
           _detailRow('Category', liveProduct.category),
-          _detailRow('Available stock', '${liveProduct.stockQuantity} packs'),
+          _detailRow(
+            'Available stock',
+            '${liveProduct.formattedStockQuantity} ${_pluralUnit(liveProduct.unit)}',
+          ),
+          if (!liveProduct.isService)
+            _detailRow(
+              'Low-stock threshold',
+              '${QuantityFormatter.formatMilli(liveProduct.effectiveLowStockThresholdMilli)} ${_pluralUnit(liveProduct.unit)}',
+            ),
+          if (caps.trackCostAndMargin && liveProduct.costPrice != null) ...[
+            _detailRow(
+              'Purchase / cost price',
+              '₹${_number(liveProduct.costPrice!)}',
+            ),
+            if (liveProduct.grossMarginAmount != null &&
+                liveProduct.grossMarginPercent != null)
+              _detailRow(
+                'Gross profit & margin',
+                '₹${_number(liveProduct.grossMarginAmount!)} (${liveProduct.grossMarginPercent!.toStringAsFixed(1)}%)',
+              ),
+          ],
+          if (!liveProduct.isService &&
+              caps.trackInventory &&
+              caps.enableCycleCountAndShelfLocation) ...[
+            if (liveProduct.shelfLocation != null &&
+                liveProduct.shelfLocation!.trim().isNotEmpty)
+              _detailRow('Shelf / Aisle location', liveProduct.shelfLocation!.trim()),
+            if (liveProduct.maxStockLevel != null)
+              _detailRow(
+                'Max / Par stock',
+                '${liveProduct.maxStockLevel} ${_pluralUnit(liveProduct.unit)}',
+              ),
+            if (liveProduct.suggestedReorderQuantity > 0)
+              _detailRow(
+                'Suggested reorder qty',
+                '${QuantityFormatter.formatDouble(liveProduct.suggestedReorderQuantity)} ${_pluralUnit(liveProduct.unit)}',
+              ),
+          ],
           _detailRow('GST rate', '${_number(liveProduct.gstRate)}%'),
           _detailRow(
             'SKU',
             (liveProduct.itemCode != null && liveProduct.itemCode!.isNotEmpty)
                 ? liveProduct.itemCode!
-                : 'PAPER-A4-001',
+                : '—',
           ),
+          if (showBatches) ...[
+            const SizedBox(height: 16),
+            _buildBatchesSection(context, liveProduct, caps),
+          ],
           _ProductBarcodeCard(
             product: liveProduct,
-            onPrintLabelOverride: onPrintLabelOverride,
-            onSharePdfOverride: onSharePdfOverride,
+            onPrintLabelOverride: widget.onPrintLabelOverride,
+            onSharePdfOverride: widget.onSharePdfOverride,
           ),
           const SizedBox(height: 8),
           Text(
@@ -138,9 +282,7 @@ class ProductDetailsPage extends StatelessWidget {
             style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17),
           ),
           const SizedBox(height: 16),
-          _activityRow('Stock added', '16 Sep · Purchase replenishment', '+50'),
-          _activityRow('Invoice #046', '16 Sep · Sold', '-3'),
-          _activityRow('Invoice #048', '17 Sep · Sold', '-5'),
+          _buildStockActivitySection(),
         ],
       ),
     );
@@ -157,7 +299,235 @@ class ProductDetailsPage extends StatelessWidget {
     return content;
   }
 
-  Widget _buildHeader(BuildContext context) {
+  Widget _buildBatchesSection(
+    BuildContext context,
+    ProductItem liveProduct,
+    InventoryCapabilities caps,
+  ) {
+    final activeBatches = _batches.where((b) => b.quantityMilli > 0).toList();
+    return Container(
+      key: const ValueKey('product_batches_section'),
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: AppDimensions.borderRadiusLarge,
+        border: Border.all(color: AppColors.cardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.inventory_outlined,
+                size: 17,
+                color: AppColors.primaryBlue,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  'Batches & Expiry (${activeBatches.length})',
+                  style: AppTextStyles.cardTitle.copyWith(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              TextButton.icon(
+                onPressed: () => _openAdjustStock(context, liveProduct),
+                icon: const Icon(Icons.add, size: 16),
+                label: const Text('Add batch'),
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (activeBatches.isEmpty)
+            Text(
+              'No active batch lots tracked. Use Adjust Stock to add a batch & expiry date.',
+              style: AppTextStyles.cardSubtitle.copyWith(fontSize: 12.5),
+            )
+          else
+            Column(
+              children: activeBatches.map((b) {
+                final isExpired = b.isExpiredAt();
+                final isSoon = b.isExpiringWithinDays(caps.expiryAlertDays);
+                final daysLeft = b.daysUntilExpiry();
+                final badgeText = b.expiryDate == null
+                    ? 'No expiry'
+                    : (isExpired
+                        ? 'Expired (${DateFormat('d MMM').format(b.expiryDate!)})'
+                        : (isSoon
+                            ? 'Expiring in ${daysLeft}d (${DateFormat('d MMM').format(b.expiryDate!)})'
+                            : 'Exp ${DateFormat('d MMM yyyy').format(b.expiryDate!)}'));
+                final badgeBg = isExpired
+                    ? AppColors.statusOverdueBg
+                    : (isSoon
+                        ? AppColors.statusPendingBg
+                        : const Color(0xFFECFDF5));
+                final badgeFg = isExpired
+                    ? AppColors.statusOverdueText
+                    : (isSoon
+                        ? AppColors.statusPendingText
+                        : const Color(0xFF047857));
+
+                return Container(
+                  key: ValueKey('batch_row_${b.id}'),
+                  margin: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: AppDimensions.borderRadiusMedium,
+                    border: Border.all(
+                      color: isExpired
+                          ? const Color(0xFFFECACA)
+                          : AppColors.cardBorder,
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Batch ${b.batchNumber} · ${b.formattedQuantity} ${_pluralUnit(liveProduct.unit)}',
+                              style: AppTextStyles.cardTitle.copyWith(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            _statusPill(badgeText, badgeBg, badgeFg),
+                          ],
+                        ),
+                      ),
+                      if (isExpired)
+                        TextButton(
+                          key: ValueKey('write_off_batch_${b.id}'),
+                          onPressed: () {
+                            context.read<ProductsBloc>().add(
+                                  AdjustStockEvent(
+                                    productId: liveProduct.id,
+                                    delta: -QuantityFormatter.toLegacyInt(
+                                      b.quantityMilli,
+                                      minimumOneIfPositive: true,
+                                    ),
+                                    deltaMilli: -b.quantityMilli,
+                                    reason: 'Expired batch write-off',
+                                    reasonCode:
+                                        StockAdjustmentReasonCode.expired.code,
+                                    batchId: b.id,
+                                  ),
+                                );
+                          },
+                          child: const Text(
+                            'Write off',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.statusOverdueText,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                );
+              }).toList(),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _statusPill(String label, Color bg, Color fg) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 11.5,
+          fontWeight: FontWeight.w700,
+          color: fg,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStockActivitySection() {
+    if (_isLoadingMovements) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 16),
+        child: Center(
+          child: SizedBox(
+            width: 22,
+            height: 22,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: AppColors.primaryBlue,
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (_movements.isEmpty) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+        decoration: BoxDecoration(
+          color: AppColors.searchBarBg,
+          borderRadius: AppDimensions.borderRadiusLarge,
+        ),
+        child: Text(
+          'No stock activity recorded yet.',
+          style: AppTextStyles.cardSubtitle.copyWith(fontSize: 13.5),
+        ),
+      );
+    }
+
+    return Column(
+      children: _movements.map((m) {
+        final dateLabel = DateFormat('d MMM yyyy').format(m.createdAt);
+        final hasInvoice =
+            m.invoiceNumber != null && m.invoiceNumber!.trim().isNotEmpty;
+        final title = hasInvoice
+            ? 'Invoice ${m.invoiceNumber}'
+            : (m.reason.trim().isNotEmpty
+                ? m.reason.trim()
+                : (m.effectiveDeltaMilli >= 0 ? 'Stock added' : 'Stock removed'));
+        final parts = <String>[
+          dateLabel,
+          if (hasInvoice) 'Sold',
+          if (m.batchNumber != null && m.batchNumber!.trim().isNotEmpty)
+            'Batch ${m.batchNumber!.trim()}',
+          'Balance: ${m.formattedBalanceAfter}',
+          if (m.shrinkageLossValue != null && m.shrinkageLossValue! > 0)
+            'Loss ₹${_number(m.shrinkageLossValue!)}',
+        ];
+        final subtitle = parts.join(' · ');
+        final amount = m.formattedDelta;
+        return _activityRow(
+          title,
+          subtitle,
+          amount,
+          isPositive: m.effectiveDeltaMilli >= 0,
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _buildHeader(BuildContext context, ProductItem liveProduct) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -178,7 +548,7 @@ class ProductDetailsPage extends StatelessWidget {
                 style: AppTextStyles.storeTitle.copyWith(fontSize: 26),
               ),
               const SizedBox(height: 2),
-              Text(product.name, style: AppTextStyles.greetingSubtitle),
+              Text(liveProduct.name, style: AppTextStyles.greetingSubtitle),
             ],
           ),
         ),
@@ -210,7 +580,12 @@ class ProductDetailsPage extends StatelessWidget {
     );
   }
 
-  Widget _activityRow(String title, String subtitle, String amount) {
+  Widget _activityRow(
+    String title,
+    String subtitle,
+    String amount, {
+    bool isPositive = true,
+  }) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 0),
       decoration: const BoxDecoration(
@@ -239,7 +614,8 @@ class ProductDetailsPage extends StatelessWidget {
           Text(
             amount,
             style: AppTextStyles.cardTitle.copyWith(
-              fontWeight: FontWeight.w500,
+              fontWeight: FontWeight.w600,
+              color: isPositive ? const Color(0xFF15803D) : AppColors.textPrimary,
             ),
           ),
         ],
@@ -247,7 +623,49 @@ class ProductDetailsPage extends StatelessWidget {
     );
   }
 
-  Widget _buildBottomBar(BuildContext context) {
+  Future<void> _openAdjustStock(BuildContext context, ProductItem liveProduct) async {
+    ProductsBloc? productsBloc;
+    try {
+      productsBloc = context.read<ProductsBloc>();
+    } catch (_) {}
+
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => productsBloc != null
+            ? BlocProvider.value(
+                value: productsBloc,
+                child: AdjustStockPage(product: liveProduct),
+              )
+            : AdjustStockPage(product: liveProduct),
+      ),
+    );
+    if (mounted) {
+      await _loadStockMovements();
+    }
+  }
+
+  Future<void> _openEditProduct(BuildContext context, ProductItem liveProduct) async {
+    ProductsBloc? productsBloc;
+    try {
+      productsBloc = context.read<ProductsBloc>();
+    } catch (_) {}
+
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => productsBloc != null
+            ? BlocProvider.value(
+                value: productsBloc,
+                child: EditProductPage(product: liveProduct),
+              )
+            : EditProductPage(product: liveProduct),
+      ),
+    );
+    if (mounted) {
+      await _loadStockMovements();
+    }
+  }
+
+  Widget _buildBottomBar(BuildContext context, ProductItem liveProduct) {
     return ResponsiveBottomBar(
       child: SizedBox(
         height: 56,
@@ -255,11 +673,7 @@ class ProductDetailsPage extends StatelessWidget {
           children: [
             Expanded(
               child: OutlinedButton(
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => AdjustStockPage(product: product),
-                  ),
-                ),
+                onPressed: () => _openAdjustStock(context, liveProduct),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.primaryBlue,
                   side: const BorderSide(
@@ -282,11 +696,7 @@ class ProductDetailsPage extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: ElevatedButton(
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => EditProductPage(product: product),
-                  ),
-                ),
+                onPressed: () => _openEditProduct(context, liveProduct),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primaryBlue,
                   foregroundColor: Colors.white,

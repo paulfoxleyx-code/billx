@@ -8,6 +8,7 @@ class EditProductTextField extends StatelessWidget {
   final String label;
   final String placeholder;
   final TextEditingController controller;
+  final Key? fieldKey;
   final String? prefixText;
   final String? suffixText;
   final TextInputType keyboardType;
@@ -20,6 +21,7 @@ class EditProductTextField extends StatelessWidget {
     required this.label,
     required this.placeholder,
     required this.controller,
+    this.fieldKey,
     this.prefixText,
     this.suffixText,
     this.keyboardType = TextInputType.text,
@@ -68,6 +70,7 @@ class EditProductTextField extends StatelessWidget {
               ],
               Expanded(
                 child: TextField(
+                  key: fieldKey,
                   controller: controller,
                   keyboardType: keyboardType,
                   textInputAction: textInputAction ?? TextInputAction.next,

@@ -95,7 +95,7 @@ class _ItemDetailsPageState extends State<ItemDetailsPage> {
           ],
           Text(widget.product.name, style: AppTextStyles.cardTitle.copyWith(fontSize: 17, fontWeight: FontWeight.w700)),
           const SizedBox(height: 20),
-          Text('${widget.product.stockQuantity} packs in stock', style: AppTextStyles.cardSubtitle.copyWith(fontSize: 13)),
+          Text('${widget.product.formattedStockQuantity} packs in stock', style: AppTextStyles.cardSubtitle.copyWith(fontSize: 13)),
           const SizedBox(height: 24),
           _fieldLabel('Quantity'),
           _field(_quantityController, hint: 'e.g. 1'),

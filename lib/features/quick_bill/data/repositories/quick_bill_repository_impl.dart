@@ -22,6 +22,7 @@ class QuickBillRepositoryImpl implements QuickBillRepository {
   Future<QuickBillDraft> updateProductQuantity(
     String productId,
     int quantity, {
+    int? quantityMilli,
     String? name,
     double? unitPrice,
     bool? isService,
@@ -31,6 +32,7 @@ class QuickBillRepositoryImpl implements QuickBillRepository {
     return dataSource.updateProductQuantity(
       productId,
       quantity,
+      quantityMilli: quantityMilli,
       name: name,
       unitPrice: unitPrice,
       isService: isService,

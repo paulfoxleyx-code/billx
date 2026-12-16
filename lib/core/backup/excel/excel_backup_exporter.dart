@@ -73,6 +73,7 @@ class ExcelBackupSnapshot {
   final List<ExcelBusinessEntry> businessEntries;
   final Uint8List? rawLogoBytes;
   final List<ProductEntry> products;
+  final List<ProductBatchEntry> productBatches;
   final List<PartyEntry> parties;
   final List<InvoiceEntry> invoices;
   final List<InvoiceItemEntry> invoiceItems;
@@ -92,6 +93,7 @@ class ExcelBackupSnapshot {
     required this.businessEntries,
     required this.rawLogoBytes,
     required this.products,
+    required this.productBatches,
     required this.parties,
     required this.invoices,
     required this.invoiceItems,
@@ -218,6 +220,7 @@ class ExcelBackupExporter {
     );
 
     late List<ProductEntry> products;
+    late List<ProductBatchEntry> productBatches;
     late List<PartyEntry> parties;
     late List<InvoiceEntry> invoices;
     late List<InvoiceItemEntry> invoiceItems;
@@ -232,6 +235,12 @@ class ExcelBackupExporter {
     await db.transaction(() async {
       products = await _readTablePaged<ProductEntry>(
         pageFetcher: (offset) => (db.select(db.products)
+              ..orderBy([(t) => OrderingTerm.asc(t.id)])
+              ..limit(pageSize, offset: offset))
+            .get(),
+      );
+      productBatches = await _readTablePaged<ProductBatchEntry>(
+        pageFetcher: (offset) => (db.select(db.productBatches)
               ..orderBy([(t) => OrderingTerm.asc(t.id)])
               ..limit(pageSize, offset: offset))
             .get(),
@@ -296,6 +305,7 @@ class ExcelBackupExporter {
       businessEntries: businessEntries,
       rawLogoBytes: rawLogoBytes,
       products: products,
+      productBatches: productBatches,
       parties: parties,
       invoices: invoices,
       invoiceItems: invoiceItems,
@@ -449,6 +459,46 @@ class ExcelBackupExporter {
         'barcode.defaultCopies',
         prefs.barcodeSettings.defaultCopies,
       ),
+      ExcelBusinessEntry.boolean(
+        'notifications.lowStockAlerts',
+        prefs.lowStockAlertsEnabled,
+      ),
+      ExcelBusinessEntry.boolean(
+        'notifications.expiryAlerts',
+        prefs.expiryAlertsEnabled,
+      ),
+      ExcelBusinessEntry.boolean(
+        'inventory.customized',
+        prefs.inventoryCapabilitiesCustomized,
+      ),
+      ExcelBusinessEntry.boolean(
+        'inventory.trackInventory',
+        prefs.effectiveInventoryCapabilities.trackInventory,
+      ),
+      ExcelBusinessEntry.boolean(
+        'inventory.trackCostAndMargin',
+        prefs.effectiveInventoryCapabilities.trackCostAndMargin,
+      ),
+      ExcelBusinessEntry.boolean(
+        'inventory.trackExpiryAndBatches',
+        prefs.effectiveInventoryCapabilities.trackExpiryAndBatches,
+      ),
+      ExcelBusinessEntry.boolean(
+        'inventory.allowFractionalQuantities',
+        prefs.effectiveInventoryCapabilities.allowFractionalQuantities,
+      ),
+      ExcelBusinessEntry.boolean(
+        'inventory.structuredShrinkageReasons',
+        prefs.effectiveInventoryCapabilities.structuredShrinkageReasons,
+      ),
+      ExcelBusinessEntry.boolean(
+        'inventory.enableCycleCountAndShelfLocation',
+        prefs.effectiveInventoryCapabilities.enableCycleCountAndShelfLocation,
+      ),
+      ExcelBusinessEntry.integer(
+        'inventory.expiryAlertDays',
+        prefs.effectiveInventoryCapabilities.expiryAlertDays,
+      ),
     ];
 
     // Bank details (sorted keys for deterministic output)
@@ -496,6 +546,9 @@ class ExcelBackupExporter {
     // 1. Build ID -> UUID lookup maps across all rows (including soft-deleted)
     final productUuidById = <String, String>{
       for (final p in snapshot.products) p.id: p.uuid,
+    };
+    final batchUuidById = <String, String>{
+      for (final b in snapshot.productBatches) b.id: b.uuid,
     };
     final partyUuidById = <String, String>{
       for (final p in snapshot.parties) p.id: p.uuid,
@@ -564,8 +617,14 @@ class ExcelBackupExporter {
                 ExcelMoneyCodec.toMajor(p.mrpMinor!, currency: bizCurr),
               )
             : null,
+        p.costPriceMinor != null
+            ? OoxmlCell.money(
+                ExcelMoneyCodec.toMajor(p.costPriceMinor!, currency: bizCurr),
+              )
+            : null,
         OoxmlCell.text(p.unit),
         OoxmlCell.integer(p.stockQuantity),
+        p.stockMilli != null ? OoxmlCell.integer(p.stockMilli!) : null,
         OoxmlCell.text(p.category),
         p.subCategory != null ? OoxmlCell.text(p.subCategory!) : null,
         OoxmlCell.decimal(p.gstRate),
@@ -575,6 +634,11 @@ class ExcelBackupExporter {
         p.durationMinutes != null ? OoxmlCell.integer(p.durationMinutes!) : null,
         p.specialist != null ? OoxmlCell.text(p.specialist!) : null,
         OoxmlCell.integer(p.lowStockThreshold),
+        p.lowStockThresholdMilli != null
+            ? OoxmlCell.integer(p.lowStockThresholdMilli!)
+            : null,
+        p.maxStockLevel != null ? OoxmlCell.integer(p.maxStockLevel!) : null,
+        p.shelfLocation != null ? OoxmlCell.text(p.shelfLocation!) : null,
         p.description != null ? OoxmlCell.text(p.description!) : null,
         p.iconEmoji != null ? OoxmlCell.text(p.iconEmoji!) : null,
         p.imagePath != null ? OoxmlCell.text(p.imagePath!) : null,
@@ -587,6 +651,35 @@ class ExcelBackupExporter {
         OoxmlCell.text(ExcelDateCodec.toIsoUtc(p.updatedAt)),
         p.deletedAt != null
             ? OoxmlCell.text(ExcelDateCodec.toIsoUtc(p.deletedAt!))
+            : null,
+      ];
+    }).toList(growable: false);
+
+    final productBatchRows =
+        snapshot.productBatches.map<List<OoxmlCell?>>((b) {
+      final productUuid =
+          _requireUuid(productUuidById, b.productId, 'ProductBatches.productId');
+      return [
+        OoxmlCell.text(b.uuid),
+        OoxmlCell.text(productUuid),
+        OoxmlCell.text(b.batchNumber),
+        b.expiryDate != null
+            ? OoxmlCell.text(ExcelDateCodec.toIsoUtc(b.expiryDate!))
+            : null,
+        b.manufacturedDate != null
+            ? OoxmlCell.text(ExcelDateCodec.toIsoUtc(b.manufacturedDate!))
+            : null,
+        OoxmlCell.integer(b.quantityMilli),
+        b.costPriceMinor != null
+            ? OoxmlCell.money(
+                ExcelMoneyCodec.toMajor(b.costPriceMinor!, currency: bizCurr),
+              )
+            : null,
+        b.notes != null ? OoxmlCell.text(b.notes!) : null,
+        OoxmlCell.text(ExcelDateCodec.toIsoUtc(b.createdAt)),
+        OoxmlCell.text(ExcelDateCodec.toIsoUtc(b.updatedAt)),
+        b.deletedAt != null
+            ? OoxmlCell.text(ExcelDateCodec.toIsoUtc(b.deletedAt!))
             : null,
       ];
     }).toList(growable: false);
@@ -666,6 +759,9 @@ class ExcelBackupExporter {
       final productUuid = item.productId != null
           ? _requireUuid(productUuidById, item.productId!, 'InvoiceItems.productId')
           : null;
+      final batchUuid = item.batchId != null
+          ? _requireUuid(batchUuidById, item.batchId!, 'InvoiceItems.batchId')
+          : null;
       final c = invoiceCurrencyById[item.invoiceId] ?? bizCurr;
       return [
         OoxmlCell.text(item.uuid),
@@ -677,10 +773,17 @@ class ExcelBackupExporter {
             ? OoxmlCell.text(item.hsnSacSnapshot!)
             : null,
         OoxmlCell.integer(item.quantity),
+        item.quantityMilli != null ? OoxmlCell.integer(item.quantityMilli!) : null,
         OoxmlCell.boolean(item.isService),
         OoxmlCell.money(
           ExcelMoneyCodec.toMajor(item.unitPriceMinor, currency: c),
         ),
+        item.costPriceMinorSnapshot != null
+            ? OoxmlCell.money(
+                ExcelMoneyCodec.toMajor(item.costPriceMinorSnapshot!, currency: c),
+              )
+            : null,
+        batchUuid != null ? OoxmlCell.text(batchUuid) : null,
         OoxmlCell.money(
           ExcelMoneyCodec.toMajor(item.discountMinor, currency: c),
         ),
@@ -731,13 +834,27 @@ class ExcelBackupExporter {
       final invoiceUuid = sm.invoiceId != null
           ? _requireUuid(invoiceUuidById, sm.invoiceId!, 'StockMovements.invoiceId')
           : null;
+      final batchUuid = sm.batchId != null
+          ? _requireUuid(batchUuidById, sm.batchId!, 'StockMovements.batchId')
+          : null;
       return [
         OoxmlCell.text(sm.uuid),
         OoxmlCell.text(productUuid),
         invoiceUuid != null ? OoxmlCell.text(invoiceUuid) : null,
         OoxmlCell.integer(sm.delta),
+        sm.deltaMilli != null ? OoxmlCell.integer(sm.deltaMilli!) : null,
         OoxmlCell.text(sm.reason),
+        sm.reasonCode != null ? OoxmlCell.text(sm.reasonCode!) : null,
         OoxmlCell.integer(sm.balanceAfter),
+        sm.balanceAfterMilli != null
+            ? OoxmlCell.integer(sm.balanceAfterMilli!)
+            : null,
+        batchUuid != null ? OoxmlCell.text(batchUuid) : null,
+        sm.unitCostMinor != null
+            ? OoxmlCell.money(
+                ExcelMoneyCodec.toMajor(sm.unitCostMinor!, currency: bizCurr),
+              )
+            : null,
         OoxmlCell.text(ExcelDateCodec.toIsoUtc(sm.createdAt)),
         OoxmlCell.text(ExcelDateCodec.toIsoUtc(sm.updatedAt)),
         sm.deletedAt != null
@@ -836,6 +953,7 @@ class ExcelBackupExporter {
       ExcelBackupSchema.businessSheetName: businessRows,
       ExcelBackupSchema.assetsSheetName: assetRows,
       'Products': productRows,
+      'ProductBatches': productBatchRows,
       'Parties': partyRows,
       'Invoices': invoiceRows,
       'InvoiceItems': invoiceItemRows,
@@ -923,6 +1041,7 @@ class ExcelBackupExporter {
 
     final totalRecordCount =
         snapshot.products.length +
+        snapshot.productBatches.length +
         snapshot.parties.length +
         snapshot.invoices.length +
         snapshot.invoiceItems.length +

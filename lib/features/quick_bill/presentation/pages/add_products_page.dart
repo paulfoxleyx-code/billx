@@ -8,11 +8,13 @@ import '../../../../core/di/injection_container.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/responsive_scaler.dart';
 import '../../../../core/services/barcode_scanner_service.dart';
+import '../../../../core/utils/quantity_formatter.dart';
 import '../../../../core/widgets/category_visual_widget.dart';
 import '../../../account/domain/entities/onboarding_preferences.dart';
 import '../../../account/presentation/bloc/account_bloc.dart';
 import '../../../account/presentation/bloc/account_state.dart';
 import '../../../account/presentation/pages/account_page.dart';
+import '../../../account/presentation/utils/inventory_capabilities_helper.dart';
 import '../../../products/domain/entities/product_item.dart';
 import '../../../products/domain/services/barcode_payload_parser.dart';
 import '../../../products/presentation/bloc/products_bloc.dart';
@@ -28,6 +30,7 @@ import '../bloc/quick_bill_state.dart';
 import '../widgets/add_product_item_tile.dart';
 import '../widgets/add_products_search_bar.dart';
 import '../widgets/custom_categories_sheet.dart';
+import '../widgets/decimal_quantity_dialog.dart';
 import '../../../products/presentation/pages/add_product_page.dart';
 import 'category_products_page.dart';
 import 'quick_counter_bill_page.dart';
@@ -221,20 +224,43 @@ class _AddProductsPageState extends State<AddProductsPage> {
     super.dispose();
   }
 
-  int _currentQuantity(String productId, QuickBillDraft draft) {
+  int _lastStockErrorNonce = 0;
+
+  int _currentMilli(String productId, QuickBillDraft draft) {
     final matches = draft.products.where((product) => product.id == productId);
-    return matches.isEmpty ? 0 : matches.first.quantity;
+    return matches.isEmpty ? 0 : matches.first.effectiveQuantityMilli;
   }
 
-  void _updateQuantity(
+  void _updateQuantityMilli(
     BuildContext context,
     ProductItem product,
-    int newQuantity,
+    int newQuantityMilli,
   ) {
+    final sanitizedMilli = newQuantityMilli < 0 ? 0 : newQuantityMilli;
+    if (!product.isService && sanitizedMilli > product.effectiveStockMilli) {
+      final messenger = ScaffoldMessenger.of(context);
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            product.effectiveStockMilli <= 0
+                ? '${product.name} is out of stock.'
+                : 'Only ${product.formattedStockQuantity} ${product.unit} of ${product.name} in stock.',
+          ),
+          backgroundColor: AppColors.statusOverdueText,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
     context.read<QuickBillBloc>().add(
       ChangeProductQuantityEvent(
         productId: product.id,
-        quantity: newQuantity < 0 ? 0 : newQuantity,
+        quantity: QuantityFormatter.toLegacyInt(
+          sanitizedMilli,
+          minimumOneIfPositive: true,
+        ),
+        quantityMilli: sanitizedMilli,
         productName: product.name,
         unitPrice: product.price,
         isService: product.isService,
@@ -242,6 +268,23 @@ class _AddProductsPageState extends State<AddProductsPage> {
         unit: product.unit,
       ),
     );
+  }
+
+  Future<void> _promptDecimalQuantity(
+    BuildContext context,
+    ProductItem product,
+    int currentMilli,
+  ) async {
+    final enteredMilli = await showDecimalQuantityDialog(
+      context,
+      itemName: product.name,
+      unit: product.unit,
+      currentMilli: currentMilli,
+      maxAvailableMilli: product.isService ? null : product.effectiveStockMilli,
+      allowFractional: true,
+    );
+    if (enteredMilli == null || !mounted || !context.mounted) return;
+    _updateQuantityMilli(context, product, enteredMilli);
   }
 
   void _onViewBillTap(BuildContext context) {
@@ -289,6 +332,74 @@ class _AddProductsPageState extends State<AddProductsPage> {
       subtitle: 'Scan barcode to search or add item',
     );
     if (scanned == null || !mounted || !context.mounted) return;
+
+    final caps = resolveInventoryCapabilities(
+      context,
+      fallbackBusinessType: _activeBusinessType,
+      fallbackCategory: _activeCategory,
+      listen: false,
+    );
+    final scale = caps.allowFractionalQuantities
+        ? BarcodePayloadParser.tryParseScaleBarcode(scanned.code)
+        : null;
+    if (scale != null) {
+      final productsState = context.read<ProductsBloc>().state;
+      final billState = context.read<QuickBillBloc>().state;
+      if (productsState is ProductsLoadedState) {
+        ProductItem? matched;
+        for (final item in productsState.allProducts) {
+          final barcode = (item.barcode ?? '').trim();
+          final itemCode = (item.itemCode ?? '').trim();
+          if (barcode == scale.fullBarcode ||
+              barcode == scale.pluCode ||
+              barcode == scale.normalizedPlu ||
+              itemCode == scale.pluCode ||
+              itemCode == scale.normalizedPlu) {
+            matched = item;
+            break;
+          }
+        }
+        if (matched != null) {
+          int? addMilli = scale.weightMilli;
+          if (addMilli == null &&
+              scale.priceAmount != null &&
+              matched.price > 0) {
+            addMilli = QuantityFormatter.toMilli(
+              scale.priceAmount! / matched.price,
+            );
+          }
+          if (addMilli != null && addMilli > 0) {
+            final currentMilli = billState is QuickBillLoadedState
+                ? _currentMilli(matched.id, billState.draft)
+                : 0;
+            _updateQuantityMilli(context, matched, currentMilli + addMilli);
+            if (matched.isService ||
+                currentMilli + addMilli <= matched.effectiveStockMilli) {
+              final messenger = ScaffoldMessenger.of(context);
+              messenger.hideCurrentSnackBar();
+              messenger.showSnackBar(
+                SnackBar(
+                  content: Text(
+                    'Added ${QuantityFormatter.formatMilli(addMilli)} ${matched.unit} ${matched.name}',
+                  ),
+                  behavior: SnackBarBehavior.floating,
+                  duration: const Duration(seconds: 2),
+                ),
+              );
+            }
+            return;
+          }
+        }
+        setState(() {
+          _searchController.text = scale.normalizedPlu;
+        });
+        context.read<ProductsBloc>().add(
+          SearchProductsEvent(scale.normalizedPlu),
+        );
+        return;
+      }
+    }
+
     final parsed = BarcodePayloadParser.parseRaw(
       scanned.code,
       hintedType: scanned.type,
@@ -732,14 +843,28 @@ class _AddProductsPageState extends State<AddProductsPage> {
 
     return Column(
       children: services.map((service) {
-        final qty = _currentQuantity(service.id, draft);
+        final qtyMilli = _currentMilli(service.id, draft);
         return AddProductItemTile(
           product: service,
-          quantity: qty,
+          quantity: QuantityFormatter.toLegacyInt(
+            qtyMilli,
+            minimumOneIfPositive: true,
+          ),
+          quantityMilli: qtyMilli,
           isGridMode: false,
           hideFallbackIcon: _isCustomCategory,
-          onDecrement: () => _updateQuantity(context, service, qty - 1),
-          onIncrement: () => _updateQuantity(context, service, qty + 1),
+          onDecrement: () => _updateQuantityMilli(
+            context,
+            service,
+            qtyMilli <= QuantityFormatter.scale
+                ? 0
+                : qtyMilli - QuantityFormatter.scale,
+          ),
+          onIncrement: () => _updateQuantityMilli(
+            context,
+            service,
+            qtyMilli + QuantityFormatter.scale,
+          ),
         );
       }).toList(),
     );
@@ -756,6 +881,11 @@ class _AddProductsPageState extends State<AddProductsPage> {
       return _buildEmptyResults();
     }
 
+    final caps = resolveInventoryCapabilities(
+      context,
+      fallbackBusinessType: _activeBusinessType,
+      fallbackCategory: _activeCategory,
+    );
     final rows = <Widget>[];
     for (int i = 0; i < products.length; i += columns) {
       final chunk = products.skip(i).take(columns).toList();
@@ -767,7 +897,7 @@ class _AddProductsPageState extends State<AddProductsPage> {
             children: List.generate(columns, (colIndex) {
               if (colIndex < chunk.length) {
                 final product = chunk[colIndex];
-                final qty = _currentQuantity(product.id, draft);
+                final qtyMilli = _currentMilli(product.id, draft);
                 return Expanded(
                   child: Padding(
                     padding: EdgeInsets.only(
@@ -776,13 +906,36 @@ class _AddProductsPageState extends State<AddProductsPage> {
                     ),
                     child: AddProductItemTile(
                       product: product,
-                      quantity: qty,
+                      quantity: QuantityFormatter.toLegacyInt(
+                        qtyMilli,
+                        minimumOneIfPositive: true,
+                      ),
+                      quantityMilli: qtyMilli,
                       isGridMode: true,
                       hideFallbackIcon: _isCustomCategory,
-                      onDecrement: () =>
-                          _updateQuantity(context, product, qty - 1),
-                      onIncrement: () =>
-                          _updateQuantity(context, product, qty + 1),
+                      showExpiryBadges:
+                          caps.trackExpiryAndBatches && caps.trackInventory,
+                      expiryAlertDays: caps.expiryAlertDays,
+                      onTapQuantity:
+                          caps.allowFractionalQuantities && !product.isService
+                              ? () => _promptDecimalQuantity(
+                                    context,
+                                    product,
+                                    qtyMilli,
+                                  )
+                              : null,
+                      onDecrement: () => _updateQuantityMilli(
+                        context,
+                        product,
+                        qtyMilli <= QuantityFormatter.scale
+                            ? 0
+                            : qtyMilli - QuantityFormatter.scale,
+                      ),
+                      onIncrement: () => _updateQuantityMilli(
+                        context,
+                        product,
+                        qtyMilli + QuantityFormatter.scale,
+                      ),
                     ),
                   ),
                 );
@@ -1224,7 +1377,8 @@ class _AddProductsPageState extends State<AddProductsPage> {
     ProductsLoadedState productsState,
   ) {
     final draft = billState.draft;
-    final activeProducts = draft.products.where((p) => p.quantity > 0).toList();
+    final activeProducts =
+        draft.products.where((p) => p.effectiveQuantityMilli > 0).toList();
     final selectedCount = activeProducts.fold<int>(
       0,
       (total, p) => total + p.quantity,
@@ -1617,7 +1771,8 @@ class _AddProductsPageState extends State<AddProductsPage> {
     ProductsLoadedState productsState,
   ) {
     final draft = billState.draft;
-    final activeProducts = draft.products.where((p) => p.quantity > 0).toList();
+    final activeProducts =
+        draft.products.where((p) => p.effectiveQuantityMilli > 0).toList();
     final selectedCount = activeProducts.fold<int>(
       0,
       (total, p) => total + p.quantity,
@@ -1660,7 +1815,8 @@ class _AddProductsPageState extends State<AddProductsPage> {
     ProductsLoadedState productsState,
   ) {
     final draft = billState.draft;
-    final activeProducts = draft.products.where((p) => p.quantity > 0).toList();
+    final activeProducts =
+        draft.products.where((p) => p.effectiveQuantityMilli > 0).toList();
     final selectedCount = activeProducts.fold<int>(
       0,
       (total, p) => total + p.quantity,
@@ -1975,7 +2131,21 @@ class _AddProductsPageState extends State<AddProductsPage> {
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<QuickBillBloc, QuickBillState>(
-      listener: (context, state) {},
+      listener: (context, state) {
+        if (state is QuickBillLoadedState &&
+            state.stockErrorMessage != null &&
+            state.stockErrorNonce != _lastStockErrorNonce) {
+          _lastStockErrorNonce = state.stockErrorNonce;
+          ScaffoldMessenger.of(context).hideCurrentSnackBar();
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(state.stockErrorMessage!),
+              backgroundColor: AppColors.statusOverdueText,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+      },
       builder: (context, billState) {
         if (billState is! QuickBillLoadedState) {
           return const Scaffold(
@@ -2004,7 +2174,7 @@ class _AddProductsPageState extends State<AddProductsPage> {
                 }
 
                 final currentActive = draft.products
-                    .where((p) => p.quantity > 0)
+                    .where((p) => p.effectiveQuantityMilli > 0)
                     .toList();
                 final currentCount = currentActive.fold<int>(
                   0,

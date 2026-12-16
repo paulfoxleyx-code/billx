@@ -47,6 +47,21 @@ class AppNotificationManager {
     );
   }
 
+  /// Trigger local notification when a batch is near expiry or expired
+  Future<void> notifyNearExpiry({
+    required String productName,
+    required String batchNumber,
+    required int daysRemaining,
+    int? batchHashId,
+  }) async {
+    await localService.showNearExpiryNotification(
+      productName: productName,
+      batchNumber: batchNumber,
+      daysRemaining: daysRemaining,
+      batchHashId: batchHashId,
+    );
+  }
+
   /// Trigger local notification when an invoice is generated
   Future<void> notifyBillCreated({
     required String invoiceNumber,

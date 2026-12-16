@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/utils/quantity_formatter.dart';
 import '../../../../core/widgets/category_visual_widget.dart';
 import '../../../products/domain/entities/product_item.dart';
 
@@ -14,8 +15,12 @@ import '../../../products/domain/entities/product_item.dart';
 class AddProductItemTile extends StatelessWidget {
   final ProductItem product;
   final int quantity;
+  final int? quantityMilli;
   final VoidCallback onIncrement;
   final VoidCallback onDecrement;
+  final VoidCallback? onTapQuantity;
+  final bool showExpiryBadges;
+  final int expiryAlertDays;
   final bool isGridMode;
   final bool hideFallbackIcon;
 
@@ -23,11 +28,29 @@ class AddProductItemTile extends StatelessWidget {
     super.key,
     required this.product,
     required this.quantity,
+    this.quantityMilli,
     required this.onIncrement,
     required this.onDecrement,
+    this.onTapQuantity,
+    this.showExpiryBadges = false,
+    this.expiryAlertDays = 15,
     this.isGridMode = false,
     this.hideFallbackIcon = false,
   });
+
+  int get _effectiveMilli =>
+      quantityMilli ?? (quantity * QuantityFormatter.scale);
+  bool get _isOutOfStock =>
+      !product.isService && product.effectiveStockMilli <= 0;
+  bool get _canIncrement =>
+      product.isService || _effectiveMilli < product.effectiveStockMilli;
+  bool get _isExpired =>
+      showExpiryBadges && !product.isService && product.isExpiredNearestAt();
+  bool get _isExpiringSoon =>
+      showExpiryBadges &&
+      !product.isService &&
+      !_isExpired &&
+      product.isExpiringWithinDays(expiryAlertDays);
 
   bool get _hasVisual {
     final hasImg =
@@ -46,10 +69,10 @@ class AddProductItemTile extends StatelessWidget {
         color: AppColors.background,
         borderRadius: AppDimensions.borderRadiusLarge,
         border: Border.all(
-          color: quantity > 0
+          color: _effectiveMilli > 0
               ? const Color(0xFF0F3E99).withValues(alpha: 0.35)
               : AppColors.cardBorder,
-          width: quantity > 0 ? 1.5 : 1.0,
+          width: _effectiveMilli > 0 ? 1.5 : 1.0,
         ),
         boxShadow: [
           BoxShadow(
@@ -291,9 +314,34 @@ class AddProductItemTile extends StatelessWidget {
                 const SizedBox(height: 3),
               ],
               Text(
-                'Unit: ${product.unit} • Stock: ${product.stockQuantity}',
-                style: AppTextStyles.cardSubtitle.copyWith(fontSize: 12),
+                _isOutOfStock
+                    ? 'Unit: ${product.unit} • Out of stock'
+                    : 'Unit: ${product.unit} • Stock: ${product.formattedStockQuantity}',
+                style: AppTextStyles.cardSubtitle.copyWith(
+                  fontSize: 12,
+                  color: _isOutOfStock
+                      ? AppColors.statusOverdueText
+                      : (product.isLowStockWarning
+                          ? AppColors.statusPendingText
+                          : AppColors.textSecondary),
+                  fontWeight: _isOutOfStock || product.isLowStockWarning
+                      ? FontWeight.w600
+                      : FontWeight.w400,
+                ),
               ),
+              if (_isExpired || _isExpiringSoon) ...[
+                const SizedBox(height: 4),
+                _buildBadge(
+                  icon: Icons.schedule_rounded,
+                  label: _isExpired ? 'Expired batch' : 'Expiring soon',
+                  bgColor: _isExpired
+                      ? AppColors.statusOverdueBg
+                      : AppColors.statusPendingBg,
+                  textColor: _isExpired
+                      ? AppColors.statusOverdueText
+                      : AppColors.statusPendingText,
+                ),
+              ],
               const SizedBox(height: 6),
               // Pricing row: Selling price + MRP + Savings Badge
               Wrap(
@@ -351,7 +399,28 @@ class AddProductItemTile extends StatelessWidget {
 
   // ─── Add / Quantity Stepper Widget ──────────────────────────────────────
   Widget _buildQuantityStepper(BuildContext context) {
-    if (quantity == 0) {
+    if (_effectiveMilli == 0) {
+      if (_isOutOfStock) {
+        return Container(
+          height: 36,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: AppColors.statusOverdueBg,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: const Color(0xFFFECACA)),
+          ),
+          child: const Text(
+            'Out of stock',
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              color: AppColors.statusOverdueText,
+            ),
+          ),
+        );
+      }
+
       // "+ ADD" Button
       return Container(
         height: 36,
@@ -389,6 +458,7 @@ class AddProductItemTile extends StatelessWidget {
             ),
             GestureDetector(
               onTap: onIncrement,
+              onLongPress: onTapQuantity,
               behavior: HitTestBehavior.opaque,
               child: const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 4),
@@ -449,16 +519,21 @@ class AddProductItemTile extends StatelessWidget {
               tooltip: 'Decrease ${product.name}',
             ),
           ),
-          Container(
-            constraints: const BoxConstraints(minWidth: 24),
-            alignment: Alignment.center,
-            child: Text(
-              '$quantity',
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w800,
-                color: Colors.white,
+          InkWell(
+            onTap: onTapQuantity,
+            borderRadius: BorderRadius.circular(4),
+            child: Container(
+              constraints: const BoxConstraints(minWidth: 24),
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              alignment: Alignment.center,
+              child: Text(
+                QuantityFormatter.formatMilli(_effectiveMilli),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white,
+                ),
               ),
             ),
           ),
@@ -470,7 +545,9 @@ class AddProductItemTile extends StatelessWidget {
               iconSize: 18,
               onPressed: onIncrement,
               icon: const Icon(Icons.add),
-              color: Colors.white,
+              color: _canIncrement
+                  ? Colors.white
+                  : Colors.white.withValues(alpha: 0.45),
               tooltip: 'Increase ${product.name}',
             ),
           ),
@@ -593,10 +670,24 @@ class AddProductItemTile extends StatelessWidget {
 
         // Unit & Stock (matches test string "Unit: 1 kg • Stock: 50")
         Text(
-          'Unit: ${product.unit} • Stock: ${product.stockQuantity}',
+          _isOutOfStock
+              ? 'Unit: ${product.unit} • Out of stock'
+              : (_isExpired
+                  ? 'Unit: ${product.unit} • Expired'
+                  : 'Unit: ${product.unit} • Stock: ${product.formattedStockQuantity}'),
           style: AppTextStyles.cardSubtitle.copyWith(
             fontSize: 10.5,
-            color: const Color(0xFF64748B),
+            color: _isOutOfStock || _isExpired
+                ? AppColors.statusOverdueText
+                : (product.isLowStockWarning || _isExpiringSoon
+                    ? AppColors.statusPendingText
+                    : const Color(0xFF64748B)),
+            fontWeight: _isOutOfStock ||
+                    _isExpired ||
+                    product.isLowStockWarning ||
+                    _isExpiringSoon
+                ? FontWeight.w600
+                : FontWeight.w400,
           ),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
@@ -635,7 +726,28 @@ class AddProductItemTile extends StatelessWidget {
   }
 
   Widget _buildGridQuantityStepper(BuildContext context) {
-    if (quantity == 0) {
+    if (_effectiveMilli == 0) {
+      if (_isOutOfStock) {
+        return Container(
+          height: 34,
+          width: double.infinity,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: AppColors.statusOverdueBg,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: const Color(0xFFFECACA)),
+          ),
+          child: const Text(
+            'Out of stock',
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              color: AppColors.statusOverdueText,
+            ),
+          ),
+        );
+      }
+
       return Container(
         height: 34,
         width: double.infinity,
@@ -672,6 +784,7 @@ class AddProductItemTile extends StatelessWidget {
             ),
             GestureDetector(
               onTap: onIncrement,
+              onLongPress: onTapQuantity,
               behavior: HitTestBehavior.opaque,
               child: const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 4),
@@ -732,12 +845,19 @@ class AddProductItemTile extends StatelessWidget {
               tooltip: 'Decrease ${product.name}',
             ),
           ),
-          Text(
-            '$quantity',
-            style: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w800,
-              color: Colors.white,
+          InkWell(
+            onTap: onTapQuantity,
+            borderRadius: BorderRadius.circular(4),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(
+                QuantityFormatter.formatMilli(_effectiveMilli),
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white,
+                ),
+              ),
             ),
           ),
           SizedBox(
@@ -748,7 +868,9 @@ class AddProductItemTile extends StatelessWidget {
               iconSize: 16,
               onPressed: onIncrement,
               icon: const Icon(Icons.add),
-              color: Colors.white,
+              color: _canIncrement
+                  ? Colors.white
+                  : Colors.white.withValues(alpha: 0.45),
               tooltip: 'Increase ${product.name}',
             ),
           ),

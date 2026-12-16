@@ -1,9 +1,11 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/widgets/category_visual_widget.dart';
+import '../../../account/domain/entities/inventory_capabilities.dart';
 import '../../domain/entities/product_item.dart';
 
 class ProductListTile extends StatelessWidget {
@@ -12,6 +14,7 @@ class ProductListTile extends StatelessWidget {
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
   final bool hideFallbackIcon;
+  final InventoryCapabilities? capabilities;
 
   const ProductListTile({
     super.key,
@@ -20,6 +23,7 @@ class ProductListTile extends StatelessWidget {
     this.onEdit,
     this.onDelete,
     this.hideFallbackIcon = false,
+    this.capabilities,
   });
 
   @override
@@ -87,7 +91,7 @@ class ProductListTile extends StatelessWidget {
                         child: Text(
                           product.isService
                               ? ' / ${product.unit}'
-                              : ' / ${product.unit}  ·  ${_formatStock(product.stockQuantity, product.unit)}',
+                              : ' / ${product.unit}  ·  ${_formatStock(product.formattedStockQuantity, product.unit)}',
                           style: AppTextStyles.cardSubtitle.copyWith(fontSize: 13, color: AppColors.textSecondary),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -95,6 +99,54 @@ class ProductListTile extends StatelessWidget {
                       ),
                     ],
                   ),
+                  if (_hasStatusPills) ...[
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: [
+                        if (product.isOutOfStock || product.isLowStockWarning)
+                          _statusPill(
+                            label: product.isOutOfStock
+                                ? 'Out of stock'
+                                : 'Low stock',
+                            bgColor: product.isOutOfStock
+                                ? AppColors.statusOverdueBg
+                                : AppColors.statusPendingBg,
+                            textColor: product.isOutOfStock
+                                ? AppColors.statusOverdueText
+                                : AppColors.statusPendingText,
+                          ),
+                        if (_showExpiryPill)
+                          _statusPill(
+                            label: _expiryPillLabel,
+                            bgColor: product.isExpiredNearestAt()
+                                ? AppColors.statusOverdueBg
+                                : AppColors.statusPendingBg,
+                            textColor: product.isExpiredNearestAt()
+                                ? AppColors.statusOverdueText
+                                : AppColors.statusPendingText,
+                          ),
+                        if (_showMarginPill)
+                          _statusPill(
+                            label:
+                                'Margin ${product.grossMarginPercent!.toStringAsFixed(0)}%',
+                            bgColor: product.grossMarginPercent! >= 0
+                                ? const Color(0xFFECFDF5)
+                                : AppColors.statusOverdueBg,
+                            textColor: product.grossMarginPercent! >= 0
+                                ? const Color(0xFF047857)
+                                : AppColors.statusOverdueText,
+                          ),
+                        if (_showShelfPill)
+                          _statusPill(
+                            label: product.shelfLocation!.trim(),
+                            bgColor: const Color(0xFFF1F5F9),
+                            textColor: AppColors.textSecondary,
+                          ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -121,8 +173,61 @@ class ProductListTile extends StatelessWidget {
     );
   }
 
-  String _formatStock(int count, String unit) {
+  bool get _showExpiryPill {
+    if (product.isService) return false;
+    final caps = capabilities;
+    if (caps == null || !caps.trackExpiryAndBatches) return false;
+    return product.isExpiredNearestAt() ||
+        product.isExpiringWithinDays(caps.expiryAlertDays);
+  }
+
+  String get _expiryPillLabel {
+    if (product.isExpiredNearestAt()) return 'Expired';
+    final exp = product.nearestExpiryDate;
+    if (exp == null) return 'Expiring soon';
+    return 'Exp ${DateFormat('d MMM').format(exp)}';
+  }
+
+  bool get _showMarginPill =>
+      capabilities?.trackCostAndMargin == true &&
+      product.grossMarginPercent != null;
+
+  bool get _showShelfPill =>
+      capabilities?.enableCycleCountAndShelfLocation == true &&
+      !product.isService &&
+      (product.shelfLocation?.trim().isNotEmpty ?? false);
+
+  bool get _hasStatusPills =>
+      product.isOutOfStock ||
+      product.isLowStockWarning ||
+      _showExpiryPill ||
+      _showMarginPill ||
+      _showShelfPill;
+
+  Widget _statusPill({
+    required String label,
+    required Color bgColor,
+    required Color textColor,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          color: textColor,
+        ),
+      ),
+    );
+  }
+
+  String _formatStock(String qtyText, String unit) {
     final pluralUnit = unit.toLowerCase() == 'box' ? 'boxes' : '${unit}s';
-    return '$count $pluralUnit in stock';
+    return '$qtyText $pluralUnit in stock';
   }
 }

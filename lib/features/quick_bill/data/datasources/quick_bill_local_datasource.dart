@@ -1,11 +1,15 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/database/app_database.dart';
+import '../../../../core/services/notifications/app_notification_manager.dart';
 import '../../../../core/tax/tax_calculator.dart';
 import '../../../../core/tax/tax_rules_catalog.dart';
 import '../../../../core/utils/invoice_number_formatter.dart';
 import '../../../../core/utils/money.dart';
+import '../../../../core/utils/quantity_formatter.dart';
 import '../../../account/data/datasources/account_mock_datasource.dart';
+import '../../../account/data/datasources/preferences_local_datasource.dart';
+import '../../domain/entities/bill_product_item.dart';
 import '../../domain/entities/customer_selection.dart';
 import '../../domain/entities/quick_bill_draft.dart';
 import '../models/bill_product_item_model.dart';
@@ -22,10 +26,12 @@ import 'quick_bill_mock_datasource.dart';
 class QuickBillLocalDataSource implements QuickBillDataSource {
   static const String _keyDraft = 'billx_quick_bill_draft_v1';
   static const String _keyLastSale = 'billx_quick_bill_last_sale_v1';
+  static const String _keyLowStockAlerts = 'billx_pref_low_stock_alerts';
 
   final AppDatabase database;
   final AccountDataSource accountDataSource;
   final SharedPreferences? sharedPreferences;
+  final AppNotificationManager? Function()? notificationManagerProvider;
 
   QuickBillDraftModel _draft;
   QuickBillDraft? _lastCompletedSale;
@@ -34,6 +40,7 @@ class QuickBillLocalDataSource implements QuickBillDataSource {
     required this.database,
     required this.accountDataSource,
     this.sharedPreferences,
+    this.notificationManagerProvider,
   }) : _draft = _createInitialDraft(_fallbackPreviewNumber(DateTime.now())) {
     _hydrateSync();
   }
@@ -148,23 +155,7 @@ class QuickBillLocalDataSource implements QuickBillDataSource {
         description: draft.customer.description,
         isWalkIn: draft.customer.isWalkIn,
       ),
-      products: draft.products
-          .map(
-            (p) => p is BillProductItemModel
-                ? p
-                : BillProductItemModel(
-                    id: p.id,
-                    name: p.name,
-                    quantity: p.quantity,
-                    unitPrice: p.unitPrice,
-                    isService: p.isService,
-                    durationMinutes: p.durationMinutes,
-                    unit: p.unit,
-                    hsnSac: p.hsnSac,
-                    gstRate: p.gstRate,
-                  ),
-          )
-          .toList(),
+      products: draft.products.map(_asProductModel).toList(),
       paymentMethod: draft.paymentMethod,
       discount: draft.discount,
       gstPercentage: defaultRate,
@@ -212,6 +203,22 @@ class QuickBillLocalDataSource implements QuickBillDataSource {
     return _draft;
   }
 
+  static BillProductItemModel _asProductModel(BillProductItem p) {
+    if (p is BillProductItemModel) return p;
+    return BillProductItemModel(
+      id: p.id,
+      name: p.name,
+      quantity: p.quantity,
+      quantityMilli: p.quantityMilli,
+      unitPrice: p.unitPrice,
+      isService: p.isService,
+      durationMinutes: p.durationMinutes,
+      unit: p.unit,
+      hsnSac: p.hsnSac,
+      gstRate: p.gstRate,
+    );
+  }
+
   QuickBillDraftModel _cloneWith({
     String? invoiceNumber,
     DateTime? date,
@@ -236,24 +243,7 @@ class QuickBillLocalDataSource implements QuickBillDataSource {
             description: _draft.customer.description,
             isWalkIn: _draft.customer.isWalkIn,
           ),
-      products: products ??
-          _draft.products
-              .map(
-                (p) => p is BillProductItemModel
-                    ? p
-                    : BillProductItemModel(
-                        id: p.id,
-                        name: p.name,
-                        quantity: p.quantity,
-                        unitPrice: p.unitPrice,
-                        isService: p.isService,
-                        durationMinutes: p.durationMinutes,
-                        unit: p.unit,
-                        hsnSac: p.hsnSac,
-                        gstRate: p.gstRate,
-                      ),
-              )
-              .toList(),
+      products: products ?? _draft.products.map(_asProductModel).toList(),
       paymentMethod: paymentMethod ?? _draft.paymentMethod,
       discount: discount ?? _draft.discount,
       gstPercentage: gstPercentage ?? _draft.gstPercentage,
@@ -278,43 +268,49 @@ class QuickBillLocalDataSource implements QuickBillDataSource {
   Future<QuickBillDraftModel> updateProductQuantity(
     String productId,
     int quantity, {
+    int? quantityMilli,
     String? name,
     double? unitPrice,
     bool? isService,
     int? durationMinutes,
     String? unit,
   }) async {
+    final effectiveMilli = quantityMilli ?? (quantity * QuantityFormatter.scale);
+    final legacyQty = QuantityFormatter.toLegacyInt(
+      effectiveMilli,
+      minimumOneIfPositive: true,
+    );
     final existingIndex = _draft.products.indexWhere((p) => p.id == productId);
     List<BillProductItemModel> updatedProducts;
 
     if (existingIndex != -1) {
-      if (quantity <= 0) {
+      if (effectiveMilli <= 0) {
         updatedProducts = _draft.products
             .where((p) => p.id != productId)
-            .map(
-              (p) => p is BillProductItemModel
-                  ? p
-                  : BillProductItemModel(
-                      id: p.id,
-                      name: p.name,
-                      quantity: p.quantity,
-                      unitPrice: p.unitPrice,
-                      isService: p.isService,
-                      durationMinutes: p.durationMinutes,
-                      unit: p.unit,
-                      hsnSac: p.hsnSac,
-                      gstRate: p.gstRate,
-                    ),
-            )
+            .map(_asProductModel)
             .toList();
       } else {
         final productRow = await database.getProductById(productId);
+        if (productRow != null && !productRow.isService) {
+          final availableMilli = AppDatabase.resolveProductStockMilli(productRow);
+          if (effectiveMilli > availableMilli) {
+            throw InsufficientStockException(
+              productId: productRow.id,
+              productName: productRow.name,
+              availableStock: productRow.stockQuantity,
+              requestedQuantity: legacyQty,
+              availableStockMilli: availableMilli,
+              requestedQuantityMilli: effectiveMilli,
+            );
+          }
+        }
         updatedProducts = _draft.products.map((p) {
           if (p.id == productId) {
             return BillProductItemModel(
               id: p.id,
               name: name ?? p.name,
-              quantity: quantity,
+              quantity: legacyQty,
+              quantityMilli: effectiveMilli,
               unitPrice: unitPrice ?? p.unitPrice,
               isService: isService ?? p.isService,
               durationMinutes: durationMinutes ?? p.durationMinutes,
@@ -323,43 +319,31 @@ class QuickBillLocalDataSource implements QuickBillDataSource {
               gstRate: p.gstRate ?? productRow?.gstRate,
             );
           }
-          return p is BillProductItemModel
-              ? p
-              : BillProductItemModel(
-                  id: p.id,
-                  name: p.name,
-                  quantity: p.quantity,
-                  unitPrice: p.unitPrice,
-                  isService: p.isService,
-                  durationMinutes: p.durationMinutes,
-                  unit: p.unit,
-                  hsnSac: p.hsnSac,
-                  gstRate: p.gstRate,
-                );
+          return _asProductModel(p);
         }).toList();
       }
-    } else if (quantity > 0) {
+    } else if (effectiveMilli > 0) {
       final productRow = await database.getProductById(productId);
+      if (productRow != null && !productRow.isService) {
+        final availableMilli = AppDatabase.resolveProductStockMilli(productRow);
+        if (effectiveMilli > availableMilli) {
+          throw InsufficientStockException(
+            productId: productRow.id,
+            productName: productRow.name,
+            availableStock: productRow.stockQuantity,
+            requestedQuantity: legacyQty,
+            availableStockMilli: availableMilli,
+            requestedQuantityMilli: effectiveMilli,
+          );
+        }
+      }
       updatedProducts = [
-        ..._draft.products.map(
-          (p) => p is BillProductItemModel
-              ? p
-              : BillProductItemModel(
-                  id: p.id,
-                  name: p.name,
-                  quantity: p.quantity,
-                  unitPrice: p.unitPrice,
-                  isService: p.isService,
-                  durationMinutes: p.durationMinutes,
-                  unit: p.unit,
-                  hsnSac: p.hsnSac,
-                  gstRate: p.gstRate,
-                ),
-        ),
+        ..._draft.products.map(_asProductModel),
         BillProductItemModel(
           id: productId,
           name: name ?? productRow?.name ?? 'Item',
-          quantity: quantity,
+          quantity: legacyQty,
+          quantityMilli: effectiveMilli,
           unitPrice: unitPrice ??
               (productRow != null
                   ? Money.fromMinor(productRow.priceMinor).majorUnits
@@ -434,21 +418,7 @@ class QuickBillLocalDataSource implements QuickBillDataSource {
         description: draft.customer.description,
         isWalkIn: draft.customer.isWalkIn,
       ),
-      products: draft.products
-          .map(
-            (p) => BillProductItemModel(
-              id: p.id,
-              name: p.name,
-              quantity: p.quantity,
-              unitPrice: p.unitPrice,
-              isService: p.isService,
-              durationMinutes: p.durationMinutes,
-              unit: p.unit,
-              hsnSac: p.hsnSac,
-              gstRate: p.gstRate,
-            ),
-          )
-          .toList(),
+      products: draft.products.map(_asProductModel).toList(),
       paymentMethod: draft.paymentMethod,
       discount: draft.discount,
       gstPercentage: draft.gstPercentage,
@@ -503,6 +473,9 @@ class QuickBillLocalDataSource implements QuickBillDataSource {
 
     final customRate = prefs?.getDouble('billx_pref_custom_tax_rate');
 
+    final onboardingPrefs = await PreferencesLocalDataSourceImpl(prefs).getPreferences();
+    final inventoryCaps = onboardingPrefs.effectiveInventoryCapabilities;
+
     final taxInputs = <TaxLineInput>[];
     final catalogProducts = <ProductEntry?>[];
     for (final p in bill.products) {
@@ -515,11 +488,13 @@ class QuickBillLocalDataSource implements QuickBillDataSource {
                   bill.gstPercentage == 18.0)
               ? customRate
               : bill.gstPercentage);
+      final qtyMilli = p.effectiveQuantityMilli;
       taxInputs.add(
         TaxLineInput(
           description: p.name,
           hsnSac: p.hsnSac ?? catalogProduct?.hsnSac,
           quantity: p.quantity,
+          quantityMilli: qtyMilli,
           unitPriceMinor:
               Money.fromMajor(p.unitPrice, currency: resolvedCurrency)
                   .minorUnits,
@@ -545,6 +520,7 @@ class QuickBillLocalDataSource implements QuickBillDataSource {
       final p = bill.products[i];
       final lineTax = breakdown.lines[i];
       final catalogProduct = catalogProducts[i];
+      final qtyMilli = p.effectiveQuantityMilli;
       lineInputs.add(
         BillLineInput(
           productId: p.id,
@@ -552,6 +528,7 @@ class QuickBillLocalDataSource implements QuickBillDataSource {
           unit: p.unit ?? 'pcs',
           hsnSac: lineTax.hsnSac ?? catalogProduct?.hsnSac,
           quantity: p.quantity,
+          quantityMilli: qtyMilli,
           isService: p.isService,
           unitPriceMinor: lineTax.unitPriceMinor,
           discountMinor: lineTax.discountMinor,
@@ -597,6 +574,7 @@ class QuickBillLocalDataSource implements QuickBillDataSource {
         customerAddressSnapshot:
             partyRow?.businessAddress ?? bill.customer.description,
         customerTaxIdSnapshot: partyRow?.taxId ?? '',
+        blockExpiredBatches: inventoryCaps.trackExpiryAndBatches,
         items: lineInputs,
       ),
     );
@@ -619,6 +597,56 @@ class QuickBillLocalDataSource implements QuickBillDataSource {
 
     if (prefs != null) {
       await prefs.setString(_keyLastSale, jsonEncode(completed.toJson()));
+    }
+
+    final notifyManager = notificationManagerProvider?.call();
+    final lowStockAlertsEnabled =
+        prefs?.getBool(_keyLowStockAlerts) ?? onboardingPrefs.lowStockAlertsEnabled;
+    final expiryAlertsEnabled = onboardingPrefs.expiryAlertsEnabled;
+    if (notifyManager != null && inventoryCaps.trackInventory) {
+      final checkedIds = <String>{};
+      final today = DateTime(bill.date.year, bill.date.month, bill.date.day);
+      for (final p in bill.products) {
+        final pid = p.id.trim();
+        if (pid.isEmpty || p.isService || p.effectiveQuantityMilli <= 0) {
+          continue;
+        }
+        if (!checkedIds.add(pid)) continue;
+        final updatedRow = await database.getProductById(pid);
+        if (updatedRow == null || updatedRow.isService) continue;
+
+        final remainingMilli = AppDatabase.resolveProductStockMilli(updatedRow);
+        final thresholdMilli = AppDatabase.resolveThresholdMilli(updatedRow);
+        if (lowStockAlertsEnabled && remainingMilli <= thresholdMilli) {
+          await notifyManager.notifyLowStock(
+            productName: updatedRow.name,
+            remainingStock: updatedRow.stockQuantity,
+            productId: updatedRow.id.hashCode,
+          );
+        }
+
+        if (inventoryCaps.trackExpiryAndBatches && expiryAlertsEnabled) {
+          final batches = await database.getBatchesForProduct(pid);
+          for (final batch in batches) {
+            if (batch.quantityMilli <= 0 || batch.expiryDate == null) continue;
+            final expDay = DateTime(
+              batch.expiryDate!.year,
+              batch.expiryDate!.month,
+              batch.expiryDate!.day,
+            );
+            final daysRemaining = expDay.difference(today).inDays;
+            if (daysRemaining >= 0 &&
+                daysRemaining <= inventoryCaps.expiryAlertDays) {
+              await notifyManager.notifyNearExpiry(
+                productName: updatedRow.name,
+                batchNumber: batch.batchNumber,
+                daysRemaining: daysRemaining,
+                batchHashId: batch.id.hashCode,
+              );
+            }
+          }
+        }
+      }
     }
 
     final nextPreview = await _previewNextInvoiceNumber(DateTime.now());

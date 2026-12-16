@@ -199,12 +199,22 @@ void main() {
     expect(find.text('Save Item'), findsOneWidget);
   });
 
-  testWidgets('ProductDetailsPage renders stock activity and actions', (WidgetTester tester) async {
+  testWidgets('ProductDetailsPage renders real stock activity and AdjustStock flow', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(() => tester.view.resetPhysicalSize());
 
-    await tester.pumpWidget(const MaterialApp(home: ProductDetailsPage(product: sampleProduct)));
+    final productsBloc = InjectionContainer.createProductsBloc();
+    addTearDown(productsBloc.close);
+
+    await tester.pumpWidget(
+      BlocProvider<ProductsBloc>.value(
+        value: productsBloc,
+        child: const MaterialApp(
+          home: ProductDetailsPage(product: sampleProduct),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Product Details'), findsOneWidget);
@@ -214,12 +224,11 @@ void main() {
     expect(find.text('Category'), findsOneWidget);
     expect(find.text('Available stock'), findsOneWidget);
     expect(find.text('42 packs'), findsOneWidget);
+    expect(find.text('Low-stock threshold'), findsOneWidget);
+    expect(find.text('5 packs'), findsOneWidget);
     expect(find.text('GST rate'), findsOneWidget);
-    expect(find.text('PAPER-A4-001'), findsOneWidget);
     expect(find.text('Stock activity'), findsOneWidget);
-    expect(find.text('Stock added'), findsOneWidget);
-    expect(find.text('Invoice #046'), findsOneWidget);
-    expect(find.text('Invoice #048'), findsOneWidget);
+    expect(find.text('No stock activity recorded yet.'), findsOneWidget);
     expect(find.text('Adjust Stock'), findsOneWidget);
     expect(find.text('Edit Product'), findsOneWidget);
 
@@ -234,10 +243,25 @@ void main() {
     expect(find.text('Reason'), findsOneWidget);
     expect(find.text('Reference / note'), findsOneWidget);
     await tester.enterText(find.byType(TextField).at(1), '10');
+    await tester.enterText(find.byType(TextField).at(2), 'Purchase replenishment');
     await tester.pumpAndSettle();
     expect(find.text('Stock after adjustment'), findsOneWidget);
     expect(find.text('52 packs'), findsOneWidget);
     expect(find.text('Save Stock'), findsOneWidget);
+
+    await tester.tap(find.text('Save Stock'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Stock Updated'), findsOneWidget);
+    expect(find.text('52'), findsOneWidget);
+    expect(find.text('10 packs'), findsOneWidget);
+
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('52 packs'), findsOneWidget);
+    expect(find.text('Purchase replenishment'), findsOneWidget);
+    expect(find.text('+10'), findsOneWidget);
   });
 
   testWidgets('DeleteProductPage confirms catalogue removal', (WidgetTester tester) async {

@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/utils/money.dart';
+import '../../../../core/utils/quantity_formatter.dart';
 import 'invoice_detail.dart';
 
 class InvoiceRenderLine extends Equatable {
@@ -8,6 +9,8 @@ class InvoiceRenderLine extends Equatable {
   final String name;
   final String? hsnSac;
   final int quantity;
+  final int? quantityMilli;
+  final String? unit;
   final double rate;
   final double amount;
   final String rateFormatted;
@@ -18,11 +21,16 @@ class InvoiceRenderLine extends Equatable {
     required this.name,
     this.hsnSac,
     required this.quantity,
+    this.quantityMilli,
+    this.unit,
     required this.rate,
     required this.amount,
     required this.rateFormatted,
     required this.amountFormatted,
   });
+
+  String get quantityFormatted =>
+      QuantityFormatter.formatMilli(quantityMilli ?? (quantity * 1000));
 
   String get displayName => (hsnSac != null && hsnSac!.trim().isNotEmpty)
       ? '$name (HSN/SAC: ${hsnSac!.trim()})'
@@ -34,6 +42,8 @@ class InvoiceRenderLine extends Equatable {
         name,
         hsnSac,
         quantity,
+        quantityMilli,
+        unit,
         rate,
         amount,
         rateFormatted,
@@ -143,6 +153,8 @@ class InvoiceRenderModel extends Equatable {
           name: invoice.items[i].name,
           hsnSac: invoice.items[i].hsnSac,
           quantity: invoice.items[i].quantity,
+          quantityMilli: invoice.items[i].quantityMilli,
+          unit: invoice.items[i].unit,
           rate: invoice.items[i].rate,
           amount: invoice.items[i].amount,
           rateFormatted: formatAmount(invoice.items[i].rate, symbol),

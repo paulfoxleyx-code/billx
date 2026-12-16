@@ -23,6 +23,7 @@ class QuickBillCartBar extends StatelessWidget {
         }
 
         final count = state.draft.products
+            .where((p) => p.effectiveQuantityMilli > 0)
             .fold<int>(0, (sum, p) => sum + p.quantity);
         if (count == 0) {
           return const SizedBox.shrink();

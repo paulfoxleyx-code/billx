@@ -11,6 +11,7 @@ class UpdateProductQuantityUseCase {
   Future<QuickBillDraft> call({
     required String productId,
     required int quantity,
+    int? quantityMilli,
     String? name,
     double? unitPrice,
     bool? isService,
@@ -20,6 +21,7 @@ class UpdateProductQuantityUseCase {
     return repository.updateProductQuantity(
       productId,
       quantity,
+      quantityMilli: quantityMilli,
       name: name,
       unitPrice: unitPrice,
       isService: isService,

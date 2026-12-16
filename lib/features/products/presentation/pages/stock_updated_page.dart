@@ -5,6 +5,7 @@ import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/responsive_scaler.dart';
+import '../../../../core/utils/quantity_formatter.dart';
 import '../../../../core/widgets/responsive_bottom_bar.dart';
 import '../../domain/entities/product_item.dart';
 import 'adjust_stock_page.dart';
@@ -15,9 +16,12 @@ class StockUpdatedPage extends StatelessWidget {
   final ProductItem? product;
   final String productName;
   final int availableStock;
+  final int? availableStockMilli;
   final String stockUnit;
   final int previousStock;
+  final int? previousStockMilli;
   final int stockAdded;
+  final int? stockDeltaMilli;
   final String reason;
   final String date;
   final VoidCallback? onMakeAnotherAdjustment;
@@ -29,15 +33,27 @@ class StockUpdatedPage extends StatelessWidget {
     this.product,
     this.productName = '',
     this.availableStock = 0,
+    this.availableStockMilli,
     this.stockUnit = 'units',
     this.previousStock = 0,
+    this.previousStockMilli,
     this.stockAdded = 0,
+    this.stockDeltaMilli,
     this.reason = '',
     this.date = '',
     this.onMakeAnotherAdjustment,
     this.onDone,
     this.onBack,
   });
+
+  int get _effectiveAvailableMilli =>
+      availableStockMilli ?? (availableStock * QuantityFormatter.scale);
+
+  int get _effectivePreviousMilli =>
+      previousStockMilli ?? (previousStock * QuantityFormatter.scale);
+
+  int get _effectiveDeltaMilli =>
+      stockDeltaMilli ?? (stockAdded * QuantityFormatter.scale);
 
   @override
   Widget build(BuildContext context) {
@@ -168,11 +184,13 @@ class StockUpdatedPage extends StatelessWidget {
   }
 
   Widget _buildHeroSection() {
+    final availableLabel =
+        QuantityFormatter.formatMilli(_effectiveAvailableMilli);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '$availableStock',
+          availableLabel,
           style: AppTextStyles.salesHeroAmount.copyWith(
             color: AppColors.textPrimary,
             fontSize: 38,
@@ -182,7 +200,7 @@ class StockUpdatedPage extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(
-          'Packs available',
+          '${_capitalizedUnit(stockUnit)} available',
           style: AppTextStyles.cardSubtitle.copyWith(
             fontSize: 14,
             color: AppColors.textSecondary,
@@ -203,17 +221,29 @@ class StockUpdatedPage extends StatelessWidget {
   }
 
   Widget _buildDetailsSection() {
+    final isRemoval = _effectiveDeltaMilli < 0;
+    final changeLabel = isRemoval ? 'Stock removed' : 'Stock added';
+    final changeValue =
+        '${QuantityFormatter.formatMilli(_effectiveDeltaMilli.abs())} $stockUnit';
+    final prevValue =
+        '${QuantityFormatter.formatMilli(_effectivePreviousMilli)} $stockUnit';
     return Column(
       children: [
-        _detailRow('Previous stock', '$previousStock $stockUnit'),
+        _detailRow('Previous stock', prevValue),
         const SizedBox(height: 16),
-        _detailRow('Stock added', '$stockAdded $stockUnit'),
+        _detailRow(changeLabel, changeValue),
         const SizedBox(height: 16),
         _detailRow('Reason', reason),
         const SizedBox(height: 16),
         _detailRow('Date', date),
       ],
     );
+  }
+
+  String _capitalizedUnit(String unit) {
+    final trimmed = unit.trim();
+    if (trimmed.isEmpty) return 'Units';
+    return '${trimmed[0].toUpperCase()}${trimmed.substring(1)}';
   }
 
   Widget _detailRow(String label, String value) {

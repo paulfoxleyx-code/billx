@@ -1,4 +1,5 @@
 import '../utils/money.dart';
+import '../utils/quantity_formatter.dart';
 import '../../features/account/domain/entities/country_regions_catalog.dart';
 import 'tax_rules_catalog.dart';
 
@@ -34,6 +35,7 @@ class TaxLineInput {
   final String description;
   final String? hsnSac;
   final int quantity;
+  final int? quantityMilli;
   final int unitPriceMinor;
   final double taxRatePercent;
 
@@ -41,15 +43,19 @@ class TaxLineInput {
     required this.description,
     this.hsnSac,
     required this.quantity,
+    this.quantityMilli,
     required this.unitPriceMinor,
     required this.taxRatePercent,
   });
+
+  int get effectiveQuantityMilli => quantityMilli ?? (quantity * 1000);
 }
 
 class TaxLineBreakdown {
   final String description;
   final String? hsnSac;
   final int quantity;
+  final int? quantityMilli;
   final int unitPriceMinor;
   final int grossBeforeDiscountMinor;
   final int discountMinor;
@@ -62,6 +68,7 @@ class TaxLineBreakdown {
     required this.description,
     this.hsnSac,
     required this.quantity,
+    this.quantityMilli,
     required this.unitPriceMinor,
     required this.grossBeforeDiscountMinor,
     required this.discountMinor,
@@ -180,7 +187,12 @@ class TaxCalculator {
     );
 
     final grossList = lines
-        .map((line) => line.unitPriceMinor * line.quantity)
+        .map(
+          (line) => QuantityFormatter.computeLineTotalMinor(
+            unitPriceMinor: line.unitPriceMinor,
+            quantityMilli: line.effectiveQuantityMilli,
+          ),
+        )
         .toList(growable: false);
     final totalGrossMinor = grossList.fold<int>(0, (sum, v) => sum + v);
     final clampedDiscount = discountMinor.clamp(0, totalGrossMinor);
@@ -234,6 +246,7 @@ class TaxCalculator {
           description: item.description,
           hsnSac: item.hsnSac,
           quantity: item.quantity,
+          quantityMilli: item.quantityMilli,
           unitPriceMinor: item.unitPriceMinor,
           grossBeforeDiscountMinor: gross,
           discountMinor: lineDiscount,

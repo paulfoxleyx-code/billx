@@ -3,6 +3,7 @@ import '../../../../core/database/app_database.dart';
 import '../../../../core/tax/tax_calculator.dart';
 import '../../../../core/tax/tax_rules_catalog.dart';
 import '../../../../core/utils/money.dart';
+import '../../../../core/utils/quantity_formatter.dart';
 import '../../../account/data/datasources/account_mock_datasource.dart';
 import '../../../account/domain/entities/country_regions_catalog.dart';
 import '../../../account/domain/entities/user_profile.dart';
@@ -134,6 +135,8 @@ class InvoicePreviewLocalDataSource implements InvoicePreviewDataSource {
             (i) => InvoiceLineItemModel(
               name: i.descriptionSnapshot,
               quantity: i.quantity,
+              quantityMilli: i.quantityMilli,
+              unit: i.unitSnapshot,
               rate: Money.fromMinor(i.unitPriceMinor, currency: row.currency)
                   .majorUnits,
               amount: Money.fromMinor(i.lineTotalMinor, currency: row.currency)
@@ -194,7 +197,12 @@ class InvoicePreviewLocalDataSource implements InvoicePreviewDataSource {
 
       final grossMinorSum = itemRows.fold<int>(
         0,
-        (sum, e) => sum + (e.unitPriceMinor * e.quantity),
+        (sum, e) =>
+            sum +
+            QuantityFormatter.computeLineTotalMinor(
+              unitPriceMinor: e.unitPriceMinor,
+              quantityMilli: e.quantityMilli ?? (e.quantity * 1000),
+            ),
       );
       final pricingMode = (itemRows.isNotEmpty &&
               row.taxTotalMinor > 0 &&

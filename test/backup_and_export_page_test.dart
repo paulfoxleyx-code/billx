@@ -52,7 +52,7 @@ class _StubBackupService extends BackupService {
         format: BackupManifest.currentFormat,
         createdAt: DateTime.utc(2026, 12, 3, 10, 0),
         appVersion: '1.0.0+4',
-        schemaVersion: 2,
+        schemaVersion: AppDatabase.currentSchemaVersion,
         entries: const {
           BackupService.databaseEntryPath: BackupEntryDigest(
             sha256Hex: '0123456789abcdef',
@@ -86,7 +86,7 @@ class _StubBackupService extends BackupService {
         '${backupsDir.path}${Platform.pathSeparator}pre_restore.zip',
       ),
       migratedFromSchemaVersion: 1,
-      currentSchemaVersion: 2,
+      currentSchemaVersion: AppDatabase.currentSchemaVersion,
       restoredLogo: true,
       restoredAt: DateTime.utc(2026, 12, 3, 10, 5),
     );
@@ -139,7 +139,10 @@ void main() {
 
       expect(stub.createCalls, 1);
       expect(find.byKey(const ValueKey('backup_status_notice')), findsOneWidget);
-      expect(find.textContaining('Schema v2'), findsWidgets);
+      expect(
+        find.textContaining('Schema v${AppDatabase.currentSchemaVersion}'),
+        findsWidgets,
+      );
 
       await tester.ensureVisible(
         find.byKey(const ValueKey('share_backup_zip_button')),
@@ -161,7 +164,9 @@ void main() {
 
       expect(find.text('Confirm restore'), findsOneWidget);
       expect(
-        find.textContaining('automatically upgraded to v2'),
+        find.textContaining(
+          'automatically upgraded to v${AppDatabase.currentSchemaVersion}',
+        ),
         findsOneWidget,
       );
       expect(
@@ -174,7 +179,12 @@ void main() {
 
       expect(stub.restoreCalls, 1);
       expect(find.textContaining('Restored cleanly'), findsOneWidget);
-      expect(find.textContaining('migrated from v1 to v2'), findsOneWidget);
+      expect(
+        find.textContaining(
+          'migrated from v1 to v${AppDatabase.currentSchemaVersion}',
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('shows validation error dialog when importing invalid zip path', (tester) async {

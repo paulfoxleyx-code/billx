@@ -25,11 +25,16 @@ class ProductsLoadedState extends ProductsState {
   final String selectedCategory;
   final String selectedSubCategory;
   final String searchQuery;
+  final bool onlyLowStock;
+  final bool onlyExpiringSoon;
+  final int expiryAlertDays;
   final bool isActionLoading;
   final String? userMessage;
   final String? generatedBarcodeValue;
   final BarcodeType? generatedBarcodeType;
   final int barcodeGenerationNonce;
+  final int stockAdjustmentNonce;
+  final int cycleCountNonce;
 
   const ProductsLoadedState({
     required this.allProducts,
@@ -38,12 +43,34 @@ class ProductsLoadedState extends ProductsState {
     this.selectedCategory = 'All',
     this.selectedSubCategory = 'All',
     this.searchQuery = '',
+    this.onlyLowStock = false,
+    this.onlyExpiringSoon = false,
+    this.expiryAlertDays = 15,
     this.isActionLoading = false,
     this.userMessage,
     this.generatedBarcodeValue,
     this.generatedBarcodeType,
     this.barcodeGenerationNonce = 0,
+    this.stockAdjustmentNonce = 0,
+    this.cycleCountNonce = 0,
   });
+
+  int get lowStockCount =>
+      allProducts.where((p) => p.needsRestock).length;
+
+  int get outOfStockCount =>
+      allProducts.where((p) => p.isOutOfStock).length;
+
+  int get expiringSoonCount => allProducts
+      .where(
+        (p) =>
+            p.isExpiredNearestAt() ||
+            p.isExpiringWithinDays(expiryAlertDays),
+      )
+      .length;
+
+  int get expiredCount =>
+      allProducts.where((p) => p.isExpiredNearestAt()).length;
 
   ProductsLoadedState copyWith({
     List<ProductItem>? allProducts,
@@ -52,11 +79,16 @@ class ProductsLoadedState extends ProductsState {
     String? selectedCategory,
     String? selectedSubCategory,
     String? searchQuery,
+    bool? onlyLowStock,
+    bool? onlyExpiringSoon,
+    int? expiryAlertDays,
     bool? isActionLoading,
     String? userMessage,
     String? generatedBarcodeValue,
     BarcodeType? generatedBarcodeType,
     int? barcodeGenerationNonce,
+    int? stockAdjustmentNonce,
+    int? cycleCountNonce,
   }) {
     return ProductsLoadedState(
       allProducts: allProducts ?? this.allProducts,
@@ -65,6 +97,9 @@ class ProductsLoadedState extends ProductsState {
       selectedCategory: selectedCategory ?? this.selectedCategory,
       selectedSubCategory: selectedSubCategory ?? this.selectedSubCategory,
       searchQuery: searchQuery ?? this.searchQuery,
+      onlyLowStock: onlyLowStock ?? this.onlyLowStock,
+      onlyExpiringSoon: onlyExpiringSoon ?? this.onlyExpiringSoon,
+      expiryAlertDays: expiryAlertDays ?? this.expiryAlertDays,
       isActionLoading: isActionLoading ?? this.isActionLoading,
       userMessage: userMessage,
       generatedBarcodeValue:
@@ -73,6 +108,9 @@ class ProductsLoadedState extends ProductsState {
           generatedBarcodeType ?? this.generatedBarcodeType,
       barcodeGenerationNonce:
           barcodeGenerationNonce ?? this.barcodeGenerationNonce,
+      stockAdjustmentNonce:
+          stockAdjustmentNonce ?? this.stockAdjustmentNonce,
+      cycleCountNonce: cycleCountNonce ?? this.cycleCountNonce,
     );
   }
 
@@ -84,11 +122,16 @@ class ProductsLoadedState extends ProductsState {
         selectedCategory,
         selectedSubCategory,
         searchQuery,
+        onlyLowStock,
+        onlyExpiringSoon,
+        expiryAlertDays,
         isActionLoading,
         userMessage,
         generatedBarcodeValue,
         generatedBarcodeType,
         barcodeGenerationNonce,
+        stockAdjustmentNonce,
+        cycleCountNonce,
       ];
 }
 

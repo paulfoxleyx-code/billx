@@ -6,7 +6,17 @@ class AddProductUseCase {
 
   const AddProductUseCase(this.repository);
 
-  Future<void> call(ProductItem product) {
-    return repository.addProduct(product);
+  Future<void> call(
+    ProductItem product, {
+    String? initialBatchNumber,
+    DateTime? initialExpiryDate,
+    DateTime? initialManufacturedDate,
+  }) {
+    return repository.addProduct(
+      product,
+      initialBatchNumber: initialBatchNumber,
+      initialExpiryDate: initialExpiryDate,
+      initialManufacturedDate: initialManufacturedDate,
+    );
   }
 }

@@ -89,6 +89,8 @@ class InvoicePdfService {
         return InvoiceLineItem(
           name: p.name,
           quantity: p.quantity,
+          quantityMilli: p.quantityMilli,
+          unit: p.unit,
           rate: p.unitPrice,
           amount: Money.fromMinor(line.lineTotalMinor, currency: breakdown.currency)
               .majorUnits,
@@ -412,7 +414,7 @@ class InvoicePdfService {
             (item) => [
               '${item.index}',
               item.displayName,
-              '${item.quantity}',
+              item.quantityFormatted,
               item.rateFormatted,
               item.amountFormatted,
             ],
@@ -589,7 +591,7 @@ class InvoicePdfService {
                   .map(
                     (item) => [
                       item.displayName,
-                      '${item.quantity}',
+                      item.quantityFormatted,
                       item.rateFormatted,
                       item.amountFormatted,
                     ],
@@ -864,7 +866,7 @@ class InvoicePdfService {
                           (it) => [
                             '${it.index}',
                             it.displayName,
-                            '${it.quantity}',
+                            it.quantityFormatted,
                             it.rateFormatted,
                             it.amountFormatted,
                           ],
@@ -1064,7 +1066,7 @@ class InvoicePdfService {
     buffer.writeln('');
     buffer.writeln('Items:');
     for (final it in model.lines) {
-      buffer.writeln('• ${it.displayName} (x${it.quantity}) - ${it.amountFormatted}');
+      buffer.writeln('• ${it.displayName} (x${it.quantityFormatted}) - ${it.amountFormatted}');
     }
     buffer.writeln('');
     buffer.writeln(
@@ -1201,7 +1203,7 @@ class InvoicePdfService {
     buffer.writeln('ITEMS:');
     for (final it in model.lines) {
       buffer.writeln(
-        '• ${it.displayName} (Qty: ${it.quantity}) - ${it.amountFormatted}',
+        '• ${it.displayName} (Qty: ${it.quantityFormatted}) - ${it.amountFormatted}',
       );
     }
     buffer.writeln('----------------------------------------');
@@ -1746,7 +1748,7 @@ class InvoicePdfService {
       );
       _paintText(
         canvas,
-        '${it.quantity}',
+        it.quantityFormatted,
         Offset(455, y + 10),
         fontSize: 11,
         color: const Color(0xFF334155),
@@ -2036,7 +2038,7 @@ class InvoicePdfService {
       );
       _paintText(
         canvas,
-        '${it.quantity}',
+        it.quantityFormatted,
         Offset(465, y + 6),
         fontSize: 10,
       );
@@ -2384,7 +2386,7 @@ class InvoicePdfService {
         fontWeight: FontWeight.w500,
         maxWidth: 345,
       );
-      _paintText(canvas, '${it.quantity}', Offset(460, y + 8), fontSize: 11);
+      _paintText(canvas, it.quantityFormatted, Offset(460, y + 8), fontSize: 11);
       _paintText(
         canvas,
         it.rateFormatted,

@@ -4,6 +4,8 @@ class InvoiceLineItemModel extends InvoiceLineItem {
   const InvoiceLineItemModel({
     required super.name,
     required super.quantity,
+    super.quantityMilli,
+    super.unit,
     required super.rate,
     required super.amount,
     super.hsnSac,
@@ -15,6 +17,8 @@ class InvoiceLineItemModel extends InvoiceLineItem {
     return InvoiceLineItemModel(
       name: json['name'] as String,
       quantity: json['quantity'] as int,
+      quantityMilli: (json['quantityMilli'] as num?)?.toInt(),
+      unit: json['unit'] as String?,
       rate: (json['rate'] as num).toDouble(),
       amount: (json['amount'] as num).toDouble(),
       hsnSac: json['hsnSac'] as String?,
@@ -27,6 +31,8 @@ class InvoiceLineItemModel extends InvoiceLineItem {
     return {
       'name': name,
       'quantity': quantity,
+      'quantityMilli': quantityMilli,
+      'unit': unit,
       'rate': rate,
       'amount': amount,
       'hsnSac': hsnSac,

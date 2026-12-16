@@ -1458,8 +1458,712 @@ i1.GeneratedColumn<int> _column_88(String aliasedName) =>
       $customConstraints: 'NOT NULL DEFAULT 0',
       defaultValue: const i1.CustomExpression('0'),
     );
+
+final class Schema3 extends i0.VersionedSchema {
+  Schema3({required super.database}) : super(version: 3);
+  @override
+  late final List<i1.DatabaseSchemaEntity> entities = [
+    products,
+    productBatches,
+    parties,
+    invoices,
+    invoiceItems,
+    payments,
+    stockMovements,
+    quotes,
+    quoteItems,
+    documentSeries,
+    idxProductsBarcodeActive,
+    idxProductBatchesProductId,
+    idxProductBatchesExpiryDate,
+    idxInvoicesSeriesNumber,
+    idxInvoicesDate,
+    idxInvoicesPartyId,
+    idxInvoicesStatus,
+    idxInvoiceItemsInvoiceId,
+    idxInvoiceItemsProductId,
+    idxPaymentsInvoiceId,
+    idxPaymentsPartyId,
+    idxStockMovementsProductId,
+    idxStockMovementsInvoiceId,
+    idxQuotesSeriesNumber,
+    idxQuotesPartyId,
+    idxQuoteItemsQuoteId,
+    idxDocumentSeriesKey,
+  ];
+  late final Shape9 products = Shape9(
+    source: i0.VersionedTable(
+      entityName: 'products',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [
+        _column_0,
+        _column_1,
+        _column_2,
+        _column_3,
+        _column_89,
+        _column_4,
+        _column_5,
+        _column_90,
+        _column_6,
+        _column_7,
+        _column_8,
+        _column_9,
+        _column_10,
+        _column_11,
+        _column_12,
+        _column_13,
+        _column_14,
+        _column_91,
+        _column_92,
+        _column_93,
+        _column_15,
+        _column_16,
+        _column_17,
+        _column_18,
+        _column_19,
+        _column_20,
+        _column_21,
+        _column_22,
+        _column_23,
+        _column_24,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape10 productBatches = Shape10(
+    source: i0.VersionedTable(
+      entityName: 'product_batches',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [
+        _column_0,
+        _column_75,
+        _column_94,
+        _column_95,
+        _column_96,
+        _column_97,
+        _column_89,
+        _column_51,
+        _column_21,
+        _column_22,
+        _column_23,
+        _column_24,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape1 parties = Shape1(
+    source: i0.VersionedTable(
+      entityName: 'parties',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [
+        _column_0,
+        _column_1,
+        _column_25,
+        _column_26,
+        _column_27,
+        _column_28,
+        _column_29,
+        _column_30,
+        _column_31,
+        _column_32,
+        _column_33,
+        _column_34,
+        _column_35,
+        _column_21,
+        _column_22,
+        _column_23,
+        _column_24,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape2 invoices = Shape2(
+    source: i0.VersionedTable(
+      entityName: 'invoices',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [
+        _column_0,
+        _column_36,
+        _column_37,
+        _column_38,
+        _column_39,
+        _column_40,
+        _column_41,
+        _column_42,
+        _column_43,
+        _column_44,
+        _column_45,
+        _column_46,
+        _column_47,
+        _column_48,
+        _column_49,
+        _column_50,
+        _column_51,
+        _column_52,
+        _column_53,
+        _column_54,
+        _column_55,
+        _column_56,
+        _column_57,
+        _column_58,
+        _column_59,
+        _column_21,
+        _column_22,
+        _column_23,
+        _column_24,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape11 invoiceItems = Shape11(
+    source: i0.VersionedTable(
+      entityName: 'invoice_items',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [
+        _column_0,
+        _column_60,
+        _column_61,
+        _column_62,
+        _column_63,
+        _column_64,
+        _column_65,
+        _column_98,
+        _column_11,
+        _column_66,
+        _column_99,
+        _column_100,
+        _column_67,
+        _column_68,
+        _column_69,
+        _column_70,
+        _column_21,
+        _column_22,
+        _column_23,
+        _column_24,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape4 payments = Shape4(
+    source: i0.VersionedTable(
+      entityName: 'payments',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [
+        _column_0,
+        _column_60,
+        _column_39,
+        _column_71,
+        _column_48,
+        _column_72,
+        _column_73,
+        _column_74,
+        _column_51,
+        _column_21,
+        _column_22,
+        _column_23,
+        _column_24,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape12 stockMovements = Shape12(
+    source: i0.VersionedTable(
+      entityName: 'stock_movements',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [
+        _column_0,
+        _column_75,
+        _column_76,
+        _column_77,
+        _column_101,
+        _column_78,
+        _column_102,
+        _column_79,
+        _column_103,
+        _column_100,
+        _column_104,
+        _column_21,
+        _column_22,
+        _column_23,
+        _column_24,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape6 quotes = Shape6(
+    source: i0.VersionedTable(
+      entityName: 'quotes',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [
+        _column_0,
+        _column_80,
+        _column_37,
+        _column_81,
+        _column_39,
+        _column_40,
+        _column_82,
+        _column_83,
+        _column_43,
+        _column_44,
+        _column_45,
+        _column_46,
+        _column_48,
+        _column_84,
+        _column_85,
+        _column_51,
+        _column_21,
+        _column_22,
+        _column_23,
+        _column_24,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape7 quoteItems = Shape7(
+    source: i0.VersionedTable(
+      entityName: 'quote_items',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [
+        _column_0,
+        _column_86,
+        _column_61,
+        _column_62,
+        _column_63,
+        _column_65,
+        _column_66,
+        _column_68,
+        _column_70,
+        _column_21,
+        _column_22,
+        _column_23,
+        _column_24,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape8 documentSeries = Shape8(
+    source: i0.VersionedTable(
+      entityName: 'document_series',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [
+        _column_0,
+        _column_87,
+        _column_37,
+        _column_88,
+        _column_21,
+        _column_22,
+        _column_23,
+        _column_24,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  final i1.Index idxProductsBarcodeActive = i1.Index(
+    'idx_products_barcode_active',
+    'CREATE UNIQUE INDEX idx_products_barcode_active ON products (barcode) WHERE barcode IS NOT NULL AND deleted_at IS NULL AND archived_at IS NULL',
+  );
+  final i1.Index idxProductBatchesProductId = i1.Index(
+    'idx_product_batches_product_id',
+    'CREATE INDEX idx_product_batches_product_id ON product_batches (product_id)',
+  );
+  final i1.Index idxProductBatchesExpiryDate = i1.Index(
+    'idx_product_batches_expiry_date',
+    'CREATE INDEX idx_product_batches_expiry_date ON product_batches (expiry_date)',
+  );
+  final i1.Index idxInvoicesSeriesNumber = i1.Index(
+    'idx_invoices_series_number',
+    'CREATE UNIQUE INDEX idx_invoices_series_number ON invoices (series, invoice_number)',
+  );
+  final i1.Index idxInvoicesDate = i1.Index(
+    'idx_invoices_date',
+    'CREATE INDEX idx_invoices_date ON invoices (invoice_date)',
+  );
+  final i1.Index idxInvoicesPartyId = i1.Index(
+    'idx_invoices_party_id',
+    'CREATE INDEX idx_invoices_party_id ON invoices (party_id)',
+  );
+  final i1.Index idxInvoicesStatus = i1.Index(
+    'idx_invoices_status',
+    'CREATE INDEX idx_invoices_status ON invoices (status)',
+  );
+  final i1.Index idxInvoiceItemsInvoiceId = i1.Index(
+    'idx_invoice_items_invoice_id',
+    'CREATE INDEX idx_invoice_items_invoice_id ON invoice_items (invoice_id)',
+  );
+  final i1.Index idxInvoiceItemsProductId = i1.Index(
+    'idx_invoice_items_product_id',
+    'CREATE INDEX idx_invoice_items_product_id ON invoice_items (product_id)',
+  );
+  final i1.Index idxPaymentsInvoiceId = i1.Index(
+    'idx_payments_invoice_id',
+    'CREATE INDEX idx_payments_invoice_id ON payments (invoice_id)',
+  );
+  final i1.Index idxPaymentsPartyId = i1.Index(
+    'idx_payments_party_id',
+    'CREATE INDEX idx_payments_party_id ON payments (party_id)',
+  );
+  final i1.Index idxStockMovementsProductId = i1.Index(
+    'idx_stock_movements_product_id',
+    'CREATE INDEX idx_stock_movements_product_id ON stock_movements (product_id)',
+  );
+  final i1.Index idxStockMovementsInvoiceId = i1.Index(
+    'idx_stock_movements_invoice_id',
+    'CREATE INDEX idx_stock_movements_invoice_id ON stock_movements (invoice_id)',
+  );
+  final i1.Index idxQuotesSeriesNumber = i1.Index(
+    'idx_quotes_series_number',
+    'CREATE UNIQUE INDEX idx_quotes_series_number ON quotes (series, quote_number)',
+  );
+  final i1.Index idxQuotesPartyId = i1.Index(
+    'idx_quotes_party_id',
+    'CREATE INDEX idx_quotes_party_id ON quotes (party_id)',
+  );
+  final i1.Index idxQuoteItemsQuoteId = i1.Index(
+    'idx_quote_items_quote_id',
+    'CREATE INDEX idx_quote_items_quote_id ON quote_items (quote_id)',
+  );
+  final i1.Index idxDocumentSeriesKey = i1.Index(
+    'idx_document_series_key',
+    'CREATE UNIQUE INDEX idx_document_series_key ON document_series (series, financial_year)',
+  );
+}
+
+class Shape9 extends i0.VersionedTable {
+  Shape9({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<String> get id =>
+      columnsByName['id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get name =>
+      columnsByName['name']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get priceMinor =>
+      columnsByName['price_minor']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get mrpMinor =>
+      columnsByName['mrp_minor']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get costPriceMinor =>
+      columnsByName['cost_price_minor']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get unit =>
+      columnsByName['unit']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get stockQuantity =>
+      columnsByName['stock_quantity']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get stockMilli =>
+      columnsByName['stock_milli']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get category =>
+      columnsByName['category']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get subCategory =>
+      columnsByName['sub_category']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<double> get gstRate =>
+      columnsByName['gst_rate']! as i1.GeneratedColumn<double>;
+  i1.GeneratedColumn<String> get itemCode =>
+      columnsByName['item_code']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get hsnSac =>
+      columnsByName['hsn_sac']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get isService =>
+      columnsByName['is_service']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get durationMinutes =>
+      columnsByName['duration_minutes']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get specialist =>
+      columnsByName['specialist']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get lowStockThreshold =>
+      columnsByName['low_stock_threshold']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get lowStockThresholdMilli =>
+      columnsByName['low_stock_threshold_milli']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get maxStockLevel =>
+      columnsByName['max_stock_level']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get shelfLocation =>
+      columnsByName['shelf_location']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get description =>
+      columnsByName['description']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get iconEmoji =>
+      columnsByName['icon_emoji']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get imagePath =>
+      columnsByName['image_path']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get archivedAt =>
+      columnsByName['archived_at']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get barcode =>
+      columnsByName['barcode']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get barcodeType =>
+      columnsByName['barcode_type']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get uuid =>
+      columnsByName['uuid']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get createdAt =>
+      columnsByName['created_at']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get updatedAt =>
+      columnsByName['updated_at']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get deletedAt =>
+      columnsByName['deleted_at']! as i1.GeneratedColumn<int>;
+}
+
+i1.GeneratedColumn<int> _column_89(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'cost_price_minor',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NULL',
+    );
+i1.GeneratedColumn<int> _column_90(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'stock_milli',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NULL',
+    );
+i1.GeneratedColumn<int> _column_91(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'low_stock_threshold_milli',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NULL',
+    );
+i1.GeneratedColumn<int> _column_92(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'max_stock_level',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NULL',
+    );
+i1.GeneratedColumn<String> _column_93(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'shelf_location',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NULL',
+    );
+
+class Shape10 extends i0.VersionedTable {
+  Shape10({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<String> get id =>
+      columnsByName['id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get productId =>
+      columnsByName['product_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get batchNumber =>
+      columnsByName['batch_number']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get expiryDate =>
+      columnsByName['expiry_date']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get manufacturedDate =>
+      columnsByName['manufactured_date']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get quantityMilli =>
+      columnsByName['quantity_milli']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get costPriceMinor =>
+      columnsByName['cost_price_minor']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get notes =>
+      columnsByName['notes']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get uuid =>
+      columnsByName['uuid']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get createdAt =>
+      columnsByName['created_at']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get updatedAt =>
+      columnsByName['updated_at']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get deletedAt =>
+      columnsByName['deleted_at']! as i1.GeneratedColumn<int>;
+}
+
+i1.GeneratedColumn<String> _column_94(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'batch_number',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL',
+    );
+i1.GeneratedColumn<int> _column_95(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'expiry_date',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NULL',
+    );
+i1.GeneratedColumn<int> _column_96(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'manufactured_date',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NULL',
+    );
+i1.GeneratedColumn<int> _column_97(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'quantity_milli',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NOT NULL DEFAULT 0',
+      defaultValue: const i1.CustomExpression('0'),
+    );
+
+class Shape11 extends i0.VersionedTable {
+  Shape11({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<String> get id =>
+      columnsByName['id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get invoiceId =>
+      columnsByName['invoice_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get productId =>
+      columnsByName['product_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get descriptionSnapshot =>
+      columnsByName['description_snapshot']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get unitSnapshot =>
+      columnsByName['unit_snapshot']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get hsnSacSnapshot =>
+      columnsByName['hsn_sac_snapshot']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get quantity =>
+      columnsByName['quantity']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get quantityMilli =>
+      columnsByName['quantity_milli']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get isService =>
+      columnsByName['is_service']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get unitPriceMinor =>
+      columnsByName['unit_price_minor']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get costPriceMinorSnapshot =>
+      columnsByName['cost_price_minor_snapshot']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get batchId =>
+      columnsByName['batch_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get discountMinor =>
+      columnsByName['discount_minor']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<double> get gstRate =>
+      columnsByName['gst_rate']! as i1.GeneratedColumn<double>;
+  i1.GeneratedColumn<int> get taxAmountMinor =>
+      columnsByName['tax_amount_minor']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get lineTotalMinor =>
+      columnsByName['line_total_minor']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get uuid =>
+      columnsByName['uuid']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get createdAt =>
+      columnsByName['created_at']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get updatedAt =>
+      columnsByName['updated_at']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get deletedAt =>
+      columnsByName['deleted_at']! as i1.GeneratedColumn<int>;
+}
+
+i1.GeneratedColumn<int> _column_98(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'quantity_milli',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NULL',
+    );
+i1.GeneratedColumn<int> _column_99(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'cost_price_minor_snapshot',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NULL',
+    );
+i1.GeneratedColumn<String> _column_100(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'batch_id',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.string,
+      $customConstraints:
+          'NULL REFERENCES product_batches(id)ON DELETE RESTRICT',
+    );
+
+class Shape12 extends i0.VersionedTable {
+  Shape12({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<String> get id =>
+      columnsByName['id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get productId =>
+      columnsByName['product_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get invoiceId =>
+      columnsByName['invoice_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get delta =>
+      columnsByName['delta']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get deltaMilli =>
+      columnsByName['delta_milli']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get reason =>
+      columnsByName['reason']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get reasonCode =>
+      columnsByName['reason_code']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get balanceAfter =>
+      columnsByName['balance_after']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get balanceAfterMilli =>
+      columnsByName['balance_after_milli']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get batchId =>
+      columnsByName['batch_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get unitCostMinor =>
+      columnsByName['unit_cost_minor']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get uuid =>
+      columnsByName['uuid']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get createdAt =>
+      columnsByName['created_at']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get updatedAt =>
+      columnsByName['updated_at']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get deletedAt =>
+      columnsByName['deleted_at']! as i1.GeneratedColumn<int>;
+}
+
+i1.GeneratedColumn<int> _column_101(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'delta_milli',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NULL',
+    );
+i1.GeneratedColumn<String> _column_102(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'reason_code',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NULL',
+    );
+i1.GeneratedColumn<int> _column_103(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'balance_after_milli',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NULL',
+    );
+i1.GeneratedColumn<int> _column_104(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'unit_cost_minor',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NULL',
+    );
 i0.MigrationStepWithVersion migrationSteps({
   required Future<void> Function(i1.Migrator m, Schema2 schema) from1To2,
+  required Future<void> Function(i1.Migrator m, Schema3 schema) from2To3,
 }) {
   return (currentVersion, database) async {
     switch (currentVersion) {
@@ -1468,6 +2172,11 @@ i0.MigrationStepWithVersion migrationSteps({
         final migrator = i1.Migrator(database, schema);
         await from1To2(migrator, schema);
         return 2;
+      case 2:
+        final schema = Schema3(database: database);
+        final migrator = i1.Migrator(database, schema);
+        await from2To3(migrator, schema);
+        return 3;
       default:
         throw ArgumentError.value('Unknown migration from $currentVersion');
     }
@@ -1476,6 +2185,7 @@ i0.MigrationStepWithVersion migrationSteps({
 
 i1.OnUpgrade stepByStep({
   required Future<void> Function(i1.Migrator m, Schema2 schema) from1To2,
+  required Future<void> Function(i1.Migrator m, Schema3 schema) from2To3,
 }) => i0.VersionedSchema.stepByStepHelper(
-  step: migrationSteps(from1To2: from1To2),
+  step: migrationSteps(from1To2: from1To2, from2To3: from2To3),
 );

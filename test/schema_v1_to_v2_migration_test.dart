@@ -8,6 +8,7 @@ import 'package:billx/core/database/app_database.dart';
 import 'package:billx/core/utils/uuid_generator.dart';
 import 'generated_migrations/schema.dart';
 import 'generated_migrations/schema_v1.dart' as v1;
+import 'generated_migrations/schema_v2.dart' as v2;
 
 void main() {
   late SchemaVerifier verifier;
@@ -135,6 +136,90 @@ void main() {
 
       final quotes = await v2Db.getAllQuotes();
       expect(quotes, isEmpty);
+    });
+  });
+
+  group('Schema v2 -> v3 & v1 -> v3 Migration Tests', () {
+    test('SchemaVerifier validates v2 -> v3 structural upgrade', () async {
+      final connection = await verifier.startAt(2);
+      final db = AppDatabase(connection);
+      addTearDown(db.close);
+
+      await verifier.migrateAndValidate(db, 3);
+    });
+
+    test('SchemaVerifier validates v1 -> v3 end-to-end structural upgrade', () async {
+      final connection = await verifier.startAt(1);
+      final db = AppDatabase(connection);
+      addTearDown(db.close);
+
+      await verifier.migrateAndValidate(db, 3);
+    });
+
+    test('Migrates real v2 SQLite database file with data to v3 cleanly', () async {
+      final tempDir = Directory.systemTemp.createTempSync('billx_v2_v3_mig_');
+      v2.DatabaseAtV2? v2Db;
+      AppDatabase? v3Db;
+      addTearDown(() async {
+        await v2Db?.close();
+        await v3Db?.close();
+        if (tempDir.existsSync()) {
+          tempDir.deleteSync(recursive: true);
+        }
+      });
+
+      final dbFile = File('${tempDir.path}/legacy_billx_v2.sqlite');
+
+      // 1. Create and populate an authentic v2 database file
+      v2Db = v2.DatabaseAtV2(NativeDatabase(dbFile));
+      final prodUuid = UuidGenerator.newUuidV4();
+      await v2Db.customStatement(
+        "INSERT INTO products (id, name, price_minor, unit, stock_quantity, category, gst_rate, low_stock_threshold, uuid) "
+        "VALUES ('p_v2', 'Sugar 1kg', 5500, 'kg', 12, 'Staples', 5.0, 4, '$prodUuid');",
+      );
+      final movUuid = UuidGenerator.newUuidV4();
+      await v2Db.customStatement(
+        "INSERT INTO stock_movements (id, product_id, delta, reason, balance_after, uuid) "
+        "VALUES ('m_v2', 'p_v2', 12, 'Opening Stock', 12, '$movUuid');",
+      );
+      await v2Db.close();
+      v2Db = null;
+
+      // 2. Reopen the same file with AppDatabase (schema v3)
+      v3Db = AppDatabase(NativeDatabase(dbFile));
+
+      final migratedProducts = await v3Db.getAllProducts();
+      expect(migratedProducts, hasLength(1));
+      final p = migratedProducts.single;
+      expect(p.id, 'p_v2');
+      expect(p.name, 'Sugar 1kg');
+      expect(p.priceMinor, 5500);
+      expect(p.stockQuantity, 12);
+      expect(p.costPriceMinor, isNull);
+      expect(p.shelfLocation, isNull);
+      expect(p.maxStockLevel, isNull);
+      expect(AppDatabase.resolveProductStockMilli(p), 12000);
+      expect(AppDatabase.resolveThresholdMilli(p), 4000);
+
+      // Verify product_batches table & new v3 columns accept batch restock + cost tracking
+      final futureExpiry = DateTime.now().add(const Duration(days: 45));
+      final adjusted = await v3Db.adjustStockTransaction(
+        productId: 'p_v2',
+        delta: 3,
+        deltaMilli: 2500,
+        reason: 'Purchase restock',
+        reasonCode: 'PURCHASE_RESTOCK',
+        batchNumber: 'LOT-SUG-01',
+        expiryDate: futureExpiry,
+        unitCostMinor: 4200,
+      );
+      expect(AppDatabase.resolveProductStockMilli(adjusted), 14500);
+
+      final batches = await v3Db.getBatchesForProduct('p_v2');
+      expect(batches, hasLength(1));
+      expect(batches.single.batchNumber, 'LOT-SUG-01');
+      expect(batches.single.quantityMilli, 2500);
+      expect(batches.single.costPriceMinor, 4200);
     });
   });
 }

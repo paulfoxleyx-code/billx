@@ -274,11 +274,12 @@ void main() {
 
       // Verify Products leading zeros + soft deleted row
       final prodSheet = wb['Products']!;
+      final prodHeaders = prodSheet.rows.first;
       expect(prodSheet.dataRowCount, equals(2));
       final p1Row = prodSheet.rows.skip(1).firstWhere((r) => r[0] == prodUuid);
-      expect(p1Row[2], equals(240.5));
-      expect(p1Row[10], equals('0910'));
-      expect(p1Row[19], equals('012345678905'));
+      expect(p1Row[prodHeaders.indexOf('price')], equals(240.5));
+      expect(p1Row[prodHeaders.indexOf('hsnSac')], equals('0910'));
+      expect(p1Row[prodHeaders.indexOf('barcode')], equals('012345678905'));
 
       // Verify Parties formula safety, leading zeros, negative balance & bill balance
       final partyRow =

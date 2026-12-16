@@ -106,7 +106,9 @@ class InvoiceItemsTable extends StatelessWidget {
                     Expanded(
                       flex: 2,
                       child: Text(
-                        '${item.quantity}',
+                        item.unit != null && item.unit!.trim().isNotEmpty && item.quantityMilli != null && item.quantityMilli! % 1000 != 0
+                            ? '${item.formattedQuantity} ${item.unit}'
+                            : item.formattedQuantity,
                         textAlign: TextAlign.center,
                         style: AppTextStyles.cardTitle.copyWith(
                           fontSize: 14,

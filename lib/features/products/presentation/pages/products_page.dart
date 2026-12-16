@@ -28,6 +28,8 @@ import '../../../account/domain/entities/onboarding_preferences.dart';
 import '../../../account/presentation/bloc/account_bloc.dart';
 import '../../../account/presentation/bloc/account_state.dart';
 import '../../../account/presentation/pages/account_page.dart';
+import '../../../account/presentation/utils/inventory_capabilities_helper.dart';
+import 'cycle_count_page.dart';
 import 'empty_products_page.dart';
 
 /// Full responsive Products & Inventory screen for Mobile, Tablet, and Desktop.
@@ -116,6 +118,23 @@ class _ProductsPageState extends State<ProductsPage> {
     }
   }
 
+  Future<void> _openStocktakePage(
+    BuildContext context,
+    InventoryCapabilities caps,
+  ) async {
+    final productsBloc = context.read<ProductsBloc>();
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => BlocProvider.value(
+          value: productsBloc,
+          child: CycleCountPage(
+            allowFractionalQuantities: caps.allowFractionalQuantities,
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _scanBarcodeToSearch(BuildContext context) async {
     final scanned = await BarcodeScannerService.scanBarcode(
       context,
@@ -127,18 +146,26 @@ class _ProductsPageState extends State<ProductsPage> {
       scanned.code,
       hintedType: scanned.type,
     );
-    final code = parsed.barcode.trim();
-    if (code.isEmpty) return;
+    var query = parsed.barcode.trim();
+    if (query.isEmpty) return;
+
+    final scaleParsed = BarcodePayloadParser.tryParseScaleBarcode(query);
+    if (scaleParsed != null) {
+      query = scaleParsed.pluCode;
+    }
 
     setState(() {
-      _searchController.text = code;
+      _searchController.text = query;
     });
-    context.read<ProductsBloc>().add(SearchProductsEvent(code));
+    context.read<ProductsBloc>().add(SearchProductsEvent(query));
   }
 
   Widget _buildAddWithOptionalBarcodeMenu(
     BuildContext context, {
     required bool showInlineMenu,
+    required bool showBarcodeOption,
+    required bool showStocktakeOption,
+    required InventoryCapabilities caps,
   }) {
     final addButton = AddProductButton(
       label: _isServices(context) ? 'Add Service' : 'Add Product',
@@ -160,7 +187,9 @@ class _ProductsPageState extends State<ProductsPage> {
       },
     );
 
-    if (!showInlineMenu) return addButton;
+    if (!showInlineMenu || (!showBarcodeOption && !showStocktakeOption)) {
+      return addButton;
+    }
 
     return Row(
       children: [
@@ -182,24 +211,44 @@ class _ProductsPageState extends State<ProductsPage> {
             onSelected: (value) {
               if (value == 'print_barcode_labels') {
                 _openBarcodeLabelsPage(context);
+              } else if (value == 'cycle_count') {
+                _openStocktakePage(context, caps);
               }
             },
-            itemBuilder: (_) => const [
-              PopupMenuItem<String>(
-                value: 'print_barcode_labels',
-                child: Row(
-                  children: [
-                    Icon(Icons.qr_code_2, size: 18),
-                    SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Print barcode labels',
-                        overflow: TextOverflow.ellipsis,
+            itemBuilder: (_) => [
+              if (showBarcodeOption)
+                const PopupMenuItem<String>(
+                  value: 'print_barcode_labels',
+                  child: Row(
+                    children: [
+                      Icon(Icons.qr_code_2, size: 18),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Print barcode labels',
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
+              if (showStocktakeOption)
+                const PopupMenuItem<String>(
+                  key: ValueKey('menu_cycle_count_item'),
+                  value: 'cycle_count',
+                  child: Row(
+                    children: [
+                      Icon(Icons.fact_check_outlined, size: 18),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Physical stocktake',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
             ],
           ),
         ),
@@ -207,38 +256,26 @@ class _ProductsPageState extends State<ProductsPage> {
     );
   }
 
-  bool _isServices(BuildContext context) {
-    try {
-      final accState = context.read<AccountBloc>().state;
-      if (accState is AccountLoadedState) {
-        return accState.preferences.businessType == BusinessType.services;
-      }
-    } catch (_) {}
-    return false;
-  }
+  bool _isServices(BuildContext context) =>
+      tryReadOnboardingPreferences(context, listen: false)?.businessType ==
+      BusinessType.services;
 
   String? _businessCategory(BuildContext context) {
-    try {
-      final accState = context.read<AccountBloc>().state;
-      if (accState is AccountLoadedState && accState.preferences.businessCategory.isNotEmpty) {
-        return accState.preferences.businessCategory;
-      }
-    } catch (_) {}
+    final category =
+        tryReadOnboardingPreferences(context, listen: false)?.businessCategory;
+    if (category != null && category.isNotEmpty) {
+      return category;
+    }
     return null;
   }
 
-  bool _isCustomCategory(BuildContext context) {
-    try {
-      final accState = context.read<AccountBloc>().state;
-      if (accState is AccountLoadedState) {
-        return accState.preferences.isCustomCategory;
-      }
-    } catch (_) {}
-    return false;
-  }
+  bool _isCustomCategory(BuildContext context) =>
+      tryReadOnboardingPreferences(context, listen: false)?.isCustomCategory ??
+      false;
 
   @override
   Widget build(BuildContext context) {
+    tryReadOnboardingPreferences(context, listen: true);
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
       body: SafeArea(
@@ -337,7 +374,20 @@ class _ProductsPageState extends State<ProductsPage> {
 
   // Mobile View matching the Figma screenshot exactly
   Widget _buildMobileView(BuildContext context, ProductsLoadedState state) {
+    final isServices = _isServices(context);
+    final caps = resolveInventoryCapabilities(
+      context,
+      fallbackBusinessType:
+          isServices ? BusinessType.services : BusinessType.vendor,
+      fallbackCategory: _businessCategory(context),
+      isServiceItem: isServices,
+    );
     final showBarcodeMenu = _canShowBarcodeMenu(context);
+    final showStocktakeMenu =
+        !isServices && caps.trackInventory && caps.enableCycleCountAndShelfLocation;
+    final showExpiryTracking =
+        !isServices && caps.trackInventory && caps.trackExpiryAndBatches;
+
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: AppDimensions.screenPaddingMobile,
@@ -350,6 +400,8 @@ class _ProductsPageState extends State<ProductsPage> {
             ProductsHeader(
               showBarcodeMenu: showBarcodeMenu,
               onPrintBarcodeLabelsTap: () => _openBarcodeLabelsPage(context),
+              showStocktakeMenu: showStocktakeMenu,
+              onStocktakeTap: () => _openStocktakePage(context, caps),
               onAvatarTap: () {
                 Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const AccountPage()),
@@ -364,14 +416,20 @@ class _ProductsPageState extends State<ProductsPage> {
           // Stock Value / Services Count Hero
           ProductsValuationHero(
             summary: state.summary,
-            isServices: _isServices(context),
+            isServices: isServices,
+            showCostAndMargin: caps.trackCostAndMargin,
+            showExpirySummary: showExpiryTracking,
           ),
           const SizedBox(height: 18),
 
-          // + Add Product / Service CTA Button (plus optional Barcode Labels menu when embedded)
+          // + Add Product / Service CTA Button (plus optional menu when embedded)
           _buildAddWithOptionalBarcodeMenu(
             context,
-            showInlineMenu: !widget.showHeader && showBarcodeMenu,
+            showInlineMenu:
+                !widget.showHeader && (showBarcodeMenu || showStocktakeMenu),
+            showBarcodeOption: showBarcodeMenu,
+            showStocktakeOption: showStocktakeMenu,
+            caps: caps,
           ),
           const SizedBox(height: 16),
 
@@ -381,20 +439,43 @@ class _ProductsPageState extends State<ProductsPage> {
             onSearchChanged: (query) {
               context.read<ProductsBloc>().add(SearchProductsEvent(query));
             },
-            onScanBarcode: _isServices(context)
+            onScanBarcode: isServices
                 ? null
                 : () => _scanBarcodeToSearch(context),
           ),
           const SizedBox(height: 16),
 
-          // Category Chips (All 24, Stationery, Paper, Other)
+          // Category Chips (All 24, Stationery, Paper, Other, Low stock, Expiring)
           ProductCategoryChips(
             summary: state.summary,
             activeCategory: state.selectedCategory,
+            lowStockCount: isServices ? 0 : state.lowStockCount,
+            isLowStockSelected: state.onlyLowStock,
+            onLowStockTap: () {
+              context.read<ProductsBloc>().add(
+                    FilterLowStockEvent(!state.onlyLowStock),
+                  );
+            },
+            expiringSoonCount:
+                showExpiryTracking ? state.expiringSoonCount : 0,
+            isExpiringSoonSelected: state.onlyExpiringSoon,
+            onExpiringSoonTap: () {
+              context.read<ProductsBloc>().add(
+                    FilterExpiringSoonEvent(!state.onlyExpiringSoon),
+                  );
+            },
             onCategorySelected: (category) {
               context.read<ProductsBloc>().add(FilterCategoryEvent(category));
             },
           ),
+          if (!isServices && state.lowStockCount > 0) ...[
+            const SizedBox(height: 12),
+            _buildLowStockAlertBanner(context, state),
+          ],
+          if (showExpiryTracking && state.expiringSoonCount > 0) ...[
+            const SizedBox(height: 10),
+            _buildExpiryAlertBanner(context, state),
+          ],
           const SizedBox(height: 16),
 
           // Product List Items
@@ -423,23 +504,38 @@ class _ProductsPageState extends State<ProductsPage> {
               ),
               itemBuilder: (context, index) {
                 final product = state.filteredProducts[index];
+                final productsBloc = context.read<ProductsBloc>();
                 return ProductListTile(
                   product: product,
                   hideFallbackIcon: _isCustomCategory(context),
+                  capabilities: caps,
                   onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => ProductDetailsPage(product: product)),
+                    MaterialPageRoute(
+                      builder: (_) => BlocProvider.value(
+                        value: productsBloc,
+                        child: ProductDetailsPage(product: product),
+                      ),
+                    ),
                   ),
                   onEdit: () {
                     Navigator.of(context).push(
                       MaterialPageRoute(
-                        builder: (_) => EditProductPage(product: product),
+                        builder: (_) => BlocProvider.value(
+                          value: productsBloc,
+                          child: EditProductPage(product: product),
+                        ),
                       ),
                     );
                   },
                   onDelete: () {
                     Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => DeleteProductPage(product: product)),
-                        );
+                      MaterialPageRoute(
+                        builder: (_) => BlocProvider.value(
+                          value: productsBloc,
+                          child: DeleteProductPage(product: product),
+                        ),
+                      ),
+                    );
                   },
                 );
               },
@@ -456,7 +552,20 @@ class _ProductsPageState extends State<ProductsPage> {
     ProductsLoadedState state, {
     required bool isDesktop,
   }) {
+    final isServices = _isServices(context);
+    final caps = resolveInventoryCapabilities(
+      context,
+      fallbackBusinessType:
+          isServices ? BusinessType.services : BusinessType.vendor,
+      fallbackCategory: _businessCategory(context),
+      isServiceItem: isServices,
+    );
     final showBarcodeMenu = _canShowBarcodeMenu(context);
+    final showStocktakeMenu =
+        !isServices && caps.trackInventory && caps.enableCycleCountAndShelfLocation;
+    final showExpiryTracking =
+        !isServices && caps.trackInventory && caps.trackExpiryAndBatches;
+
     return TabletConstrainedBody(
       maxWidth: isDesktop ? 1040 : 800,
       padding: EdgeInsets.symmetric(
@@ -470,6 +579,8 @@ class _ProductsPageState extends State<ProductsPage> {
             ProductsHeader(
               showBarcodeMenu: showBarcodeMenu,
               onPrintBarcodeLabelsTap: () => _openBarcodeLabelsPage(context),
+              showStocktakeMenu: showStocktakeMenu,
+              onStocktakeTap: () => _openStocktakePage(context, caps),
               onAvatarTap: () {},
             ),
             const SizedBox(height: 24),
@@ -495,13 +606,18 @@ class _ProductsPageState extends State<ProductsPage> {
                             children: [
                               ProductsValuationHero(
                                 summary: state.summary,
-                                isServices: _isServices(context),
+                                isServices: isServices,
+                                showCostAndMargin: caps.trackCostAndMargin,
+                                showExpirySummary: showExpiryTracking,
                               ),
                               const SizedBox(height: 18),
                               _buildAddWithOptionalBarcodeMenu(
                                 context,
-                                showInlineMenu:
-                                    !widget.showHeader && showBarcodeMenu,
+                                showInlineMenu: !widget.showHeader &&
+                                    (showBarcodeMenu || showStocktakeMenu),
+                                showBarcodeOption: showBarcodeMenu,
+                                showStocktakeOption: showStocktakeMenu,
+                                caps: caps,
                               ),
                             ],
                           ),
@@ -512,7 +628,7 @@ class _ProductsPageState extends State<ProductsPage> {
                           onSearchChanged: (query) {
                             context.read<ProductsBloc>().add(SearchProductsEvent(query));
                           },
-                          onScanBarcode: _isServices(context)
+                          onScanBarcode: isServices
                               ? null
                               : () => _scanBarcodeToSearch(context),
                         ),
@@ -520,10 +636,34 @@ class _ProductsPageState extends State<ProductsPage> {
                         ProductCategoryChips(
                           summary: state.summary,
                           activeCategory: state.selectedCategory,
+                          lowStockCount: isServices ? 0 : state.lowStockCount,
+                          isLowStockSelected: state.onlyLowStock,
+                          onLowStockTap: () {
+                            context.read<ProductsBloc>().add(
+                                  FilterLowStockEvent(!state.onlyLowStock),
+                                );
+                          },
+                          expiringSoonCount:
+                              showExpiryTracking ? state.expiringSoonCount : 0,
+                          isExpiringSoonSelected: state.onlyExpiringSoon,
+                          onExpiringSoonTap: () {
+                            context.read<ProductsBloc>().add(
+                                  FilterExpiringSoonEvent(!state.onlyExpiringSoon),
+                                );
+                          },
                           onCategorySelected: (category) {
                             context.read<ProductsBloc>().add(FilterCategoryEvent(category));
                           },
                         ),
+                        if (!isServices && state.lowStockCount > 0) ...[
+                          const SizedBox(height: 14),
+                          _buildLowStockAlertBanner(context, state),
+                        ],
+                        if (showExpiryTracking &&
+                            state.expiringSoonCount > 0) ...[
+                          const SizedBox(height: 10),
+                          _buildExpiryAlertBanner(context, state),
+                        ],
                       ],
                     ),
                   ),
@@ -562,23 +702,38 @@ class _ProductsPageState extends State<ProductsPage> {
                             ),
                             itemBuilder: (context, index) {
                               final product = state.filteredProducts[index];
+                              final productsBloc = context.read<ProductsBloc>();
                               return ProductListTile(
                                 product: product,
                                 hideFallbackIcon: _isCustomCategory(context),
+                                capabilities: caps,
                                 onTap: () => Navigator.of(context).push(
-                                  MaterialPageRoute(builder: (_) => ProductDetailsPage(product: product)),
+                                  MaterialPageRoute(
+                                    builder: (_) => BlocProvider.value(
+                                      value: productsBloc,
+                                      child: ProductDetailsPage(product: product),
+                                    ),
+                                  ),
                                 ),
                                 onEdit: () {
                                   Navigator.of(context).push(
                                     MaterialPageRoute(
-                                      builder: (_) => EditProductPage(product: product),
+                                      builder: (_) => BlocProvider.value(
+                                        value: productsBloc,
+                                        child: EditProductPage(product: product),
+                                      ),
                                     ),
                                   );
                                 },
                                 onDelete: () {
                                   Navigator.of(context).push(
-                                    MaterialPageRoute(builder: (_) => DeleteProductPage(product: product)),
-                                      );
+                                    MaterialPageRoute(
+                                      builder: (_) => BlocProvider.value(
+                                        value: productsBloc,
+                                        child: DeleteProductPage(product: product),
+                                      ),
+                                    ),
+                                  );
                                 },
                               );
                             },
@@ -593,5 +748,147 @@ class _ProductsPageState extends State<ProductsPage> {
             ],
           ),
         );
+  }
+
+  Widget _buildExpiryAlertBanner(
+    BuildContext context,
+    ProductsLoadedState state,
+  ) {
+    final expiredCount = state.expiredCount;
+    final soonCount = state.expiringSoonCount - expiredCount;
+    final summaryText = [
+      if (expiredCount > 0) '$expiredCount expired',
+      if (soonCount > 0) '$soonCount expiring within ${state.expiryAlertDays}d',
+    ].join(' · ');
+
+    return InkWell(
+      key: const ValueKey('products_expiry_alert_banner'),
+      onTap: () {
+        context.read<ProductsBloc>().add(
+              FilterExpiringSoonEvent(!state.onlyExpiringSoon),
+            );
+      },
+      borderRadius: AppDimensions.borderRadiusLarge,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        decoration: BoxDecoration(
+          color: expiredCount > 0
+              ? AppColors.statusOverdueBg
+              : AppColors.statusPendingBg,
+          borderRadius: AppDimensions.borderRadiusLarge,
+          border: Border.all(
+            color: expiredCount > 0
+                ? const Color(0xFFFECACA)
+                : const Color(0xFFFDE68A),
+          ),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              Icons.event_busy_outlined,
+              size: 18,
+              color: expiredCount > 0
+                  ? AppColors.statusOverdueText
+                  : AppColors.statusPendingText,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                summaryText,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: expiredCount > 0
+                      ? AppColors.statusOverdueText
+                      : AppColors.statusPendingText,
+                ),
+              ),
+            ),
+            Text(
+              state.onlyExpiringSoon ? 'Show all' : 'Filter',
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: expiredCount > 0
+                    ? AppColors.statusOverdueText
+                    : AppColors.statusPendingText,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLowStockAlertBanner(
+    BuildContext context,
+    ProductsLoadedState state,
+  ) {
+    final outCount = state.outOfStockCount;
+    final lowCount = state.lowStockCount - outCount;
+    final summaryText = [
+      if (outCount > 0) '$outCount out of stock',
+      if (lowCount > 0) '$lowCount low stock',
+    ].join(' · ');
+
+    return InkWell(
+      key: const ValueKey('products_low_stock_banner'),
+      onTap: () {
+        context.read<ProductsBloc>().add(
+              FilterLowStockEvent(!state.onlyLowStock),
+            );
+      },
+      borderRadius: AppDimensions.borderRadiusLarge,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        decoration: BoxDecoration(
+          color: outCount > 0
+              ? AppColors.statusOverdueBg
+              : AppColors.statusPendingBg,
+          borderRadius: AppDimensions.borderRadiusLarge,
+          border: Border.all(
+            color: outCount > 0
+                ? const Color(0xFFFECACA)
+                : const Color(0xFFFDE68A),
+          ),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              Icons.warning_amber_rounded,
+              size: 18,
+              color: outCount > 0
+                  ? AppColors.statusOverdueText
+                  : AppColors.statusPendingText,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                summaryText,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: outCount > 0
+                      ? AppColors.statusOverdueText
+                      : AppColors.statusPendingText,
+                ),
+              ),
+            ),
+            Text(
+              state.onlyLowStock ? 'Show all' : 'Filter',
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: outCount > 0
+                    ? AppColors.statusOverdueText
+                    : AppColors.statusPendingText,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

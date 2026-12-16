@@ -49,6 +49,17 @@ class $ProductsTable extends Products
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _costPriceMinorMeta = const VerificationMeta(
+    'costPriceMinor',
+  );
+  @override
+  late final GeneratedColumn<int> costPriceMinor = GeneratedColumn<int>(
+    'cost_price_minor',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _unitMeta = const VerificationMeta('unit');
   @override
   late final GeneratedColumn<String> unit = GeneratedColumn<String>(
@@ -70,6 +81,17 @@ class $ProductsTable extends Products
     type: DriftSqlType.int,
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _stockMilliMeta = const VerificationMeta(
+    'stockMilli',
+  );
+  @override
+  late final GeneratedColumn<int> stockMilli = GeneratedColumn<int>(
+    'stock_milli',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
   );
   static const VerificationMeta _categoryMeta = const VerificationMeta(
     'category',
@@ -174,6 +196,38 @@ class $ProductsTable extends Products
     type: DriftSqlType.int,
     requiredDuringInsert: false,
     defaultValue: const Constant(5),
+  );
+  static const VerificationMeta _lowStockThresholdMilliMeta =
+      const VerificationMeta('lowStockThresholdMilli');
+  @override
+  late final GeneratedColumn<int> lowStockThresholdMilli = GeneratedColumn<int>(
+    'low_stock_threshold_milli',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _maxStockLevelMeta = const VerificationMeta(
+    'maxStockLevel',
+  );
+  @override
+  late final GeneratedColumn<int> maxStockLevel = GeneratedColumn<int>(
+    'max_stock_level',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _shelfLocationMeta = const VerificationMeta(
+    'shelfLocation',
+  );
+  @override
+  late final GeneratedColumn<String> shelfLocation = GeneratedColumn<String>(
+    'shelf_location',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
   );
   static const VerificationMeta _descriptionMeta = const VerificationMeta(
     'description',
@@ -293,8 +347,10 @@ class $ProductsTable extends Products
     name,
     priceMinor,
     mrpMinor,
+    costPriceMinor,
     unit,
     stockQuantity,
+    stockMilli,
     category,
     subCategory,
     gstRate,
@@ -304,6 +360,9 @@ class $ProductsTable extends Products
     durationMinutes,
     specialist,
     lowStockThreshold,
+    lowStockThresholdMilli,
+    maxStockLevel,
+    shelfLocation,
     description,
     iconEmoji,
     imagePath,
@@ -354,6 +413,15 @@ class $ProductsTable extends Products
         mrpMinor.isAcceptableOrUnknown(data['mrp_minor']!, _mrpMinorMeta),
       );
     }
+    if (data.containsKey('cost_price_minor')) {
+      context.handle(
+        _costPriceMinorMeta,
+        costPriceMinor.isAcceptableOrUnknown(
+          data['cost_price_minor']!,
+          _costPriceMinorMeta,
+        ),
+      );
+    }
     if (data.containsKey('unit')) {
       context.handle(
         _unitMeta,
@@ -367,6 +435,12 @@ class $ProductsTable extends Products
           data['stock_quantity']!,
           _stockQuantityMeta,
         ),
+      );
+    }
+    if (data.containsKey('stock_milli')) {
+      context.handle(
+        _stockMilliMeta,
+        stockMilli.isAcceptableOrUnknown(data['stock_milli']!, _stockMilliMeta),
       );
     }
     if (data.containsKey('category')) {
@@ -429,6 +503,33 @@ class $ProductsTable extends Products
         lowStockThreshold.isAcceptableOrUnknown(
           data['low_stock_threshold']!,
           _lowStockThresholdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('low_stock_threshold_milli')) {
+      context.handle(
+        _lowStockThresholdMilliMeta,
+        lowStockThresholdMilli.isAcceptableOrUnknown(
+          data['low_stock_threshold_milli']!,
+          _lowStockThresholdMilliMeta,
+        ),
+      );
+    }
+    if (data.containsKey('max_stock_level')) {
+      context.handle(
+        _maxStockLevelMeta,
+        maxStockLevel.isAcceptableOrUnknown(
+          data['max_stock_level']!,
+          _maxStockLevelMeta,
+        ),
+      );
+    }
+    if (data.containsKey('shelf_location')) {
+      context.handle(
+        _shelfLocationMeta,
+        shelfLocation.isAcceptableOrUnknown(
+          data['shelf_location']!,
+          _shelfLocationMeta,
         ),
       );
     }
@@ -523,6 +624,10 @@ class $ProductsTable extends Products
         DriftSqlType.int,
         data['${effectivePrefix}mrp_minor'],
       ),
+      costPriceMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}cost_price_minor'],
+      ),
       unit: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}unit'],
@@ -531,6 +636,10 @@ class $ProductsTable extends Products
         DriftSqlType.int,
         data['${effectivePrefix}stock_quantity'],
       )!,
+      stockMilli: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}stock_milli'],
+      ),
       category: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}category'],
@@ -567,6 +676,18 @@ class $ProductsTable extends Products
         DriftSqlType.int,
         data['${effectivePrefix}low_stock_threshold'],
       )!,
+      lowStockThresholdMilli: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}low_stock_threshold_milli'],
+      ),
+      maxStockLevel: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}max_stock_level'],
+      ),
+      shelfLocation: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}shelf_location'],
+      ),
       description: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}description'],
@@ -621,8 +742,10 @@ class ProductEntry extends DataClass implements Insertable<ProductEntry> {
   final String name;
   final int priceMinor;
   final int? mrpMinor;
+  final int? costPriceMinor;
   final String unit;
   final int stockQuantity;
+  final int? stockMilli;
   final String category;
   final String? subCategory;
   final double gstRate;
@@ -632,6 +755,9 @@ class ProductEntry extends DataClass implements Insertable<ProductEntry> {
   final int? durationMinutes;
   final String? specialist;
   final int lowStockThreshold;
+  final int? lowStockThresholdMilli;
+  final int? maxStockLevel;
+  final String? shelfLocation;
   final String? description;
   final String? iconEmoji;
   final String? imagePath;
@@ -647,8 +773,10 @@ class ProductEntry extends DataClass implements Insertable<ProductEntry> {
     required this.name,
     required this.priceMinor,
     this.mrpMinor,
+    this.costPriceMinor,
     required this.unit,
     required this.stockQuantity,
+    this.stockMilli,
     required this.category,
     this.subCategory,
     required this.gstRate,
@@ -658,6 +786,9 @@ class ProductEntry extends DataClass implements Insertable<ProductEntry> {
     this.durationMinutes,
     this.specialist,
     required this.lowStockThreshold,
+    this.lowStockThresholdMilli,
+    this.maxStockLevel,
+    this.shelfLocation,
     this.description,
     this.iconEmoji,
     this.imagePath,
@@ -678,8 +809,14 @@ class ProductEntry extends DataClass implements Insertable<ProductEntry> {
     if (!nullToAbsent || mrpMinor != null) {
       map['mrp_minor'] = Variable<int>(mrpMinor);
     }
+    if (!nullToAbsent || costPriceMinor != null) {
+      map['cost_price_minor'] = Variable<int>(costPriceMinor);
+    }
     map['unit'] = Variable<String>(unit);
     map['stock_quantity'] = Variable<int>(stockQuantity);
+    if (!nullToAbsent || stockMilli != null) {
+      map['stock_milli'] = Variable<int>(stockMilli);
+    }
     map['category'] = Variable<String>(category);
     if (!nullToAbsent || subCategory != null) {
       map['sub_category'] = Variable<String>(subCategory);
@@ -699,6 +836,15 @@ class ProductEntry extends DataClass implements Insertable<ProductEntry> {
       map['specialist'] = Variable<String>(specialist);
     }
     map['low_stock_threshold'] = Variable<int>(lowStockThreshold);
+    if (!nullToAbsent || lowStockThresholdMilli != null) {
+      map['low_stock_threshold_milli'] = Variable<int>(lowStockThresholdMilli);
+    }
+    if (!nullToAbsent || maxStockLevel != null) {
+      map['max_stock_level'] = Variable<int>(maxStockLevel);
+    }
+    if (!nullToAbsent || shelfLocation != null) {
+      map['shelf_location'] = Variable<String>(shelfLocation);
+    }
     if (!nullToAbsent || description != null) {
       map['description'] = Variable<String>(description);
     }
@@ -734,8 +880,14 @@ class ProductEntry extends DataClass implements Insertable<ProductEntry> {
       mrpMinor: mrpMinor == null && nullToAbsent
           ? const Value.absent()
           : Value(mrpMinor),
+      costPriceMinor: costPriceMinor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(costPriceMinor),
       unit: Value(unit),
       stockQuantity: Value(stockQuantity),
+      stockMilli: stockMilli == null && nullToAbsent
+          ? const Value.absent()
+          : Value(stockMilli),
       category: Value(category),
       subCategory: subCategory == null && nullToAbsent
           ? const Value.absent()
@@ -755,6 +907,15 @@ class ProductEntry extends DataClass implements Insertable<ProductEntry> {
           ? const Value.absent()
           : Value(specialist),
       lowStockThreshold: Value(lowStockThreshold),
+      lowStockThresholdMilli: lowStockThresholdMilli == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lowStockThresholdMilli),
+      maxStockLevel: maxStockLevel == null && nullToAbsent
+          ? const Value.absent()
+          : Value(maxStockLevel),
+      shelfLocation: shelfLocation == null && nullToAbsent
+          ? const Value.absent()
+          : Value(shelfLocation),
       description: description == null && nullToAbsent
           ? const Value.absent()
           : Value(description),
@@ -792,8 +953,10 @@ class ProductEntry extends DataClass implements Insertable<ProductEntry> {
       name: serializer.fromJson<String>(json['name']),
       priceMinor: serializer.fromJson<int>(json['priceMinor']),
       mrpMinor: serializer.fromJson<int?>(json['mrpMinor']),
+      costPriceMinor: serializer.fromJson<int?>(json['costPriceMinor']),
       unit: serializer.fromJson<String>(json['unit']),
       stockQuantity: serializer.fromJson<int>(json['stockQuantity']),
+      stockMilli: serializer.fromJson<int?>(json['stockMilli']),
       category: serializer.fromJson<String>(json['category']),
       subCategory: serializer.fromJson<String?>(json['subCategory']),
       gstRate: serializer.fromJson<double>(json['gstRate']),
@@ -803,6 +966,11 @@ class ProductEntry extends DataClass implements Insertable<ProductEntry> {
       durationMinutes: serializer.fromJson<int?>(json['durationMinutes']),
       specialist: serializer.fromJson<String?>(json['specialist']),
       lowStockThreshold: serializer.fromJson<int>(json['lowStockThreshold']),
+      lowStockThresholdMilli: serializer.fromJson<int?>(
+        json['lowStockThresholdMilli'],
+      ),
+      maxStockLevel: serializer.fromJson<int?>(json['maxStockLevel']),
+      shelfLocation: serializer.fromJson<String?>(json['shelfLocation']),
       description: serializer.fromJson<String?>(json['description']),
       iconEmoji: serializer.fromJson<String?>(json['iconEmoji']),
       imagePath: serializer.fromJson<String?>(json['imagePath']),
@@ -823,8 +991,10 @@ class ProductEntry extends DataClass implements Insertable<ProductEntry> {
       'name': serializer.toJson<String>(name),
       'priceMinor': serializer.toJson<int>(priceMinor),
       'mrpMinor': serializer.toJson<int?>(mrpMinor),
+      'costPriceMinor': serializer.toJson<int?>(costPriceMinor),
       'unit': serializer.toJson<String>(unit),
       'stockQuantity': serializer.toJson<int>(stockQuantity),
+      'stockMilli': serializer.toJson<int?>(stockMilli),
       'category': serializer.toJson<String>(category),
       'subCategory': serializer.toJson<String?>(subCategory),
       'gstRate': serializer.toJson<double>(gstRate),
@@ -834,6 +1004,9 @@ class ProductEntry extends DataClass implements Insertable<ProductEntry> {
       'durationMinutes': serializer.toJson<int?>(durationMinutes),
       'specialist': serializer.toJson<String?>(specialist),
       'lowStockThreshold': serializer.toJson<int>(lowStockThreshold),
+      'lowStockThresholdMilli': serializer.toJson<int?>(lowStockThresholdMilli),
+      'maxStockLevel': serializer.toJson<int?>(maxStockLevel),
+      'shelfLocation': serializer.toJson<String?>(shelfLocation),
       'description': serializer.toJson<String?>(description),
       'iconEmoji': serializer.toJson<String?>(iconEmoji),
       'imagePath': serializer.toJson<String?>(imagePath),
@@ -852,8 +1025,10 @@ class ProductEntry extends DataClass implements Insertable<ProductEntry> {
     String? name,
     int? priceMinor,
     Value<int?> mrpMinor = const Value.absent(),
+    Value<int?> costPriceMinor = const Value.absent(),
     String? unit,
     int? stockQuantity,
+    Value<int?> stockMilli = const Value.absent(),
     String? category,
     Value<String?> subCategory = const Value.absent(),
     double? gstRate,
@@ -863,6 +1038,9 @@ class ProductEntry extends DataClass implements Insertable<ProductEntry> {
     Value<int?> durationMinutes = const Value.absent(),
     Value<String?> specialist = const Value.absent(),
     int? lowStockThreshold,
+    Value<int?> lowStockThresholdMilli = const Value.absent(),
+    Value<int?> maxStockLevel = const Value.absent(),
+    Value<String?> shelfLocation = const Value.absent(),
     Value<String?> description = const Value.absent(),
     Value<String?> iconEmoji = const Value.absent(),
     Value<String?> imagePath = const Value.absent(),
@@ -878,8 +1056,12 @@ class ProductEntry extends DataClass implements Insertable<ProductEntry> {
     name: name ?? this.name,
     priceMinor: priceMinor ?? this.priceMinor,
     mrpMinor: mrpMinor.present ? mrpMinor.value : this.mrpMinor,
+    costPriceMinor: costPriceMinor.present
+        ? costPriceMinor.value
+        : this.costPriceMinor,
     unit: unit ?? this.unit,
     stockQuantity: stockQuantity ?? this.stockQuantity,
+    stockMilli: stockMilli.present ? stockMilli.value : this.stockMilli,
     category: category ?? this.category,
     subCategory: subCategory.present ? subCategory.value : this.subCategory,
     gstRate: gstRate ?? this.gstRate,
@@ -891,6 +1073,15 @@ class ProductEntry extends DataClass implements Insertable<ProductEntry> {
         : this.durationMinutes,
     specialist: specialist.present ? specialist.value : this.specialist,
     lowStockThreshold: lowStockThreshold ?? this.lowStockThreshold,
+    lowStockThresholdMilli: lowStockThresholdMilli.present
+        ? lowStockThresholdMilli.value
+        : this.lowStockThresholdMilli,
+    maxStockLevel: maxStockLevel.present
+        ? maxStockLevel.value
+        : this.maxStockLevel,
+    shelfLocation: shelfLocation.present
+        ? shelfLocation.value
+        : this.shelfLocation,
     description: description.present ? description.value : this.description,
     iconEmoji: iconEmoji.present ? iconEmoji.value : this.iconEmoji,
     imagePath: imagePath.present ? imagePath.value : this.imagePath,
@@ -910,10 +1101,16 @@ class ProductEntry extends DataClass implements Insertable<ProductEntry> {
           ? data.priceMinor.value
           : this.priceMinor,
       mrpMinor: data.mrpMinor.present ? data.mrpMinor.value : this.mrpMinor,
+      costPriceMinor: data.costPriceMinor.present
+          ? data.costPriceMinor.value
+          : this.costPriceMinor,
       unit: data.unit.present ? data.unit.value : this.unit,
       stockQuantity: data.stockQuantity.present
           ? data.stockQuantity.value
           : this.stockQuantity,
+      stockMilli: data.stockMilli.present
+          ? data.stockMilli.value
+          : this.stockMilli,
       category: data.category.present ? data.category.value : this.category,
       subCategory: data.subCategory.present
           ? data.subCategory.value
@@ -931,6 +1128,15 @@ class ProductEntry extends DataClass implements Insertable<ProductEntry> {
       lowStockThreshold: data.lowStockThreshold.present
           ? data.lowStockThreshold.value
           : this.lowStockThreshold,
+      lowStockThresholdMilli: data.lowStockThresholdMilli.present
+          ? data.lowStockThresholdMilli.value
+          : this.lowStockThresholdMilli,
+      maxStockLevel: data.maxStockLevel.present
+          ? data.maxStockLevel.value
+          : this.maxStockLevel,
+      shelfLocation: data.shelfLocation.present
+          ? data.shelfLocation.value
+          : this.shelfLocation,
       description: data.description.present
           ? data.description.value
           : this.description,
@@ -957,8 +1163,10 @@ class ProductEntry extends DataClass implements Insertable<ProductEntry> {
           ..write('name: $name, ')
           ..write('priceMinor: $priceMinor, ')
           ..write('mrpMinor: $mrpMinor, ')
+          ..write('costPriceMinor: $costPriceMinor, ')
           ..write('unit: $unit, ')
           ..write('stockQuantity: $stockQuantity, ')
+          ..write('stockMilli: $stockMilli, ')
           ..write('category: $category, ')
           ..write('subCategory: $subCategory, ')
           ..write('gstRate: $gstRate, ')
@@ -968,6 +1176,9 @@ class ProductEntry extends DataClass implements Insertable<ProductEntry> {
           ..write('durationMinutes: $durationMinutes, ')
           ..write('specialist: $specialist, ')
           ..write('lowStockThreshold: $lowStockThreshold, ')
+          ..write('lowStockThresholdMilli: $lowStockThresholdMilli, ')
+          ..write('maxStockLevel: $maxStockLevel, ')
+          ..write('shelfLocation: $shelfLocation, ')
           ..write('description: $description, ')
           ..write('iconEmoji: $iconEmoji, ')
           ..write('imagePath: $imagePath, ')
@@ -988,8 +1199,10 @@ class ProductEntry extends DataClass implements Insertable<ProductEntry> {
     name,
     priceMinor,
     mrpMinor,
+    costPriceMinor,
     unit,
     stockQuantity,
+    stockMilli,
     category,
     subCategory,
     gstRate,
@@ -999,6 +1212,9 @@ class ProductEntry extends DataClass implements Insertable<ProductEntry> {
     durationMinutes,
     specialist,
     lowStockThreshold,
+    lowStockThresholdMilli,
+    maxStockLevel,
+    shelfLocation,
     description,
     iconEmoji,
     imagePath,
@@ -1018,8 +1234,10 @@ class ProductEntry extends DataClass implements Insertable<ProductEntry> {
           other.name == this.name &&
           other.priceMinor == this.priceMinor &&
           other.mrpMinor == this.mrpMinor &&
+          other.costPriceMinor == this.costPriceMinor &&
           other.unit == this.unit &&
           other.stockQuantity == this.stockQuantity &&
+          other.stockMilli == this.stockMilli &&
           other.category == this.category &&
           other.subCategory == this.subCategory &&
           other.gstRate == this.gstRate &&
@@ -1029,6 +1247,9 @@ class ProductEntry extends DataClass implements Insertable<ProductEntry> {
           other.durationMinutes == this.durationMinutes &&
           other.specialist == this.specialist &&
           other.lowStockThreshold == this.lowStockThreshold &&
+          other.lowStockThresholdMilli == this.lowStockThresholdMilli &&
+          other.maxStockLevel == this.maxStockLevel &&
+          other.shelfLocation == this.shelfLocation &&
           other.description == this.description &&
           other.iconEmoji == this.iconEmoji &&
           other.imagePath == this.imagePath &&
@@ -1046,8 +1267,10 @@ class ProductsCompanion extends UpdateCompanion<ProductEntry> {
   final Value<String> name;
   final Value<int> priceMinor;
   final Value<int?> mrpMinor;
+  final Value<int?> costPriceMinor;
   final Value<String> unit;
   final Value<int> stockQuantity;
+  final Value<int?> stockMilli;
   final Value<String> category;
   final Value<String?> subCategory;
   final Value<double> gstRate;
@@ -1057,6 +1280,9 @@ class ProductsCompanion extends UpdateCompanion<ProductEntry> {
   final Value<int?> durationMinutes;
   final Value<String?> specialist;
   final Value<int> lowStockThreshold;
+  final Value<int?> lowStockThresholdMilli;
+  final Value<int?> maxStockLevel;
+  final Value<String?> shelfLocation;
   final Value<String?> description;
   final Value<String?> iconEmoji;
   final Value<String?> imagePath;
@@ -1073,8 +1299,10 @@ class ProductsCompanion extends UpdateCompanion<ProductEntry> {
     this.name = const Value.absent(),
     this.priceMinor = const Value.absent(),
     this.mrpMinor = const Value.absent(),
+    this.costPriceMinor = const Value.absent(),
     this.unit = const Value.absent(),
     this.stockQuantity = const Value.absent(),
+    this.stockMilli = const Value.absent(),
     this.category = const Value.absent(),
     this.subCategory = const Value.absent(),
     this.gstRate = const Value.absent(),
@@ -1084,6 +1312,9 @@ class ProductsCompanion extends UpdateCompanion<ProductEntry> {
     this.durationMinutes = const Value.absent(),
     this.specialist = const Value.absent(),
     this.lowStockThreshold = const Value.absent(),
+    this.lowStockThresholdMilli = const Value.absent(),
+    this.maxStockLevel = const Value.absent(),
+    this.shelfLocation = const Value.absent(),
     this.description = const Value.absent(),
     this.iconEmoji = const Value.absent(),
     this.imagePath = const Value.absent(),
@@ -1101,8 +1332,10 @@ class ProductsCompanion extends UpdateCompanion<ProductEntry> {
     required String name,
     required int priceMinor,
     this.mrpMinor = const Value.absent(),
+    this.costPriceMinor = const Value.absent(),
     this.unit = const Value.absent(),
     this.stockQuantity = const Value.absent(),
+    this.stockMilli = const Value.absent(),
     this.category = const Value.absent(),
     this.subCategory = const Value.absent(),
     this.gstRate = const Value.absent(),
@@ -1112,6 +1345,9 @@ class ProductsCompanion extends UpdateCompanion<ProductEntry> {
     this.durationMinutes = const Value.absent(),
     this.specialist = const Value.absent(),
     this.lowStockThreshold = const Value.absent(),
+    this.lowStockThresholdMilli = const Value.absent(),
+    this.maxStockLevel = const Value.absent(),
+    this.shelfLocation = const Value.absent(),
     this.description = const Value.absent(),
     this.iconEmoji = const Value.absent(),
     this.imagePath = const Value.absent(),
@@ -1131,8 +1367,10 @@ class ProductsCompanion extends UpdateCompanion<ProductEntry> {
     Expression<String>? name,
     Expression<int>? priceMinor,
     Expression<int>? mrpMinor,
+    Expression<int>? costPriceMinor,
     Expression<String>? unit,
     Expression<int>? stockQuantity,
+    Expression<int>? stockMilli,
     Expression<String>? category,
     Expression<String>? subCategory,
     Expression<double>? gstRate,
@@ -1142,6 +1380,9 @@ class ProductsCompanion extends UpdateCompanion<ProductEntry> {
     Expression<int>? durationMinutes,
     Expression<String>? specialist,
     Expression<int>? lowStockThreshold,
+    Expression<int>? lowStockThresholdMilli,
+    Expression<int>? maxStockLevel,
+    Expression<String>? shelfLocation,
     Expression<String>? description,
     Expression<String>? iconEmoji,
     Expression<String>? imagePath,
@@ -1159,8 +1400,10 @@ class ProductsCompanion extends UpdateCompanion<ProductEntry> {
       if (name != null) 'name': name,
       if (priceMinor != null) 'price_minor': priceMinor,
       if (mrpMinor != null) 'mrp_minor': mrpMinor,
+      if (costPriceMinor != null) 'cost_price_minor': costPriceMinor,
       if (unit != null) 'unit': unit,
       if (stockQuantity != null) 'stock_quantity': stockQuantity,
+      if (stockMilli != null) 'stock_milli': stockMilli,
       if (category != null) 'category': category,
       if (subCategory != null) 'sub_category': subCategory,
       if (gstRate != null) 'gst_rate': gstRate,
@@ -1170,6 +1413,10 @@ class ProductsCompanion extends UpdateCompanion<ProductEntry> {
       if (durationMinutes != null) 'duration_minutes': durationMinutes,
       if (specialist != null) 'specialist': specialist,
       if (lowStockThreshold != null) 'low_stock_threshold': lowStockThreshold,
+      if (lowStockThresholdMilli != null)
+        'low_stock_threshold_milli': lowStockThresholdMilli,
+      if (maxStockLevel != null) 'max_stock_level': maxStockLevel,
+      if (shelfLocation != null) 'shelf_location': shelfLocation,
       if (description != null) 'description': description,
       if (iconEmoji != null) 'icon_emoji': iconEmoji,
       if (imagePath != null) 'image_path': imagePath,
@@ -1189,8 +1436,10 @@ class ProductsCompanion extends UpdateCompanion<ProductEntry> {
     Value<String>? name,
     Value<int>? priceMinor,
     Value<int?>? mrpMinor,
+    Value<int?>? costPriceMinor,
     Value<String>? unit,
     Value<int>? stockQuantity,
+    Value<int?>? stockMilli,
     Value<String>? category,
     Value<String?>? subCategory,
     Value<double>? gstRate,
@@ -1200,6 +1449,9 @@ class ProductsCompanion extends UpdateCompanion<ProductEntry> {
     Value<int?>? durationMinutes,
     Value<String?>? specialist,
     Value<int>? lowStockThreshold,
+    Value<int?>? lowStockThresholdMilli,
+    Value<int?>? maxStockLevel,
+    Value<String?>? shelfLocation,
     Value<String?>? description,
     Value<String?>? iconEmoji,
     Value<String?>? imagePath,
@@ -1217,8 +1469,10 @@ class ProductsCompanion extends UpdateCompanion<ProductEntry> {
       name: name ?? this.name,
       priceMinor: priceMinor ?? this.priceMinor,
       mrpMinor: mrpMinor ?? this.mrpMinor,
+      costPriceMinor: costPriceMinor ?? this.costPriceMinor,
       unit: unit ?? this.unit,
       stockQuantity: stockQuantity ?? this.stockQuantity,
+      stockMilli: stockMilli ?? this.stockMilli,
       category: category ?? this.category,
       subCategory: subCategory ?? this.subCategory,
       gstRate: gstRate ?? this.gstRate,
@@ -1228,6 +1482,10 @@ class ProductsCompanion extends UpdateCompanion<ProductEntry> {
       durationMinutes: durationMinutes ?? this.durationMinutes,
       specialist: specialist ?? this.specialist,
       lowStockThreshold: lowStockThreshold ?? this.lowStockThreshold,
+      lowStockThresholdMilli:
+          lowStockThresholdMilli ?? this.lowStockThresholdMilli,
+      maxStockLevel: maxStockLevel ?? this.maxStockLevel,
+      shelfLocation: shelfLocation ?? this.shelfLocation,
       description: description ?? this.description,
       iconEmoji: iconEmoji ?? this.iconEmoji,
       imagePath: imagePath ?? this.imagePath,
@@ -1257,11 +1515,17 @@ class ProductsCompanion extends UpdateCompanion<ProductEntry> {
     if (mrpMinor.present) {
       map['mrp_minor'] = Variable<int>(mrpMinor.value);
     }
+    if (costPriceMinor.present) {
+      map['cost_price_minor'] = Variable<int>(costPriceMinor.value);
+    }
     if (unit.present) {
       map['unit'] = Variable<String>(unit.value);
     }
     if (stockQuantity.present) {
       map['stock_quantity'] = Variable<int>(stockQuantity.value);
+    }
+    if (stockMilli.present) {
+      map['stock_milli'] = Variable<int>(stockMilli.value);
     }
     if (category.present) {
       map['category'] = Variable<String>(category.value);
@@ -1289,6 +1553,17 @@ class ProductsCompanion extends UpdateCompanion<ProductEntry> {
     }
     if (lowStockThreshold.present) {
       map['low_stock_threshold'] = Variable<int>(lowStockThreshold.value);
+    }
+    if (lowStockThresholdMilli.present) {
+      map['low_stock_threshold_milli'] = Variable<int>(
+        lowStockThresholdMilli.value,
+      );
+    }
+    if (maxStockLevel.present) {
+      map['max_stock_level'] = Variable<int>(maxStockLevel.value);
+    }
+    if (shelfLocation.present) {
+      map['shelf_location'] = Variable<String>(shelfLocation.value);
     }
     if (description.present) {
       map['description'] = Variable<String>(description.value);
@@ -1333,8 +1608,10 @@ class ProductsCompanion extends UpdateCompanion<ProductEntry> {
           ..write('name: $name, ')
           ..write('priceMinor: $priceMinor, ')
           ..write('mrpMinor: $mrpMinor, ')
+          ..write('costPriceMinor: $costPriceMinor, ')
           ..write('unit: $unit, ')
           ..write('stockQuantity: $stockQuantity, ')
+          ..write('stockMilli: $stockMilli, ')
           ..write('category: $category, ')
           ..write('subCategory: $subCategory, ')
           ..write('gstRate: $gstRate, ')
@@ -1344,12 +1621,746 @@ class ProductsCompanion extends UpdateCompanion<ProductEntry> {
           ..write('durationMinutes: $durationMinutes, ')
           ..write('specialist: $specialist, ')
           ..write('lowStockThreshold: $lowStockThreshold, ')
+          ..write('lowStockThresholdMilli: $lowStockThresholdMilli, ')
+          ..write('maxStockLevel: $maxStockLevel, ')
+          ..write('shelfLocation: $shelfLocation, ')
           ..write('description: $description, ')
           ..write('iconEmoji: $iconEmoji, ')
           ..write('imagePath: $imagePath, ')
           ..write('archivedAt: $archivedAt, ')
           ..write('barcode: $barcode, ')
           ..write('barcodeType: $barcodeType, ')
+          ..write('uuid: $uuid, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ProductBatchesTable extends ProductBatches
+    with TableInfo<$ProductBatchesTable, ProductBatchEntry> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ProductBatchesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _productIdMeta = const VerificationMeta(
+    'productId',
+  );
+  @override
+  late final GeneratedColumn<String> productId = GeneratedColumn<String>(
+    'product_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES products (id) ON DELETE RESTRICT',
+    ),
+  );
+  static const VerificationMeta _batchNumberMeta = const VerificationMeta(
+    'batchNumber',
+  );
+  @override
+  late final GeneratedColumn<String> batchNumber = GeneratedColumn<String>(
+    'batch_number',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _expiryDateMeta = const VerificationMeta(
+    'expiryDate',
+  );
+  @override
+  late final GeneratedColumn<DateTime> expiryDate = GeneratedColumn<DateTime>(
+    'expiry_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _manufacturedDateMeta = const VerificationMeta(
+    'manufacturedDate',
+  );
+  @override
+  late final GeneratedColumn<DateTime> manufacturedDate =
+      GeneratedColumn<DateTime>(
+        'manufactured_date',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _quantityMilliMeta = const VerificationMeta(
+    'quantityMilli',
+  );
+  @override
+  late final GeneratedColumn<int> quantityMilli = GeneratedColumn<int>(
+    'quantity_milli',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _costPriceMinorMeta = const VerificationMeta(
+    'costPriceMinor',
+  );
+  @override
+  late final GeneratedColumn<int> costPriceMinor = GeneratedColumn<int>(
+    'cost_price_minor',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
+  @override
+  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
+    'uuid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+    clientDefault: UuidGenerator.newUuidV4,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    productId,
+    batchNumber,
+    expiryDate,
+    manufacturedDate,
+    quantityMilli,
+    costPriceMinor,
+    notes,
+    uuid,
+    createdAt,
+    updatedAt,
+    deletedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'product_batches';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ProductBatchEntry> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('product_id')) {
+      context.handle(
+        _productIdMeta,
+        productId.isAcceptableOrUnknown(data['product_id']!, _productIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_productIdMeta);
+    }
+    if (data.containsKey('batch_number')) {
+      context.handle(
+        _batchNumberMeta,
+        batchNumber.isAcceptableOrUnknown(
+          data['batch_number']!,
+          _batchNumberMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_batchNumberMeta);
+    }
+    if (data.containsKey('expiry_date')) {
+      context.handle(
+        _expiryDateMeta,
+        expiryDate.isAcceptableOrUnknown(data['expiry_date']!, _expiryDateMeta),
+      );
+    }
+    if (data.containsKey('manufactured_date')) {
+      context.handle(
+        _manufacturedDateMeta,
+        manufacturedDate.isAcceptableOrUnknown(
+          data['manufactured_date']!,
+          _manufacturedDateMeta,
+        ),
+      );
+    }
+    if (data.containsKey('quantity_milli')) {
+      context.handle(
+        _quantityMilliMeta,
+        quantityMilli.isAcceptableOrUnknown(
+          data['quantity_milli']!,
+          _quantityMilliMeta,
+        ),
+      );
+    }
+    if (data.containsKey('cost_price_minor')) {
+      context.handle(
+        _costPriceMinorMeta,
+        costPriceMinor.isAcceptableOrUnknown(
+          data['cost_price_minor']!,
+          _costPriceMinorMeta,
+        ),
+      );
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    if (data.containsKey('uuid')) {
+      context.handle(
+        _uuidMeta,
+        uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ProductBatchEntry map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ProductBatchEntry(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      productId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}product_id'],
+      )!,
+      batchNumber: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}batch_number'],
+      )!,
+      expiryDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}expiry_date'],
+      ),
+      manufacturedDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}manufactured_date'],
+      ),
+      quantityMilli: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}quantity_milli'],
+      )!,
+      costPriceMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}cost_price_minor'],
+      ),
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      ),
+      uuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uuid'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+    );
+  }
+
+  @override
+  $ProductBatchesTable createAlias(String alias) {
+    return $ProductBatchesTable(attachedDatabase, alias);
+  }
+}
+
+class ProductBatchEntry extends DataClass
+    implements Insertable<ProductBatchEntry> {
+  final String id;
+  final String productId;
+  final String batchNumber;
+  final DateTime? expiryDate;
+  final DateTime? manufacturedDate;
+  final int quantityMilli;
+  final int? costPriceMinor;
+  final String? notes;
+  final String uuid;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  const ProductBatchEntry({
+    required this.id,
+    required this.productId,
+    required this.batchNumber,
+    this.expiryDate,
+    this.manufacturedDate,
+    required this.quantityMilli,
+    this.costPriceMinor,
+    this.notes,
+    required this.uuid,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['product_id'] = Variable<String>(productId);
+    map['batch_number'] = Variable<String>(batchNumber);
+    if (!nullToAbsent || expiryDate != null) {
+      map['expiry_date'] = Variable<DateTime>(expiryDate);
+    }
+    if (!nullToAbsent || manufacturedDate != null) {
+      map['manufactured_date'] = Variable<DateTime>(manufacturedDate);
+    }
+    map['quantity_milli'] = Variable<int>(quantityMilli);
+    if (!nullToAbsent || costPriceMinor != null) {
+      map['cost_price_minor'] = Variable<int>(costPriceMinor);
+    }
+    if (!nullToAbsent || notes != null) {
+      map['notes'] = Variable<String>(notes);
+    }
+    map['uuid'] = Variable<String>(uuid);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    return map;
+  }
+
+  ProductBatchesCompanion toCompanion(bool nullToAbsent) {
+    return ProductBatchesCompanion(
+      id: Value(id),
+      productId: Value(productId),
+      batchNumber: Value(batchNumber),
+      expiryDate: expiryDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(expiryDate),
+      manufacturedDate: manufacturedDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(manufacturedDate),
+      quantityMilli: Value(quantityMilli),
+      costPriceMinor: costPriceMinor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(costPriceMinor),
+      notes: notes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(notes),
+      uuid: Value(uuid),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+    );
+  }
+
+  factory ProductBatchEntry.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ProductBatchEntry(
+      id: serializer.fromJson<String>(json['id']),
+      productId: serializer.fromJson<String>(json['productId']),
+      batchNumber: serializer.fromJson<String>(json['batchNumber']),
+      expiryDate: serializer.fromJson<DateTime?>(json['expiryDate']),
+      manufacturedDate: serializer.fromJson<DateTime?>(
+        json['manufacturedDate'],
+      ),
+      quantityMilli: serializer.fromJson<int>(json['quantityMilli']),
+      costPriceMinor: serializer.fromJson<int?>(json['costPriceMinor']),
+      notes: serializer.fromJson<String?>(json['notes']),
+      uuid: serializer.fromJson<String>(json['uuid']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'productId': serializer.toJson<String>(productId),
+      'batchNumber': serializer.toJson<String>(batchNumber),
+      'expiryDate': serializer.toJson<DateTime?>(expiryDate),
+      'manufacturedDate': serializer.toJson<DateTime?>(manufacturedDate),
+      'quantityMilli': serializer.toJson<int>(quantityMilli),
+      'costPriceMinor': serializer.toJson<int?>(costPriceMinor),
+      'notes': serializer.toJson<String?>(notes),
+      'uuid': serializer.toJson<String>(uuid),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+    };
+  }
+
+  ProductBatchEntry copyWith({
+    String? id,
+    String? productId,
+    String? batchNumber,
+    Value<DateTime?> expiryDate = const Value.absent(),
+    Value<DateTime?> manufacturedDate = const Value.absent(),
+    int? quantityMilli,
+    Value<int?> costPriceMinor = const Value.absent(),
+    Value<String?> notes = const Value.absent(),
+    String? uuid,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+  }) => ProductBatchEntry(
+    id: id ?? this.id,
+    productId: productId ?? this.productId,
+    batchNumber: batchNumber ?? this.batchNumber,
+    expiryDate: expiryDate.present ? expiryDate.value : this.expiryDate,
+    manufacturedDate: manufacturedDate.present
+        ? manufacturedDate.value
+        : this.manufacturedDate,
+    quantityMilli: quantityMilli ?? this.quantityMilli,
+    costPriceMinor: costPriceMinor.present
+        ? costPriceMinor.value
+        : this.costPriceMinor,
+    notes: notes.present ? notes.value : this.notes,
+    uuid: uuid ?? this.uuid,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+  );
+  ProductBatchEntry copyWithCompanion(ProductBatchesCompanion data) {
+    return ProductBatchEntry(
+      id: data.id.present ? data.id.value : this.id,
+      productId: data.productId.present ? data.productId.value : this.productId,
+      batchNumber: data.batchNumber.present
+          ? data.batchNumber.value
+          : this.batchNumber,
+      expiryDate: data.expiryDate.present
+          ? data.expiryDate.value
+          : this.expiryDate,
+      manufacturedDate: data.manufacturedDate.present
+          ? data.manufacturedDate.value
+          : this.manufacturedDate,
+      quantityMilli: data.quantityMilli.present
+          ? data.quantityMilli.value
+          : this.quantityMilli,
+      costPriceMinor: data.costPriceMinor.present
+          ? data.costPriceMinor.value
+          : this.costPriceMinor,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      uuid: data.uuid.present ? data.uuid.value : this.uuid,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProductBatchEntry(')
+          ..write('id: $id, ')
+          ..write('productId: $productId, ')
+          ..write('batchNumber: $batchNumber, ')
+          ..write('expiryDate: $expiryDate, ')
+          ..write('manufacturedDate: $manufacturedDate, ')
+          ..write('quantityMilli: $quantityMilli, ')
+          ..write('costPriceMinor: $costPriceMinor, ')
+          ..write('notes: $notes, ')
+          ..write('uuid: $uuid, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    productId,
+    batchNumber,
+    expiryDate,
+    manufacturedDate,
+    quantityMilli,
+    costPriceMinor,
+    notes,
+    uuid,
+    createdAt,
+    updatedAt,
+    deletedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ProductBatchEntry &&
+          other.id == this.id &&
+          other.productId == this.productId &&
+          other.batchNumber == this.batchNumber &&
+          other.expiryDate == this.expiryDate &&
+          other.manufacturedDate == this.manufacturedDate &&
+          other.quantityMilli == this.quantityMilli &&
+          other.costPriceMinor == this.costPriceMinor &&
+          other.notes == this.notes &&
+          other.uuid == this.uuid &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt);
+}
+
+class ProductBatchesCompanion extends UpdateCompanion<ProductBatchEntry> {
+  final Value<String> id;
+  final Value<String> productId;
+  final Value<String> batchNumber;
+  final Value<DateTime?> expiryDate;
+  final Value<DateTime?> manufacturedDate;
+  final Value<int> quantityMilli;
+  final Value<int?> costPriceMinor;
+  final Value<String?> notes;
+  final Value<String> uuid;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<int> rowid;
+  const ProductBatchesCompanion({
+    this.id = const Value.absent(),
+    this.productId = const Value.absent(),
+    this.batchNumber = const Value.absent(),
+    this.expiryDate = const Value.absent(),
+    this.manufacturedDate = const Value.absent(),
+    this.quantityMilli = const Value.absent(),
+    this.costPriceMinor = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.uuid = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ProductBatchesCompanion.insert({
+    required String id,
+    required String productId,
+    required String batchNumber,
+    this.expiryDate = const Value.absent(),
+    this.manufacturedDate = const Value.absent(),
+    this.quantityMilli = const Value.absent(),
+    this.costPriceMinor = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.uuid = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       productId = Value(productId),
+       batchNumber = Value(batchNumber);
+  static Insertable<ProductBatchEntry> custom({
+    Expression<String>? id,
+    Expression<String>? productId,
+    Expression<String>? batchNumber,
+    Expression<DateTime>? expiryDate,
+    Expression<DateTime>? manufacturedDate,
+    Expression<int>? quantityMilli,
+    Expression<int>? costPriceMinor,
+    Expression<String>? notes,
+    Expression<String>? uuid,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (productId != null) 'product_id': productId,
+      if (batchNumber != null) 'batch_number': batchNumber,
+      if (expiryDate != null) 'expiry_date': expiryDate,
+      if (manufacturedDate != null) 'manufactured_date': manufacturedDate,
+      if (quantityMilli != null) 'quantity_milli': quantityMilli,
+      if (costPriceMinor != null) 'cost_price_minor': costPriceMinor,
+      if (notes != null) 'notes': notes,
+      if (uuid != null) 'uuid': uuid,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ProductBatchesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? productId,
+    Value<String>? batchNumber,
+    Value<DateTime?>? expiryDate,
+    Value<DateTime?>? manufacturedDate,
+    Value<int>? quantityMilli,
+    Value<int?>? costPriceMinor,
+    Value<String?>? notes,
+    Value<String>? uuid,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<int>? rowid,
+  }) {
+    return ProductBatchesCompanion(
+      id: id ?? this.id,
+      productId: productId ?? this.productId,
+      batchNumber: batchNumber ?? this.batchNumber,
+      expiryDate: expiryDate ?? this.expiryDate,
+      manufacturedDate: manufacturedDate ?? this.manufacturedDate,
+      quantityMilli: quantityMilli ?? this.quantityMilli,
+      costPriceMinor: costPriceMinor ?? this.costPriceMinor,
+      notes: notes ?? this.notes,
+      uuid: uuid ?? this.uuid,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (productId.present) {
+      map['product_id'] = Variable<String>(productId.value);
+    }
+    if (batchNumber.present) {
+      map['batch_number'] = Variable<String>(batchNumber.value);
+    }
+    if (expiryDate.present) {
+      map['expiry_date'] = Variable<DateTime>(expiryDate.value);
+    }
+    if (manufacturedDate.present) {
+      map['manufactured_date'] = Variable<DateTime>(manufacturedDate.value);
+    }
+    if (quantityMilli.present) {
+      map['quantity_milli'] = Variable<int>(quantityMilli.value);
+    }
+    if (costPriceMinor.present) {
+      map['cost_price_minor'] = Variable<int>(costPriceMinor.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (uuid.present) {
+      map['uuid'] = Variable<String>(uuid.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProductBatchesCompanion(')
+          ..write('id: $id, ')
+          ..write('productId: $productId, ')
+          ..write('batchNumber: $batchNumber, ')
+          ..write('expiryDate: $expiryDate, ')
+          ..write('manufacturedDate: $manufacturedDate, ')
+          ..write('quantityMilli: $quantityMilli, ')
+          ..write('costPriceMinor: $costPriceMinor, ')
+          ..write('notes: $notes, ')
           ..write('uuid: $uuid, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -4040,6 +5051,17 @@ class $InvoiceItemsTable extends InvoiceItems
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _quantityMilliMeta = const VerificationMeta(
+    'quantityMilli',
+  );
+  @override
+  late final GeneratedColumn<int> quantityMilli = GeneratedColumn<int>(
+    'quantity_milli',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _isServiceMeta = const VerificationMeta(
     'isService',
   );
@@ -4065,6 +5087,30 @@ class $InvoiceItemsTable extends InvoiceItems
     false,
     type: DriftSqlType.int,
     requiredDuringInsert: true,
+  );
+  static const VerificationMeta _costPriceMinorSnapshotMeta =
+      const VerificationMeta('costPriceMinorSnapshot');
+  @override
+  late final GeneratedColumn<int> costPriceMinorSnapshot = GeneratedColumn<int>(
+    'cost_price_minor_snapshot',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _batchIdMeta = const VerificationMeta(
+    'batchId',
+  );
+  @override
+  late final GeneratedColumn<String> batchId = GeneratedColumn<String>(
+    'batch_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES product_batches (id) ON DELETE RESTRICT',
+    ),
   );
   static const VerificationMeta _discountMinorMeta = const VerificationMeta(
     'discountMinor',
@@ -4168,8 +5214,11 @@ class $InvoiceItemsTable extends InvoiceItems
     unitSnapshot,
     hsnSacSnapshot,
     quantity,
+    quantityMilli,
     isService,
     unitPriceMinor,
+    costPriceMinorSnapshot,
+    batchId,
     discountMinor,
     gstRate,
     taxAmountMinor,
@@ -4247,6 +5296,15 @@ class $InvoiceItemsTable extends InvoiceItems
     } else if (isInserting) {
       context.missing(_quantityMeta);
     }
+    if (data.containsKey('quantity_milli')) {
+      context.handle(
+        _quantityMilliMeta,
+        quantityMilli.isAcceptableOrUnknown(
+          data['quantity_milli']!,
+          _quantityMilliMeta,
+        ),
+      );
+    }
     if (data.containsKey('is_service')) {
       context.handle(
         _isServiceMeta,
@@ -4263,6 +5321,21 @@ class $InvoiceItemsTable extends InvoiceItems
       );
     } else if (isInserting) {
       context.missing(_unitPriceMinorMeta);
+    }
+    if (data.containsKey('cost_price_minor_snapshot')) {
+      context.handle(
+        _costPriceMinorSnapshotMeta,
+        costPriceMinorSnapshot.isAcceptableOrUnknown(
+          data['cost_price_minor_snapshot']!,
+          _costPriceMinorSnapshotMeta,
+        ),
+      );
+    }
+    if (data.containsKey('batch_id')) {
+      context.handle(
+        _batchIdMeta,
+        batchId.isAcceptableOrUnknown(data['batch_id']!, _batchIdMeta),
+      );
     }
     if (data.containsKey('discount_minor')) {
       context.handle(
@@ -4360,6 +5433,10 @@ class $InvoiceItemsTable extends InvoiceItems
         DriftSqlType.int,
         data['${effectivePrefix}quantity'],
       )!,
+      quantityMilli: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}quantity_milli'],
+      ),
       isService: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}is_service'],
@@ -4368,6 +5445,14 @@ class $InvoiceItemsTable extends InvoiceItems
         DriftSqlType.int,
         data['${effectivePrefix}unit_price_minor'],
       )!,
+      costPriceMinorSnapshot: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}cost_price_minor_snapshot'],
+      ),
+      batchId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}batch_id'],
+      ),
       discountMinor: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}discount_minor'],
@@ -4418,8 +5503,11 @@ class InvoiceItemEntry extends DataClass
   final String unitSnapshot;
   final String? hsnSacSnapshot;
   final int quantity;
+  final int? quantityMilli;
   final bool isService;
   final int unitPriceMinor;
+  final int? costPriceMinorSnapshot;
+  final String? batchId;
   final int discountMinor;
   final double gstRate;
   final int taxAmountMinor;
@@ -4436,8 +5524,11 @@ class InvoiceItemEntry extends DataClass
     required this.unitSnapshot,
     this.hsnSacSnapshot,
     required this.quantity,
+    this.quantityMilli,
     required this.isService,
     required this.unitPriceMinor,
+    this.costPriceMinorSnapshot,
+    this.batchId,
     required this.discountMinor,
     required this.gstRate,
     required this.taxAmountMinor,
@@ -4461,8 +5552,17 @@ class InvoiceItemEntry extends DataClass
       map['hsn_sac_snapshot'] = Variable<String>(hsnSacSnapshot);
     }
     map['quantity'] = Variable<int>(quantity);
+    if (!nullToAbsent || quantityMilli != null) {
+      map['quantity_milli'] = Variable<int>(quantityMilli);
+    }
     map['is_service'] = Variable<bool>(isService);
     map['unit_price_minor'] = Variable<int>(unitPriceMinor);
+    if (!nullToAbsent || costPriceMinorSnapshot != null) {
+      map['cost_price_minor_snapshot'] = Variable<int>(costPriceMinorSnapshot);
+    }
+    if (!nullToAbsent || batchId != null) {
+      map['batch_id'] = Variable<String>(batchId);
+    }
     map['discount_minor'] = Variable<int>(discountMinor);
     map['gst_rate'] = Variable<double>(gstRate);
     map['tax_amount_minor'] = Variable<int>(taxAmountMinor);
@@ -4489,8 +5589,17 @@ class InvoiceItemEntry extends DataClass
           ? const Value.absent()
           : Value(hsnSacSnapshot),
       quantity: Value(quantity),
+      quantityMilli: quantityMilli == null && nullToAbsent
+          ? const Value.absent()
+          : Value(quantityMilli),
       isService: Value(isService),
       unitPriceMinor: Value(unitPriceMinor),
+      costPriceMinorSnapshot: costPriceMinorSnapshot == null && nullToAbsent
+          ? const Value.absent()
+          : Value(costPriceMinorSnapshot),
+      batchId: batchId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(batchId),
       discountMinor: Value(discountMinor),
       gstRate: Value(gstRate),
       taxAmountMinor: Value(taxAmountMinor),
@@ -4519,8 +5628,13 @@ class InvoiceItemEntry extends DataClass
       unitSnapshot: serializer.fromJson<String>(json['unitSnapshot']),
       hsnSacSnapshot: serializer.fromJson<String?>(json['hsnSacSnapshot']),
       quantity: serializer.fromJson<int>(json['quantity']),
+      quantityMilli: serializer.fromJson<int?>(json['quantityMilli']),
       isService: serializer.fromJson<bool>(json['isService']),
       unitPriceMinor: serializer.fromJson<int>(json['unitPriceMinor']),
+      costPriceMinorSnapshot: serializer.fromJson<int?>(
+        json['costPriceMinorSnapshot'],
+      ),
+      batchId: serializer.fromJson<String?>(json['batchId']),
       discountMinor: serializer.fromJson<int>(json['discountMinor']),
       gstRate: serializer.fromJson<double>(json['gstRate']),
       taxAmountMinor: serializer.fromJson<int>(json['taxAmountMinor']),
@@ -4542,8 +5656,11 @@ class InvoiceItemEntry extends DataClass
       'unitSnapshot': serializer.toJson<String>(unitSnapshot),
       'hsnSacSnapshot': serializer.toJson<String?>(hsnSacSnapshot),
       'quantity': serializer.toJson<int>(quantity),
+      'quantityMilli': serializer.toJson<int?>(quantityMilli),
       'isService': serializer.toJson<bool>(isService),
       'unitPriceMinor': serializer.toJson<int>(unitPriceMinor),
+      'costPriceMinorSnapshot': serializer.toJson<int?>(costPriceMinorSnapshot),
+      'batchId': serializer.toJson<String?>(batchId),
       'discountMinor': serializer.toJson<int>(discountMinor),
       'gstRate': serializer.toJson<double>(gstRate),
       'taxAmountMinor': serializer.toJson<int>(taxAmountMinor),
@@ -4563,8 +5680,11 @@ class InvoiceItemEntry extends DataClass
     String? unitSnapshot,
     Value<String?> hsnSacSnapshot = const Value.absent(),
     int? quantity,
+    Value<int?> quantityMilli = const Value.absent(),
     bool? isService,
     int? unitPriceMinor,
+    Value<int?> costPriceMinorSnapshot = const Value.absent(),
+    Value<String?> batchId = const Value.absent(),
     int? discountMinor,
     double? gstRate,
     int? taxAmountMinor,
@@ -4583,8 +5703,15 @@ class InvoiceItemEntry extends DataClass
         ? hsnSacSnapshot.value
         : this.hsnSacSnapshot,
     quantity: quantity ?? this.quantity,
+    quantityMilli: quantityMilli.present
+        ? quantityMilli.value
+        : this.quantityMilli,
     isService: isService ?? this.isService,
     unitPriceMinor: unitPriceMinor ?? this.unitPriceMinor,
+    costPriceMinorSnapshot: costPriceMinorSnapshot.present
+        ? costPriceMinorSnapshot.value
+        : this.costPriceMinorSnapshot,
+    batchId: batchId.present ? batchId.value : this.batchId,
     discountMinor: discountMinor ?? this.discountMinor,
     gstRate: gstRate ?? this.gstRate,
     taxAmountMinor: taxAmountMinor ?? this.taxAmountMinor,
@@ -4609,10 +5736,17 @@ class InvoiceItemEntry extends DataClass
           ? data.hsnSacSnapshot.value
           : this.hsnSacSnapshot,
       quantity: data.quantity.present ? data.quantity.value : this.quantity,
+      quantityMilli: data.quantityMilli.present
+          ? data.quantityMilli.value
+          : this.quantityMilli,
       isService: data.isService.present ? data.isService.value : this.isService,
       unitPriceMinor: data.unitPriceMinor.present
           ? data.unitPriceMinor.value
           : this.unitPriceMinor,
+      costPriceMinorSnapshot: data.costPriceMinorSnapshot.present
+          ? data.costPriceMinorSnapshot.value
+          : this.costPriceMinorSnapshot,
+      batchId: data.batchId.present ? data.batchId.value : this.batchId,
       discountMinor: data.discountMinor.present
           ? data.discountMinor.value
           : this.discountMinor,
@@ -4640,8 +5774,11 @@ class InvoiceItemEntry extends DataClass
           ..write('unitSnapshot: $unitSnapshot, ')
           ..write('hsnSacSnapshot: $hsnSacSnapshot, ')
           ..write('quantity: $quantity, ')
+          ..write('quantityMilli: $quantityMilli, ')
           ..write('isService: $isService, ')
           ..write('unitPriceMinor: $unitPriceMinor, ')
+          ..write('costPriceMinorSnapshot: $costPriceMinorSnapshot, ')
+          ..write('batchId: $batchId, ')
           ..write('discountMinor: $discountMinor, ')
           ..write('gstRate: $gstRate, ')
           ..write('taxAmountMinor: $taxAmountMinor, ')
@@ -4663,8 +5800,11 @@ class InvoiceItemEntry extends DataClass
     unitSnapshot,
     hsnSacSnapshot,
     quantity,
+    quantityMilli,
     isService,
     unitPriceMinor,
+    costPriceMinorSnapshot,
+    batchId,
     discountMinor,
     gstRate,
     taxAmountMinor,
@@ -4685,8 +5825,11 @@ class InvoiceItemEntry extends DataClass
           other.unitSnapshot == this.unitSnapshot &&
           other.hsnSacSnapshot == this.hsnSacSnapshot &&
           other.quantity == this.quantity &&
+          other.quantityMilli == this.quantityMilli &&
           other.isService == this.isService &&
           other.unitPriceMinor == this.unitPriceMinor &&
+          other.costPriceMinorSnapshot == this.costPriceMinorSnapshot &&
+          other.batchId == this.batchId &&
           other.discountMinor == this.discountMinor &&
           other.gstRate == this.gstRate &&
           other.taxAmountMinor == this.taxAmountMinor &&
@@ -4705,8 +5848,11 @@ class InvoiceItemsCompanion extends UpdateCompanion<InvoiceItemEntry> {
   final Value<String> unitSnapshot;
   final Value<String?> hsnSacSnapshot;
   final Value<int> quantity;
+  final Value<int?> quantityMilli;
   final Value<bool> isService;
   final Value<int> unitPriceMinor;
+  final Value<int?> costPriceMinorSnapshot;
+  final Value<String?> batchId;
   final Value<int> discountMinor;
   final Value<double> gstRate;
   final Value<int> taxAmountMinor;
@@ -4724,8 +5870,11 @@ class InvoiceItemsCompanion extends UpdateCompanion<InvoiceItemEntry> {
     this.unitSnapshot = const Value.absent(),
     this.hsnSacSnapshot = const Value.absent(),
     this.quantity = const Value.absent(),
+    this.quantityMilli = const Value.absent(),
     this.isService = const Value.absent(),
     this.unitPriceMinor = const Value.absent(),
+    this.costPriceMinorSnapshot = const Value.absent(),
+    this.batchId = const Value.absent(),
     this.discountMinor = const Value.absent(),
     this.gstRate = const Value.absent(),
     this.taxAmountMinor = const Value.absent(),
@@ -4744,8 +5893,11 @@ class InvoiceItemsCompanion extends UpdateCompanion<InvoiceItemEntry> {
     this.unitSnapshot = const Value.absent(),
     this.hsnSacSnapshot = const Value.absent(),
     required int quantity,
+    this.quantityMilli = const Value.absent(),
     this.isService = const Value.absent(),
     required int unitPriceMinor,
+    this.costPriceMinorSnapshot = const Value.absent(),
+    this.batchId = const Value.absent(),
     this.discountMinor = const Value.absent(),
     this.gstRate = const Value.absent(),
     this.taxAmountMinor = const Value.absent(),
@@ -4769,8 +5921,11 @@ class InvoiceItemsCompanion extends UpdateCompanion<InvoiceItemEntry> {
     Expression<String>? unitSnapshot,
     Expression<String>? hsnSacSnapshot,
     Expression<int>? quantity,
+    Expression<int>? quantityMilli,
     Expression<bool>? isService,
     Expression<int>? unitPriceMinor,
+    Expression<int>? costPriceMinorSnapshot,
+    Expression<String>? batchId,
     Expression<int>? discountMinor,
     Expression<double>? gstRate,
     Expression<int>? taxAmountMinor,
@@ -4790,8 +5945,12 @@ class InvoiceItemsCompanion extends UpdateCompanion<InvoiceItemEntry> {
       if (unitSnapshot != null) 'unit_snapshot': unitSnapshot,
       if (hsnSacSnapshot != null) 'hsn_sac_snapshot': hsnSacSnapshot,
       if (quantity != null) 'quantity': quantity,
+      if (quantityMilli != null) 'quantity_milli': quantityMilli,
       if (isService != null) 'is_service': isService,
       if (unitPriceMinor != null) 'unit_price_minor': unitPriceMinor,
+      if (costPriceMinorSnapshot != null)
+        'cost_price_minor_snapshot': costPriceMinorSnapshot,
+      if (batchId != null) 'batch_id': batchId,
       if (discountMinor != null) 'discount_minor': discountMinor,
       if (gstRate != null) 'gst_rate': gstRate,
       if (taxAmountMinor != null) 'tax_amount_minor': taxAmountMinor,
@@ -4812,8 +5971,11 @@ class InvoiceItemsCompanion extends UpdateCompanion<InvoiceItemEntry> {
     Value<String>? unitSnapshot,
     Value<String?>? hsnSacSnapshot,
     Value<int>? quantity,
+    Value<int?>? quantityMilli,
     Value<bool>? isService,
     Value<int>? unitPriceMinor,
+    Value<int?>? costPriceMinorSnapshot,
+    Value<String?>? batchId,
     Value<int>? discountMinor,
     Value<double>? gstRate,
     Value<int>? taxAmountMinor,
@@ -4832,8 +5994,12 @@ class InvoiceItemsCompanion extends UpdateCompanion<InvoiceItemEntry> {
       unitSnapshot: unitSnapshot ?? this.unitSnapshot,
       hsnSacSnapshot: hsnSacSnapshot ?? this.hsnSacSnapshot,
       quantity: quantity ?? this.quantity,
+      quantityMilli: quantityMilli ?? this.quantityMilli,
       isService: isService ?? this.isService,
       unitPriceMinor: unitPriceMinor ?? this.unitPriceMinor,
+      costPriceMinorSnapshot:
+          costPriceMinorSnapshot ?? this.costPriceMinorSnapshot,
+      batchId: batchId ?? this.batchId,
       discountMinor: discountMinor ?? this.discountMinor,
       gstRate: gstRate ?? this.gstRate,
       taxAmountMinor: taxAmountMinor ?? this.taxAmountMinor,
@@ -4870,11 +6036,22 @@ class InvoiceItemsCompanion extends UpdateCompanion<InvoiceItemEntry> {
     if (quantity.present) {
       map['quantity'] = Variable<int>(quantity.value);
     }
+    if (quantityMilli.present) {
+      map['quantity_milli'] = Variable<int>(quantityMilli.value);
+    }
     if (isService.present) {
       map['is_service'] = Variable<bool>(isService.value);
     }
     if (unitPriceMinor.present) {
       map['unit_price_minor'] = Variable<int>(unitPriceMinor.value);
+    }
+    if (costPriceMinorSnapshot.present) {
+      map['cost_price_minor_snapshot'] = Variable<int>(
+        costPriceMinorSnapshot.value,
+      );
+    }
+    if (batchId.present) {
+      map['batch_id'] = Variable<String>(batchId.value);
     }
     if (discountMinor.present) {
       map['discount_minor'] = Variable<int>(discountMinor.value);
@@ -4916,8 +6093,11 @@ class InvoiceItemsCompanion extends UpdateCompanion<InvoiceItemEntry> {
           ..write('unitSnapshot: $unitSnapshot, ')
           ..write('hsnSacSnapshot: $hsnSacSnapshot, ')
           ..write('quantity: $quantity, ')
+          ..write('quantityMilli: $quantityMilli, ')
           ..write('isService: $isService, ')
           ..write('unitPriceMinor: $unitPriceMinor, ')
+          ..write('costPriceMinorSnapshot: $costPriceMinorSnapshot, ')
+          ..write('batchId: $batchId, ')
           ..write('discountMinor: $discountMinor, ')
           ..write('gstRate: $gstRate, ')
           ..write('taxAmountMinor: $taxAmountMinor, ')
@@ -5734,6 +6914,17 @@ class $StockMovementsTable extends StockMovements
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _deltaMilliMeta = const VerificationMeta(
+    'deltaMilli',
+  );
+  @override
+  late final GeneratedColumn<int> deltaMilli = GeneratedColumn<int>(
+    'delta_milli',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _reasonMeta = const VerificationMeta('reason');
   @override
   late final GeneratedColumn<String> reason = GeneratedColumn<String>(
@@ -5742,6 +6933,17 @@ class $StockMovementsTable extends StockMovements
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: true,
+  );
+  static const VerificationMeta _reasonCodeMeta = const VerificationMeta(
+    'reasonCode',
+  );
+  @override
+  late final GeneratedColumn<String> reasonCode = GeneratedColumn<String>(
+    'reason_code',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
   );
   static const VerificationMeta _balanceAfterMeta = const VerificationMeta(
     'balanceAfter',
@@ -5753,6 +6955,42 @@ class $StockMovementsTable extends StockMovements
     false,
     type: DriftSqlType.int,
     requiredDuringInsert: true,
+  );
+  static const VerificationMeta _balanceAfterMilliMeta = const VerificationMeta(
+    'balanceAfterMilli',
+  );
+  @override
+  late final GeneratedColumn<int> balanceAfterMilli = GeneratedColumn<int>(
+    'balance_after_milli',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _batchIdMeta = const VerificationMeta(
+    'batchId',
+  );
+  @override
+  late final GeneratedColumn<String> batchId = GeneratedColumn<String>(
+    'batch_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES product_batches (id) ON DELETE RESTRICT',
+    ),
+  );
+  static const VerificationMeta _unitCostMinorMeta = const VerificationMeta(
+    'unitCostMinor',
+  );
+  @override
+  late final GeneratedColumn<int> unitCostMinor = GeneratedColumn<int>(
+    'unit_cost_minor',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
   );
   static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
   @override
@@ -5806,8 +7044,13 @@ class $StockMovementsTable extends StockMovements
     productId,
     invoiceId,
     delta,
+    deltaMilli,
     reason,
+    reasonCode,
     balanceAfter,
+    balanceAfterMilli,
+    batchId,
+    unitCostMinor,
     uuid,
     createdAt,
     updatedAt,
@@ -5852,6 +7095,12 @@ class $StockMovementsTable extends StockMovements
     } else if (isInserting) {
       context.missing(_deltaMeta);
     }
+    if (data.containsKey('delta_milli')) {
+      context.handle(
+        _deltaMilliMeta,
+        deltaMilli.isAcceptableOrUnknown(data['delta_milli']!, _deltaMilliMeta),
+      );
+    }
     if (data.containsKey('reason')) {
       context.handle(
         _reasonMeta,
@@ -5859,6 +7108,12 @@ class $StockMovementsTable extends StockMovements
       );
     } else if (isInserting) {
       context.missing(_reasonMeta);
+    }
+    if (data.containsKey('reason_code')) {
+      context.handle(
+        _reasonCodeMeta,
+        reasonCode.isAcceptableOrUnknown(data['reason_code']!, _reasonCodeMeta),
+      );
     }
     if (data.containsKey('balance_after')) {
       context.handle(
@@ -5870,6 +7125,30 @@ class $StockMovementsTable extends StockMovements
       );
     } else if (isInserting) {
       context.missing(_balanceAfterMeta);
+    }
+    if (data.containsKey('balance_after_milli')) {
+      context.handle(
+        _balanceAfterMilliMeta,
+        balanceAfterMilli.isAcceptableOrUnknown(
+          data['balance_after_milli']!,
+          _balanceAfterMilliMeta,
+        ),
+      );
+    }
+    if (data.containsKey('batch_id')) {
+      context.handle(
+        _batchIdMeta,
+        batchId.isAcceptableOrUnknown(data['batch_id']!, _batchIdMeta),
+      );
+    }
+    if (data.containsKey('unit_cost_minor')) {
+      context.handle(
+        _unitCostMinorMeta,
+        unitCostMinor.isAcceptableOrUnknown(
+          data['unit_cost_minor']!,
+          _unitCostMinorMeta,
+        ),
+      );
     }
     if (data.containsKey('uuid')) {
       context.handle(
@@ -5920,14 +7199,34 @@ class $StockMovementsTable extends StockMovements
         DriftSqlType.int,
         data['${effectivePrefix}delta'],
       )!,
+      deltaMilli: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}delta_milli'],
+      ),
       reason: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}reason'],
       )!,
+      reasonCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reason_code'],
+      ),
       balanceAfter: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}balance_after'],
       )!,
+      balanceAfterMilli: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}balance_after_milli'],
+      ),
+      batchId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}batch_id'],
+      ),
+      unitCostMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}unit_cost_minor'],
+      ),
       uuid: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}uuid'],
@@ -5959,8 +7258,13 @@ class StockMovementEntry extends DataClass
   final String productId;
   final String? invoiceId;
   final int delta;
+  final int? deltaMilli;
   final String reason;
+  final String? reasonCode;
   final int balanceAfter;
+  final int? balanceAfterMilli;
+  final String? batchId;
+  final int? unitCostMinor;
   final String uuid;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -5970,8 +7274,13 @@ class StockMovementEntry extends DataClass
     required this.productId,
     this.invoiceId,
     required this.delta,
+    this.deltaMilli,
     required this.reason,
+    this.reasonCode,
     required this.balanceAfter,
+    this.balanceAfterMilli,
+    this.batchId,
+    this.unitCostMinor,
     required this.uuid,
     required this.createdAt,
     required this.updatedAt,
@@ -5986,8 +7295,23 @@ class StockMovementEntry extends DataClass
       map['invoice_id'] = Variable<String>(invoiceId);
     }
     map['delta'] = Variable<int>(delta);
+    if (!nullToAbsent || deltaMilli != null) {
+      map['delta_milli'] = Variable<int>(deltaMilli);
+    }
     map['reason'] = Variable<String>(reason);
+    if (!nullToAbsent || reasonCode != null) {
+      map['reason_code'] = Variable<String>(reasonCode);
+    }
     map['balance_after'] = Variable<int>(balanceAfter);
+    if (!nullToAbsent || balanceAfterMilli != null) {
+      map['balance_after_milli'] = Variable<int>(balanceAfterMilli);
+    }
+    if (!nullToAbsent || batchId != null) {
+      map['batch_id'] = Variable<String>(batchId);
+    }
+    if (!nullToAbsent || unitCostMinor != null) {
+      map['unit_cost_minor'] = Variable<int>(unitCostMinor);
+    }
     map['uuid'] = Variable<String>(uuid);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
@@ -6005,8 +7329,23 @@ class StockMovementEntry extends DataClass
           ? const Value.absent()
           : Value(invoiceId),
       delta: Value(delta),
+      deltaMilli: deltaMilli == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deltaMilli),
       reason: Value(reason),
+      reasonCode: reasonCode == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reasonCode),
       balanceAfter: Value(balanceAfter),
+      balanceAfterMilli: balanceAfterMilli == null && nullToAbsent
+          ? const Value.absent()
+          : Value(balanceAfterMilli),
+      batchId: batchId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(batchId),
+      unitCostMinor: unitCostMinor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(unitCostMinor),
       uuid: Value(uuid),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
@@ -6026,8 +7365,13 @@ class StockMovementEntry extends DataClass
       productId: serializer.fromJson<String>(json['productId']),
       invoiceId: serializer.fromJson<String?>(json['invoiceId']),
       delta: serializer.fromJson<int>(json['delta']),
+      deltaMilli: serializer.fromJson<int?>(json['deltaMilli']),
       reason: serializer.fromJson<String>(json['reason']),
+      reasonCode: serializer.fromJson<String?>(json['reasonCode']),
       balanceAfter: serializer.fromJson<int>(json['balanceAfter']),
+      balanceAfterMilli: serializer.fromJson<int?>(json['balanceAfterMilli']),
+      batchId: serializer.fromJson<String?>(json['batchId']),
+      unitCostMinor: serializer.fromJson<int?>(json['unitCostMinor']),
       uuid: serializer.fromJson<String>(json['uuid']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
@@ -6042,8 +7386,13 @@ class StockMovementEntry extends DataClass
       'productId': serializer.toJson<String>(productId),
       'invoiceId': serializer.toJson<String?>(invoiceId),
       'delta': serializer.toJson<int>(delta),
+      'deltaMilli': serializer.toJson<int?>(deltaMilli),
       'reason': serializer.toJson<String>(reason),
+      'reasonCode': serializer.toJson<String?>(reasonCode),
       'balanceAfter': serializer.toJson<int>(balanceAfter),
+      'balanceAfterMilli': serializer.toJson<int?>(balanceAfterMilli),
+      'batchId': serializer.toJson<String?>(batchId),
+      'unitCostMinor': serializer.toJson<int?>(unitCostMinor),
       'uuid': serializer.toJson<String>(uuid),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
@@ -6056,8 +7405,13 @@ class StockMovementEntry extends DataClass
     String? productId,
     Value<String?> invoiceId = const Value.absent(),
     int? delta,
+    Value<int?> deltaMilli = const Value.absent(),
     String? reason,
+    Value<String?> reasonCode = const Value.absent(),
     int? balanceAfter,
+    Value<int?> balanceAfterMilli = const Value.absent(),
+    Value<String?> batchId = const Value.absent(),
+    Value<int?> unitCostMinor = const Value.absent(),
     String? uuid,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -6067,8 +7421,17 @@ class StockMovementEntry extends DataClass
     productId: productId ?? this.productId,
     invoiceId: invoiceId.present ? invoiceId.value : this.invoiceId,
     delta: delta ?? this.delta,
+    deltaMilli: deltaMilli.present ? deltaMilli.value : this.deltaMilli,
     reason: reason ?? this.reason,
+    reasonCode: reasonCode.present ? reasonCode.value : this.reasonCode,
     balanceAfter: balanceAfter ?? this.balanceAfter,
+    balanceAfterMilli: balanceAfterMilli.present
+        ? balanceAfterMilli.value
+        : this.balanceAfterMilli,
+    batchId: batchId.present ? batchId.value : this.batchId,
+    unitCostMinor: unitCostMinor.present
+        ? unitCostMinor.value
+        : this.unitCostMinor,
     uuid: uuid ?? this.uuid,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -6080,10 +7443,23 @@ class StockMovementEntry extends DataClass
       productId: data.productId.present ? data.productId.value : this.productId,
       invoiceId: data.invoiceId.present ? data.invoiceId.value : this.invoiceId,
       delta: data.delta.present ? data.delta.value : this.delta,
+      deltaMilli: data.deltaMilli.present
+          ? data.deltaMilli.value
+          : this.deltaMilli,
       reason: data.reason.present ? data.reason.value : this.reason,
+      reasonCode: data.reasonCode.present
+          ? data.reasonCode.value
+          : this.reasonCode,
       balanceAfter: data.balanceAfter.present
           ? data.balanceAfter.value
           : this.balanceAfter,
+      balanceAfterMilli: data.balanceAfterMilli.present
+          ? data.balanceAfterMilli.value
+          : this.balanceAfterMilli,
+      batchId: data.batchId.present ? data.batchId.value : this.batchId,
+      unitCostMinor: data.unitCostMinor.present
+          ? data.unitCostMinor.value
+          : this.unitCostMinor,
       uuid: data.uuid.present ? data.uuid.value : this.uuid,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
@@ -6098,8 +7474,13 @@ class StockMovementEntry extends DataClass
           ..write('productId: $productId, ')
           ..write('invoiceId: $invoiceId, ')
           ..write('delta: $delta, ')
+          ..write('deltaMilli: $deltaMilli, ')
           ..write('reason: $reason, ')
+          ..write('reasonCode: $reasonCode, ')
           ..write('balanceAfter: $balanceAfter, ')
+          ..write('balanceAfterMilli: $balanceAfterMilli, ')
+          ..write('batchId: $batchId, ')
+          ..write('unitCostMinor: $unitCostMinor, ')
           ..write('uuid: $uuid, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -6114,8 +7495,13 @@ class StockMovementEntry extends DataClass
     productId,
     invoiceId,
     delta,
+    deltaMilli,
     reason,
+    reasonCode,
     balanceAfter,
+    balanceAfterMilli,
+    batchId,
+    unitCostMinor,
     uuid,
     createdAt,
     updatedAt,
@@ -6129,8 +7515,13 @@ class StockMovementEntry extends DataClass
           other.productId == this.productId &&
           other.invoiceId == this.invoiceId &&
           other.delta == this.delta &&
+          other.deltaMilli == this.deltaMilli &&
           other.reason == this.reason &&
+          other.reasonCode == this.reasonCode &&
           other.balanceAfter == this.balanceAfter &&
+          other.balanceAfterMilli == this.balanceAfterMilli &&
+          other.batchId == this.batchId &&
+          other.unitCostMinor == this.unitCostMinor &&
           other.uuid == this.uuid &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
@@ -6142,8 +7533,13 @@ class StockMovementsCompanion extends UpdateCompanion<StockMovementEntry> {
   final Value<String> productId;
   final Value<String?> invoiceId;
   final Value<int> delta;
+  final Value<int?> deltaMilli;
   final Value<String> reason;
+  final Value<String?> reasonCode;
   final Value<int> balanceAfter;
+  final Value<int?> balanceAfterMilli;
+  final Value<String?> batchId;
+  final Value<int?> unitCostMinor;
   final Value<String> uuid;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
@@ -6154,8 +7550,13 @@ class StockMovementsCompanion extends UpdateCompanion<StockMovementEntry> {
     this.productId = const Value.absent(),
     this.invoiceId = const Value.absent(),
     this.delta = const Value.absent(),
+    this.deltaMilli = const Value.absent(),
     this.reason = const Value.absent(),
+    this.reasonCode = const Value.absent(),
     this.balanceAfter = const Value.absent(),
+    this.balanceAfterMilli = const Value.absent(),
+    this.batchId = const Value.absent(),
+    this.unitCostMinor = const Value.absent(),
     this.uuid = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -6167,8 +7568,13 @@ class StockMovementsCompanion extends UpdateCompanion<StockMovementEntry> {
     required String productId,
     this.invoiceId = const Value.absent(),
     required int delta,
+    this.deltaMilli = const Value.absent(),
     required String reason,
+    this.reasonCode = const Value.absent(),
     required int balanceAfter,
+    this.balanceAfterMilli = const Value.absent(),
+    this.batchId = const Value.absent(),
+    this.unitCostMinor = const Value.absent(),
     this.uuid = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -6184,8 +7590,13 @@ class StockMovementsCompanion extends UpdateCompanion<StockMovementEntry> {
     Expression<String>? productId,
     Expression<String>? invoiceId,
     Expression<int>? delta,
+    Expression<int>? deltaMilli,
     Expression<String>? reason,
+    Expression<String>? reasonCode,
     Expression<int>? balanceAfter,
+    Expression<int>? balanceAfterMilli,
+    Expression<String>? batchId,
+    Expression<int>? unitCostMinor,
     Expression<String>? uuid,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
@@ -6197,8 +7608,13 @@ class StockMovementsCompanion extends UpdateCompanion<StockMovementEntry> {
       if (productId != null) 'product_id': productId,
       if (invoiceId != null) 'invoice_id': invoiceId,
       if (delta != null) 'delta': delta,
+      if (deltaMilli != null) 'delta_milli': deltaMilli,
       if (reason != null) 'reason': reason,
+      if (reasonCode != null) 'reason_code': reasonCode,
       if (balanceAfter != null) 'balance_after': balanceAfter,
+      if (balanceAfterMilli != null) 'balance_after_milli': balanceAfterMilli,
+      if (batchId != null) 'batch_id': batchId,
+      if (unitCostMinor != null) 'unit_cost_minor': unitCostMinor,
       if (uuid != null) 'uuid': uuid,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -6212,8 +7628,13 @@ class StockMovementsCompanion extends UpdateCompanion<StockMovementEntry> {
     Value<String>? productId,
     Value<String?>? invoiceId,
     Value<int>? delta,
+    Value<int?>? deltaMilli,
     Value<String>? reason,
+    Value<String?>? reasonCode,
     Value<int>? balanceAfter,
+    Value<int?>? balanceAfterMilli,
+    Value<String?>? batchId,
+    Value<int?>? unitCostMinor,
     Value<String>? uuid,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
@@ -6225,8 +7646,13 @@ class StockMovementsCompanion extends UpdateCompanion<StockMovementEntry> {
       productId: productId ?? this.productId,
       invoiceId: invoiceId ?? this.invoiceId,
       delta: delta ?? this.delta,
+      deltaMilli: deltaMilli ?? this.deltaMilli,
       reason: reason ?? this.reason,
+      reasonCode: reasonCode ?? this.reasonCode,
       balanceAfter: balanceAfter ?? this.balanceAfter,
+      balanceAfterMilli: balanceAfterMilli ?? this.balanceAfterMilli,
+      batchId: batchId ?? this.batchId,
+      unitCostMinor: unitCostMinor ?? this.unitCostMinor,
       uuid: uuid ?? this.uuid,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -6250,11 +7676,26 @@ class StockMovementsCompanion extends UpdateCompanion<StockMovementEntry> {
     if (delta.present) {
       map['delta'] = Variable<int>(delta.value);
     }
+    if (deltaMilli.present) {
+      map['delta_milli'] = Variable<int>(deltaMilli.value);
+    }
     if (reason.present) {
       map['reason'] = Variable<String>(reason.value);
     }
+    if (reasonCode.present) {
+      map['reason_code'] = Variable<String>(reasonCode.value);
+    }
     if (balanceAfter.present) {
       map['balance_after'] = Variable<int>(balanceAfter.value);
+    }
+    if (balanceAfterMilli.present) {
+      map['balance_after_milli'] = Variable<int>(balanceAfterMilli.value);
+    }
+    if (batchId.present) {
+      map['batch_id'] = Variable<String>(batchId.value);
+    }
+    if (unitCostMinor.present) {
+      map['unit_cost_minor'] = Variable<int>(unitCostMinor.value);
     }
     if (uuid.present) {
       map['uuid'] = Variable<String>(uuid.value);
@@ -6281,8 +7722,13 @@ class StockMovementsCompanion extends UpdateCompanion<StockMovementEntry> {
           ..write('productId: $productId, ')
           ..write('invoiceId: $invoiceId, ')
           ..write('delta: $delta, ')
+          ..write('deltaMilli: $deltaMilli, ')
           ..write('reason: $reason, ')
+          ..write('reasonCode: $reasonCode, ')
           ..write('balanceAfter: $balanceAfter, ')
+          ..write('balanceAfterMilli: $balanceAfterMilli, ')
+          ..write('batchId: $batchId, ')
+          ..write('unitCostMinor: $unitCostMinor, ')
           ..write('uuid: $uuid, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -8689,6 +10135,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $ProductsTable products = $ProductsTable(this);
+  late final $ProductBatchesTable productBatches = $ProductBatchesTable(this);
   late final $PartiesTable parties = $PartiesTable(this);
   late final $InvoicesTable invoices = $InvoicesTable(this);
   late final $InvoiceItemsTable invoiceItems = $InvoiceItemsTable(this);
@@ -8700,6 +10147,14 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final Index idxProductsBarcodeActive = Index(
     'idx_products_barcode_active',
     'CREATE UNIQUE INDEX idx_products_barcode_active ON products (barcode) WHERE barcode IS NOT NULL AND deleted_at IS NULL AND archived_at IS NULL',
+  );
+  late final Index idxProductBatchesProductId = Index(
+    'idx_product_batches_product_id',
+    'CREATE INDEX idx_product_batches_product_id ON product_batches (product_id)',
+  );
+  late final Index idxProductBatchesExpiryDate = Index(
+    'idx_product_batches_expiry_date',
+    'CREATE INDEX idx_product_batches_expiry_date ON product_batches (expiry_date)',
   );
   late final Index idxInvoicesSeriesNumber = Index(
     'idx_invoices_series_number',
@@ -8763,6 +10218,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     products,
+    productBatches,
     parties,
     invoices,
     invoiceItems,
@@ -8772,6 +10228,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     quoteItems,
     documentSeries,
     idxProductsBarcodeActive,
+    idxProductBatchesProductId,
+    idxProductBatchesExpiryDate,
     idxInvoicesSeriesNumber,
     idxInvoicesDate,
     idxInvoicesPartyId,
@@ -8794,8 +10252,10 @@ typedef $$ProductsTableCreateCompanionBuilder = ProductsCompanion Function({
   required String name,
   required int priceMinor,
   Value<int?> mrpMinor,
+  Value<int?> costPriceMinor,
   Value<String> unit,
   Value<int> stockQuantity,
+  Value<int?> stockMilli,
   Value<String> category,
   Value<String?> subCategory,
   Value<double> gstRate,
@@ -8805,6 +10265,9 @@ typedef $$ProductsTableCreateCompanionBuilder = ProductsCompanion Function({
   Value<int?> durationMinutes,
   Value<String?> specialist,
   Value<int> lowStockThreshold,
+  Value<int?> lowStockThresholdMilli,
+  Value<int?> maxStockLevel,
+  Value<String?> shelfLocation,
   Value<String?> description,
   Value<String?> iconEmoji,
   Value<String?> imagePath,
@@ -8822,8 +10285,10 @@ typedef $$ProductsTableUpdateCompanionBuilder = ProductsCompanion Function({
   Value<String> name,
   Value<int> priceMinor,
   Value<int?> mrpMinor,
+  Value<int?> costPriceMinor,
   Value<String> unit,
   Value<int> stockQuantity,
+  Value<int?> stockMilli,
   Value<String> category,
   Value<String?> subCategory,
   Value<double> gstRate,
@@ -8833,6 +10298,9 @@ typedef $$ProductsTableUpdateCompanionBuilder = ProductsCompanion Function({
   Value<int?> durationMinutes,
   Value<String?> specialist,
   Value<int> lowStockThreshold,
+  Value<int?> lowStockThresholdMilli,
+  Value<int?> maxStockLevel,
+  Value<String?> shelfLocation,
   Value<String?> description,
   Value<String?> iconEmoji,
   Value<String?> imagePath,
@@ -8849,6 +10317,24 @@ typedef $$ProductsTableUpdateCompanionBuilder = ProductsCompanion Function({
 final class $$ProductsTableReferences
     extends BaseReferences<_$AppDatabase, $ProductsTable, ProductEntry> {
   $$ProductsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$ProductBatchesTable, List<ProductBatchEntry>>
+  _productBatchesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.productBatches,
+    aliasName: 'products__id__product_batches__product_id',
+  );
+
+  $$ProductBatchesTableProcessedTableManager get productBatchesRefs {
+    final manager = $$ProductBatchesTableTableManager(
+      $_db,
+      $_db.productBatches,
+    ).filter((f) => f.productId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_productBatchesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 
   static MultiTypedResultKey<$InvoiceItemsTable, List<InvoiceItemEntry>>
   _invoiceItemsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
@@ -8934,6 +10420,11 @@ class $$ProductsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<int> get costPriceMinor => $composableBuilder(
+    column: $table.costPriceMinor,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<String> get unit => $composableBuilder(
     column: $table.unit,
     builder: (column) => ColumnFilters(column),
@@ -8941,6 +10432,11 @@ class $$ProductsTableFilterComposer
 
   ColumnFilters<int> get stockQuantity => $composableBuilder(
     column: $table.stockQuantity,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get stockMilli => $composableBuilder(
+    column: $table.stockMilli,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -8986,6 +10482,21 @@ class $$ProductsTableFilterComposer
 
   ColumnFilters<int> get lowStockThreshold => $composableBuilder(
     column: $table.lowStockThreshold,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lowStockThresholdMilli => $composableBuilder(
+    column: $table.lowStockThresholdMilli,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get maxStockLevel => $composableBuilder(
+    column: $table.maxStockLevel,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get shelfLocation => $composableBuilder(
+    column: $table.shelfLocation,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -9038,6 +10549,31 @@ class $$ProductsTableFilterComposer
     column: $table.deletedAt,
     builder: (column) => ColumnFilters(column),
   );
+
+  Expression<bool> productBatchesRefs(
+    Expression<bool> Function($$ProductBatchesTableFilterComposer f) f,
+  ) {
+    final $$ProductBatchesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.productBatches,
+      getReferencedColumn: (t) => t.productId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductBatchesTableFilterComposer(
+            $db: $db,
+            $table: $db.productBatches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 
   Expression<bool> invoiceItemsRefs(
     Expression<bool> Function($$InvoiceItemsTableFilterComposer f) f,
@@ -9144,6 +10680,11 @@ class $$ProductsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get costPriceMinor => $composableBuilder(
+    column: $table.costPriceMinor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get unit => $composableBuilder(
     column: $table.unit,
     builder: (column) => ColumnOrderings(column),
@@ -9151,6 +10692,11 @@ class $$ProductsTableOrderingComposer
 
   ColumnOrderings<int> get stockQuantity => $composableBuilder(
     column: $table.stockQuantity,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get stockMilli => $composableBuilder(
+    column: $table.stockMilli,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -9196,6 +10742,21 @@ class $$ProductsTableOrderingComposer
 
   ColumnOrderings<int> get lowStockThreshold => $composableBuilder(
     column: $table.lowStockThreshold,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lowStockThresholdMilli => $composableBuilder(
+    column: $table.lowStockThresholdMilli,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get maxStockLevel => $composableBuilder(
+    column: $table.maxStockLevel,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get shelfLocation => $composableBuilder(
+    column: $table.shelfLocation,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -9273,11 +10834,21 @@ class $$ProductsTableAnnotationComposer
   GeneratedColumn<int> get mrpMinor =>
       $composableBuilder(column: $table.mrpMinor, builder: (column) => column);
 
+  GeneratedColumn<int> get costPriceMinor => $composableBuilder(
+    column: $table.costPriceMinor,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get unit =>
       $composableBuilder(column: $table.unit, builder: (column) => column);
 
   GeneratedColumn<int> get stockQuantity => $composableBuilder(
     column: $table.stockQuantity,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get stockMilli => $composableBuilder(
+    column: $table.stockMilli,
     builder: (column) => column,
   );
 
@@ -9316,6 +10887,21 @@ class $$ProductsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<int> get lowStockThresholdMilli => $composableBuilder(
+    column: $table.lowStockThresholdMilli,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get maxStockLevel => $composableBuilder(
+    column: $table.maxStockLevel,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get shelfLocation => $composableBuilder(
+    column: $table.shelfLocation,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get description => $composableBuilder(
     column: $table.description,
     builder: (column) => column,
@@ -9351,6 +10937,31 @@ class $$ProductsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get deletedAt =>
       $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  Expression<T> productBatchesRefs<T extends Object>(
+    Expression<T> Function($$ProductBatchesTableAnnotationComposer a) f,
+  ) {
+    final $$ProductBatchesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.productBatches,
+      getReferencedColumn: (t) => t.productId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductBatchesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.productBatches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 
   Expression<T> invoiceItemsRefs<T extends Object>(
     Expression<T> Function($$InvoiceItemsTableAnnotationComposer a) f,
@@ -9442,6 +11053,7 @@ class $$ProductsTableTableManager
           (ProductEntry, $$ProductsTableReferences),
           ProductEntry,
           PrefetchHooks Function({
+            bool productBatchesRefs,
             bool invoiceItemsRefs,
             bool stockMovementsRefs,
             bool quoteItemsRefs,
@@ -9464,8 +11076,10 @@ class $$ProductsTableTableManager
                 Value<String> name = const Value.absent(),
                 Value<int> priceMinor = const Value.absent(),
                 Value<int?> mrpMinor = const Value.absent(),
+                Value<int?> costPriceMinor = const Value.absent(),
                 Value<String> unit = const Value.absent(),
                 Value<int> stockQuantity = const Value.absent(),
+                Value<int?> stockMilli = const Value.absent(),
                 Value<String> category = const Value.absent(),
                 Value<String?> subCategory = const Value.absent(),
                 Value<double> gstRate = const Value.absent(),
@@ -9475,6 +11089,9 @@ class $$ProductsTableTableManager
                 Value<int?> durationMinutes = const Value.absent(),
                 Value<String?> specialist = const Value.absent(),
                 Value<int> lowStockThreshold = const Value.absent(),
+                Value<int?> lowStockThresholdMilli = const Value.absent(),
+                Value<int?> maxStockLevel = const Value.absent(),
+                Value<String?> shelfLocation = const Value.absent(),
                 Value<String?> description = const Value.absent(),
                 Value<String?> iconEmoji = const Value.absent(),
                 Value<String?> imagePath = const Value.absent(),
@@ -9491,8 +11108,10 @@ class $$ProductsTableTableManager
                 name: name,
                 priceMinor: priceMinor,
                 mrpMinor: mrpMinor,
+                costPriceMinor: costPriceMinor,
                 unit: unit,
                 stockQuantity: stockQuantity,
+                stockMilli: stockMilli,
                 category: category,
                 subCategory: subCategory,
                 gstRate: gstRate,
@@ -9502,6 +11121,9 @@ class $$ProductsTableTableManager
                 durationMinutes: durationMinutes,
                 specialist: specialist,
                 lowStockThreshold: lowStockThreshold,
+                lowStockThresholdMilli: lowStockThresholdMilli,
+                maxStockLevel: maxStockLevel,
+                shelfLocation: shelfLocation,
                 description: description,
                 iconEmoji: iconEmoji,
                 imagePath: imagePath,
@@ -9520,8 +11142,10 @@ class $$ProductsTableTableManager
                 required String name,
                 required int priceMinor,
                 Value<int?> mrpMinor = const Value.absent(),
+                Value<int?> costPriceMinor = const Value.absent(),
                 Value<String> unit = const Value.absent(),
                 Value<int> stockQuantity = const Value.absent(),
+                Value<int?> stockMilli = const Value.absent(),
                 Value<String> category = const Value.absent(),
                 Value<String?> subCategory = const Value.absent(),
                 Value<double> gstRate = const Value.absent(),
@@ -9531,6 +11155,9 @@ class $$ProductsTableTableManager
                 Value<int?> durationMinutes = const Value.absent(),
                 Value<String?> specialist = const Value.absent(),
                 Value<int> lowStockThreshold = const Value.absent(),
+                Value<int?> lowStockThresholdMilli = const Value.absent(),
+                Value<int?> maxStockLevel = const Value.absent(),
+                Value<String?> shelfLocation = const Value.absent(),
                 Value<String?> description = const Value.absent(),
                 Value<String?> iconEmoji = const Value.absent(),
                 Value<String?> imagePath = const Value.absent(),
@@ -9547,8 +11174,10 @@ class $$ProductsTableTableManager
                 name: name,
                 priceMinor: priceMinor,
                 mrpMinor: mrpMinor,
+                costPriceMinor: costPriceMinor,
                 unit: unit,
                 stockQuantity: stockQuantity,
+                stockMilli: stockMilli,
                 category: category,
                 subCategory: subCategory,
                 gstRate: gstRate,
@@ -9558,6 +11187,9 @@ class $$ProductsTableTableManager
                 durationMinutes: durationMinutes,
                 specialist: specialist,
                 lowStockThreshold: lowStockThreshold,
+                lowStockThresholdMilli: lowStockThresholdMilli,
+                maxStockLevel: maxStockLevel,
+                shelfLocation: shelfLocation,
                 description: description,
                 iconEmoji: iconEmoji,
                 imagePath: imagePath,
@@ -9580,6 +11212,7 @@ class $$ProductsTableTableManager
               .toList(),
           prefetchHooksCallback:
               ({
+                productBatchesRefs = false,
                 invoiceItemsRefs = false,
                 stockMovementsRefs = false,
                 quoteItemsRefs = false,
@@ -9587,6 +11220,7 @@ class $$ProductsTableTableManager
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
+                    if (productBatchesRefs) db.productBatches,
                     if (invoiceItemsRefs) db.invoiceItems,
                     if (stockMovementsRefs) db.stockMovements,
                     if (quoteItemsRefs) db.quoteItems,
@@ -9594,6 +11228,27 @@ class $$ProductsTableTableManager
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
                     return [
+                      if (productBatchesRefs)
+                        await $_getPrefetchedData<
+                          ProductEntry,
+                          $ProductsTable,
+                          ProductBatchEntry
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ProductsTableReferences
+                              ._productBatchesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ProductsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).productBatchesRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.productId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
                       if (invoiceItemsRefs)
                         await $_getPrefetchedData<
                           ProductEntry,
@@ -9678,9 +11333,670 @@ typedef $$ProductsTableProcessedTableManager =
       (ProductEntry, $$ProductsTableReferences),
       ProductEntry,
       PrefetchHooks Function({
+        bool productBatchesRefs,
         bool invoiceItemsRefs,
         bool stockMovementsRefs,
         bool quoteItemsRefs,
+      })
+    >;
+typedef $$ProductBatchesTableCreateCompanionBuilder =
+    ProductBatchesCompanion Function({
+      required String id,
+      required String productId,
+      required String batchNumber,
+      Value<DateTime?> expiryDate,
+      Value<DateTime?> manufacturedDate,
+      Value<int> quantityMilli,
+      Value<int?> costPriceMinor,
+      Value<String?> notes,
+      Value<String> uuid,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+typedef $$ProductBatchesTableUpdateCompanionBuilder =
+    ProductBatchesCompanion Function({
+      Value<String> id,
+      Value<String> productId,
+      Value<String> batchNumber,
+      Value<DateTime?> expiryDate,
+      Value<DateTime?> manufacturedDate,
+      Value<int> quantityMilli,
+      Value<int?> costPriceMinor,
+      Value<String?> notes,
+      Value<String> uuid,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+
+final class $$ProductBatchesTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $ProductBatchesTable, ProductBatchEntry> {
+  $$ProductBatchesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ProductsTable _productIdTable(_$AppDatabase db) =>
+      db.products.createAlias('product_batches__product_id__products__id');
+
+  $$ProductsTableProcessedTableManager get productId {
+    final $_column = $_itemColumn<String>('product_id')!;
+
+    final manager = $$ProductsTableTableManager(
+      $_db,
+      $_db.products,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_productIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$InvoiceItemsTable, List<InvoiceItemEntry>>
+  _invoiceItemsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.invoiceItems,
+    aliasName: 'product_batches__id__invoice_items__batch_id',
+  );
+
+  $$InvoiceItemsTableProcessedTableManager get invoiceItemsRefs {
+    final manager = $$InvoiceItemsTableTableManager(
+      $_db,
+      $_db.invoiceItems,
+    ).filter((f) => f.batchId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_invoiceItemsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$StockMovementsTable, List<StockMovementEntry>>
+  _stockMovementsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.stockMovements,
+    aliasName: 'product_batches__id__stock_movements__batch_id',
+  );
+
+  $$StockMovementsTableProcessedTableManager get stockMovementsRefs {
+    final manager = $$StockMovementsTableTableManager(
+      $_db,
+      $_db.stockMovements,
+    ).filter((f) => f.batchId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_stockMovementsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$ProductBatchesTableFilterComposer
+    extends Composer<_$AppDatabase, $ProductBatchesTable> {
+  $$ProductBatchesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get batchNumber => $composableBuilder(
+    column: $table.batchNumber,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get expiryDate => $composableBuilder(
+    column: $table.expiryDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get manufacturedDate => $composableBuilder(
+    column: $table.manufacturedDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get quantityMilli => $composableBuilder(
+    column: $table.quantityMilli,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get costPriceMinor => $composableBuilder(
+    column: $table.costPriceMinor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ProductsTableFilterComposer get productId {
+    final $$ProductsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.productId,
+      referencedTable: $db.products,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductsTableFilterComposer(
+            $db: $db,
+            $table: $db.products,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> invoiceItemsRefs(
+    Expression<bool> Function($$InvoiceItemsTableFilterComposer f) f,
+  ) {
+    final $$InvoiceItemsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.invoiceItems,
+      getReferencedColumn: (t) => t.batchId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InvoiceItemsTableFilterComposer(
+            $db: $db,
+            $table: $db.invoiceItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> stockMovementsRefs(
+    Expression<bool> Function($$StockMovementsTableFilterComposer f) f,
+  ) {
+    final $$StockMovementsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.stockMovements,
+      getReferencedColumn: (t) => t.batchId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$StockMovementsTableFilterComposer(
+            $db: $db,
+            $table: $db.stockMovements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$ProductBatchesTableOrderingComposer
+    extends Composer<_$AppDatabase, $ProductBatchesTable> {
+  $$ProductBatchesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get batchNumber => $composableBuilder(
+    column: $table.batchNumber,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get expiryDate => $composableBuilder(
+    column: $table.expiryDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get manufacturedDate => $composableBuilder(
+    column: $table.manufacturedDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get quantityMilli => $composableBuilder(
+    column: $table.quantityMilli,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get costPriceMinor => $composableBuilder(
+    column: $table.costPriceMinor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ProductsTableOrderingComposer get productId {
+    final $$ProductsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.productId,
+      referencedTable: $db.products,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductsTableOrderingComposer(
+            $db: $db,
+            $table: $db.products,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ProductBatchesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ProductBatchesTable> {
+  $$ProductBatchesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get batchNumber => $composableBuilder(
+    column: $table.batchNumber,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get expiryDate => $composableBuilder(
+    column: $table.expiryDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get manufacturedDate => $composableBuilder(
+    column: $table.manufacturedDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get quantityMilli => $composableBuilder(
+    column: $table.quantityMilli,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get costPriceMinor => $composableBuilder(
+    column: $table.costPriceMinor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<String> get uuid =>
+      $composableBuilder(column: $table.uuid, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  $$ProductsTableAnnotationComposer get productId {
+    final $$ProductsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.productId,
+      referencedTable: $db.products,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.products,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> invoiceItemsRefs<T extends Object>(
+    Expression<T> Function($$InvoiceItemsTableAnnotationComposer a) f,
+  ) {
+    final $$InvoiceItemsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.invoiceItems,
+      getReferencedColumn: (t) => t.batchId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InvoiceItemsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.invoiceItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> stockMovementsRefs<T extends Object>(
+    Expression<T> Function($$StockMovementsTableAnnotationComposer a) f,
+  ) {
+    final $$StockMovementsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.stockMovements,
+      getReferencedColumn: (t) => t.batchId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$StockMovementsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.stockMovements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$ProductBatchesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ProductBatchesTable,
+          ProductBatchEntry,
+          $$ProductBatchesTableFilterComposer,
+          $$ProductBatchesTableOrderingComposer,
+          $$ProductBatchesTableAnnotationComposer,
+          $$ProductBatchesTableCreateCompanionBuilder,
+          $$ProductBatchesTableUpdateCompanionBuilder,
+          (ProductBatchEntry, $$ProductBatchesTableReferences),
+          ProductBatchEntry,
+          PrefetchHooks Function({
+            bool productId,
+            bool invoiceItemsRefs,
+            bool stockMovementsRefs,
+          })
+        > {
+  $$ProductBatchesTableTableManager(
+    _$AppDatabase db,
+    $ProductBatchesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ProductBatchesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ProductBatchesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ProductBatchesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> productId = const Value.absent(),
+                Value<String> batchNumber = const Value.absent(),
+                Value<DateTime?> expiryDate = const Value.absent(),
+                Value<DateTime?> manufacturedDate = const Value.absent(),
+                Value<int> quantityMilli = const Value.absent(),
+                Value<int?> costPriceMinor = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
+                Value<String> uuid = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ProductBatchesCompanion(
+                id: id,
+                productId: productId,
+                batchNumber: batchNumber,
+                expiryDate: expiryDate,
+                manufacturedDate: manufacturedDate,
+                quantityMilli: quantityMilli,
+                costPriceMinor: costPriceMinor,
+                notes: notes,
+                uuid: uuid,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String productId,
+                required String batchNumber,
+                Value<DateTime?> expiryDate = const Value.absent(),
+                Value<DateTime?> manufacturedDate = const Value.absent(),
+                Value<int> quantityMilli = const Value.absent(),
+                Value<int?> costPriceMinor = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
+                Value<String> uuid = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ProductBatchesCompanion.insert(
+                id: id,
+                productId: productId,
+                batchNumber: batchNumber,
+                expiryDate: expiryDate,
+                manufacturedDate: manufacturedDate,
+                quantityMilli: quantityMilli,
+                costPriceMinor: costPriceMinor,
+                notes: notes,
+                uuid: uuid,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ProductBatchesTable, ProductBatchEntry>(table),
+                  $$ProductBatchesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({
+                productId = false,
+                invoiceItemsRefs = false,
+                stockMovementsRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (invoiceItemsRefs) db.invoiceItems,
+                    if (stockMovementsRefs) db.stockMovements,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (productId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.productId,
+                            referencedTable: $$ProductBatchesTableReferences
+                                ._productIdTable(db),
+                            referencedColumn: $$ProductBatchesTableReferences
+                                ._productIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (invoiceItemsRefs)
+                        await $_getPrefetchedData<
+                          ProductBatchEntry,
+                          $ProductBatchesTable,
+                          InvoiceItemEntry
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ProductBatchesTableReferences
+                              ._invoiceItemsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ProductBatchesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).invoiceItemsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.batchId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (stockMovementsRefs)
+                        await $_getPrefetchedData<
+                          ProductBatchEntry,
+                          $ProductBatchesTable,
+                          StockMovementEntry
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ProductBatchesTableReferences
+                              ._stockMovementsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ProductBatchesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).stockMovementsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.batchId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$ProductBatchesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ProductBatchesTable,
+      ProductBatchEntry,
+      $$ProductBatchesTableFilterComposer,
+      $$ProductBatchesTableOrderingComposer,
+      $$ProductBatchesTableAnnotationComposer,
+      $$ProductBatchesTableCreateCompanionBuilder,
+      $$ProductBatchesTableUpdateCompanionBuilder,
+      (ProductBatchEntry, $$ProductBatchesTableReferences),
+      ProductBatchEntry,
+      PrefetchHooks Function({
+        bool productId,
+        bool invoiceItemsRefs,
+        bool stockMovementsRefs,
       })
     >;
 typedef $$PartiesTableCreateCompanionBuilder = PartiesCompanion Function({
@@ -11615,8 +13931,11 @@ typedef $$InvoiceItemsTableCreateCompanionBuilder =
       Value<String> unitSnapshot,
       Value<String?> hsnSacSnapshot,
       required int quantity,
+      Value<int?> quantityMilli,
       Value<bool> isService,
       required int unitPriceMinor,
+      Value<int?> costPriceMinorSnapshot,
+      Value<String?> batchId,
       Value<int> discountMinor,
       Value<double> gstRate,
       Value<int> taxAmountMinor,
@@ -11636,8 +13955,11 @@ typedef $$InvoiceItemsTableUpdateCompanionBuilder =
       Value<String> unitSnapshot,
       Value<String?> hsnSacSnapshot,
       Value<int> quantity,
+      Value<int?> quantityMilli,
       Value<bool> isService,
       Value<int> unitPriceMinor,
+      Value<int?> costPriceMinorSnapshot,
+      Value<String?> batchId,
       Value<int> discountMinor,
       Value<double> gstRate,
       Value<int> taxAmountMinor,
@@ -11687,6 +14009,24 @@ final class $$InvoiceItemsTableReferences
       manager.$state.copyWith(prefetchedData: [item]),
     );
   }
+
+  static $ProductBatchesTable _batchIdTable(_$AppDatabase db) => db
+      .productBatches
+      .createAlias('invoice_items__batch_id__product_batches__id');
+
+  $$ProductBatchesTableProcessedTableManager? get batchId {
+    final $_column = $_itemColumn<String>('batch_id');
+    if ($_column == null) return null;
+    final manager = $$ProductBatchesTableTableManager(
+      $_db,
+      $_db.productBatches,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_batchIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
 }
 
 class $$InvoiceItemsTableFilterComposer
@@ -11723,6 +14063,11 @@ class $$InvoiceItemsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<int> get quantityMilli => $composableBuilder(
+    column: $table.quantityMilli,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<bool> get isService => $composableBuilder(
     column: $table.isService,
     builder: (column) => ColumnFilters(column),
@@ -11730,6 +14075,11 @@ class $$InvoiceItemsTableFilterComposer
 
   ColumnFilters<int> get unitPriceMinor => $composableBuilder(
     column: $table.unitPriceMinor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get costPriceMinorSnapshot => $composableBuilder(
+    column: $table.costPriceMinorSnapshot,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -11818,6 +14168,29 @@ class $$InvoiceItemsTableFilterComposer
     );
     return composer;
   }
+
+  $$ProductBatchesTableFilterComposer get batchId {
+    final $$ProductBatchesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.batchId,
+      referencedTable: $db.productBatches,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductBatchesTableFilterComposer(
+            $db: $db,
+            $table: $db.productBatches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$InvoiceItemsTableOrderingComposer
@@ -11854,6 +14227,11 @@ class $$InvoiceItemsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get quantityMilli => $composableBuilder(
+    column: $table.quantityMilli,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get isService => $composableBuilder(
     column: $table.isService,
     builder: (column) => ColumnOrderings(column),
@@ -11861,6 +14239,11 @@ class $$InvoiceItemsTableOrderingComposer
 
   ColumnOrderings<int> get unitPriceMinor => $composableBuilder(
     column: $table.unitPriceMinor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get costPriceMinorSnapshot => $composableBuilder(
+    column: $table.costPriceMinorSnapshot,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -11949,6 +14332,29 @@ class $$InvoiceItemsTableOrderingComposer
     );
     return composer;
   }
+
+  $$ProductBatchesTableOrderingComposer get batchId {
+    final $$ProductBatchesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.batchId,
+      referencedTable: $db.productBatches,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductBatchesTableOrderingComposer(
+            $db: $db,
+            $table: $db.productBatches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$InvoiceItemsTableAnnotationComposer
@@ -11981,11 +14387,21 @@ class $$InvoiceItemsTableAnnotationComposer
   GeneratedColumn<int> get quantity =>
       $composableBuilder(column: $table.quantity, builder: (column) => column);
 
+  GeneratedColumn<int> get quantityMilli => $composableBuilder(
+    column: $table.quantityMilli,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<bool> get isService =>
       $composableBuilder(column: $table.isService, builder: (column) => column);
 
   GeneratedColumn<int> get unitPriceMinor => $composableBuilder(
     column: $table.unitPriceMinor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get costPriceMinorSnapshot => $composableBuilder(
+    column: $table.costPriceMinorSnapshot,
     builder: (column) => column,
   );
 
@@ -12064,6 +14480,29 @@ class $$InvoiceItemsTableAnnotationComposer
     );
     return composer;
   }
+
+  $$ProductBatchesTableAnnotationComposer get batchId {
+    final $$ProductBatchesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.batchId,
+      referencedTable: $db.productBatches,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductBatchesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.productBatches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$InvoiceItemsTableTableManager
@@ -12079,7 +14518,7 @@ class $$InvoiceItemsTableTableManager
           $$InvoiceItemsTableUpdateCompanionBuilder,
           (InvoiceItemEntry, $$InvoiceItemsTableReferences),
           InvoiceItemEntry,
-          PrefetchHooks Function({bool invoiceId, bool productId})
+          PrefetchHooks Function({bool invoiceId, bool productId, bool batchId})
         > {
   $$InvoiceItemsTableTableManager(_$AppDatabase db, $InvoiceItemsTable table)
     : super(
@@ -12101,8 +14540,11 @@ class $$InvoiceItemsTableTableManager
                 Value<String> unitSnapshot = const Value.absent(),
                 Value<String?> hsnSacSnapshot = const Value.absent(),
                 Value<int> quantity = const Value.absent(),
+                Value<int?> quantityMilli = const Value.absent(),
                 Value<bool> isService = const Value.absent(),
                 Value<int> unitPriceMinor = const Value.absent(),
+                Value<int?> costPriceMinorSnapshot = const Value.absent(),
+                Value<String?> batchId = const Value.absent(),
                 Value<int> discountMinor = const Value.absent(),
                 Value<double> gstRate = const Value.absent(),
                 Value<int> taxAmountMinor = const Value.absent(),
@@ -12120,8 +14562,11 @@ class $$InvoiceItemsTableTableManager
                 unitSnapshot: unitSnapshot,
                 hsnSacSnapshot: hsnSacSnapshot,
                 quantity: quantity,
+                quantityMilli: quantityMilli,
                 isService: isService,
                 unitPriceMinor: unitPriceMinor,
+                costPriceMinorSnapshot: costPriceMinorSnapshot,
+                batchId: batchId,
                 discountMinor: discountMinor,
                 gstRate: gstRate,
                 taxAmountMinor: taxAmountMinor,
@@ -12141,8 +14586,11 @@ class $$InvoiceItemsTableTableManager
                 Value<String> unitSnapshot = const Value.absent(),
                 Value<String?> hsnSacSnapshot = const Value.absent(),
                 required int quantity,
+                Value<int?> quantityMilli = const Value.absent(),
                 Value<bool> isService = const Value.absent(),
                 required int unitPriceMinor,
+                Value<int?> costPriceMinorSnapshot = const Value.absent(),
+                Value<String?> batchId = const Value.absent(),
                 Value<int> discountMinor = const Value.absent(),
                 Value<double> gstRate = const Value.absent(),
                 Value<int> taxAmountMinor = const Value.absent(),
@@ -12160,8 +14608,11 @@ class $$InvoiceItemsTableTableManager
                 unitSnapshot: unitSnapshot,
                 hsnSacSnapshot: hsnSacSnapshot,
                 quantity: quantity,
+                quantityMilli: quantityMilli,
                 isService: isService,
                 unitPriceMinor: unitPriceMinor,
+                costPriceMinorSnapshot: costPriceMinorSnapshot,
+                batchId: batchId,
                 discountMinor: discountMinor,
                 gstRate: gstRate,
                 taxAmountMinor: taxAmountMinor,
@@ -12180,56 +14631,68 @@ class $$InvoiceItemsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({invoiceId = false, productId = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (invoiceId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.invoiceId,
-                        referencedTable: $$InvoiceItemsTableReferences
-                            ._invoiceIdTable(db),
-                        referencedColumn: $$InvoiceItemsTableReferences
-                            ._invoiceIdTable(db)
-                            .id,
-                      ) as T;
-                    }
-                    if (productId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.productId,
-                        referencedTable: $$InvoiceItemsTableReferences
-                            ._productIdTable(db),
-                        referencedColumn: $$InvoiceItemsTableReferences
-                            ._productIdTable(db)
-                            .id,
-                      ) as T;
-                    }
+          prefetchHooksCallback:
+              ({invoiceId = false, productId = false, batchId = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (invoiceId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.invoiceId,
+                            referencedTable: $$InvoiceItemsTableReferences
+                                ._invoiceIdTable(db),
+                            referencedColumn: $$InvoiceItemsTableReferences
+                                ._invoiceIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (productId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.productId,
+                            referencedTable: $$InvoiceItemsTableReferences
+                                ._productIdTable(db),
+                            referencedColumn: $$InvoiceItemsTableReferences
+                                ._productIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (batchId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.batchId,
+                            referencedTable: $$InvoiceItemsTableReferences
+                                ._batchIdTable(db),
+                            referencedColumn: $$InvoiceItemsTableReferences
+                                ._batchIdTable(db)
+                                .id,
+                          ) as T;
+                        }
 
-                    return state;
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [];
                   },
-              getPrefetchedDataCallback: (items) async {
-                return [];
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -12246,7 +14709,7 @@ typedef $$InvoiceItemsTableProcessedTableManager =
       $$InvoiceItemsTableUpdateCompanionBuilder,
       (InvoiceItemEntry, $$InvoiceItemsTableReferences),
       InvoiceItemEntry,
-      PrefetchHooks Function({bool invoiceId, bool productId})
+      PrefetchHooks Function({bool invoiceId, bool productId, bool batchId})
     >;
 typedef $$PaymentsTableCreateCompanionBuilder = PaymentsCompanion Function({
   required String id,
@@ -12805,8 +15268,13 @@ typedef $$StockMovementsTableCreateCompanionBuilder =
       required String productId,
       Value<String?> invoiceId,
       required int delta,
+      Value<int?> deltaMilli,
       required String reason,
+      Value<String?> reasonCode,
       required int balanceAfter,
+      Value<int?> balanceAfterMilli,
+      Value<String?> batchId,
+      Value<int?> unitCostMinor,
       Value<String> uuid,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
@@ -12819,8 +15287,13 @@ typedef $$StockMovementsTableUpdateCompanionBuilder =
       Value<String> productId,
       Value<String?> invoiceId,
       Value<int> delta,
+      Value<int?> deltaMilli,
       Value<String> reason,
+      Value<String?> reasonCode,
       Value<int> balanceAfter,
+      Value<int?> balanceAfterMilli,
+      Value<String?> batchId,
+      Value<int?> unitCostMinor,
       Value<String> uuid,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
@@ -12874,6 +15347,24 @@ final class $$StockMovementsTableReferences
       manager.$state.copyWith(prefetchedData: [item]),
     );
   }
+
+  static $ProductBatchesTable _batchIdTable(_$AppDatabase db) => db
+      .productBatches
+      .createAlias('stock_movements__batch_id__product_batches__id');
+
+  $$ProductBatchesTableProcessedTableManager? get batchId {
+    final $_column = $_itemColumn<String>('batch_id');
+    if ($_column == null) return null;
+    final manager = $$ProductBatchesTableTableManager(
+      $_db,
+      $_db.productBatches,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_batchIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
 }
 
 class $$StockMovementsTableFilterComposer
@@ -12895,13 +15386,33 @@ class $$StockMovementsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<int> get deltaMilli => $composableBuilder(
+    column: $table.deltaMilli,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<String> get reason => $composableBuilder(
     column: $table.reason,
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get reasonCode => $composableBuilder(
+    column: $table.reasonCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<int> get balanceAfter => $composableBuilder(
     column: $table.balanceAfter,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get balanceAfterMilli => $composableBuilder(
+    column: $table.balanceAfterMilli,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get unitCostMinor => $composableBuilder(
+    column: $table.unitCostMinor,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -12970,6 +15481,29 @@ class $$StockMovementsTableFilterComposer
     );
     return composer;
   }
+
+  $$ProductBatchesTableFilterComposer get batchId {
+    final $$ProductBatchesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.batchId,
+      referencedTable: $db.productBatches,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductBatchesTableFilterComposer(
+            $db: $db,
+            $table: $db.productBatches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$StockMovementsTableOrderingComposer
@@ -12991,13 +15525,33 @@ class $$StockMovementsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get deltaMilli => $composableBuilder(
+    column: $table.deltaMilli,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get reason => $composableBuilder(
     column: $table.reason,
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get reasonCode => $composableBuilder(
+    column: $table.reasonCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get balanceAfter => $composableBuilder(
     column: $table.balanceAfter,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get balanceAfterMilli => $composableBuilder(
+    column: $table.balanceAfterMilli,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get unitCostMinor => $composableBuilder(
+    column: $table.unitCostMinor,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -13066,6 +15620,29 @@ class $$StockMovementsTableOrderingComposer
     );
     return composer;
   }
+
+  $$ProductBatchesTableOrderingComposer get batchId {
+    final $$ProductBatchesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.batchId,
+      referencedTable: $db.productBatches,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductBatchesTableOrderingComposer(
+            $db: $db,
+            $table: $db.productBatches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$StockMovementsTableAnnotationComposer
@@ -13083,11 +15660,31 @@ class $$StockMovementsTableAnnotationComposer
   GeneratedColumn<int> get delta =>
       $composableBuilder(column: $table.delta, builder: (column) => column);
 
+  GeneratedColumn<int> get deltaMilli => $composableBuilder(
+    column: $table.deltaMilli,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get reason =>
       $composableBuilder(column: $table.reason, builder: (column) => column);
 
+  GeneratedColumn<String> get reasonCode => $composableBuilder(
+    column: $table.reasonCode,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<int> get balanceAfter => $composableBuilder(
     column: $table.balanceAfter,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get balanceAfterMilli => $composableBuilder(
+    column: $table.balanceAfterMilli,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get unitCostMinor => $composableBuilder(
+    column: $table.unitCostMinor,
     builder: (column) => column,
   );
 
@@ -13148,6 +15745,29 @@ class $$StockMovementsTableAnnotationComposer
     );
     return composer;
   }
+
+  $$ProductBatchesTableAnnotationComposer get batchId {
+    final $$ProductBatchesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.batchId,
+      referencedTable: $db.productBatches,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductBatchesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.productBatches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$StockMovementsTableTableManager
@@ -13163,7 +15783,7 @@ class $$StockMovementsTableTableManager
           $$StockMovementsTableUpdateCompanionBuilder,
           (StockMovementEntry, $$StockMovementsTableReferences),
           StockMovementEntry,
-          PrefetchHooks Function({bool productId, bool invoiceId})
+          PrefetchHooks Function({bool productId, bool invoiceId, bool batchId})
         > {
   $$StockMovementsTableTableManager(
     _$AppDatabase db,
@@ -13184,8 +15804,13 @@ class $$StockMovementsTableTableManager
                 Value<String> productId = const Value.absent(),
                 Value<String?> invoiceId = const Value.absent(),
                 Value<int> delta = const Value.absent(),
+                Value<int?> deltaMilli = const Value.absent(),
                 Value<String> reason = const Value.absent(),
+                Value<String?> reasonCode = const Value.absent(),
                 Value<int> balanceAfter = const Value.absent(),
+                Value<int?> balanceAfterMilli = const Value.absent(),
+                Value<String?> batchId = const Value.absent(),
+                Value<int?> unitCostMinor = const Value.absent(),
                 Value<String> uuid = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -13196,8 +15821,13 @@ class $$StockMovementsTableTableManager
                 productId: productId,
                 invoiceId: invoiceId,
                 delta: delta,
+                deltaMilli: deltaMilli,
                 reason: reason,
+                reasonCode: reasonCode,
                 balanceAfter: balanceAfter,
+                balanceAfterMilli: balanceAfterMilli,
+                batchId: batchId,
+                unitCostMinor: unitCostMinor,
                 uuid: uuid,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -13210,8 +15840,13 @@ class $$StockMovementsTableTableManager
                 required String productId,
                 Value<String?> invoiceId = const Value.absent(),
                 required int delta,
+                Value<int?> deltaMilli = const Value.absent(),
                 required String reason,
+                Value<String?> reasonCode = const Value.absent(),
                 required int balanceAfter,
+                Value<int?> balanceAfterMilli = const Value.absent(),
+                Value<String?> batchId = const Value.absent(),
+                Value<int?> unitCostMinor = const Value.absent(),
                 Value<String> uuid = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -13222,8 +15857,13 @@ class $$StockMovementsTableTableManager
                 productId: productId,
                 invoiceId: invoiceId,
                 delta: delta,
+                deltaMilli: deltaMilli,
                 reason: reason,
+                reasonCode: reasonCode,
                 balanceAfter: balanceAfter,
+                balanceAfterMilli: balanceAfterMilli,
+                batchId: batchId,
+                unitCostMinor: unitCostMinor,
                 uuid: uuid,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -13238,56 +15878,68 @@ class $$StockMovementsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({productId = false, invoiceId = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (productId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.productId,
-                        referencedTable: $$StockMovementsTableReferences
-                            ._productIdTable(db),
-                        referencedColumn: $$StockMovementsTableReferences
-                            ._productIdTable(db)
-                            .id,
-                      ) as T;
-                    }
-                    if (invoiceId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.invoiceId,
-                        referencedTable: $$StockMovementsTableReferences
-                            ._invoiceIdTable(db),
-                        referencedColumn: $$StockMovementsTableReferences
-                            ._invoiceIdTable(db)
-                            .id,
-                      ) as T;
-                    }
+          prefetchHooksCallback:
+              ({productId = false, invoiceId = false, batchId = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (productId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.productId,
+                            referencedTable: $$StockMovementsTableReferences
+                                ._productIdTable(db),
+                            referencedColumn: $$StockMovementsTableReferences
+                                ._productIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (invoiceId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.invoiceId,
+                            referencedTable: $$StockMovementsTableReferences
+                                ._invoiceIdTable(db),
+                            referencedColumn: $$StockMovementsTableReferences
+                                ._invoiceIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (batchId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.batchId,
+                            referencedTable: $$StockMovementsTableReferences
+                                ._batchIdTable(db),
+                            referencedColumn: $$StockMovementsTableReferences
+                                ._batchIdTable(db)
+                                .id,
+                          ) as T;
+                        }
 
-                    return state;
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [];
                   },
-              getPrefetchedDataCallback: (items) async {
-                return [];
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -13304,7 +15956,7 @@ typedef $$StockMovementsTableProcessedTableManager =
       $$StockMovementsTableUpdateCompanionBuilder,
       (StockMovementEntry, $$StockMovementsTableReferences),
       StockMovementEntry,
-      PrefetchHooks Function({bool productId, bool invoiceId})
+      PrefetchHooks Function({bool productId, bool invoiceId, bool batchId})
     >;
 typedef $$QuotesTableCreateCompanionBuilder = QuotesCompanion Function({
   required String id,
@@ -14950,6 +17602,8 @@ class $AppDatabaseManager {
   $AppDatabaseManager(this._db);
   $$ProductsTableTableManager get products =>
       $$ProductsTableTableManager(_db, _db.products);
+  $$ProductBatchesTableTableManager get productBatches =>
+      $$ProductBatchesTableTableManager(_db, _db.productBatches);
   $$PartiesTableTableManager get parties =>
       $$PartiesTableTableManager(_db, _db.parties);
   $$InvoicesTableTableManager get invoices =>

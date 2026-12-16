@@ -12,12 +12,16 @@ class ProductsHeader extends StatelessWidget {
   final VoidCallback? onAvatarTap;
   final bool showBarcodeMenu;
   final VoidCallback? onPrintBarcodeLabelsTap;
+  final bool showStocktakeMenu;
+  final VoidCallback? onStocktakeTap;
 
   const ProductsHeader({
     super.key,
     this.onAvatarTap,
     this.showBarcodeMenu = false,
     this.onPrintBarcodeLabelsTap,
+    this.showStocktakeMenu = false,
+    this.onStocktakeTap,
   });
 
   @override
@@ -66,7 +70,7 @@ class ProductsHeader extends StatelessWidget {
           ),
         ),
 
-        if (showBarcodeMenu) ...[
+        if (showBarcodeMenu || showStocktakeMenu) ...[
           PopupMenuButton<String>(
             key: const ValueKey('products_barcode_menu_btn'),
             tooltip: 'Product options',
@@ -77,24 +81,44 @@ class ProductsHeader extends StatelessWidget {
             onSelected: (value) {
               if (value == 'print_barcode_labels') {
                 onPrintBarcodeLabelsTap?.call();
+              } else if (value == 'cycle_count') {
+                onStocktakeTap?.call();
               }
             },
-            itemBuilder: (_) => const [
-              PopupMenuItem<String>(
-                value: 'print_barcode_labels',
-                child: Row(
-                  children: [
-                    Icon(Icons.qr_code_2, size: 18),
-                    SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Print barcode labels',
-                        overflow: TextOverflow.ellipsis,
+            itemBuilder: (_) => [
+              if (showBarcodeMenu)
+                const PopupMenuItem<String>(
+                  value: 'print_barcode_labels',
+                  child: Row(
+                    children: [
+                      Icon(Icons.qr_code_2, size: 18),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Print barcode labels',
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
+              if (showStocktakeMenu)
+                const PopupMenuItem<String>(
+                  key: ValueKey('menu_cycle_count_item'),
+                  value: 'cycle_count',
+                  child: Row(
+                    children: [
+                      Icon(Icons.fact_check_outlined, size: 18),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Physical stocktake',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
             ],
           ),
           const SizedBox(width: 4),

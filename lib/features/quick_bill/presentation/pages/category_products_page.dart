@@ -5,13 +5,16 @@ import '../../../../core/config/feature_flags.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/utils/quantity_formatter.dart';
 import '../../../../core/widgets/category_visual_widget.dart';
 import '../../../account/domain/entities/onboarding_preferences.dart';
 import '../../../account/presentation/bloc/account_bloc.dart';
 import '../../../account/presentation/bloc/account_state.dart';
+import '../../../account/presentation/utils/inventory_capabilities_helper.dart';
 import '../../../products/data/datasources/products_mock_datasource.dart';
 import '../../../products/domain/entities/product_item.dart';
 import '../../../products/presentation/bloc/products_bloc.dart';
+import '../../../products/presentation/bloc/products_event.dart';
 import '../../../products/presentation/bloc/products_state.dart';
 import '../../../products/presentation/pages/add_product_page.dart';
 import '../../domain/entities/quick_bill_category.dart';
@@ -19,6 +22,7 @@ import '../../domain/entities/quick_bill_draft.dart';
 import '../bloc/quick_bill_bloc.dart';
 import '../bloc/quick_bill_event.dart';
 import '../bloc/quick_bill_state.dart';
+import '../widgets/decimal_quantity_dialog.dart';
 import '../widgets/quick_bill_cart_bar.dart';
 
 /// Category Product Browser Page:
@@ -88,21 +92,42 @@ class _CategoryProductsPageState extends State<CategoryProductsPage> {
     super.dispose();
   }
 
-  int _currentQuantity(String productId, QuickBillDraft? draft) {
+  int _currentMilli(String productId, QuickBillDraft? draft) {
     if (draft == null) return 0;
     final matches = draft.products.where((p) => p.id == productId);
-    return matches.isEmpty ? 0 : matches.first.quantity;
+    return matches.isEmpty ? 0 : matches.first.effectiveQuantityMilli;
   }
 
-  void _updateQuantity(
+  void _updateQuantityMilli(
     BuildContext context,
     ProductItem product,
-    int newQuantity,
+    int newQuantityMilli,
   ) {
+    final sanitizedMilli = newQuantityMilli < 0 ? 0 : newQuantityMilli;
+    if (!product.isService && sanitizedMilli > product.effectiveStockMilli) {
+      final messenger = ScaffoldMessenger.of(context);
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            product.effectiveStockMilli <= 0
+                ? '${product.name} is out of stock.'
+                : 'Only ${product.formattedStockQuantity} ${product.unit} of ${product.name} in stock.',
+          ),
+          backgroundColor: AppColors.statusOverdueText,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
     context.read<QuickBillBloc>().add(
       ChangeProductQuantityEvent(
         productId: product.id,
-        quantity: newQuantity < 0 ? 0 : newQuantity,
+        quantity: QuantityFormatter.toLegacyInt(
+          sanitizedMilli,
+          minimumOneIfPositive: true,
+        ),
+        quantityMilli: sanitizedMilli,
         productName: product.name,
         unitPrice: product.price,
         isService: product.isService,
@@ -110,6 +135,23 @@ class _CategoryProductsPageState extends State<CategoryProductsPage> {
         unit: product.unit,
       ),
     );
+  }
+
+  Future<void> _promptDecimalQuantity(
+    BuildContext context,
+    ProductItem product,
+    int currentMilli,
+  ) async {
+    final enteredMilli = await showDecimalQuantityDialog(
+      context,
+      itemName: product.name,
+      unit: product.unit,
+      currentMilli: currentMilli,
+      maxAvailableMilli: product.isService ? null : product.effectiveStockMilli,
+      allowFractional: true,
+    );
+    if (enteredMilli == null || !mounted || !context.mounted) return;
+    _updateQuantityMilli(context, product, enteredMilli);
   }
 
   List<ProductItem> _getCuratedFallbackProducts() {
@@ -828,8 +870,8 @@ class _CategoryProductsPageState extends State<CategoryProductsPage> {
           itemCount: products.length,
           itemBuilder: (context, index) {
             final product = products[index];
-            final qty = _currentQuantity(product.id, draft);
-            return _buildProductCard(context, product, qty);
+            final qtyMilli = _currentMilli(product.id, draft);
+            return _buildProductCard(context, product, qtyMilli);
           },
         );
       },
@@ -839,7 +881,7 @@ class _CategoryProductsPageState extends State<CategoryProductsPage> {
   Widget _buildProductCard(
     BuildContext context,
     ProductItem product,
-    int quantity,
+    int quantityMilli,
   ) {
     final hasMrp = product.mrp != null && product.mrp! > product.price;
     final discountPercent = hasMrp
@@ -1030,20 +1072,38 @@ class _CategoryProductsPageState extends State<CategoryProductsPage> {
                       ),
                       const SizedBox(height: 3),
 
-                      // Fast Delivery / In Stock pill
-                      const Text(
-                        '⚡ 4 MINS · In Stock',
-                        style: TextStyle(
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w500,
-                          color: Color(0xFF64748B),
+                      // Stock status label
+                      if (!product.isService)
+                        Text(
+                          product.effectiveStockMilli <= 0
+                              ? 'Out of stock'
+                              : (product.isLowStockWarning
+                                  ? 'Low stock · ${product.formattedStockQuantity} left'
+                                  : 'In Stock · ${product.formattedStockQuantity}'),
+                          style: TextStyle(
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w600,
+                            color: product.effectiveStockMilli <= 0
+                                ? AppColors.statusOverdueText
+                                : (product.isLowStockWarning
+                                    ? AppColors.statusPendingText
+                                    : const Color(0xFF64748B)),
+                          ),
+                        )
+                      else
+                        const Text(
+                          'Service · Available',
+                          style: TextStyle(
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w500,
+                            color: Color(0xFF64748B),
+                          ),
                         ),
-                      ),
                     ],
                   ),
 
                   // Interactive ADD / Stepper Button (Image 2)
-                  _buildAddButton(context, product, quantity),
+                  _buildAddButton(context, product, quantityMilli),
                 ],
               ),
             ),
@@ -1056,14 +1116,52 @@ class _CategoryProductsPageState extends State<CategoryProductsPage> {
   Widget _buildAddButton(
     BuildContext context,
     ProductItem product,
-    int quantity,
+    int quantityMilli,
   ) {
-    if (quantity == 0) {
+    final caps = resolveInventoryCapabilities(
+      context,
+      fallbackBusinessType: widget.businessType,
+      isServiceItem: product.isService,
+    );
+    final isOutOfStock =
+        !product.isService && product.effectiveStockMilli <= 0;
+    final canIncrement =
+        product.isService || quantityMilli < product.effectiveStockMilli;
+
+    if (quantityMilli <= 0) {
+      if (isOutOfStock) {
+        return Container(
+          width: double.infinity,
+          height: 32,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: AppColors.statusOverdueBg,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: const Color(0xFFFECACA)),
+          ),
+          child: const Text(
+            'Out of stock',
+            style: TextStyle(
+              color: AppColors.statusOverdueText,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        );
+      }
+
       return SizedBox(
         width: double.infinity,
         height: 32,
         child: OutlinedButton(
-          onPressed: () => _updateQuantity(context, product, 1),
+          onPressed: () => _updateQuantityMilli(
+            context,
+            product,
+            QuantityFormatter.scale,
+          ),
+          onLongPress: caps.allowFractionalQuantities && !product.isService
+              ? () => _promptDecimalQuantity(context, product, 0)
+              : null,
           style: OutlinedButton.styleFrom(
             side: const BorderSide(color: Color(0xFF0052CC), width: 1.2),
             shape: RoundedRectangleBorder(
@@ -1103,7 +1201,13 @@ class _CategoryProductsPageState extends State<CategoryProductsPage> {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           InkWell(
-            onTap: () => _updateQuantity(context, product, quantity - 1),
+            onTap: () => _updateQuantityMilli(
+              context,
+              product,
+              quantityMilli <= QuantityFormatter.scale
+                  ? 0
+                  : quantityMilli - QuantityFormatter.scale,
+            ),
             borderRadius: BorderRadius.circular(8),
             child: const SizedBox(
               width: 32,
@@ -1111,21 +1215,40 @@ class _CategoryProductsPageState extends State<CategoryProductsPage> {
               child: Icon(Icons.remove, size: 15, color: Colors.white),
             ),
           ),
-          Text(
-            '$quantity',
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w800,
-              fontSize: 13,
+          InkWell(
+            onTap: caps.allowFractionalQuantities && !product.isService
+                ? () => _promptDecimalQuantity(context, product, quantityMilli)
+                : null,
+            borderRadius: BorderRadius.circular(4),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(
+                QuantityFormatter.formatMilli(quantityMilli),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 13,
+                ),
+              ),
             ),
           ),
           InkWell(
-            onTap: () => _updateQuantity(context, product, quantity + 1),
+            onTap: () => _updateQuantityMilli(
+              context,
+              product,
+              quantityMilli + QuantityFormatter.scale,
+            ),
             borderRadius: BorderRadius.circular(8),
-            child: const SizedBox(
+            child: SizedBox(
               width: 32,
               height: 32,
-              child: Icon(Icons.add, size: 15, color: Colors.white),
+              child: Icon(
+                Icons.add,
+                size: 15,
+                color: canIncrement
+                    ? Colors.white
+                    : Colors.white.withValues(alpha: 0.45),
+              ),
             ),
           ),
         ],
@@ -1173,8 +1296,9 @@ class _CategoryProductsPageState extends State<CategoryProductsPage> {
             ),
             const SizedBox(height: 16),
             ElevatedButton.icon(
-              onPressed: () {
-                Navigator.of(context).push(
+              onPressed: () async {
+                final productsBloc = context.read<ProductsBloc>();
+                final result = await Navigator.of(context).push<ProductItem>(
                   MaterialPageRoute(
                     builder: (_) => AddProductPage(
                       category: widget.category.title,
@@ -1183,6 +1307,14 @@ class _CategoryProductsPageState extends State<CategoryProductsPage> {
                     ),
                   ),
                 );
+                if (result != null && mounted) {
+                  productsBloc.add(
+                    LoadProductsEvent(
+                      businessType: _effectiveBusinessType,
+                      category: widget.category.title,
+                    ),
+                  );
+                }
               },
               icon: const Icon(Icons.add_rounded, size: 18),
               label: Text(

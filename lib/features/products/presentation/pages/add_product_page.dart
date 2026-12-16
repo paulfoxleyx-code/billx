@@ -14,17 +14,20 @@ import '../../../../core/responsive/screen_size.dart';
 import '../../../../core/services/barcode_scanner_service.dart';
 import '../../../../core/services/image_picker_service.dart';
 import '../../../../core/tax/tax_rules_catalog.dart';
+import '../../../../core/utils/quantity_formatter.dart';
 import '../../../../core/widgets/category_visual_widget.dart';
 import '../../../../core/widgets/common_app_bar.dart';
 import '../../../../core/widgets/responsive_bottom_bar.dart';
 import '../../../account/domain/entities/onboarding_preferences.dart';
 import '../../../account/presentation/bloc/account_bloc.dart';
 import '../../../account/presentation/bloc/account_state.dart';
+import '../../../account/presentation/utils/inventory_capabilities_helper.dart';
 import '../../../ai_assistant/presentation/pages/ai_vision_prompt_page.dart';
 import '../../data/datasources/barcode_catalog_datasource.dart';
 import '../../data/datasources/catalog_json_loader.dart';
 import '../../domain/entities/barcode_lookup_result.dart';
 import '../../domain/entities/product_item.dart';
+import '../widgets/retail_inventory_fields_section.dart';
 import '../../domain/services/barcode_payload_parser.dart';
 import '../../domain/services/barcode_validator.dart';
 import '../bloc/products_bloc.dart';
@@ -61,18 +64,25 @@ class _AddProductPageState extends State<AddProductPage> {
   late final TextEditingController _priceController;
   late final TextEditingController _mrpController;
   late final TextEditingController _stockController;
+  late final TextEditingController _lowStockThresholdController;
   late final TextEditingController _itemCodeController;
   late final TextEditingController _hsnSacController;
   late final TextEditingController _gstController;
   late final TextEditingController _barcodeController;
   late final TextEditingController _specialistController;
   late final TextEditingController _descriptionController;
+  late final TextEditingController _costPriceController;
+  late final TextEditingController _shelfLocationController;
+  late final TextEditingController _maxStockController;
+  late final TextEditingController _initialBatchController;
+  DateTime? _initialExpiryDate;
 
   late final FocusNode _nameFocusNode;
   late final FocusNode _unitFocusNode;
   late final FocusNode _priceFocusNode;
   late final FocusNode _specialistFocusNode;
   late final FocusNode _stockFocusNode;
+  late final FocusNode _lowStockThresholdFocusNode;
   late final FocusNode _mrpFocusNode;
   late final FocusNode _itemCodeFocusNode;
   late final FocusNode _hsnSacFocusNode;
@@ -106,6 +116,7 @@ class _AddProductPageState extends State<AddProductPage> {
     _priceController = TextEditingController();
     _mrpController = TextEditingController();
     _stockController = TextEditingController();
+    _lowStockThresholdController = TextEditingController(text: '5');
     _itemCodeController = TextEditingController();
     final initialPrefs = _readOnboardingPreferences(context);
     final initialCountryCode =
@@ -131,12 +142,19 @@ class _AddProductPageState extends State<AddProductPage> {
     }
     _specialistController = TextEditingController();
     _descriptionController = TextEditingController();
+    _costPriceController = TextEditingController();
+    _shelfLocationController = TextEditingController();
+    _maxStockController = TextEditingController();
+    _initialBatchController = TextEditingController();
+    _priceController.addListener(_onPriceOrStockChanged);
+    _stockController.addListener(_onPriceOrStockChanged);
 
     _nameFocusNode = FocusNode();
     _unitFocusNode = FocusNode();
     _priceFocusNode = FocusNode();
     _specialistFocusNode = FocusNode();
     _stockFocusNode = FocusNode();
+    _lowStockThresholdFocusNode = FocusNode();
     _mrpFocusNode = FocusNode();
     _itemCodeFocusNode = FocusNode();
     _hsnSacFocusNode = FocusNode();
@@ -654,6 +672,7 @@ class _AddProductPageState extends State<AddProductPage> {
     _priceFocusNode.dispose();
     _specialistFocusNode.dispose();
     _stockFocusNode.dispose();
+    _lowStockThresholdFocusNode.dispose();
     _mrpFocusNode.dispose();
     _itemCodeFocusNode.dispose();
     _hsnSacFocusNode.dispose();
@@ -664,13 +683,22 @@ class _AddProductPageState extends State<AddProductPage> {
     _priceController.dispose();
     _mrpController.dispose();
     _stockController.dispose();
+    _lowStockThresholdController.dispose();
     _itemCodeController.dispose();
     _hsnSacController.dispose();
     _gstController.dispose();
     _barcodeController.dispose();
     _specialistController.dispose();
     _descriptionController.dispose();
+    _costPriceController.dispose();
+    _shelfLocationController.dispose();
+    _maxStockController.dispose();
+    _initialBatchController.dispose();
     super.dispose();
+  }
+
+  void _onPriceOrStockChanged() {
+    if (mounted) setState(() {});
   }
 
   void _selectUnit(String unit) {
@@ -728,6 +756,7 @@ class _AddProductPageState extends State<AddProductPage> {
     try {
       final effectiveType = _readEffectiveBusinessType(context);
       final barcodeSettings = _readBarcodeSettings(context);
+      final prefs = _readOnboardingPreferences(context);
 
       final pattern = _pattern ??
           CategoryPattern.fallback(
@@ -740,10 +769,53 @@ class _AddProductPageState extends State<AddProductPage> {
       final mrpText = _mrpController.text.trim();
       final mrp = mrpText.isNotEmpty ? double.tryParse(mrpText) : null;
 
+      final effectiveCaps = resolveInventoryCapabilities(
+        context,
+        fallbackBusinessType: effectiveType,
+        fallbackCategory: pattern.categoryName,
+        isServiceItem: pattern.isService,
+        listen: false,
+      );
+
       final stockText = _stockController.text.trim();
-      final stock = pattern.hasStock
-          ? (stockText.isEmpty ? 0 : int.tryParse(stockText))
+      final stockMilli = pattern.hasStock
+          ? (stockText.isEmpty
+              ? 0
+              : QuantityFormatter.tryParseMilli(
+                  stockText,
+                  allowFractional: effectiveCaps.allowFractionalQuantities,
+                ))
           : 0;
+      final thresholdText = _lowStockThresholdController.text.trim();
+      final thresholdMilli = pattern.hasStock
+          ? (thresholdText.isEmpty
+              ? 5 * QuantityFormatter.scale
+              : QuantityFormatter.tryParseMilli(
+                  thresholdText,
+                  allowFractional: effectiveCaps.allowFractionalQuantities,
+                ))
+          : 5 * QuantityFormatter.scale;
+
+      final costText = _costPriceController.text.trim();
+      final costPrice = costText.isNotEmpty ? double.tryParse(costText) : null;
+      if (effectiveCaps.trackCostAndMargin &&
+          costText.isNotEmpty &&
+          (costPrice == null || costPrice < 0)) {
+        setState(() => _errorMessage = 'Please enter a valid cost price');
+        return;
+      }
+
+      final shelfText = _shelfLocationController.text.trim();
+      final maxText = _maxStockController.text.trim();
+      final maxStockLevel = maxText.isNotEmpty ? int.tryParse(maxText) : null;
+      if (effectiveCaps.enableCycleCountAndShelfLocation &&
+          pattern.hasStock &&
+          !pattern.isService &&
+          maxText.isNotEmpty &&
+          (maxStockLevel == null || maxStockLevel < 0)) {
+        setState(() => _errorMessage = 'Please enter a valid max stock level');
+        return;
+      }
 
       if (name.isEmpty) {
         setState(() =>
@@ -756,8 +828,16 @@ class _AddProductPageState extends State<AddProductPage> {
         return;
       }
 
-      if (pattern.hasStock && (stock == null || stock < 0)) {
+      if (pattern.hasStock && (stockMilli == null || stockMilli < 0)) {
         setState(() => _errorMessage = 'Please enter a valid stock quantity');
+        return;
+      }
+
+      if (pattern.hasStock &&
+          (thresholdMilli == null || thresholdMilli < 0)) {
+        setState(
+          () => _errorMessage = 'Please enter a valid low-stock threshold',
+        );
         return;
       }
 
@@ -820,9 +900,29 @@ class _AddProductPageState extends State<AddProductPage> {
         id: 'prod_${DateTime.now().microsecondsSinceEpoch}',
         name: name,
         price: price,
+        costPrice: effectiveCaps.trackCostAndMargin ? costPrice : null,
         mrp: mrp,
         unit: effectiveUnit,
-        stockQuantity: stock ?? 0,
+        stockQuantity: QuantityFormatter.toLegacyInt(
+          stockMilli ?? 0,
+          minimumOneIfPositive: true,
+        ),
+        stockMilli: stockMilli ?? 0,
+        lowStockThreshold: QuantityFormatter.toLegacyInt(
+          thresholdMilli ?? (5 * QuantityFormatter.scale),
+        ),
+        lowStockThresholdMilli: thresholdMilli ?? (5 * QuantityFormatter.scale),
+        maxStockLevel: effectiveCaps.enableCycleCountAndShelfLocation &&
+                pattern.hasStock &&
+                !pattern.isService
+            ? maxStockLevel
+            : null,
+        shelfLocation: effectiveCaps.enableCycleCountAndShelfLocation &&
+                pattern.hasStock &&
+                !pattern.isService &&
+                shelfText.isNotEmpty
+            ? shelfText
+            : null,
         category: pattern.categoryName,
         subCategory: _selectedSubCategory,
         gstRate: effectiveTaxRate,
@@ -841,7 +941,20 @@ class _AddProductPageState extends State<AddProductPage> {
             : null,
       );
 
-      context.read<ProductsBloc>().add(AddProductEvent(product));
+      final trackBatchOnAdd = effectiveCaps.trackInventory &&
+          effectiveCaps.trackExpiryAndBatches &&
+          !pattern.isService &&
+          (stockMilli ?? 0) > 0;
+      context.read<ProductsBloc>().add(
+            AddProductEvent(
+              product,
+              initialBatchNumber: trackBatchOnAdd &&
+                      _initialBatchController.text.trim().isNotEmpty
+                  ? _initialBatchController.text.trim()
+                  : null,
+              initialExpiryDate: trackBatchOnAdd ? _initialExpiryDate : null,
+            ),
+          );
 
       if (finalBarcode != null && finalBarcode.isNotEmpty) {
         await InjectionContainer.barcodeCatalogDataSource.learnBarcode(
@@ -863,10 +976,14 @@ class _AddProductPageState extends State<AddProductPage> {
         price: price,
       );
 
-      if (pattern.hasStock && (stock ?? 0) <= 5) {
+      if (prefs.lowStockAlertsEnabled &&
+          pattern.hasStock &&
+          (stockMilli ?? 0) <=
+              (thresholdMilli ?? (5 * QuantityFormatter.scale))) {
         InjectionContainer.notificationManager.notifyLowStock(
           productName: name,
-          remainingStock: stock ?? 0,
+          remainingStock: product.stockQuantity,
+          productId: product.id.hashCode,
         );
       }
 
@@ -876,12 +993,18 @@ class _AddProductPageState extends State<AddProductPage> {
         _priceController.clear();
         _mrpController.clear();
         _stockController.clear();
+        _lowStockThresholdController.text = '5';
         _itemCodeController.clear();
         _hsnSacController.clear();
         _barcodeController.clear();
         _specialistController.clear();
         _descriptionController.clear();
+        _costPriceController.clear();
+        _shelfLocationController.clear();
+        _maxStockController.clear();
+        _initialBatchController.clear();
         setState(() {
+          _initialExpiryDate = null;
           _selectedImagePath = null;
           _errorMessage = null;
           _barcodeError = null;
@@ -1284,13 +1407,25 @@ class _AddProductPageState extends State<AddProductPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Stock field for inventory categories
+              // Stock & low-stock threshold fields for inventory categories
               if (pattern.hasStock) ...[
                 _field(
                   'Opening stock',
                   '0',
                   _stockController,
+                  fieldKey: const ValueKey('add_product_opening_stock'),
                   focusNode: _stockFocusNode,
+                  numeric: true,
+                  textInputAction: TextInputAction.next,
+                  onSubmitted: (_) => _lowStockThresholdFocusNode.requestFocus(),
+                ),
+                const SizedBox(height: 16),
+                _field(
+                  'Low-stock alert threshold',
+                  '5',
+                  _lowStockThresholdController,
+                  fieldKey: const ValueKey('add_product_low_stock_threshold'),
+                  focusNode: _lowStockThresholdFocusNode,
                   numeric: true,
                   textInputAction: TextInputAction.next,
                   onSubmitted: (_) {
@@ -1389,6 +1524,53 @@ class _AddProductPageState extends State<AddProductPage> {
                 ),
                 const SizedBox(height: 16),
               ],
+
+              // Retail cost/margin, shelf/par & opening batch fields (category-tailored)
+              Builder(
+                builder: (ctx) {
+                  final caps = resolveInventoryCapabilities(
+                    ctx,
+                    fallbackBusinessType: _readEffectiveBusinessType(ctx, listen: true),
+                    fallbackCategory: pattern.categoryName,
+                    isServiceItem: pattern.isService,
+                    listen: true,
+                  );
+                  final openingMilli = QuantityFormatter.tryParseMilli(
+                        _stockController.text.trim(),
+                        allowFractional: true,
+                      ) ??
+                      0;
+                  return RetailInventoryFieldsSection(
+                    capabilities: caps,
+                    isService: pattern.isService,
+                    costPriceController: _costPriceController,
+                    sellingPrice:
+                        double.tryParse(_priceController.text.trim()),
+                    shelfLocationController: _shelfLocationController,
+                    maxStockController: _maxStockController,
+                    batchNumberController: _initialBatchController,
+                    expiryDate: _initialExpiryDate,
+                    showInitialBatchFields: pattern.hasStock,
+                    hasPositiveOpeningStock: openingMilli > 0,
+                    onPickExpiryDate: () async {
+                      final now = DateTime.now();
+                      final picked = await showDatePicker(
+                        context: ctx,
+                        initialDate: _initialExpiryDate ??
+                            now.add(const Duration(days: 30)),
+                        firstDate: now.subtract(const Duration(days: 365)),
+                        lastDate: now.add(const Duration(days: 3650)),
+                      );
+                      if (picked != null && mounted) {
+                        setState(() => _initialExpiryDate = picked);
+                      }
+                    },
+                    onClearExpiryDate: () =>
+                        setState(() => _initialExpiryDate = null),
+                    onChanged: () => setState(() {}),
+                  );
+                },
+              ),
 
               // HSN / SAC Code + Versioned Tax Slab / Rate
               _buildTaxAndHsnSection(context, pattern),
@@ -2063,6 +2245,7 @@ class _AddProductPageState extends State<AddProductPage> {
     String label,
     String hint,
     TextEditingController controller, {
+    Key? fieldKey,
     bool numeric = false,
     String? prefix,
     FocusNode? focusNode,
@@ -2081,6 +2264,7 @@ class _AddProductPageState extends State<AddProductPage> {
         ),
         const SizedBox(height: 8),
         TextField(
+          key: fieldKey,
           controller: controller,
           focusNode: focusNode,
           keyboardType: numeric

@@ -13,6 +13,7 @@ import '../../domain/entities/user_profile.dart';
 import '../bloc/account_bloc.dart';
 import '../bloc/account_event.dart';
 import '../bloc/account_state.dart';
+import '../widgets/inventory_capabilities_preview_card.dart';
 import 'business_tax_location_page.dart';
 
 /// Screen displaying the Business Setup view (Screen 20)
@@ -78,6 +79,8 @@ class _BusinessSetupPageState extends State<BusinessSetupPage> {
   late BusinessType _selectedBusinessType;
   late String _selectedCategory;
   bool _isCustomCategory = false;
+  late InventoryCapabilities _selectedCapabilities;
+  bool _capabilitiesCustomized = false;
 
   // Curated categories for Vendor / Retail / Wholesale
   static const List<String> _vendorCategories = [
@@ -157,6 +160,36 @@ class _BusinessSetupPageState extends State<BusinessSetupPage> {
       _isCustomCategory = true;
       _customCategoryController.text = _selectedCategory;
     }
+    _selectedCapabilities = _resolveInitialCapabilities();
+  }
+
+  String get _effectiveCategoryForCaps => _isCustomCategory
+      ? (_customCategoryController.text.trim().isNotEmpty
+          ? _customCategoryController.text.trim()
+          : 'Other')
+      : (_selectedCategory.isNotEmpty
+          ? _selectedCategory
+          : _categoryController.text.trim());
+
+  InventoryCapabilities _resolveInitialCapabilities() {
+    try {
+      final accountState = context.read<AccountBloc>().state;
+      if (accountState is AccountLoadedState) {
+        final prefs = accountState.preferences;
+        if (prefs.businessType == _selectedBusinessType &&
+            prefs.businessCategory == _effectiveCategoryForCaps &&
+            prefs.inventoryCapabilitiesCustomized &&
+            prefs.inventoryCapabilities != null) {
+          _capabilitiesCustomized = true;
+          return prefs.inventoryCapabilities!;
+        }
+      }
+    } catch (_) {}
+    _capabilitiesCustomized = false;
+    return InventoryCapabilities.minimalFor(
+      businessType: _selectedBusinessType,
+      category: _effectiveCategoryForCaps,
+    );
   }
 
   @override
@@ -176,6 +209,18 @@ class _BusinessSetupPageState extends State<BusinessSetupPage> {
             _categoryController.text = prefs.businessCategory;
             _selectedBusinessType = prefs.businessType;
             _selectedBillingType = prefs.billingType;
+            if (!_capabilitiesCustomized) {
+              if (prefs.inventoryCapabilitiesCustomized &&
+                  prefs.inventoryCapabilities != null) {
+                _selectedCapabilities = prefs.inventoryCapabilities!;
+                _capabilitiesCustomized = true;
+              } else {
+                _selectedCapabilities = InventoryCapabilities.minimalFor(
+                  businessType: _selectedBusinessType,
+                  category: _effectiveCategoryForCaps,
+                );
+              }
+            }
           });
         }
       }
@@ -202,6 +247,11 @@ class _BusinessSetupPageState extends State<BusinessSetupPage> {
       _selectedCategory = category;
       _categoryController.text = category;
       _isCustomCategory = category == 'Other';
+      _capabilitiesCustomized = false;
+      _selectedCapabilities = InventoryCapabilities.minimalFor(
+        businessType: _selectedBusinessType,
+        category: _effectiveCategoryForCaps,
+      );
     });
   }
 
@@ -270,6 +320,8 @@ class _BusinessSetupPageState extends State<BusinessSetupPage> {
       businessType: _selectedBusinessType,
       businessCategory: finalCategory,
       isCustomCategory: _isCustomCategory,
+      inventoryCapabilities: _selectedCapabilities,
+      inventoryCapabilitiesCustomized: _capabilitiesCustomized,
     );
 
     // Persist via BLoC Clean Architecture
@@ -868,6 +920,7 @@ class _BusinessSetupPageState extends State<BusinessSetupPage> {
                   child: TextField(
                     controller: _customCategoryController,
                     textCapitalization: TextCapitalization.words,
+                    onChanged: (_) => setState(() {}),
                     style: const TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
@@ -891,6 +944,18 @@ class _BusinessSetupPageState extends State<BusinessSetupPage> {
             ),
           ),
         ],
+        const SizedBox(height: 14),
+        InventoryCapabilitiesPreviewCard(
+          businessType: _selectedBusinessType,
+          category: _effectiveCategoryForCaps,
+          capabilities: _selectedCapabilities,
+          onChanged: (next) {
+            setState(() {
+              _selectedCapabilities = next;
+              _capabilitiesCustomized = true;
+            });
+          },
+        ),
       ],
     );
   }

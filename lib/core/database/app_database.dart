@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import '../utils/invoice_number_formatter.dart';
+import '../utils/quantity_formatter.dart';
 import '../utils/uuid_generator.dart';
 import 'app_database_models.dart';
 import 'app_database_steps.dart';
@@ -12,7 +13,7 @@ export 'app_database_models.dart';
 
 part 'app_database.g.dart';
 
-/// Drift Table for Products catalogue & inventory (Schema v2).
+/// Drift Table for Products catalogue & inventory (Schema v3).
 @DataClassName('ProductEntry')
 @TableIndex.sql(
   'CREATE UNIQUE INDEX idx_products_barcode_active ON products (barcode) '
@@ -23,8 +24,10 @@ class Products extends Table {
   TextColumn get name => text()();
   IntColumn get priceMinor => integer()();
   IntColumn get mrpMinor => integer().nullable()();
+  IntColumn get costPriceMinor => integer().nullable()();
   TextColumn get unit => text().withDefault(const Constant('piece'))();
   IntColumn get stockQuantity => integer().withDefault(const Constant(0))();
+  IntColumn get stockMilli => integer().nullable()();
   TextColumn get category => text().withDefault(const Constant('General'))();
   TextColumn get subCategory => text().nullable()();
   RealColumn get gstRate => real().withDefault(const Constant(18.0))();
@@ -34,6 +37,9 @@ class Products extends Table {
   IntColumn get durationMinutes => integer().nullable()();
   TextColumn get specialist => text().nullable()();
   IntColumn get lowStockThreshold => integer().withDefault(const Constant(5))();
+  IntColumn get lowStockThresholdMilli => integer().nullable()();
+  IntColumn get maxStockLevel => integer().nullable()();
+  TextColumn get shelfLocation => text().nullable()();
   TextColumn get description => text().nullable()();
   TextColumn get iconEmoji => text().nullable()();
   TextColumn get imagePath => text().nullable()();
@@ -42,6 +48,30 @@ class Products extends Table {
   TextColumn get barcodeType => text().nullable()();
 
   // Sync & soft-delete metadata
+  TextColumn get uuid => text().clientDefault(UuidGenerator.newUuidV4).unique()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Per-batch / lot inventory with expiry tracking and FEFO support (Schema v3).
+@DataClassName('ProductBatchEntry')
+@TableIndex(name: 'idx_product_batches_product_id', columns: {#productId})
+@TableIndex(name: 'idx_product_batches_expiry_date', columns: {#expiryDate})
+class ProductBatches extends Table {
+  TextColumn get id => text()();
+  TextColumn get productId =>
+      text().references(Products, #id, onDelete: KeyAction.restrict)();
+  TextColumn get batchNumber => text()();
+  DateTimeColumn get expiryDate => dateTime().nullable()();
+  DateTimeColumn get manufacturedDate => dateTime().nullable()();
+  IntColumn get quantityMilli => integer().withDefault(const Constant(0))();
+  IntColumn get costPriceMinor => integer().nullable()();
+  TextColumn get notes => text().nullable()();
+
   TextColumn get uuid => text().clientDefault(UuidGenerator.newUuidV4).unique()();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
@@ -159,8 +189,13 @@ class InvoiceItems extends Table {
   TextColumn get unitSnapshot => text().withDefault(const Constant('piece'))();
   TextColumn get hsnSacSnapshot => text().nullable()();
   IntColumn get quantity => integer()();
+  IntColumn get quantityMilli => integer().nullable()();
   BoolColumn get isService => boolean().withDefault(const Constant(false))();
   IntColumn get unitPriceMinor => integer()();
+  IntColumn get costPriceMinorSnapshot => integer().nullable()();
+  TextColumn get batchId => text()
+      .nullable()
+      .references(ProductBatches, #id, onDelete: KeyAction.restrict)();
   IntColumn get discountMinor => integer().withDefault(const Constant(0))();
   RealColumn get gstRate => real().withDefault(const Constant(0.0))();
   IntColumn get taxAmountMinor => integer().withDefault(const Constant(0))();
@@ -214,8 +249,15 @@ class StockMovements extends Table {
       .nullable()
       .references(Invoices, #id, onDelete: KeyAction.restrict)();
   IntColumn get delta => integer()();
+  IntColumn get deltaMilli => integer().nullable()();
   TextColumn get reason => text()();
+  TextColumn get reasonCode => text().nullable()();
   IntColumn get balanceAfter => integer()();
+  IntColumn get balanceAfterMilli => integer().nullable()();
+  TextColumn get batchId => text()
+      .nullable()
+      .references(ProductBatches, #id, onDelete: KeyAction.restrict)();
+  IntColumn get unitCostMinor => integer().nullable()();
 
   TextColumn get uuid => text().clientDefault(UuidGenerator.newUuidV4).unique()();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
@@ -317,6 +359,7 @@ class DocumentSeries extends Table {
 @DriftDatabase(
   tables: [
     Products,
+    ProductBatches,
     Parties,
     Invoices,
     InvoiceItems,
@@ -330,7 +373,7 @@ class DocumentSeries extends Table {
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? e]) : super(e ?? _openConnection());
 
-  static const int currentSchemaVersion = 2;
+  static const int currentSchemaVersion = 3;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -521,6 +564,48 @@ class AppDatabase extends _$AppDatabase {
             await m.createIndex(schema.idxQuoteItemsQuoteId);
             await m.createIndex(schema.idxDocumentSeriesKey);
           },
+          from2To3: (m, schema) async {
+            await m.createTable(schema.productBatches);
+            await m.createIndex(schema.idxProductBatchesProductId);
+            await m.createIndex(schema.idxProductBatchesExpiryDate);
+            await m.addColumn(schema.products, schema.products.costPriceMinor);
+            await m.addColumn(schema.products, schema.products.stockMilli);
+            await m.addColumn(
+              schema.products,
+              schema.products.lowStockThresholdMilli,
+            );
+            await m.addColumn(schema.products, schema.products.maxStockLevel);
+            await m.addColumn(schema.products, schema.products.shelfLocation);
+            await m.addColumn(
+              schema.invoiceItems,
+              schema.invoiceItems.quantityMilli,
+            );
+            await m.addColumn(
+              schema.invoiceItems,
+              schema.invoiceItems.costPriceMinorSnapshot,
+            );
+            await m.addColumn(schema.invoiceItems, schema.invoiceItems.batchId);
+            await m.addColumn(
+              schema.stockMovements,
+              schema.stockMovements.deltaMilli,
+            );
+            await m.addColumn(
+              schema.stockMovements,
+              schema.stockMovements.reasonCode,
+            );
+            await m.addColumn(
+              schema.stockMovements,
+              schema.stockMovements.balanceAfterMilli,
+            );
+            await m.addColumn(
+              schema.stockMovements,
+              schema.stockMovements.batchId,
+            );
+            await m.addColumn(
+              schema.stockMovements,
+              schema.stockMovements.unitCostMinor,
+            );
+          },
         ),
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');
@@ -673,8 +758,405 @@ class AppDatabase extends _$AppDatabase {
       (select(stockMovements)
             ..where(
               (tbl) => tbl.productId.equals(productId) & tbl.deletedAt.isNull(),
-            ))
+            )
+            ..orderBy([
+              (tbl) => OrderingTerm.desc(tbl.createdAt),
+              (tbl) => OrderingTerm(
+                    expression:
+                        const CustomExpression<int>('stock_movements.rowid'),
+                    mode: OrderingMode.desc,
+                  ),
+            ]))
           .get();
+
+  /// Returns stock movements for [productId] joined with any linked invoice
+  /// number and batch number, ordered newest-first.
+  Future<List<StockMovementDetail>> getStockMovementDetailsForProduct(
+    String productId,
+  ) async {
+    final query = select(stockMovements).join([
+      leftOuterJoin(
+        invoices,
+        invoices.id.equalsExp(stockMovements.invoiceId) &
+            invoices.deletedAt.isNull(),
+      ),
+      leftOuterJoin(
+        productBatches,
+        productBatches.id.equalsExp(stockMovements.batchId) &
+            productBatches.deletedAt.isNull(),
+      ),
+    ])
+      ..where(
+        stockMovements.productId.equals(productId) &
+            stockMovements.deletedAt.isNull(),
+      )
+      ..orderBy([
+        OrderingTerm.desc(stockMovements.createdAt),
+        OrderingTerm(
+          expression: const CustomExpression<int>('stock_movements.rowid'),
+          mode: OrderingMode.desc,
+        ),
+      ]);
+
+    final rows = await query.get();
+    return rows
+        .map(
+          (row) => StockMovementDetail(
+            movement: row.readTable(stockMovements),
+            invoiceNumber: row.readTableOrNull(invoices)?.invoiceNumber,
+            batchNumber: row.readTableOrNull(productBatches)?.batchNumber,
+          ),
+        )
+        .toList();
+  }
+
+  // ── Product Batches CRUD & Queries ─────────────────────────────────────────
+  Future<List<ProductBatchEntry>> getAllProductBatches() => (select(productBatches)
+        ..where((tbl) => tbl.deletedAt.isNull()))
+      .get();
+
+  Future<ProductBatchEntry?> getBatchById(String id) => (select(productBatches)
+        ..where((tbl) => tbl.id.equals(id) & tbl.deletedAt.isNull()))
+      .getSingleOrNull();
+
+  Future<List<ProductBatchEntry>> getBatchesForProduct(String productId) async {
+    final rows = await (select(productBatches)
+          ..where(
+            (tbl) => tbl.productId.equals(productId) & tbl.deletedAt.isNull(),
+          ))
+        .get();
+    rows.sort(_compareBatchesFefo);
+    return rows;
+  }
+
+  Future<List<ProductBatchEntry>> getExpiringBatches({
+    required int withinDays,
+    DateTime? asOf,
+  }) async {
+    final now = asOf ?? DateTime.now();
+    final cutoffDay = DateTime(now.year, now.month, now.day)
+        .add(Duration(days: withinDays < 0 ? 0 : withinDays));
+    final rows = await (select(productBatches)
+          ..where(
+            (tbl) =>
+                tbl.deletedAt.isNull() &
+                tbl.quantityMilli.isBiggerThanValue(0) &
+                tbl.expiryDate.isNotNull(),
+          ))
+        .get();
+    final filtered = rows.where((b) {
+      final exp = b.expiryDate!;
+      final expDay = DateTime(exp.year, exp.month, exp.day);
+      return !expDay.isAfter(cutoffDay);
+    }).toList();
+    filtered.sort(_compareBatchesFefo);
+    return filtered;
+  }
+
+  Future<int> insertProductBatch(ProductBatchesCompanion entry) =>
+      into(productBatches).insert(
+        entry,
+        onConflict: DoUpdate(
+          (_) => entry.copyWith(
+            uuid: const Value.absent(),
+            createdAt: const Value.absent(),
+          ),
+        ),
+      );
+
+  Future<int> deleteBatchById(String id) {
+    final now = DateTime.now();
+    return (update(productBatches)..where((tbl) => tbl.id.equals(id))).write(
+      ProductBatchesCompanion(
+        deletedAt: Value(now),
+        updatedAt: Value(now),
+      ),
+    );
+  }
+
+  static int resolveProductStockMilli(ProductEntry product) =>
+      product.stockMilli ?? (product.stockQuantity * QuantityFormatter.scale);
+
+  static int resolveThresholdMilli(ProductEntry product) =>
+      product.lowStockThresholdMilli ??
+      (product.lowStockThreshold * QuantityFormatter.scale);
+
+  static bool isExpiryDateExpired(DateTime expiryDate, DateTime referenceDate) {
+    final expDay = DateTime(expiryDate.year, expiryDate.month, expiryDate.day);
+    final refDay =
+        DateTime(referenceDate.year, referenceDate.month, referenceDate.day);
+    return expDay.isBefore(refDay);
+  }
+
+  static int _compareBatchesFefo(ProductBatchEntry a, ProductBatchEntry b) {
+    final ae = a.expiryDate;
+    final be = b.expiryDate;
+    if (ae != null && be != null) {
+      final cmp = ae.compareTo(be);
+      if (cmp != 0) return cmp;
+    } else if (ae != null) {
+      return -1;
+    } else if (be != null) {
+      return 1;
+    }
+    return a.createdAt.compareTo(b.createdAt);
+  }
+
+  static bool _sameCalendarDayOrBothNull(DateTime? a, DateTime? b) {
+    if (a == null && b == null) return true;
+    if (a == null || b == null) return false;
+    return a.year == b.year && a.month == b.month && a.day == b.day;
+  }
+
+  /// Atomically adjusts stock for [productId] by [deltaMilli] (or `delta * 1000`)
+  /// and writes a matching [StockMovements] ledger entry (plus optional batch
+  /// updates) inside one SQLite transaction.
+  Future<ProductEntry> adjustStockTransaction({
+    required String productId,
+    required int delta,
+    int? deltaMilli,
+    required String reason,
+    String? reasonCode,
+    String? note,
+    String? batchId,
+    String? batchNumber,
+    DateTime? expiryDate,
+    DateTime? manufacturedDate,
+    int? unitCostMinor,
+  }) async {
+    return transaction(() async {
+      final existing = await getProductById(productId);
+      if (existing == null) {
+        throw StateError('Product not found: $productId');
+      }
+      final effectiveDeltaMilli = deltaMilli ?? (delta * QuantityFormatter.scale);
+      if (effectiveDeltaMilli == 0) {
+        return existing;
+      }
+
+      final currentMilli = resolveProductStockMilli(existing);
+      final nextStockMilli = currentMilli + effectiveDeltaMilli;
+      if (!existing.isService && nextStockMilli < 0) {
+        throw InsufficientStockException(
+          productId: existing.id,
+          productName: existing.name,
+          availableStock: existing.stockQuantity,
+          requestedQuantity: (-effectiveDeltaMilli / QuantityFormatter.scale).ceil(),
+          availableStockMilli: currentMilli,
+          requestedQuantityMilli: -effectiveDeltaMilli,
+        );
+      }
+
+      final now = DateTime.now();
+      String? linkedBatchId;
+
+      if (effectiveDeltaMilli > 0) {
+        if (batchId != null && batchId.trim().isNotEmpty) {
+          final target = await getBatchById(batchId.trim());
+          if (target != null && target.productId == existing.id) {
+            await (update(productBatches)
+                  ..where((tbl) => tbl.id.equals(target.id)))
+                .write(
+              ProductBatchesCompanion(
+                quantityMilli: Value(target.quantityMilli + effectiveDeltaMilli),
+                costPriceMinor: unitCostMinor != null
+                    ? Value(unitCostMinor)
+                    : const Value.absent(),
+                updatedAt: Value(now),
+              ),
+            );
+            linkedBatchId = target.id;
+          }
+        } else if (batchNumber != null && batchNumber.trim().isNotEmpty) {
+          final cleanBatchNo = batchNumber.trim();
+          final existingBatches = await getBatchesForProduct(existing.id);
+          ProductBatchEntry? matching;
+          for (final b in existingBatches) {
+            if (b.batchNumber.toLowerCase() == cleanBatchNo.toLowerCase() &&
+                _sameCalendarDayOrBothNull(b.expiryDate, expiryDate)) {
+              matching = b;
+              break;
+            }
+          }
+          if (matching != null) {
+            final matchedBatch = matching;
+            await (update(productBatches)
+                  ..where((tbl) => tbl.id.equals(matchedBatch.id)))
+                .write(
+              ProductBatchesCompanion(
+                quantityMilli:
+                    Value(matchedBatch.quantityMilli + effectiveDeltaMilli),
+                costPriceMinor: unitCostMinor != null
+                    ? Value(unitCostMinor)
+                    : const Value.absent(),
+                updatedAt: Value(now),
+              ),
+            );
+            linkedBatchId = matchedBatch.id;
+          } else {
+            final newBatchId = UuidGenerator.newUuidV4();
+            await into(productBatches).insert(
+              ProductBatchesCompanion(
+                id: Value(newBatchId),
+                productId: Value(existing.id),
+                batchNumber: Value(cleanBatchNo),
+                expiryDate: Value(expiryDate),
+                manufacturedDate: Value(manufacturedDate),
+                quantityMilli: Value(effectiveDeltaMilli),
+                costPriceMinor: Value(unitCostMinor ?? existing.costPriceMinor),
+                notes: Value(note?.trim().isEmpty ?? true ? null : note!.trim()),
+                uuid: Value(UuidGenerator.newUuidV4()),
+                createdAt: Value(now),
+                updatedAt: Value(now),
+              ),
+            );
+            linkedBatchId = newBatchId;
+          }
+        }
+      } else {
+        final removeMilli = -effectiveDeltaMilli;
+        if (batchId != null && batchId.trim().isNotEmpty) {
+          final target = await getBatchById(batchId.trim());
+          if (target != null && target.productId == existing.id) {
+            if (removeMilli > target.quantityMilli) {
+              throw InsufficientStockException(
+                productId: existing.id,
+                productName: '${existing.name} (${target.batchNumber})',
+                availableStock:
+                    QuantityFormatter.toLegacyInt(target.quantityMilli),
+                requestedQuantity: (removeMilli / QuantityFormatter.scale).ceil(),
+                availableStockMilli: target.quantityMilli,
+                requestedQuantityMilli: removeMilli,
+              );
+            }
+            await (update(productBatches)
+                  ..where((tbl) => tbl.id.equals(target.id)))
+                .write(
+              ProductBatchesCompanion(
+                quantityMilli: Value(target.quantityMilli - removeMilli),
+                updatedAt: Value(now),
+              ),
+            );
+            linkedBatchId = target.id;
+          }
+        } else {
+          final activeBatches = (await getBatchesForProduct(existing.id))
+              .where((b) => b.quantityMilli > 0)
+              .toList();
+          var remainingToDeduct = removeMilli;
+          for (final b in activeBatches) {
+            if (remainingToDeduct <= 0) break;
+            final take = b.quantityMilli >= remainingToDeduct
+                ? remainingToDeduct
+                : b.quantityMilli;
+            await (update(productBatches)..where((tbl) => tbl.id.equals(b.id)))
+                .write(
+              ProductBatchesCompanion(
+                quantityMilli: Value(b.quantityMilli - take),
+                updatedAt: Value(now),
+              ),
+            );
+            linkedBatchId ??= b.id;
+            remainingToDeduct -= take;
+          }
+        }
+      }
+
+      await (update(products)..where((tbl) => tbl.id.equals(existing.id)))
+          .write(
+        ProductsCompanion(
+          stockQuantity: Value(QuantityFormatter.toLegacyInt(nextStockMilli)),
+          stockMilli: Value(nextStockMilli),
+          updatedAt: Value(now),
+        ),
+      );
+
+      final cleanReason = reason.trim().isEmpty
+          ? (effectiveDeltaMilli >= 0 ? 'Stock added' : 'Stock removed')
+          : reason.trim();
+      final cleanNote = note?.trim() ?? '';
+      final combinedReason =
+          cleanNote.isEmpty ? cleanReason : '$cleanReason · $cleanNote';
+      final resolvedReasonCode = (reasonCode?.trim().isNotEmpty ?? false)
+          ? reasonCode!.trim().toUpperCase()
+          : (effectiveDeltaMilli >= 0 ? 'PURCHASE_RESTOCK' : 'MANUAL_REMOVAL');
+
+      await into(stockMovements).insert(
+        StockMovementsCompanion(
+          id: Value(UuidGenerator.newUuidV4()),
+          productId: Value(existing.id),
+          invoiceId: const Value(null),
+          delta: Value(QuantityFormatter.toLegacyInt(effectiveDeltaMilli)),
+          deltaMilli: Value(effectiveDeltaMilli),
+          reason: Value(combinedReason),
+          reasonCode: Value(resolvedReasonCode),
+          balanceAfter: Value(QuantityFormatter.toLegacyInt(nextStockMilli)),
+          balanceAfterMilli: Value(nextStockMilli),
+          batchId: Value(linkedBatchId),
+          unitCostMinor: Value(unitCostMinor ?? existing.costPriceMinor),
+          uuid: Value(UuidGenerator.newUuidV4()),
+          createdAt: Value(now),
+          updatedAt: Value(now),
+        ),
+      );
+
+      return (await getProductById(existing.id))!;
+    });
+  }
+
+  /// Commits a batch of physical stocktake / cycle-count results atomically,
+  /// writing a `'CYCLE_COUNT'` [StockMovements] entry for every variance.
+  Future<int> commitCycleCountTransaction(
+    List<CycleCountItemInput> items,
+  ) async {
+    return transaction(() async {
+      final now = DateTime.now();
+      var changedCount = 0;
+
+      for (final item in items) {
+        final existing = await getProductById(item.productId);
+        if (existing == null || existing.isService) continue;
+
+        final countedMilli = item.countedMilli < 0 ? 0 : item.countedMilli;
+        final currentMilli = resolveProductStockMilli(existing);
+        final deltaMilli = countedMilli - currentMilli;
+        if (deltaMilli == 0) continue;
+
+        await (update(products)..where((tbl) => tbl.id.equals(existing.id)))
+            .write(
+          ProductsCompanion(
+            stockQuantity: Value(QuantityFormatter.toLegacyInt(countedMilli)),
+            stockMilli: Value(countedMilli),
+            updatedAt: Value(now),
+          ),
+        );
+
+        final cleanNote = item.note?.trim() ?? '';
+        await into(stockMovements).insert(
+          StockMovementsCompanion(
+            id: Value(UuidGenerator.newUuidV4()),
+            productId: Value(existing.id),
+            invoiceId: const Value(null),
+            delta: Value(QuantityFormatter.toLegacyInt(deltaMilli)),
+            deltaMilli: Value(deltaMilli),
+            reason: Value(
+              cleanNote.isEmpty ? 'Cycle count variance' : 'Cycle count · $cleanNote',
+            ),
+            reasonCode: const Value('CYCLE_COUNT'),
+            balanceAfter: Value(QuantityFormatter.toLegacyInt(countedMilli)),
+            balanceAfterMilli: Value(countedMilli),
+            unitCostMinor: Value(existing.costPriceMinor),
+            uuid: Value(UuidGenerator.newUuidV4()),
+            createdAt: Value(now),
+            updatedAt: Value(now),
+          ),
+        );
+        changedCount++;
+      }
+
+      return changedCount;
+    });
+  }
 
   /// Computes effective invoice status at query time (`OVERDUE` derived from [dueDate]).
   static String deriveEffectiveStatus(InvoiceEntry entry, {DateTime? now}) {
@@ -870,6 +1352,121 @@ class AppDatabase extends _$AppDatabase {
           catalogProduct = await getProductById(item.productId!.trim());
         }
 
+        final effectiveQtyMilli = item.effectiveQuantityMilli;
+        String? allocatedPrimaryBatchId;
+        int? allocatedUnitCostMinor = catalogProduct?.costPriceMinor;
+        final batchAllocations = <({
+          String batchId,
+          int deductMilli,
+          int? costPriceMinor,
+        })>[];
+
+        if (catalogProduct != null && !item.isService && effectiveQtyMilli > 0) {
+          final currentStockMilli = resolveProductStockMilli(catalogProduct);
+          if (effectiveQtyMilli > currentStockMilli) {
+            throw InsufficientStockException(
+              productId: catalogProduct.id,
+              productName: catalogProduct.name,
+              availableStock: catalogProduct.stockQuantity,
+              requestedQuantity: item.quantity,
+              availableStockMilli: currentStockMilli,
+              requestedQuantityMilli: effectiveQtyMilli,
+            );
+          }
+
+          final activeBatches = (await getBatchesForProduct(catalogProduct.id))
+              .where((b) => b.quantityMilli > 0)
+              .toList();
+
+          if (activeBatches.isNotEmpty) {
+            final nonExpired = <ProductBatchEntry>[];
+            final expired = <ProductBatchEntry>[];
+            for (final b in activeBatches) {
+              if (b.expiryDate != null &&
+                  isExpiryDateExpired(b.expiryDate!, request.invoiceDate)) {
+                expired.add(b);
+              } else {
+                nonExpired.add(b);
+              }
+            }
+
+            final totalBatchMilli = activeBatches.fold<int>(
+              0,
+              (sum, b) => sum + b.quantityMilli,
+            );
+            final nonBatchStockMilli =
+                (currentStockMilli - totalBatchMilli).clamp(0, currentStockMilli);
+            final nonExpiredSumMilli = nonExpired.fold<int>(
+              0,
+              (sum, b) => sum + b.quantityMilli,
+            );
+
+            if (request.blockExpiredBatches &&
+                expired.isNotEmpty &&
+                (nonExpiredSumMilli + nonBatchStockMilli) < effectiveQtyMilli) {
+              final firstExp = expired.first;
+              throw ExpiredStockException(
+                productId: catalogProduct.id,
+                productName: catalogProduct.name,
+                batchNumber: firstExp.batchNumber,
+                expiryDate: firstExp.expiryDate!,
+              );
+            }
+
+            var remaining = effectiveQtyMilli;
+            for (final b in nonExpired) {
+              if (remaining <= 0) break;
+              final take =
+                  b.quantityMilli >= remaining ? remaining : b.quantityMilli;
+              batchAllocations.add((
+                batchId: b.id,
+                deductMilli: take,
+                costPriceMinor: b.costPriceMinor,
+              ));
+              await (update(productBatches)
+                    ..where((tbl) => tbl.id.equals(b.id)))
+                  .write(
+                ProductBatchesCompanion(
+                  quantityMilli: Value(b.quantityMilli - take),
+                  updatedAt: Value(now),
+                ),
+              );
+              remaining -= take;
+            }
+
+            if (remaining > 0 && !request.blockExpiredBatches) {
+              // Allocate remaining only after exhausting non-expired + unbatched stock.
+              final fromUnbatched =
+                  remaining >= nonBatchStockMilli ? nonBatchStockMilli : remaining;
+              remaining -= fromUnbatched;
+              for (final b in expired) {
+                if (remaining <= 0) break;
+                final take =
+                    b.quantityMilli >= remaining ? remaining : b.quantityMilli;
+                batchAllocations.add((
+                  batchId: b.id,
+                  deductMilli: take,
+                  costPriceMinor: b.costPriceMinor,
+                ));
+                await (update(productBatches)
+                      ..where((tbl) => tbl.id.equals(b.id)))
+                    .write(
+                  ProductBatchesCompanion(
+                    quantityMilli: Value(b.quantityMilli - take),
+                    updatedAt: Value(now),
+                  ),
+                );
+                remaining -= take;
+              }
+            }
+
+            if (batchAllocations.isNotEmpty) {
+              allocatedPrimaryBatchId = batchAllocations.first.batchId;
+              allocatedUnitCostMinor ??= batchAllocations.first.costPriceMinor;
+            }
+          }
+        }
+
         await into(invoiceItems).insert(
           InvoiceItemsCompanion(
             id: Value(UuidGenerator.newUuidV4()),
@@ -881,8 +1478,11 @@ class AppDatabase extends _$AppDatabase {
               item.hsnSac ?? catalogProduct?.hsnSac,
             ),
             quantity: Value(item.quantity),
+            quantityMilli: Value(effectiveQtyMilli),
             isService: Value(item.isService),
             unitPriceMinor: Value(item.unitPriceMinor),
+            costPriceMinorSnapshot: Value(allocatedUnitCostMinor),
+            batchId: Value(allocatedPrimaryBatchId),
             discountMinor: Value(item.discountMinor),
             gstRate: Value(item.gstRate),
             taxAmountMinor: Value(item.taxAmountMinor),
@@ -893,30 +1493,90 @@ class AppDatabase extends _$AppDatabase {
           ),
         );
 
-        if (catalogProduct != null && !item.isService && item.quantity > 0) {
-          final updatedStock =
-              (catalogProduct.stockQuantity - item.quantity).clamp(0, 9999999);
+        if (catalogProduct != null && !item.isService && effectiveQtyMilli > 0) {
+          final currentStockMilli = resolveProductStockMilli(catalogProduct);
+          final updatedStockMilli = currentStockMilli - effectiveQtyMilli;
+          final updatedStock = QuantityFormatter.toLegacyInt(updatedStockMilli);
           await (update(products)
                 ..where((tbl) => tbl.id.equals(catalogProduct!.id)))
               .write(
             ProductsCompanion(
               stockQuantity: Value(updatedStock),
+              stockMilli: Value(updatedStockMilli),
               updatedAt: Value(now),
             ),
           );
-          await into(stockMovements).insert(
-            StockMovementsCompanion(
-              id: Value(UuidGenerator.newUuidV4()),
-              productId: Value(catalogProduct.id),
-              invoiceId: Value(invId),
-              delta: Value(-item.quantity),
-              reason: const Value('SALE'),
-              balanceAfter: Value(updatedStock),
-              uuid: Value(UuidGenerator.newUuidV4()),
-              createdAt: Value(now),
-              updatedAt: Value(now),
-            ),
-          );
+
+          if (batchAllocations.length > 1) {
+            var runningMilli = currentStockMilli;
+            var recordedMilli = 0;
+            for (final alloc in batchAllocations) {
+              runningMilli -= alloc.deductMilli;
+              recordedMilli += alloc.deductMilli;
+              await into(stockMovements).insert(
+                StockMovementsCompanion(
+                  id: Value(UuidGenerator.newUuidV4()),
+                  productId: Value(catalogProduct.id),
+                  invoiceId: Value(invId),
+                  delta: Value(-QuantityFormatter.toLegacyInt(alloc.deductMilli)),
+                  deltaMilli: Value(-alloc.deductMilli),
+                  reason: const Value('SALE'),
+                  reasonCode: const Value('SALE'),
+                  balanceAfter: Value(QuantityFormatter.toLegacyInt(runningMilli)),
+                  balanceAfterMilli: Value(runningMilli),
+                  batchId: Value(alloc.batchId),
+                  unitCostMinor:
+                      Value(alloc.costPriceMinor ?? catalogProduct.costPriceMinor),
+                  uuid: Value(UuidGenerator.newUuidV4()),
+                  createdAt: Value(now),
+                  updatedAt: Value(now),
+                ),
+              );
+            }
+            if (recordedMilli < effectiveQtyMilli) {
+              final unbatchedMilli = effectiveQtyMilli - recordedMilli;
+              await into(stockMovements).insert(
+                StockMovementsCompanion(
+                  id: Value(UuidGenerator.newUuidV4()),
+                  productId: Value(catalogProduct.id),
+                  invoiceId: Value(invId),
+                  delta: Value(-QuantityFormatter.toLegacyInt(unbatchedMilli)),
+                  deltaMilli: Value(-unbatchedMilli),
+                  reason: const Value('SALE'),
+                  reasonCode: const Value('SALE'),
+                  balanceAfter: Value(updatedStock),
+                  balanceAfterMilli: Value(updatedStockMilli),
+                  unitCostMinor: Value(catalogProduct.costPriceMinor),
+                  uuid: Value(UuidGenerator.newUuidV4()),
+                  createdAt: Value(now),
+                  updatedAt: Value(now),
+                ),
+              );
+            }
+          } else {
+            await into(stockMovements).insert(
+              StockMovementsCompanion(
+                id: Value(UuidGenerator.newUuidV4()),
+                productId: Value(catalogProduct.id),
+                invoiceId: Value(invId),
+                delta: Value(
+                  item.quantityMilli != null
+                      ? -QuantityFormatter.toLegacyInt(effectiveQtyMilli)
+                      : -item.quantity,
+                ),
+                deltaMilli: Value(-effectiveQtyMilli),
+                reason: const Value('SALE'),
+                reasonCode: const Value('SALE'),
+                balanceAfter: Value(updatedStock),
+                balanceAfterMilli: Value(updatedStockMilli),
+                batchId: Value(allocatedPrimaryBatchId),
+                unitCostMinor: Value(allocatedUnitCostMinor),
+                uuid: Value(UuidGenerator.newUuidV4()),
+                createdAt: Value(now),
+                updatedAt: Value(now),
+              ),
+            );
+          }
         }
       }
 
@@ -1138,9 +1798,24 @@ class AppDatabase extends _$AppDatabase {
       await delete(payments).go();
       await delete(invoiceItems).go();
       await delete(invoices).go();
+      await delete(productBatches).go();
       await delete(products).go();
       await delete(parties).go();
       await delete(documentSeries).go();
     });
   }
+}
+
+/// Join projection combining a [StockMovementEntry] with its optional invoice
+/// and batch numbers.
+class StockMovementDetail {
+  final StockMovementEntry movement;
+  final String? invoiceNumber;
+  final String? batchNumber;
+
+  const StockMovementDetail({
+    required this.movement,
+    this.invoiceNumber,
+    this.batchNumber,
+  });
 }

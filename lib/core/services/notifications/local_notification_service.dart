@@ -196,6 +196,34 @@ class LocalNotificationService {
     );
   }
 
+  /// In-app notification: Near-Expiry / Expired Batch Warning
+  Future<void> showNearExpiryNotification({
+    required String productName,
+    required String batchNumber,
+    required int daysRemaining,
+    int? batchHashId,
+  }) async {
+    final int id = (batchHashId != null)
+        ? (batchHashId + 20000)
+        : (DateTime.now().millisecondsSinceEpoch ~/ 1000);
+    final statusText = daysRemaining < 0
+        ? 'expired ${daysRemaining.abs()} day(s) ago'
+        : (daysRemaining == 0
+            ? 'expires today'
+            : 'expires in $daysRemaining day(s)');
+    await showNotification(
+      id: id,
+      title: daysRemaining < 0 ? '🚫 Expired Batch Alert' : '⏳ Near-Expiry Alert',
+      body: '$productName (Batch $batchNumber) $statusText.',
+      channelId: NotificationChannels.inventoryChannelId,
+      channelName: NotificationChannels.inventoryChannelName,
+      channelDescription: NotificationChannels.inventoryChannelDesc,
+      importance: Importance.max,
+      priority: Priority.high,
+      payload: 'expiry_$id',
+    );
+  }
+
   /// In-app notification: Invoice Generated
   Future<void> showBillCreatedNotification({
     required String invoiceNumber,

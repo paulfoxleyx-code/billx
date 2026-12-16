@@ -14,6 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../features/account/domain/entities/onboarding_preferences.dart';
 import '../../features/products/domain/entities/barcode_label_item.dart';
+import '../utils/quantity_formatter.dart';
 
 export 'package:esc_pos_utils_plus/esc_pos_utils_plus.dart' show PaperSize;
 
@@ -21,15 +22,20 @@ export 'package:esc_pos_utils_plus/esc_pos_utils_plus.dart' show PaperSize;
 class ThermalReceiptItem {
   final String name;
   final int quantity;
+  final int? quantityMilli;
   final double rate;
   final double total;
 
   const ThermalReceiptItem({
     required this.name,
     required this.quantity,
+    this.quantityMilli,
     required this.rate,
     required this.total,
   });
+
+  String get quantityFormatted =>
+      QuantityFormatter.formatMilli(quantityMilli ?? (quantity * 1000));
 }
 
 /// Model representing a discovered or saved Bluetooth thermal printer device.
@@ -1301,7 +1307,7 @@ class ThermalPrinterService with WidgetsBindingObserver {
       final safeItemName = sanitizeThermalText(item.name);
       bytes += generator.row([
         esc.PosColumn(text: safeItemName.isNotEmpty ? safeItemName : 'Item', width: 6),
-        esc.PosColumn(text: '${item.quantity}', width: 2, styles: const esc.PosStyles(align: esc.PosAlign.center)),
+        esc.PosColumn(text: item.quantityFormatted, width: 2, styles: const esc.PosStyles(align: esc.PosAlign.center)),
         esc.PosColumn(text: formatThermalPrice(item.total), width: 4, styles: const esc.PosStyles(align: esc.PosAlign.right)),
       ]);
     }

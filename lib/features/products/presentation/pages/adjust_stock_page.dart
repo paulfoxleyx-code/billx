@@ -1,13 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/di/injection_container.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/screen_size.dart';
+import '../../../../core/utils/quantity_formatter.dart';
 import '../../../../core/widgets/common_app_bar.dart';
 import '../../../../core/widgets/responsive_bottom_bar.dart';
+import '../../../account/domain/entities/inventory_capabilities.dart';
+import '../../../account/presentation/utils/inventory_capabilities_helper.dart';
+import '../../domain/entities/product_batch_item.dart';
 import '../../domain/entities/product_item.dart';
+import '../../domain/entities/shrinkage_reason.dart';
 import '../bloc/products_bloc.dart';
 import '../bloc/products_event.dart';
 import 'stock_updated_page.dart';
@@ -29,15 +36,43 @@ class _AdjustStockPageState extends State<AdjustStockPage> {
   late final TextEditingController _quantityController;
   late final TextEditingController _reasonController;
   late final TextEditingController _referenceController;
+  late final TextEditingController _batchNumberController;
+  late final TextEditingController _unitCostController;
+  bool _isRemoving = false;
+  String? _errorMessage;
+  StockAdjustmentReasonCode? _selectedReasonCode;
+  DateTime? _batchExpiryDate;
+  String? _selectedBatchId;
+  List<ProductBatchItem> _batches = const [];
 
   @override
   void initState() {
     super.initState();
-    _typeController = TextEditingController();
+    _typeController = TextEditingController(text: 'Add stock');
     _quantityController = TextEditingController();
     _reasonController = TextEditingController();
     _referenceController = TextEditingController();
+    _batchNumberController = TextEditingController();
+    _unitCostController = TextEditingController(
+      text: widget.product.costPrice != null
+          ? (widget.product.costPrice!.truncateToDouble() ==
+                  widget.product.costPrice!
+              ? widget.product.costPrice!.toInt().toString()
+              : widget.product.costPrice!.toStringAsFixed(2))
+          : '',
+    );
     _quantityController.addListener(_refresh);
+    _loadBatches();
+  }
+
+  Future<void> _loadBatches() async {
+    try {
+      final list = await InjectionContainer.getProductBatchesUseCase(
+        widget.product.id,
+      );
+      if (!mounted) return;
+      setState(() => _batches = list.where((b) => b.quantityMilli > 0).toList());
+    } catch (_) {}
   }
 
   @override
@@ -46,11 +81,14 @@ class _AdjustStockPageState extends State<AdjustStockPage> {
     _quantityController.dispose();
     _reasonController.dispose();
     _referenceController.dispose();
+    _batchNumberController.dispose();
+    _unitCostController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    tryReadOnboardingPreferences(context, listen: true);
     final isDesktopTablet = !context.isMobile;
 
     return Scaffold(
@@ -76,6 +114,16 @@ class _AdjustStockPageState extends State<AdjustStockPage> {
   }
 
   Widget _buildContent({required bool isDesktop, required bool isMobile}) {
+    final caps = resolveInventoryCapabilities(
+      context,
+      isServiceItem: widget.product.isService,
+      listen: true,
+    );
+    final allowFractional = caps.allowFractionalQuantities;
+    final showReasonChips = _isRemoving && caps.structuredShrinkageReasons;
+    final showBatchControls =
+        !widget.product.isService && caps.trackExpiryAndBatches;
+
     final content = SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
         isDesktop ? 32 : 20,
@@ -90,24 +138,106 @@ class _AdjustStockPageState extends State<AdjustStockPage> {
             _buildHeader(),
             const SizedBox(height: 28),
           ],
-          Text('${widget.product.stockQuantity}', style: AppTextStyles.salesHeroAmount.copyWith(color: Colors.black, fontSize: 38, letterSpacing: -1.0)),
+          Text(
+            widget.product.formattedStockQuantity,
+            style: AppTextStyles.salesHeroAmount.copyWith(
+              color: Colors.black,
+              fontSize: 38,
+              letterSpacing: -1.0,
+            ),
+          ),
           const SizedBox(height: 2),
-          Text('Packs currently in stock', style: AppTextStyles.cardSubtitle.copyWith(fontSize: 13)),
+          Text(
+            '${_capitalizedPluralUnit(widget.product.unit)} currently in stock',
+            style: AppTextStyles.cardSubtitle.copyWith(fontSize: 13),
+          ),
           const SizedBox(height: 22),
+          if (_errorMessage != null) ...[
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: AppColors.statusOverdueBg,
+                borderRadius: AppDimensions.borderRadiusLarge,
+              ),
+              child: Text(
+                _errorMessage!,
+                style: AppTextStyles.cardSubtitle.copyWith(
+                  fontSize: 13,
+                  color: AppColors.statusOverdueText,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
           _fieldLabel('Adjustment type'),
-          _field(_typeController, hintText: 'Add stock', readOnly: true),
+          _field(
+            _typeController,
+            readOnly: true,
+            onTap: _showAdjustmentTypeSheet,
+            suffixIcon: const Icon(Icons.arrow_drop_down, color: AppColors.textSecondary),
+          ),
           _fieldLabel('Quantity'),
-          _field(_quantityController, hintText: 'Enter quantity'),
+          _field(
+            _quantityController,
+            hintText: allowFractional
+                ? 'Enter quantity (e.g. 0.5 or 10)'
+                : 'Enter quantity',
+            keyboardType: TextInputType.numberWithOptions(
+              decimal: allowFractional,
+            ),
+          ),
+          if (showReasonChips) ...[
+            _fieldLabel('Removal / Shrinkage reason'),
+            Wrap(
+              key: const ValueKey('shrinkage_reason_chips'),
+              spacing: 8,
+              runSpacing: 8,
+              children: StockAdjustmentReasonCode.removalOptions.map((option) {
+                final selected = _selectedReasonCode == option;
+                return ChoiceChip(
+                  key: ValueKey('reason_chip_${option.code}'),
+                  label: Text(option.label),
+                  selected: selected,
+                  onSelected: (_) {
+                    setState(() {
+                      _selectedReasonCode = option;
+                      _reasonController.text = option.label;
+                    });
+                  },
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: 12),
+          ],
           _fieldLabel('Reason'),
-          _field(_reasonController, hintText: 'e.g. New stock, damaged, return'),
+          _field(
+            _reasonController,
+            hintText: _isRemoving
+                ? 'e.g. Expired, damaged, shrinkage'
+                : 'e.g. New stock, damaged, return',
+            keyboardType: TextInputType.text,
+          ),
+          if (showBatchControls && !_isRemoving) ...[
+            _buildAddBatchCard(caps),
+          ] else if (showBatchControls &&
+              _isRemoving &&
+              _batches.isNotEmpty) ...[
+            _buildRemoveBatchDropdown(),
+          ],
           _fieldLabel('Reference / note'),
           _field(
             _referenceController,
             hintText: 'Optional supplier delivery or reference',
+            keyboardType: TextInputType.text,
             textInputAction: TextInputAction.done,
-            onSubmitted: (_) => _saveAdjustment(),
+            onSubmitted: (_) => _saveAdjustment(caps),
           ),
-          _summaryRow('Stock after adjustment', '$_stockAfterAdjustment packs'),
+          _summaryRow(
+            'Stock after adjustment',
+            '${QuantityFormatter.formatMilli(_stockAfterMilli(allowFractional))} ${_pluralUnit(widget.product.unit)}',
+          ),
           const SizedBox(height: 8),
           _buildNotice(),
         ],
@@ -163,6 +293,9 @@ class _AdjustStockPageState extends State<AdjustStockPage> {
     TextEditingController controller, {
     String? hintText,
     bool readOnly = false,
+    VoidCallback? onTap,
+    Widget? suffixIcon,
+    TextInputType? keyboardType,
     TextInputAction? textInputAction,
     ValueChanged<String>? onSubmitted,
   }) {
@@ -171,14 +304,18 @@ class _AdjustStockPageState extends State<AdjustStockPage> {
       child: TextField(
         controller: controller,
         readOnly: readOnly,
+        onTap: onTap,
         canRequestFocus: !readOnly,
-        mouseCursor: readOnly ? SystemMouseCursors.basic : null,
+        mouseCursor: readOnly
+            ? (onTap != null ? SystemMouseCursors.click : SystemMouseCursors.basic)
+            : null,
         textInputAction: textInputAction ?? (readOnly ? null : TextInputAction.next),
         onSubmitted: onSubmitted ?? (readOnly ? null : (_) => FocusScope.of(context).nextFocus()),
-        keyboardType: const TextInputType.numberWithOptions(decimal: false),
+        keyboardType: keyboardType ?? const TextInputType.numberWithOptions(decimal: false),
         decoration: InputDecoration(
           hintText: hintText,
           hintStyle: AppTextStyles.cardSubtitle,
+          suffixIcon: suffixIcon,
           filled: true,
           fillColor: AppColors.searchBarBg,
           border: OutlineInputBorder(borderRadius: AppDimensions.borderRadiusLarge, borderSide: BorderSide.none),
@@ -195,6 +332,210 @@ class _AdjustStockPageState extends State<AdjustStockPage> {
         style: AppTextStyles.cardSubtitle.copyWith(fontSize: 15),
       ),
     );
+  }
+
+  Widget _buildAddBatchCard(InventoryCapabilities caps) {
+    return Container(
+      key: const ValueKey('adjust_add_batch_card'),
+      margin: const EdgeInsets.only(bottom: 18),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: AppDimensions.borderRadiusLarge,
+        border: Border.all(color: AppColors.cardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Batch & Expiry Details (Optional)',
+            style: AppTextStyles.cardTitle.copyWith(fontSize: 13.5),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            key: const ValueKey('adjust_batch_number_input'),
+            controller: _batchNumberController,
+            decoration: InputDecoration(
+              labelText: 'Batch / Lot number',
+              hintText: 'e.g. LOT-2026-04',
+              filled: true,
+              fillColor: Colors.white,
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+              border: OutlineInputBorder(
+                borderRadius: AppDimensions.borderRadiusMedium,
+                borderSide: const BorderSide(color: AppColors.cardBorder),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: AppDimensions.borderRadiusMedium,
+                borderSide: const BorderSide(color: AppColors.cardBorder),
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          InkWell(
+            key: const ValueKey('adjust_batch_expiry_picker'),
+            onTap: () async {
+              final now = DateTime.now();
+              final picked = await showDatePicker(
+                context: context,
+                initialDate:
+                    _batchExpiryDate ?? now.add(const Duration(days: 30)),
+                firstDate: now.subtract(const Duration(days: 365)),
+                lastDate: now.add(const Duration(days: 3650)),
+              );
+              if (picked != null && mounted) {
+                setState(() => _batchExpiryDate = picked);
+              }
+            },
+            borderRadius: AppDimensions.borderRadiusMedium,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: AppDimensions.borderRadiusMedium,
+                border: Border.all(color: AppColors.cardBorder),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.event_outlined,
+                    size: 18,
+                    color: AppColors.textSecondary,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      _batchExpiryDate != null
+                          ? 'Expires ${DateFormat('dd MMM yyyy').format(_batchExpiryDate!)}'
+                          : 'Set expiry date (optional)',
+                      style: AppTextStyles.cardSubtitle.copyWith(
+                        color: _batchExpiryDate != null
+                            ? AppColors.textPrimary
+                            : AppColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                  if (_batchExpiryDate != null)
+                    IconButton(
+                      onPressed: () => setState(() => _batchExpiryDate = null),
+                      icon: const Icon(Icons.close, size: 18),
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          if (caps.trackCostAndMargin) ...[
+            const SizedBox(height: 10),
+            TextField(
+              key: const ValueKey('adjust_batch_cost_input'),
+              controller: _unitCostController,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: InputDecoration(
+                labelText: 'Batch purchase cost / ${widget.product.unit} (₹)',
+                hintText: '0.00',
+                filled: true,
+                fillColor: Colors.white,
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                border: OutlineInputBorder(
+                  borderRadius: AppDimensions.borderRadiusMedium,
+                  borderSide: const BorderSide(color: AppColors.cardBorder),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: AppDimensions.borderRadiusMedium,
+                  borderSide: const BorderSide(color: AppColors.cardBorder),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRemoveBatchDropdown() {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 18),
+      child: DropdownButtonFormField<String?>(
+        key: const ValueKey('adjust_remove_batch_dropdown'),
+        isExpanded: true,
+        initialValue: _selectedBatchId,
+        decoration: InputDecoration(
+          labelText: 'Deduct from batch',
+          filled: true,
+          fillColor: AppColors.searchBarBg,
+          border: OutlineInputBorder(
+            borderRadius: AppDimensions.borderRadiusMedium,
+            borderSide: const BorderSide(color: AppColors.cardBorder),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: AppDimensions.borderRadiusMedium,
+            borderSide: const BorderSide(color: AppColors.cardBorder),
+          ),
+        ),
+        items: [
+          const DropdownMenuItem<String?>(
+            value: null,
+            child: Text(
+              'Auto (FEFO — earliest expiry first)',
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          ..._batches.map((b) {
+            final expStr = b.expiryDate != null
+                ? ' · Exp ${DateFormat('d MMM yy').format(b.expiryDate!)}'
+                : '';
+            return DropdownMenuItem<String?>(
+              value: b.id,
+              child: Text(
+                '${b.batchNumber} (${b.formattedQuantity} ${widget.product.unit})$expStr',
+                overflow: TextOverflow.ellipsis,
+              ),
+            );
+          }),
+        ],
+        onChanged: (val) => setState(() => _selectedBatchId = val),
+      ),
+    );
+  }
+
+  Future<void> _showAdjustmentTypeSheet() async {
+    final selected = await showModalBottomSheet<bool>(
+      context: context,
+      builder: (sheetCtx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.add_circle_outline, color: Color(0xFF16A34A)),
+              title: const Text('Add stock'),
+              subtitle: const Text('Purchase replenishment, opening balance, or return'),
+              trailing: !_isRemoving ? const Icon(Icons.check, color: AppColors.primaryBlue) : null,
+              onTap: () => Navigator.of(sheetCtx).pop(false),
+            ),
+            ListTile(
+              leading: const Icon(Icons.remove_circle_outline, color: AppColors.statusOverdueText),
+              title: const Text('Remove stock'),
+              subtitle: const Text('Damaged, expired, lost, or manual write-off'),
+              trailing: _isRemoving ? const Icon(Icons.check, color: AppColors.primaryBlue) : null,
+              onTap: () => Navigator.of(sheetCtx).pop(true),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (selected != null && mounted) {
+      setState(() {
+        _isRemoving = selected;
+        _typeController.text = selected ? 'Remove stock' : 'Add stock';
+        _errorMessage = null;
+        _selectedReasonCode = null;
+        _selectedBatchId = null;
+      });
+    }
   }
 
   Widget _summaryRow(String label, String value) {
@@ -218,35 +559,103 @@ class _AdjustStockPageState extends State<AdjustStockPage> {
     );
   }
 
-  void _saveAdjustment() {
+  void _saveAdjustment(InventoryCapabilities caps) {
+    final qtyMilli = QuantityFormatter.tryParseMilli(
+      _quantityController.text.trim(),
+      allowFractional: caps.allowFractionalQuantities,
+    );
+    if (qtyMilli == null || qtyMilli <= 0) {
+      setState(() {
+        _errorMessage = 'Please enter a quantity greater than 0.';
+      });
+      return;
+    }
+
+    final deltaMilli = _isRemoving ? -qtyMilli : qtyMilli;
+    final prevMilli = widget.product.effectiveStockMilli;
+    final nextMilli = prevMilli + deltaMilli;
+    if (!widget.product.isService && nextMilli < 0) {
+      setState(() {
+        _errorMessage =
+            'Cannot remove ${QuantityFormatter.formatMilli(qtyMilli)} ${_pluralUnit(widget.product.unit)}; only ${widget.product.formattedStockQuantity} in stock.';
+      });
+      return;
+    }
+
+    final reasonText = _reasonController.text.trim().isNotEmpty
+        ? _reasonController.text.trim()
+        : (_isRemoving ? 'Stock removed' : 'New stock');
+    final noteText = _referenceController.text.trim();
+    final parsedCost = double.tryParse(_unitCostController.text.trim());
+    final resolvedCode = _selectedReasonCode?.code ??
+        (_isRemoving
+            ? StockAdjustmentReasonCode.other.code
+            : StockAdjustmentReasonCode.purchaseRestock.code);
+    final nextInt = QuantityFormatter.toLegacyInt(
+      nextMilli,
+      minimumOneIfPositive: true,
+    );
     final updatedProduct = widget.product.copyWith(
-      stockQuantity: _stockAfterAdjustment,
+      stockQuantity: nextInt,
+      stockMilli: nextMilli,
+      costPrice: !_isRemoving && parsedCost != null
+          ? parsedCost
+          : widget.product.costPrice,
     );
-    context.read<ProductsBloc>().add(
-      UpdateProductEvent(updatedProduct),
-    );
+
+    try {
+      context.read<ProductsBloc>().add(
+            AdjustStockEvent(
+              productId: widget.product.id,
+              delta: QuantityFormatter.toLegacyInt(deltaMilli),
+              deltaMilli: deltaMilli,
+              reason: reasonText,
+              reasonCode: resolvedCode,
+              note: noteText.isEmpty ? null : noteText,
+              batchId: _isRemoving ? _selectedBatchId : null,
+              batchNumber: !_isRemoving &&
+                      _batchNumberController.text.trim().isNotEmpty
+                  ? _batchNumberController.text.trim()
+                  : null,
+              expiryDate: !_isRemoving ? _batchExpiryDate : null,
+              unitCost: !_isRemoving ? parsedCost : null,
+            ),
+          );
+    } catch (_) {}
+
+    final unitLabel = _pluralUnit(widget.product.unit);
+    final formattedDate = DateFormat('d MMM yyyy').format(DateTime.now());
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(
         builder: (_) => StockUpdatedPage(
           product: updatedProduct,
           productName: updatedProduct.name,
-          availableStock: _stockAfterAdjustment,
+          availableStock: nextInt,
+          availableStockMilli: nextMilli,
+          stockUnit: unitLabel,
           previousStock: widget.product.stockQuantity,
-          stockAdded: int.tryParse(_quantityController.text) ?? 0,
-          reason: _reasonController.text,
-          date: '17 Sep 2026',
+          previousStockMilli: prevMilli,
+          stockAdded: QuantityFormatter.toLegacyInt(deltaMilli),
+          stockDeltaMilli: deltaMilli,
+          reason: noteText.isEmpty ? reasonText : '$reasonText · $noteText',
+          date: formattedDate,
         ),
       ),
     );
   }
 
   Widget _buildBottomBar(BuildContext context) {
+    final caps = resolveInventoryCapabilities(
+      context,
+      isServiceItem: widget.product.isService,
+      listen: false,
+    );
     return ResponsiveBottomBar(
       child: SizedBox(
         width: double.infinity,
         height: 56,
         child: ElevatedButton(
-          onPressed: _saveAdjustment,
+          onPressed: () => _saveAdjustment(caps),
           style: ElevatedButton.styleFrom(
             backgroundColor: AppColors.primaryBlue,
             foregroundColor: Colors.white,
@@ -259,7 +668,34 @@ class _AdjustStockPageState extends State<AdjustStockPage> {
     );
   }
 
-  int get _stockAfterAdjustment => widget.product.stockQuantity + (int.tryParse(_quantityController.text) ?? 0);
+  int _stockAfterMilli(bool allowFractional) {
+    final qtyMilli = QuantityFormatter.tryParseMilli(
+          _quantityController.text.trim(),
+          allowFractional: allowFractional,
+        ) ??
+        0;
+    final deltaMilli = _isRemoving ? -qtyMilli : qtyMilli;
+    final raw = widget.product.effectiveStockMilli + deltaMilli;
+    return raw < 0 ? 0 : raw;
+  }
 
-  void _refresh() => setState(() {});
+  String _pluralUnit(String unit) {
+    final u = unit.trim();
+    if (u.isEmpty) return 'units';
+    final lower = u.toLowerCase();
+    if (lower.endsWith('s')) return lower;
+    if (lower == 'box') return 'boxes';
+    return '${lower}s';
+  }
+
+  String _capitalizedPluralUnit(String unit) {
+    final plural = _pluralUnit(unit);
+    return '${plural[0].toUpperCase()}${plural.substring(1)}';
+  }
+
+  void _refresh() {
+    setState(() {
+      if (_errorMessage != null) _errorMessage = null;
+    });
+  }
 }

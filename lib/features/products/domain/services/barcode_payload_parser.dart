@@ -3,6 +3,27 @@ import 'dart:convert';
 import '../../../account/domain/entities/onboarding_preferences.dart';
 import 'barcode_validator.dart';
 
+/// Parsed details from a variable-weight or price-embedded EAN-13 scale barcode.
+class ParsedScaleBarcode {
+  final String fullBarcode;
+  final String prefix;
+  final String pluCode;
+  final String normalizedPlu;
+  final int? weightMilli;
+  final double? priceAmount;
+
+  const ParsedScaleBarcode({
+    required this.fullBarcode,
+    required this.prefix,
+    required this.pluCode,
+    required this.normalizedPlu,
+    this.weightMilli,
+    this.priceAmount,
+  });
+
+  bool get isWeightEmbedded => weightMilli != null;
+}
+
 /// Structured details extracted locally from a barcode or QR label payload.
 class ParsedBarcodePayload {
   final String barcode;
@@ -382,5 +403,36 @@ class BarcodePayloadParser {
       }
     }
     return true;
+  }
+
+  /// Parses supermarket weighing-scale EAN-13 barcodes (`PP PPPPP VVVVV C`),
+  /// skipping BillX's sequential in-house `200000...` generated codes:
+  /// - Prefix `21..26` -> weight in grams/thousandths (`VVVVV / 1000` kg/L)
+  /// - Prefix `27..29` -> total price in minor units (`VVVVV / 100`)
+  static ParsedScaleBarcode? tryParseScaleBarcode(String rawCode) {
+    final trimmed = rawCode.trim();
+    if (trimmed.length != 13 || !_digitsOnly.hasMatch(trimmed)) return null;
+    if (!BarcodeValidator.isValidGs1Code(trimmed, length: 13)) return null;
+
+    final prefix = trimmed.substring(0, 2);
+    final prefixNum = int.tryParse(prefix);
+    if (prefixNum == null || prefixNum < 21 || prefixNum > 29) {
+      return null;
+    }
+
+    final pluCode = trimmed.substring(2, 7);
+    final normalizedPlu = pluCode.replaceFirst(RegExp(r'^0+'), '');
+    final valuePart = int.tryParse(trimmed.substring(7, 12));
+    if (valuePart == null || valuePart <= 0) return null;
+
+    final isWeight = prefixNum <= 26;
+    return ParsedScaleBarcode(
+      fullBarcode: trimmed,
+      prefix: prefix,
+      pluCode: pluCode,
+      normalizedPlu: normalizedPlu.isEmpty ? pluCode : normalizedPlu,
+      weightMilli: isWeight ? valuePart : null,
+      priceAmount: isWeight ? null : valuePart / 100.0,
+    );
   }
 }

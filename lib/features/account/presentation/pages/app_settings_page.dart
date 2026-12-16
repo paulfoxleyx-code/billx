@@ -13,6 +13,7 @@ import '../bloc/account_state.dart';
 import 'backup_and_export_page.dart';
 import 'barcode_settings_page.dart';
 import 'help_support_page.dart';
+import 'inventory_settings_page.dart';
 import 'invoice_settings_page.dart';
 import 'language_region_page.dart';
 import 'notifications_page.dart';
@@ -178,6 +179,27 @@ class AppSettingsPage extends StatelessWidget {
               );
             },
           ),
+        _settingRow(
+          context,
+          'Inventory & Stock Options',
+          prefs.effectiveInventoryCapabilities.summaryLine,
+          onTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) {
+                  try {
+                    return BlocProvider.value(
+                      value: context.read<AccountBloc>(),
+                      child: const InventorySettingsPage(),
+                    );
+                  } catch (_) {
+                    return const InventorySettingsPage();
+                  }
+                },
+              ),
+            );
+          },
+        ),
         _settingRow(
           context,
           'Notifications',

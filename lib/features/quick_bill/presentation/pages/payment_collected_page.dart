@@ -1521,6 +1521,7 @@ class _PaymentCollectedPageState extends State<PaymentCollectedPage> {
             (p) => ThermalReceiptItem(
               name: p.name,
               quantity: p.quantity,
+              quantityMilli: p.quantityMilli,
               rate: p.unitPrice,
               total: p.lineTotal,
             ),
@@ -1799,7 +1800,7 @@ class _PaymentCollectedPageState extends State<PaymentCollectedPage> {
                         children: [
                           Expanded(
                             child: Text(
-                              '${it.name} x${it.quantity}',
+                              '${it.name} x${it.quantityFormatted}',
                               style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
                               overflow: TextOverflow.ellipsis,
                             ),

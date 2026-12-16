@@ -160,6 +160,12 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
   static const String _keyTaxPricingMode = 'billx_pref_tax_pricing_mode';
   static const String _keyCustomTaxRate = 'billx_pref_custom_tax_rate';
   static const String _keyLanguage = 'billx_pref_language';
+  static const String _keyLowStockAlerts = 'billx_pref_low_stock_alerts';
+  static const String _keyExpiryAlerts = 'billx_pref_expiry_alerts';
+  static const String _keyInventoryCapabilities =
+      'billx_pref_inventory_capabilities_v1';
+  static const String _keyInventoryCapsCustomized =
+      'billx_pref_inventory_caps_customized';
   static const String _keyOnboardingStep = 'billx_pref_onboarding_step';
   static const String _keyLastAuthenticatedPhone = 'billx_last_auth_phone_v1';
   static const String _keyBankDetails = 'billx_account_bank_details';
@@ -230,6 +236,8 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
     final rawLanguage = prefs.getString(_keyLanguage)?.trim();
     final language =
         (rawLanguage != null && rawLanguage.isNotEmpty) ? rawLanguage : 'English';
+    final lowStockAlertsEnabled = prefs.getBool(_keyLowStockAlerts) ?? true;
+    final expiryAlertsEnabled = prefs.getBool(_keyExpiryAlerts) ?? true;
     final barcodeSettings =
         BarcodeSettingsModel.fromSharedPreferences(prefs).toEntity();
 
@@ -246,6 +254,24 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
     } else if (businessTypeStr == 'both') {
       businessType = BusinessType.both;
     }
+
+    InventoryCapabilities? inventoryCapabilities;
+    final rawCaps = prefs.getString(_keyInventoryCapabilities);
+    if (rawCaps != null && rawCaps.trim().isNotEmpty) {
+      try {
+        final decoded = jsonDecode(rawCaps) as Map<String, dynamic>;
+        final defaults = InventoryCapabilities.minimalFor(
+          businessType: businessType,
+          category: category,
+        );
+        inventoryCapabilities = InventoryCapabilities.fromJson(
+          decoded,
+          fallback: defaults,
+        );
+      } catch (_) {}
+    }
+    final inventoryCapabilitiesCustomized =
+        prefs.getBool(_keyInventoryCapsCustomized) ?? false;
 
     _memoryCache = OnboardingPreferences(
       billingType: billingType,
@@ -278,6 +304,10 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
       taxPricingMode: taxPricingMode,
       customTaxRate: customTaxRate,
       language: language,
+      lowStockAlertsEnabled: lowStockAlertsEnabled,
+      expiryAlertsEnabled: expiryAlertsEnabled,
+      inventoryCapabilities: inventoryCapabilities,
+      inventoryCapabilitiesCustomized: inventoryCapabilitiesCustomized,
     );
 
     return _memoryCache;
@@ -341,6 +371,26 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
         await prefs.remove(_keyCustomTaxRate);
       }
       await prefs.setString(_keyLanguage, preferences.language);
+      await prefs.setBool(
+        _keyLowStockAlerts,
+        preferences.lowStockAlertsEnabled,
+      );
+      await prefs.setBool(
+        _keyExpiryAlerts,
+        preferences.expiryAlertsEnabled,
+      );
+      await prefs.setBool(
+        _keyInventoryCapsCustomized,
+        preferences.inventoryCapabilitiesCustomized,
+      );
+      if (preferences.inventoryCapabilities != null) {
+        await prefs.setString(
+          _keyInventoryCapabilities,
+          jsonEncode(preferences.inventoryCapabilities!.toJson()),
+        );
+      } else {
+        await prefs.remove(_keyInventoryCapabilities);
+      }
       await BarcodeSettingsModel.fromEntity(preferences.barcodeSettings)
           .saveToSharedPreferences(prefs);
     } catch (_) {}

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
@@ -6,6 +7,9 @@ import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/responsive_scaler.dart';
 import '../../../../core/widgets/common_app_bar.dart';
 import '../../../../core/di/injection_container.dart';
+import '../bloc/account_bloc.dart';
+import '../bloc/account_event.dart';
+import '../bloc/account_state.dart';
 
 class NotificationsPage extends StatefulWidget {
   const NotificationsPage({super.key});
@@ -20,13 +24,54 @@ class _NotificationsPageState extends State<NotificationsPage> {
   bool _upcomingDues = true;
   bool _overdueInvoices = true;
   bool _lowStockAlerts = true;
+  bool _expiryAlerts = true;
   bool _dailySalesSummary = false;
   bool _adminAnnouncements = true;
+  bool _showExpiryToggle = true;
 
   @override
   void initState() {
     super.initState();
     _timingController = TextEditingController(text: '');
+    try {
+      final accState = context.read<AccountBloc>().state;
+      if (accState is AccountLoadedState) {
+        _lowStockAlerts = accState.preferences.lowStockAlertsEnabled;
+        _expiryAlerts = accState.preferences.expiryAlertsEnabled;
+        _showExpiryToggle =
+            accState.preferences.effectiveInventoryCapabilities.trackExpiryAndBatches;
+      }
+    } catch (_) {}
+  }
+
+  void _onLowStockAlertsChanged(bool value) {
+    setState(() => _lowStockAlerts = value);
+    try {
+      final accountBloc = context.read<AccountBloc>();
+      final accState = accountBloc.state;
+      if (accState is AccountLoadedState) {
+        accountBloc.add(
+          SavePreferencesEvent(
+            accState.preferences.copyWith(lowStockAlertsEnabled: value),
+          ),
+        );
+      }
+    } catch (_) {}
+  }
+
+  void _onExpiryAlertsChanged(bool value) {
+    setState(() => _expiryAlerts = value);
+    try {
+      final accountBloc = context.read<AccountBloc>();
+      final accState = accountBloc.state;
+      if (accState is AccountLoadedState) {
+        accountBloc.add(
+          SavePreferencesEvent(
+            accState.preferences.copyWith(expiryAlertsEnabled: value),
+          ),
+        );
+      }
+    } catch (_) {}
   }
 
   @override
@@ -123,7 +168,14 @@ class _NotificationsPageState extends State<NotificationsPage> {
         const SizedBox(height: 20),
         Text('Business & in-app alerts', style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17)),
         const SizedBox(height: 18),
-        _toggleRow('Low stock alerts', 'Notify when stock falls below its threshold', _lowStockAlerts, (value) => setState(() => _lowStockAlerts = value)),
+        _toggleRow('Low stock alerts', 'Notify when stock falls below its threshold', _lowStockAlerts, _onLowStockAlertsChanged),
+        if (_showExpiryToggle)
+          _toggleRow(
+            'Near-expiry & expired alerts',
+            'Notify when product batches approach or pass their expiry date',
+            _expiryAlerts,
+            _onExpiryAlertsChanged,
+          ),
         _toggleRow('Daily sales summary', 'Get a summary at the end of each day', _dailySalesSummary, (value) => setState(() => _dailySalesSummary = value)),
         const SizedBox(height: 20),
         Text('Admin & Cloud alerts (Firebase)', style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17)),

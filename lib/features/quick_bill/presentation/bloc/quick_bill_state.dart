@@ -20,27 +20,41 @@ class QuickBillLoadedState extends QuickBillState {
   final QuickBillDraft draft;
   final bool isSaving;
   final bool isSavedSuccessfully;
+  final String? stockErrorMessage;
+  final int stockErrorNonce;
 
   const QuickBillLoadedState({
     required this.draft,
     this.isSaving = false,
     this.isSavedSuccessfully = false,
+    this.stockErrorMessage,
+    this.stockErrorNonce = 0,
   });
 
   QuickBillLoadedState copyWith({
     QuickBillDraft? draft,
     bool? isSaving,
     bool? isSavedSuccessfully,
+    String? stockErrorMessage,
+    int? stockErrorNonce,
   }) {
     return QuickBillLoadedState(
       draft: draft ?? this.draft,
       isSaving: isSaving ?? this.isSaving,
       isSavedSuccessfully: isSavedSuccessfully ?? this.isSavedSuccessfully,
+      stockErrorMessage: stockErrorMessage,
+      stockErrorNonce: stockErrorNonce ?? this.stockErrorNonce,
     );
   }
 
   @override
-  List<Object?> get props => [draft, isSaving, isSavedSuccessfully];
+  List<Object?> get props => [
+        draft,
+        isSaving,
+        isSavedSuccessfully,
+        stockErrorMessage,
+        stockErrorNonce,
+      ];
 }
 
 class QuickBillErrorState extends QuickBillState {

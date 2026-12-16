@@ -5,6 +5,7 @@ class BillLineInput {
   final String unit;
   final String? hsnSac;
   final int quantity;
+  final int? quantityMilli;
   final bool isService;
   final int unitPriceMinor;
   final int discountMinor;
@@ -18,6 +19,7 @@ class BillLineInput {
     this.unit = 'piece',
     this.hsnSac,
     required this.quantity,
+    this.quantityMilli,
     this.isService = false,
     required this.unitPriceMinor,
     this.discountMinor = 0,
@@ -25,6 +27,8 @@ class BillLineInput {
     this.taxAmountMinor = 0,
     required this.lineTotalMinor,
   });
+
+  int get effectiveQuantityMilli => quantityMilli ?? (quantity * 1000);
 }
 
 /// Request payload for atomically persisting a complete bill in one SQLite transaction.
@@ -53,6 +57,7 @@ class CreateBillRequest {
   final String customerPhoneSnapshot;
   final String customerAddressSnapshot;
   final String customerTaxIdSnapshot;
+  final bool blockExpiredBatches;
   final List<BillLineInput> items;
 
   const CreateBillRequest({
@@ -80,6 +85,7 @@ class CreateBillRequest {
     this.customerPhoneSnapshot = '',
     this.customerAddressSnapshot = '',
     this.customerTaxIdSnapshot = '',
+    this.blockExpiredBatches = false,
     required this.items,
   });
 }
@@ -90,6 +96,7 @@ class QuoteLineInput {
   final String description;
   final String unit;
   final int quantity;
+  final int? quantityMilli;
   final int unitPriceMinor;
   final double gstRate;
   final int lineTotalMinor;
@@ -99,6 +106,7 @@ class QuoteLineInput {
     required this.description,
     this.unit = 'piece',
     required this.quantity,
+    this.quantityMilli,
     required this.unitPriceMinor,
     this.gstRate = 0.0,
     required this.lineTotalMinor,
@@ -139,5 +147,91 @@ class CreateQuoteRequest {
     this.status = 'DRAFT',
     this.notes,
     required this.items,
+  });
+}
+
+/// Thrown when a sale or manual stock deduction exceeds available stock.
+class InsufficientStockException implements Exception {
+  final String productId;
+  final String productName;
+  final int availableStock;
+  final int requestedQuantity;
+  final int? availableStockMilli;
+  final int? requestedQuantityMilli;
+
+  const InsufficientStockException({
+    required this.productId,
+    required this.productName,
+    required this.availableStock,
+    required this.requestedQuantity,
+    this.availableStockMilli,
+    this.requestedQuantityMilli,
+  });
+
+  String _formatMilli(int milli) {
+    final whole = milli ~/ 1000;
+    final rem = milli % 1000;
+    if (rem == 0) return '$whole';
+    final frac = rem.toString().padLeft(3, '0').replaceFirst(RegExp(r'0+$'), '');
+    return '$whole.$frac';
+  }
+
+  String get message {
+    final availMilli = availableStockMilli ?? (availableStock * 1000);
+    if (availMilli <= 0) {
+      return '$productName is out of stock.';
+    }
+    final availStr = availableStockMilli != null
+        ? _formatMilli(availableStockMilli!)
+        : '$availableStock';
+    final reqStr = requestedQuantityMilli != null
+        ? _formatMilli(requestedQuantityMilli!)
+        : '$requestedQuantity';
+    return 'Only $availStr of $productName available in stock (requested $reqStr).';
+  }
+
+  @override
+  String toString() => 'InsufficientStockException: $message';
+}
+
+/// Thrown when a checkout attempts to consume an expired product batch while
+/// expiry enforcement is active.
+class ExpiredStockException implements Exception {
+  final String productId;
+  final String productName;
+  final String? batchNumber;
+  final DateTime expiryDate;
+
+  const ExpiredStockException({
+    required this.productId,
+    required this.productName,
+    this.batchNumber,
+    required this.expiryDate,
+  });
+
+  String get message {
+    final d =
+        '${expiryDate.year.toString().padLeft(4, '0')}-${expiryDate.month.toString().padLeft(2, '0')}-${expiryDate.day.toString().padLeft(2, '0')}';
+    final batchLabel =
+        (batchNumber != null && batchNumber!.trim().isNotEmpty)
+            ? ' (batch ${batchNumber!.trim()})'
+            : '';
+    return '$productName$batchLabel expired on $d and cannot be sold.';
+  }
+
+  @override
+  String toString() => 'ExpiredStockException: $message';
+}
+
+/// Item entry passed to [AppDatabase.commitCycleCountTransaction].
+class CycleCountItemInput {
+  final String productId;
+  final int countedMilli;
+  final String? note;
+
+  const CycleCountItemInput({
+    required this.productId,
+    required this.countedMilli,
+    this.note,
   });
 }

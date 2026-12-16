@@ -5,13 +5,19 @@ import 'package:intl/intl.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/responsive/responsive_layout.dart';
+import '../../../../core/utils/quantity_formatter.dart';
 import '../../../../core/widgets/tablet_constrained_body.dart';
+import '../../../account/presentation/utils/inventory_capabilities_helper.dart';
+import '../../../products/domain/entities/product_item.dart';
 import '../../../products/presentation/bloc/products_bloc.dart';
+import '../../../products/presentation/bloc/products_event.dart';
+import '../../../products/presentation/bloc/products_state.dart';
 import '../bloc/quick_bill_bloc.dart';
 import '../bloc/quick_bill_event.dart';
 import '../bloc/quick_bill_state.dart';
 import '../widgets/bill_calculation_summary.dart';
 import '../widgets/customer_selection_card.dart';
+import '../widgets/decimal_quantity_dialog.dart';
 import '../widgets/payment_method_selector.dart';
 import '../widgets/products_section_card.dart';
 import '../widgets/quick_bill_bottom_bar.dart';
@@ -25,6 +31,7 @@ import 'add_products_page.dart';
 import 'bill_discount_page.dart';
 import 'payment_collected_page.dart';
 import '../../../parties/presentation/pages/select_party_page.dart';
+import '../../domain/entities/bill_product_item.dart';
 import '../../domain/entities/customer_selection.dart';
 import '../../domain/entities/quick_bill_draft.dart';
 import '../../../../core/di/injection_container.dart';
@@ -68,19 +75,55 @@ class QuickCounterBillPage extends StatelessWidget {
     );
   }
 
-  void _handleQuantityChanged(
+  ProductItem? _findCatalogProduct(BuildContext context, String productId) {
+    try {
+      final prodState = context.read<ProductsBloc>().state;
+      if (prodState is ProductsLoadedState) {
+        for (final p in prodState.allProducts) {
+          if (p.id == productId) return p;
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  void _handleQuantityMilliChanged(
     BuildContext context,
     QuickBillDraft draft,
     String productId,
-    int newQuantity,
+    int newQuantityMilli,
   ) {
     final matches = draft.products.where((p) => p.id == productId);
     if (matches.isNotEmpty) {
       final product = matches.first;
+      final sanitizedMilli = newQuantityMilli < 0 ? 0 : newQuantityMilli;
+      final catalogProduct = _findCatalogProduct(context, productId);
+      if (catalogProduct != null &&
+          !catalogProduct.isService &&
+          sanitizedMilli > catalogProduct.effectiveStockMilli) {
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              catalogProduct.effectiveStockMilli <= 0
+                  ? '${catalogProduct.name} is out of stock.'
+                  : 'Only ${catalogProduct.formattedStockQuantity} ${catalogProduct.unit} of ${catalogProduct.name} in stock.',
+            ),
+            backgroundColor: AppColors.statusOverdueText,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        return;
+      }
+
       context.read<QuickBillBloc>().add(
         ChangeProductQuantityEvent(
           productId: productId,
-          quantity: newQuantity < 0 ? 0 : newQuantity,
+          quantity: QuantityFormatter.toLegacyInt(
+            sanitizedMilli,
+            minimumOneIfPositive: true,
+          ),
+          quantityMilli: sanitizedMilli,
           productName: product.name,
           unitPrice: product.unitPrice,
           isService: product.isService,
@@ -89,6 +132,30 @@ class QuickCounterBillPage extends StatelessWidget {
         ),
       );
     }
+  }
+
+  Future<void> _promptDecimalQuantity(
+    BuildContext context,
+    QuickBillDraft draft,
+    BillProductItem item,
+  ) async {
+    final catalogProduct = _findCatalogProduct(context, item.id);
+    final caps = resolveInventoryCapabilities(
+      context,
+      isServiceItem: item.isService,
+      listen: false,
+    );
+    if (!caps.allowFractionalQuantities || item.isService) return;
+    final enteredMilli = await showDecimalQuantityDialog(
+      context,
+      itemName: item.name,
+      unit: item.unit ?? catalogProduct?.unit ?? 'pcs',
+      currentMilli: item.effectiveQuantityMilli,
+      maxAvailableMilli: catalogProduct?.effectiveStockMilli,
+      allowFractional: true,
+    );
+    if (enteredMilli == null || !context.mounted) return;
+    _handleQuantityMilliChanged(context, draft, item.id, enteredMilli);
   }
 
   @override
@@ -103,6 +170,22 @@ class QuickCounterBillPage extends StatelessWidget {
               behavior: SnackBarBehavior.floating,
             ),
           );
+        } else if (state is QuickBillLoadedState) {
+          if (state.stockErrorMessage != null) {
+            ScaffoldMessenger.of(context).hideCurrentSnackBar();
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(state.stockErrorMessage!),
+                backgroundColor: AppColors.statusOverdueText,
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+          }
+          if (state.isSavedSuccessfully) {
+            try {
+              context.read<ProductsBloc>().add(const LoadProductsEvent());
+            } catch (_) {}
+          }
         }
       },
       builder: (context, state) {
@@ -209,8 +292,17 @@ class QuickCounterBillPage extends StatelessWidget {
           ProductsSectionCard(
             products: draft.products,
             onAddChangeTap: () => _openAddProducts(context),
-            onQuantityChanged: (productId, quantity) =>
-                _handleQuantityChanged(context, draft, productId, quantity),
+            onQuantityMilliChanged: (productId, quantityMilli) =>
+                _handleQuantityMilliChanged(
+                  context,
+                  draft,
+                  productId,
+                  quantityMilli,
+                ),
+            onQuantityTap:
+                resolveInventoryCapabilities(context).allowFractionalQuantities
+                    ? (item) => _promptDecimalQuantity(context, draft, item)
+                    : null,
           ),
           const SizedBox(height: 18),
 
@@ -285,13 +377,18 @@ class QuickCounterBillPage extends StatelessWidget {
                         ProductsSectionCard(
                           products: draft.products,
                           onAddChangeTap: () => _openAddProducts(context),
-                          onQuantityChanged: (productId, quantity) =>
-                              _handleQuantityChanged(
+                          onQuantityMilliChanged: (productId, quantityMilli) =>
+                              _handleQuantityMilliChanged(
                                 context,
                                 draft,
                                 productId,
-                                quantity,
+                                quantityMilli,
                               ),
+                          onQuantityTap: resolveInventoryCapabilities(context)
+                                  .allowFractionalQuantities
+                              ? (item) =>
+                                  _promptDecimalQuantity(context, draft, item)
+                              : null,
                         ),
                         const SizedBox(height: 20),
                         PaymentMethodSelector(
@@ -370,6 +467,46 @@ class QuickCounterBillPage extends StatelessWidget {
     QuickBillLoadedState state,
   ) {
     if (state.isSaving || state.isSavedSuccessfully) return;
+
+    final caps = resolveInventoryCapabilities(context, listen: false);
+    for (final item in state.draft.products) {
+      if (item.isService || item.effectiveQuantityMilli <= 0) continue;
+      final catalogProduct = _findCatalogProduct(context, item.id);
+      if (catalogProduct != null && !catalogProduct.isService) {
+        if (caps.trackExpiryAndBatches &&
+            caps.trackInventory &&
+            catalogProduct.hasExpiredBatch &&
+            catalogProduct.activeBatchCount <= 1) {
+          ScaffoldMessenger.of(context).hideCurrentSnackBar();
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                '${catalogProduct.name} batch is expired and cannot be billed.',
+              ),
+              backgroundColor: AppColors.statusOverdueText,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+          return;
+        }
+        if (item.effectiveQuantityMilli > catalogProduct.effectiveStockMilli) {
+          ScaffoldMessenger.of(context).hideCurrentSnackBar();
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                catalogProduct.effectiveStockMilli <= 0
+                    ? '${catalogProduct.name} is out of stock.'
+                    : 'Only ${catalogProduct.formattedStockQuantity} ${catalogProduct.unit} of ${catalogProduct.name} available in stock.',
+              ),
+              backgroundColor: AppColors.statusOverdueText,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+          return;
+        }
+      }
+    }
+
     context.read<QuickBillBloc>().add(const SaveAndShareBillEvent());
 
     // Save transaction to Recent Client Billing

@@ -54,6 +54,7 @@ class QuickBillDraft extends Equatable {
             description: p.name,
             hsnSac: p.hsnSac,
             quantity: p.quantity,
+            quantityMilli: p.quantityMilli,
             unitPriceMinor:
                 Money.fromMajor(p.unitPrice, currency: resolvedCurrency)
                     .minorUnits,

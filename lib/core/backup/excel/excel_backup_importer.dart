@@ -15,6 +15,7 @@ import '../../../features/account/domain/entities/user_profile.dart';
 import '../../../features/products/domain/services/barcode_validator.dart';
 import '../../database/app_database.dart';
 import '../../tax/tax_rules_catalog.dart';
+import '../../utils/quantity_formatter.dart';
 import '../../utils/uuid_generator.dart';
 import 'excel_backup_codecs.dart';
 import 'excel_backup_exporter.dart';
@@ -134,6 +135,7 @@ class ExcelBackupInspectResult {
 
   int get totalTableRows =>
       _payload.products.length +
+      _payload.productBatches.length +
       _payload.parties.length +
       _payload.invoices.length +
       _payload.invoiceItems.length +
@@ -308,6 +310,9 @@ class ExcelBackupImporter {
     final productIdByUuid = <String, String>{
       for (final p in payload.products) p.uuid: UuidGenerator.newUuidV4(),
     };
+    final productBatchIdByUuid = <String, String>{
+      for (final b in payload.productBatches) b.uuid: UuidGenerator.newUuidV4(),
+    };
     final partyIdByUuid = <String, String>{
       for (final p in payload.parties) p.uuid: UuidGenerator.newUuidV4(),
     };
@@ -341,8 +346,10 @@ class ExcelBackupImporter {
           name: drift.Value(p.name),
           priceMinor: drift.Value(p.priceMinor),
           mrpMinor: drift.Value(p.mrpMinor),
+          costPriceMinor: drift.Value(p.costPriceMinor),
           unit: drift.Value(p.unit),
           stockQuantity: drift.Value(p.stockQuantity),
+          stockMilli: drift.Value(p.stockMilli),
           category: drift.Value(p.category),
           subCategory: drift.Value(p.subCategory),
           gstRate: drift.Value(p.gstRate),
@@ -352,6 +359,9 @@ class ExcelBackupImporter {
           durationMinutes: drift.Value(p.durationMinutes),
           specialist: drift.Value(p.specialist),
           lowStockThreshold: drift.Value(p.lowStockThreshold),
+          lowStockThresholdMilli: drift.Value(p.lowStockThresholdMilli),
+          maxStockLevel: drift.Value(p.maxStockLevel),
+          shelfLocation: drift.Value(p.shelfLocation),
           description: drift.Value(p.description),
           iconEmoji: drift.Value(p.iconEmoji),
           imagePath: drift.Value(p.imagePath),
@@ -361,6 +371,24 @@ class ExcelBackupImporter {
           createdAt: drift.Value(p.createdAt),
           updatedAt: drift.Value(p.updatedAt),
           deletedAt: drift.Value(p.deletedAt),
+        ),
+    ];
+
+    final productBatchCompanions = <ProductBatchesCompanion>[
+      for (final b in payload.productBatches)
+        ProductBatchesCompanion(
+          id: drift.Value(productBatchIdByUuid[b.uuid]!),
+          uuid: drift.Value(b.uuid),
+          productId: drift.Value(productIdByUuid[b.productUuid]!),
+          batchNumber: drift.Value(b.batchNumber),
+          expiryDate: drift.Value(b.expiryDate),
+          manufacturedDate: drift.Value(b.manufacturedDate),
+          quantityMilli: drift.Value(b.quantityMilli),
+          costPriceMinor: drift.Value(b.costPriceMinor),
+          notes: drift.Value(b.notes),
+          createdAt: drift.Value(b.createdAt),
+          updatedAt: drift.Value(b.updatedAt),
+          deletedAt: drift.Value(b.deletedAt),
         ),
     ];
 
@@ -439,8 +467,13 @@ class ExcelBackupImporter {
           unitSnapshot: drift.Value(item.unitSnapshot),
           hsnSacSnapshot: drift.Value(item.hsnSacSnapshot),
           quantity: drift.Value(item.quantity),
+          quantityMilli: drift.Value(item.quantityMilli),
           isService: drift.Value(item.isService),
           unitPriceMinor: drift.Value(item.unitPriceMinor),
+          costPriceMinorSnapshot: drift.Value(item.costPriceMinorSnapshot),
+          batchId: drift.Value(
+            item.batchUuid != null ? productBatchIdByUuid[item.batchUuid!] : null,
+          ),
           discountMinor: drift.Value(item.discountMinor),
           gstRate: drift.Value(item.gstRate),
           taxAmountMinor: drift.Value(item.taxAmountMinor),
@@ -482,8 +515,15 @@ class ExcelBackupImporter {
             sm.invoiceUuid != null ? invoiceIdByUuid[sm.invoiceUuid!] : null,
           ),
           delta: drift.Value(sm.delta),
+          deltaMilli: drift.Value(sm.deltaMilli),
           reason: drift.Value(sm.reason),
+          reasonCode: drift.Value(sm.reasonCode),
           balanceAfter: drift.Value(sm.balanceAfter),
+          balanceAfterMilli: drift.Value(sm.balanceAfterMilli),
+          batchId: drift.Value(
+            sm.batchUuid != null ? productBatchIdByUuid[sm.batchUuid!] : null,
+          ),
+          unitCostMinor: drift.Value(sm.unitCostMinor),
           createdAt: drift.Value(sm.createdAt),
           updatedAt: drift.Value(sm.updatedAt),
           deletedAt: drift.Value(sm.deletedAt),
@@ -582,6 +622,9 @@ class ExcelBackupImporter {
       await db.batch((b) {
         if (productCompanions.isNotEmpty) {
           b.insertAll(db.products, productCompanions);
+        }
+        if (productBatchCompanions.isNotEmpty) {
+          b.insertAll(db.productBatches, productBatchCompanions);
         }
         if (partyCompanions.isNotEmpty) {
           b.insertAll(db.parties, partyCompanions);
@@ -750,8 +793,21 @@ _ValidatedWorkbookPayload _decodeAndValidateInIsolate(
   final businessCurrency =
       TaxRulesCatalog.resolveCurrencyForCountry(business.country);
 
-  // 3. Parse and type-check all 9 Drift table sheets.
-  final products = _parseProductsSheet(workbook, businessCurrency, collector);
+  // 3. Parse and type-check all Drift table sheets (tolerating v1/v2 workbooks
+  // that predate v3 ProductBatches and v3 optional columns).
+  final requireV3 = infoParsed.schemaVersion >= 3;
+  final products = _parseProductsSheet(
+    workbook,
+    businessCurrency,
+    collector,
+    requireV3Columns: requireV3,
+  );
+  final productBatches = _parseProductBatchesSheet(
+    workbook,
+    businessCurrency,
+    collector,
+    requireSheet: requireV3,
+  );
   final parties = _parsePartiesSheet(workbook, businessCurrency, collector);
   final invoices = _parseInvoicesSheet(workbook, businessCurrency, collector);
   final invoiceItems = _parseInvoiceItemsSheet(
@@ -759,6 +815,7 @@ _ValidatedWorkbookPayload _decodeAndValidateInIsolate(
     invoices: invoices,
     fallbackCurrency: businessCurrency,
     collector: collector,
+    requireV3Columns: requireV3,
   );
   final payments = _parsePaymentsSheet(
     workbook,
@@ -766,7 +823,12 @@ _ValidatedWorkbookPayload _decodeAndValidateInIsolate(
     fallbackCurrency: businessCurrency,
     collector: collector,
   );
-  final stockMovements = _parseStockMovementsSheet(workbook, collector);
+  final stockMovements = _parseStockMovementsSheet(
+    workbook,
+    businessCurrency,
+    collector,
+    requireV3Columns: requireV3,
+  );
   final quotes = _parseQuotesSheet(workbook, businessCurrency, collector);
   final quoteItems = _parseQuoteItemsSheet(
     workbook,
@@ -778,10 +840,20 @@ _ValidatedWorkbookPayload _decodeAndValidateInIsolate(
 
   // 4. Verify FK UUID integrity across parsed rows.
   final productUuids = <String>{for (final p in products) p.uuid};
+  final productBatchUuids = <String>{for (final b in productBatches) b.uuid};
   final partyUuids = <String>{for (final p in parties) p.uuid};
   final invoiceUuids = <String>{for (final inv in invoices) inv.uuid};
   final quoteUuids = <String>{for (final q in quotes) q.uuid};
 
+  for (final b in productBatches) {
+    if (!productUuids.contains(b.productUuid)) {
+      collector.add(
+        'ProductBatches',
+        b.excelRow,
+        'Unknown productUuid "${b.productUuid}" (not found in Products).',
+      );
+    }
+  }
   for (final inv in invoices) {
     if (inv.partyUuid != null && !partyUuids.contains(inv.partyUuid)) {
       collector.add(
@@ -804,6 +876,13 @@ _ValidatedWorkbookPayload _decodeAndValidateInIsolate(
         'InvoiceItems',
         item.excelRow,
         'Unknown productUuid "${item.productUuid}" (not found in Products).',
+      );
+    }
+    if (item.batchUuid != null && !productBatchUuids.contains(item.batchUuid)) {
+      collector.add(
+        'InvoiceItems',
+        item.excelRow,
+        'Unknown batchUuid "${item.batchUuid}" (not found in ProductBatches).',
       );
     }
   }
@@ -836,6 +915,13 @@ _ValidatedWorkbookPayload _decodeAndValidateInIsolate(
         'StockMovements',
         sm.excelRow,
         'Unknown invoiceUuid "${sm.invoiceUuid}" (not found in Invoices).',
+      );
+    }
+    if (sm.batchUuid != null && !productBatchUuids.contains(sm.batchUuid)) {
+      collector.add(
+        'StockMovements',
+        sm.excelRow,
+        'Unknown batchUuid "${sm.batchUuid}" (not found in ProductBatches).',
       );
     }
   }
@@ -883,7 +969,8 @@ _ValidatedWorkbookPayload _decodeAndValidateInIsolate(
     ExcelBackupSchema.assetsSheetName:
         _countNonEmptyDataRows(workbook[ExcelBackupSchema.assetsSheetName]),
     for (final schema in ExcelBackupSchema.tableSheets)
-      schema.sheetName: _countNonEmptyDataRows(workbook[schema.sheetName]),
+      if (requireV3 || workbook[schema.sheetName] != null)
+        schema.sheetName: _countNonEmptyDataRows(workbook[schema.sheetName]),
   };
 
   final warnings = <String>[];
@@ -927,6 +1014,7 @@ _ValidatedWorkbookPayload _decodeAndValidateInIsolate(
     business: business,
     logoAsset: logoAsset,
     products: products,
+    productBatches: productBatches,
     parties: parties,
     invoices: recomputedInvoices,
     invoiceItems: invoiceItems,
@@ -1632,6 +1720,38 @@ _ParsedBusinessSettings _parseBusinessSheet(
       rawOnboardingStep == OnboardingStep.completed ||
       (profileName.trim().isNotEmpty && storeName.trim().isNotEmpty);
 
+  final resolvedBusinessCategory =
+      textOf('business.category', defaults.businessCategory);
+  final defaultCaps = InventoryCapabilities.minimalFor(
+    businessType: businessType,
+    category: resolvedBusinessCategory,
+  );
+  final inventoryCapabilitiesCustomized = boolOf('inventory.customized', false);
+  final inventoryCapabilities = InventoryCapabilities(
+    trackInventory:
+        boolOf('inventory.trackInventory', defaultCaps.trackInventory),
+    trackCostAndMargin:
+        boolOf('inventory.trackCostAndMargin', defaultCaps.trackCostAndMargin),
+    trackExpiryAndBatches: boolOf(
+      'inventory.trackExpiryAndBatches',
+      defaultCaps.trackExpiryAndBatches,
+    ),
+    allowFractionalQuantities: boolOf(
+      'inventory.allowFractionalQuantities',
+      defaultCaps.allowFractionalQuantities,
+    ),
+    structuredShrinkageReasons: boolOf(
+      'inventory.structuredShrinkageReasons',
+      defaultCaps.structuredShrinkageReasons,
+    ),
+    enableCycleCountAndShelfLocation: boolOf(
+      'inventory.enableCycleCountAndShelfLocation',
+      defaultCaps.enableCycleCountAndShelfLocation,
+    ),
+    expiryAlertDays:
+        intOf('inventory.expiryAlertDays', defaultCaps.expiryAlertDays),
+  );
+
   return _ParsedBusinessSettings(
     parsedRowCount: nonEmptyRows,
     profileName: profileName,
@@ -1646,7 +1766,7 @@ _ParsedBusinessSettings _parseBusinessSheet(
     profileRole: textOf('profile.role', 'Business Owner'),
     additionalPhones: additionalPhones,
     businessType: businessType,
-    businessCategory: textOf('business.category', defaults.businessCategory),
+    businessCategory: resolvedBusinessCategory,
     isCustomCategory:
         boolOf('business.isCustomCategory', defaults.isCustomCategory),
     language: textOf('business.language', defaults.language),
@@ -1706,6 +1826,16 @@ _ParsedBusinessSettings _parseBusinessSheet(
     barcodeDefaultCopies:
         intOf('barcode.defaultCopies', barcodeDefaults.defaultCopies)
             .clamp(1, 99),
+    lowStockAlertsEnabled: boolOf(
+      'notifications.lowStockAlerts',
+      defaults.lowStockAlertsEnabled,
+    ),
+    expiryAlertsEnabled: boolOf(
+      'notifications.expiryAlerts',
+      defaults.expiryAlertsEnabled,
+    ),
+    inventoryCapabilities: inventoryCapabilities,
+    inventoryCapabilitiesCustomized: inventoryCapabilitiesCustomized,
     bankDetails: bankDetails,
     upiDetails: upiDetails,
     acceptedPayments: acceptedPayments,
@@ -1843,13 +1973,26 @@ _DecodedLogoAsset? _parseAssetsSheet(
 List<_ParsedProductRow> _parseProductsSheet(
   OoxmlParsedWorkbook workbook,
   String businessCurrency,
-  _ProblemCollector collector,
-) {
+  _ProblemCollector collector, {
+  bool requireV3Columns = true,
+}) {
   final schema = ExcelBackupSchema.schemaForSheet('Products')!;
+  const v3Headers = {
+    'costPrice',
+    'stockMilli',
+    'lowStockThresholdMilli',
+    'maxStockLevel',
+    'shelfLocation',
+  };
+  final requiredHeaders = requireV3Columns
+      ? schema.headerNames
+      : schema.headerNames
+          .where((h) => !v3Headers.contains(h))
+          .toList(growable: false);
   final cols = _requireHeaderIndices(
     workbook: workbook,
     sheetName: schema.sheetName,
-    requiredHeaders: schema.headerNames,
+    requiredHeaders: requiredHeaders,
     collector: collector,
   );
   if (cols == null) return const [];
@@ -1902,6 +2045,15 @@ List<_ParsedProductRow> _parseProductsSheet(
       excelRow,
       collector,
     );
+    final costPriceMinor = _readOptionalMoney(
+      row,
+      cols,
+      'costPrice',
+      businessCurrency,
+      schema.sheetName,
+      excelRow,
+      collector,
+    );
     final unit = _readRequiredText(
       row,
       cols,
@@ -1914,6 +2066,14 @@ List<_ParsedProductRow> _parseProductsSheet(
       row,
       cols,
       'stockQuantity',
+      schema.sheetName,
+      excelRow,
+      collector,
+    );
+    final stockMilli = _readOptionalInt(
+      row,
+      cols,
+      'stockMilli',
       schema.sheetName,
       excelRow,
       collector,
@@ -1962,6 +2122,23 @@ List<_ParsedProductRow> _parseProductsSheet(
       excelRow,
       collector,
     );
+    final lowStockThresholdMilli = _readOptionalInt(
+      row,
+      cols,
+      'lowStockThresholdMilli',
+      schema.sheetName,
+      excelRow,
+      collector,
+    );
+    final maxStockLevel = _readOptionalInt(
+      row,
+      cols,
+      'maxStockLevel',
+      schema.sheetName,
+      excelRow,
+      collector,
+    );
+    final shelfLocation = _readOptionalText(row, cols, 'shelfLocation');
     final description = _readOptionalText(row, cols, 'description');
     final iconEmoji = _readOptionalText(row, cols, 'iconEmoji');
     final imagePath = _readOptionalText(row, cols, 'imagePath');
@@ -2030,8 +2207,10 @@ List<_ParsedProductRow> _parseProductsSheet(
         name: name,
         priceMinor: priceMinor,
         mrpMinor: mrpMinor,
+        costPriceMinor: costPriceMinor,
         unit: unit,
         stockQuantity: stockQuantity,
+        stockMilli: stockMilli ?? (stockQuantity * QuantityFormatter.scale),
         category: category,
         subCategory: subCategory,
         gstRate: gstRate,
@@ -2041,12 +2220,159 @@ List<_ParsedProductRow> _parseProductsSheet(
         durationMinutes: durationMinutes,
         specialist: specialist,
         lowStockThreshold: lowStockThreshold,
+        lowStockThresholdMilli: lowStockThresholdMilli ??
+            (lowStockThreshold * QuantityFormatter.scale),
+        maxStockLevel: maxStockLevel,
+        shelfLocation: shelfLocation,
         description: description,
         iconEmoji: iconEmoji,
         imagePath: imagePath,
         archivedAt: archivedAt,
         barcode: barcode,
         barcodeType: barcodeType,
+        createdAt: createdAt,
+        updatedAt: updatedAt,
+        deletedAt: deletedAt,
+      ),
+    );
+  }
+  return result;
+}
+
+List<_ParsedProductBatchRow> _parseProductBatchesSheet(
+  OoxmlParsedWorkbook workbook,
+  String businessCurrency,
+  _ProblemCollector collector, {
+  bool requireSheet = true,
+}) {
+  final schema = ExcelBackupSchema.schemaForSheet('ProductBatches')!;
+  if (!requireSheet && workbook[schema.sheetName] == null) {
+    return const [];
+  }
+  final cols = _requireHeaderIndices(
+    workbook: workbook,
+    sheetName: schema.sheetName,
+    requiredHeaders: schema.headerNames,
+    collector: collector,
+  );
+  if (cols == null) return const [];
+
+  final sheet = workbook[schema.sheetName]!;
+  final result = <_ParsedProductBatchRow>[];
+  final seenUuids = <String>{};
+
+  for (var i = 1; i < sheet.rows.length; i++) {
+    final row = sheet.rows[i];
+    if (_isRowBlank(row)) continue;
+    final excelRow = i + 1;
+
+    final uuid = _readRequiredText(
+      row,
+      cols,
+      'uuid',
+      schema.sheetName,
+      excelRow,
+      collector,
+    );
+    if (uuid != null && !seenUuids.add(uuid)) {
+      collector.add(schema.sheetName, excelRow, 'Duplicate uuid "$uuid".');
+    }
+
+    final productUuid = _readRequiredText(
+      row,
+      cols,
+      'productUuid',
+      schema.sheetName,
+      excelRow,
+      collector,
+    );
+    final batchNumber = _readRequiredText(
+      row,
+      cols,
+      'batchNumber',
+      schema.sheetName,
+      excelRow,
+      collector,
+    );
+    final expiryDate = _readOptionalTimestamp(
+      row,
+      cols,
+      'expiryDate',
+      schema.sheetName,
+      excelRow,
+      collector,
+    );
+    final manufacturedDate = _readOptionalTimestamp(
+      row,
+      cols,
+      'manufacturedDate',
+      schema.sheetName,
+      excelRow,
+      collector,
+    );
+    final quantityMilli = _readRequiredInt(
+      row,
+      cols,
+      'quantityMilli',
+      schema.sheetName,
+      excelRow,
+      collector,
+    );
+    final costPriceMinor = _readOptionalMoney(
+      row,
+      cols,
+      'costPrice',
+      businessCurrency,
+      schema.sheetName,
+      excelRow,
+      collector,
+    );
+    final notes = _readOptionalText(row, cols, 'notes');
+    final createdAt = _readRequiredTimestamp(
+      row,
+      cols,
+      'createdAt',
+      schema.sheetName,
+      excelRow,
+      collector,
+    );
+    final updatedAt = _readRequiredTimestamp(
+      row,
+      cols,
+      'updatedAt',
+      schema.sheetName,
+      excelRow,
+      collector,
+    );
+    final deletedAt = _readOptionalTimestamp(
+      row,
+      cols,
+      'deletedAt',
+      schema.sheetName,
+      excelRow,
+      collector,
+    );
+
+    if (uuid == null ||
+        productUuid == null ||
+        batchNumber == null ||
+        quantityMilli == null ||
+        createdAt == null ||
+        updatedAt == null) {
+      continue;
+    }
+
+    result.add(
+      _ParsedProductBatchRow(
+        excelRow: excelRow,
+        uuid: uuid,
+        productUuid: productUuid,
+        batchNumber: batchNumber,
+        expiryDate: expiryDate,
+        manufacturedDate: manufacturedDate,
+        quantityMilli: quantityMilli,
+        costPriceMinor: costPriceMinor,
+        notes: notes,
         createdAt: createdAt,
         updatedAt: updatedAt,
         deletedAt: deletedAt,
@@ -2448,12 +2774,19 @@ List<_ParsedInvoiceItemRow> _parseInvoiceItemsSheet(
   required List<_ParsedInvoiceRow> invoices,
   required String fallbackCurrency,
   required _ProblemCollector collector,
+  bool requireV3Columns = true,
 }) {
   final schema = ExcelBackupSchema.schemaForSheet('InvoiceItems')!;
+  const v3Headers = {'quantityMilli', 'costPriceSnapshot', 'batchUuid'};
+  final requiredHeaders = requireV3Columns
+      ? schema.headerNames
+      : schema.headerNames
+          .where((h) => !v3Headers.contains(h))
+          .toList(growable: false);
   final cols = _requireHeaderIndices(
     workbook: workbook,
     sheetName: schema.sheetName,
-    requiredHeaders: schema.headerNames,
+    requiredHeaders: requiredHeaders,
     collector: collector,
   );
   if (cols == null) return const [];
@@ -2521,6 +2854,14 @@ List<_ParsedInvoiceItemRow> _parseInvoiceItemsSheet(
       excelRow,
       collector,
     );
+    final quantityMilli = _readOptionalInt(
+      row,
+      cols,
+      'quantityMilli',
+      schema.sheetName,
+      excelRow,
+      collector,
+    );
     final isService = _readRequiredBool(
       row,
       cols,
@@ -2538,6 +2879,16 @@ List<_ParsedInvoiceItemRow> _parseInvoiceItemsSheet(
       excelRow,
       collector,
     );
+    final costPriceMinorSnapshot = _readOptionalMoney(
+      row,
+      cols,
+      'costPriceSnapshot',
+      curr,
+      schema.sheetName,
+      excelRow,
+      collector,
+    );
+    final batchUuid = _readOptionalText(row, cols, 'batchUuid');
     final discountMinor = _readRequiredMoney(
       row,
       cols,
@@ -2624,8 +2975,11 @@ List<_ParsedInvoiceItemRow> _parseInvoiceItemsSheet(
         unitSnapshot: unitSnapshot,
         hsnSacSnapshot: hsnSacSnapshot,
         quantity: quantity,
+        quantityMilli: quantityMilli ?? (quantity * QuantityFormatter.scale),
         isService: isService,
         unitPriceMinor: unitPriceMinor,
+        costPriceMinorSnapshot: costPriceMinorSnapshot,
+        batchUuid: batchUuid,
         discountMinor: discountMinor,
         gstRate: gstRate,
         taxAmountMinor: taxAmountMinor,
@@ -2787,13 +3141,27 @@ List<_ParsedPaymentRow> _parsePaymentsSheet(
 
 List<_ParsedStockMovementRow> _parseStockMovementsSheet(
   OoxmlParsedWorkbook workbook,
-  _ProblemCollector collector,
-) {
+  String businessCurrency,
+  _ProblemCollector collector, {
+  bool requireV3Columns = true,
+}) {
   final schema = ExcelBackupSchema.schemaForSheet('StockMovements')!;
+  const v3Headers = {
+    'deltaMilli',
+    'reasonCode',
+    'balanceAfterMilli',
+    'batchUuid',
+    'unitCost',
+  };
+  final requiredHeaders = requireV3Columns
+      ? schema.headerNames
+      : schema.headerNames
+          .where((h) => !v3Headers.contains(h))
+          .toList(growable: false);
   final cols = _requireHeaderIndices(
     workbook: workbook,
     sheetName: schema.sheetName,
-    requiredHeaders: schema.headerNames,
+    requiredHeaders: requiredHeaders,
     collector: collector,
   );
   if (cols == null) return const [];
@@ -2836,6 +3204,14 @@ List<_ParsedStockMovementRow> _parseStockMovementsSheet(
       excelRow,
       collector,
     );
+    final deltaMilli = _readOptionalInt(
+      row,
+      cols,
+      'deltaMilli',
+      schema.sheetName,
+      excelRow,
+      collector,
+    );
     final reason = _readRequiredText(
       row,
       cols,
@@ -2844,10 +3220,29 @@ List<_ParsedStockMovementRow> _parseStockMovementsSheet(
       excelRow,
       collector,
     );
+    final reasonCode = _readOptionalText(row, cols, 'reasonCode');
     final balanceAfter = _readRequiredInt(
       row,
       cols,
       'balanceAfter',
+      schema.sheetName,
+      excelRow,
+      collector,
+    );
+    final balanceAfterMilli = _readOptionalInt(
+      row,
+      cols,
+      'balanceAfterMilli',
+      schema.sheetName,
+      excelRow,
+      collector,
+    );
+    final batchUuid = _readOptionalText(row, cols, 'batchUuid');
+    final unitCostMinor = _readOptionalMoney(
+      row,
+      cols,
+      'unitCost',
+      businessCurrency,
       schema.sheetName,
       excelRow,
       collector,
@@ -2894,8 +3289,14 @@ List<_ParsedStockMovementRow> _parseStockMovementsSheet(
         productUuid: productUuid,
         invoiceUuid: invoiceUuid,
         delta: delta,
+        deltaMilli: deltaMilli ?? (delta * QuantityFormatter.scale),
         reason: reason,
+        reasonCode: reasonCode,
         balanceAfter: balanceAfter,
+        balanceAfterMilli:
+            balanceAfterMilli ?? (balanceAfter * QuantityFormatter.scale),
+        batchUuid: batchUuid,
+        unitCostMinor: unitCostMinor,
         createdAt: createdAt,
         updatedAt: updatedAt,
         deletedAt: deletedAt,
@@ -3559,6 +3960,7 @@ class _ValidatedWorkbookPayload {
   final _ParsedBusinessSettings business;
   final _DecodedLogoAsset? logoAsset;
   final List<_ParsedProductRow> products;
+  final List<_ParsedProductBatchRow> productBatches;
   final List<_ParsedPartyRow> parties;
   final List<_ParsedInvoiceRow> invoices;
   final List<_ParsedInvoiceItemRow> invoiceItems;
@@ -3581,6 +3983,7 @@ class _ValidatedWorkbookPayload {
     required this.business,
     required this.logoAsset,
     required this.products,
+    required this.productBatches,
     required this.parties,
     required this.invoices,
     required this.invoiceItems,
@@ -3665,6 +4068,10 @@ class _ParsedBusinessSettings {
   final bool barcodeShowCodeText;
   final bool barcodeShowBusinessName;
   final int barcodeDefaultCopies;
+  final bool lowStockAlertsEnabled;
+  final bool expiryAlertsEnabled;
+  final InventoryCapabilities inventoryCapabilities;
+  final bool inventoryCapabilitiesCustomized;
   final Map<String, String> bankDetails;
   final Map<String, dynamic> upiDetails;
   final Map<String, bool> acceptedPayments;
@@ -3722,6 +4129,10 @@ class _ParsedBusinessSettings {
     required this.barcodeShowCodeText,
     required this.barcodeShowBusinessName,
     required this.barcodeDefaultCopies,
+    required this.lowStockAlertsEnabled,
+    required this.expiryAlertsEnabled,
+    required this.inventoryCapabilities,
+    required this.inventoryCapabilitiesCustomized,
     required this.bankDetails,
     required this.upiDetails,
     required this.acceptedPayments,
@@ -3783,6 +4194,10 @@ class _ParsedBusinessSettings {
       barcodeShowCodeText: b.showCodeText,
       barcodeShowBusinessName: b.showBusinessName,
       barcodeDefaultCopies: b.defaultCopies,
+      lowStockAlertsEnabled: defaults.lowStockAlertsEnabled,
+      expiryAlertsEnabled: defaults.expiryAlertsEnabled,
+      inventoryCapabilities: defaults.effectiveInventoryCapabilities,
+      inventoryCapabilitiesCustomized: defaults.inventoryCapabilitiesCustomized,
       bankDetails: const {},
       upiDetails: const {},
       acceptedPayments: const {},
@@ -3833,6 +4248,10 @@ class _ParsedBusinessSettings {
         defaultCopies: barcodeDefaultCopies,
       ),
       language: language,
+      lowStockAlertsEnabled: lowStockAlertsEnabled,
+      expiryAlertsEnabled: expiryAlertsEnabled,
+      inventoryCapabilities: inventoryCapabilities,
+      inventoryCapabilitiesCustomized: inventoryCapabilitiesCustomized,
     );
   }
 }
@@ -3842,8 +4261,10 @@ class _ParsedProductRow {
   final String name;
   final int priceMinor;
   final int? mrpMinor;
+  final int? costPriceMinor;
   final String unit;
   final int stockQuantity;
+  final int stockMilli;
   final String category;
   final String? subCategory;
   final double gstRate;
@@ -3853,6 +4274,9 @@ class _ParsedProductRow {
   final int? durationMinutes;
   final String? specialist;
   final int lowStockThreshold;
+  final int lowStockThresholdMilli;
+  final int? maxStockLevel;
+  final String? shelfLocation;
   final String? description;
   final String? iconEmoji;
   final String? imagePath;
@@ -3868,8 +4292,10 @@ class _ParsedProductRow {
     required this.name,
     required this.priceMinor,
     required this.mrpMinor,
+    required this.costPriceMinor,
     required this.unit,
     required this.stockQuantity,
+    required this.stockMilli,
     required this.category,
     required this.subCategory,
     required this.gstRate,
@@ -3879,12 +4305,45 @@ class _ParsedProductRow {
     required this.durationMinutes,
     required this.specialist,
     required this.lowStockThreshold,
+    required this.lowStockThresholdMilli,
+    required this.maxStockLevel,
+    required this.shelfLocation,
     required this.description,
     required this.iconEmoji,
     required this.imagePath,
     required this.archivedAt,
     required this.barcode,
     required this.barcodeType,
+    required this.createdAt,
+    required this.updatedAt,
+    required this.deletedAt,
+  });
+}
+
+class _ParsedProductBatchRow {
+  final int excelRow;
+  final String uuid;
+  final String productUuid;
+  final String batchNumber;
+  final DateTime? expiryDate;
+  final DateTime? manufacturedDate;
+  final int quantityMilli;
+  final int? costPriceMinor;
+  final String? notes;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+
+  const _ParsedProductBatchRow({
+    required this.excelRow,
+    required this.uuid,
+    required this.productUuid,
+    required this.batchNumber,
+    required this.expiryDate,
+    required this.manufacturedDate,
+    required this.quantityMilli,
+    required this.costPriceMinor,
+    required this.notes,
     required this.createdAt,
     required this.updatedAt,
     required this.deletedAt,
@@ -4039,8 +4498,11 @@ class _ParsedInvoiceItemRow {
   final String unitSnapshot;
   final String? hsnSacSnapshot;
   final int quantity;
+  final int quantityMilli;
   final bool isService;
   final int unitPriceMinor;
+  final int? costPriceMinorSnapshot;
+  final String? batchUuid;
   final int discountMinor;
   final double gstRate;
   final int taxAmountMinor;
@@ -4058,8 +4520,11 @@ class _ParsedInvoiceItemRow {
     required this.unitSnapshot,
     required this.hsnSacSnapshot,
     required this.quantity,
+    required this.quantityMilli,
     required this.isService,
     required this.unitPriceMinor,
+    required this.costPriceMinorSnapshot,
+    required this.batchUuid,
     required this.discountMinor,
     required this.gstRate,
     required this.taxAmountMinor,
@@ -4108,8 +4573,13 @@ class _ParsedStockMovementRow {
   final String productUuid;
   final String? invoiceUuid;
   final int delta;
+  final int deltaMilli;
   final String reason;
+  final String? reasonCode;
   final int balanceAfter;
+  final int balanceAfterMilli;
+  final String? batchUuid;
+  final int? unitCostMinor;
   final DateTime createdAt;
   final DateTime updatedAt;
   final DateTime? deletedAt;
@@ -4120,8 +4590,13 @@ class _ParsedStockMovementRow {
     required this.productUuid,
     required this.invoiceUuid,
     required this.delta,
+    required this.deltaMilli,
     required this.reason,
+    required this.reasonCode,
     required this.balanceAfter,
+    required this.balanceAfterMilli,
+    required this.batchUuid,
+    required this.unitCostMinor,
     required this.createdAt,
     required this.updatedAt,
     required this.deletedAt,

@@ -145,7 +145,7 @@ void main() {
       expect(result.includesLogo, isTrue);
       expect(result.manifest.format, BackupManifest.currentFormat);
       expect(result.manifest.appVersion, '1.0.0+4');
-      expect(result.manifest.schemaVersion, 2);
+      expect(result.manifest.schemaVersion, AppDatabase.currentSchemaVersion);
       expect(result.manifest.logoEntry, 'assets/logo.png');
 
       final validated = await service.validateBackupFile(result.file);
@@ -363,7 +363,7 @@ void main() {
       final restoreResult = await service.restoreBackup(v1Zip);
 
       expect(restoreResult.migratedFromSchemaVersion, 1);
-      expect(restoreResult.currentSchemaVersion, 2);
+      expect(restoreResult.currentSchemaVersion, AppDatabase.currentSchemaVersion);
 
       final migratedProducts = await liveDb!.getAllProducts();
       expect(migratedProducts, hasLength(1));

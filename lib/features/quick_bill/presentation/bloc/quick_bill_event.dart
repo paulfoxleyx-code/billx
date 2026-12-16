@@ -43,6 +43,7 @@ class UpdateBillDiscountEvent extends QuickBillEvent {
 class ChangeProductQuantityEvent extends QuickBillEvent {
   final String productId;
   final int quantity;
+  final int? quantityMilli;
   final String? productName;
   final double? unitPrice;
   final bool? isService;
@@ -52,6 +53,7 @@ class ChangeProductQuantityEvent extends QuickBillEvent {
   const ChangeProductQuantityEvent({
     required this.productId,
     required this.quantity,
+    this.quantityMilli,
     this.productName,
     this.unitPrice,
     this.isService,
@@ -63,6 +65,7 @@ class ChangeProductQuantityEvent extends QuickBillEvent {
   List<Object?> get props => [
         productId,
         quantity,
+        quantityMilli,
         productName,
         unitPrice,
         isService,

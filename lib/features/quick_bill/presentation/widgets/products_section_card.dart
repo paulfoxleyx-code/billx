@@ -9,17 +9,23 @@ class ProductsSectionCard extends StatelessWidget {
   final List<BillProductItem> products;
   final VoidCallback? onAddChangeTap;
   final void Function(String productId, int newQuantity)? onQuantityChanged;
+  final void Function(String productId, int newQuantityMilli)?
+      onQuantityMilliChanged;
+  final void Function(BillProductItem item)? onQuantityTap;
 
   const ProductsSectionCard({
     super.key,
     required this.products,
     this.onAddChangeTap,
     this.onQuantityChanged,
+    this.onQuantityMilliChanged,
+    this.onQuantityTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final activeProducts = products.where((p) => p.quantity > 0).toList();
+    final activeProducts =
+        products.where((p) => p.effectiveQuantityMilli > 0).toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -169,24 +175,40 @@ class ProductsSectionCard extends StatelessWidget {
                                       icon: const Icon(Icons.remove),
                                       color: const Color(0xFF0F3E99),
                                       tooltip: 'Decrease ${product.name}',
-                                      onPressed: onQuantityChanged != null
-                                          ? () => onQuantityChanged!(
+                                      onPressed: onQuantityMilliChanged != null
+                                          ? () {
+                                              final next =
+                                                  product.effectiveQuantityMilli -
+                                                      1000;
+                                              onQuantityMilliChanged!(
                                                 product.id,
-                                                product.quantity - 1,
-                                              )
-                                          : null,
+                                                next < 0 ? 0 : next,
+                                              );
+                                            }
+                                          : (onQuantityChanged != null
+                                              ? () => onQuantityChanged!(
+                                                    product.id,
+                                                    product.quantity - 1,
+                                                  )
+                                              : null),
                                     ),
                                   ),
-                                  Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 4,
-                                    ),
-                                    child: Text(
-                                      '${product.quantity}',
-                                      style: const TextStyle(
-                                        fontSize: 12.5,
-                                        fontWeight: FontWeight.w700,
-                                        color: Color(0xFF0F3E99),
+                                  InkWell(
+                                    onTap: onQuantityTap != null
+                                        ? () => onQuantityTap!(product)
+                                        : null,
+                                    borderRadius: BorderRadius.circular(4),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 4,
+                                      ),
+                                      child: Text(
+                                        product.formattedQuantity,
+                                        style: const TextStyle(
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: Color(0xFF0F3E99),
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -199,12 +221,18 @@ class ProductsSectionCard extends StatelessWidget {
                                       icon: const Icon(Icons.add),
                                       color: const Color(0xFF0F3E99),
                                       tooltip: 'Increase ${product.name}',
-                                      onPressed: onQuantityChanged != null
-                                          ? () => onQuantityChanged!(
+                                      onPressed: onQuantityMilliChanged != null
+                                          ? () => onQuantityMilliChanged!(
                                                 product.id,
-                                                product.quantity + 1,
+                                                product.effectiveQuantityMilli +
+                                                    1000,
                                               )
-                                          : null,
+                                          : (onQuantityChanged != null
+                                              ? () => onQuantityChanged!(
+                                                    product.id,
+                                                    product.quantity + 1,
+                                                  )
+                                              : null),
                                     ),
                                   ),
                                 ],
