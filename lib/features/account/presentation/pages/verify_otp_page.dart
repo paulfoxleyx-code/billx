@@ -58,8 +58,7 @@ class _VerifyOtpPageState extends State<VerifyOtpPage> {
   @override
   void initState() {
     super.initState();
-    final resolvedInitialCode =
-        widget.initialCode ?? (AuthConfig.isDemoAuthEnabled ? '123456' : '');
+    final resolvedInitialCode = widget.initialCode ?? '';
     _codeController = TextEditingController(text: resolvedInitialCode);
     _secondsRemaining = widget.initialCountdownSeconds;
     _startCountdownTimer();
@@ -495,7 +494,7 @@ class _VerifyOtpPageState extends State<VerifyOtpPage> {
                   Icon(Icons.info_outline, size: 14, color: Color(0xFF2563EB)),
                   SizedBox(width: 6),
                   Text(
-                    'Demo OTP pre-filled: 123456',
+                    'Dummy OTP: 123456',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
@@ -517,7 +516,7 @@ class _VerifyOtpPageState extends State<VerifyOtpPage> {
               border: Border.all(color: const Color(0xFFFCA5A5), width: 1),
             ),
             child: const Text(
-              'OTP verification is disabled in offline release builds without a backend.',
+              'OTP verification is disabled because no backend or dummy OTP is enabled.',
               style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w600,

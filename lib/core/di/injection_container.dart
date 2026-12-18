@@ -56,10 +56,12 @@ import '../../features/invoice_preview/domain/usecases/share_invoice_usecase.dar
 import '../../features/invoice_preview/presentation/bloc/invoice_preview_bloc.dart';
 import '../../features/invoice_preview/presentation/bloc/invoice_preview_event.dart';
 import '../../features/products/data/datasources/barcode_catalog_datasource.dart';
+import '../../features/products/data/datasources/product_import_history_store.dart';
 import '../../features/products/data/datasources/products_local_datasource.dart';
 import '../../features/products/data/datasources/products_mock_datasource.dart';
 import '../../features/products/data/repositories/products_repository_impl.dart';
 import '../../features/products/domain/repositories/products_repository.dart';
+import '../../features/products/domain/services/product_excel_file_picker.dart';
 import '../../features/products/domain/usecases/add_product_usecase.dart';
 import '../../features/products/domain/usecases/adjust_stock_usecase.dart';
 import '../../features/products/domain/usecases/commit_cycle_count_usecase.dart';
@@ -71,7 +73,9 @@ import '../../features/products/domain/usecases/get_product_batches_usecase.dart
 import '../../features/products/domain/usecases/get_products_summary_usecase.dart';
 import '../../features/products/domain/usecases/get_products_usecase.dart';
 import '../../features/products/domain/usecases/get_stock_movements_usecase.dart';
+import '../../features/products/domain/usecases/import_products_from_excel_usecase.dart';
 import '../../features/products/domain/usecases/lookup_barcode_product_usecase.dart';
+import '../../features/products/domain/usecases/undo_product_excel_import_usecase.dart';
 import '../../features/products/domain/usecases/update_product_usecase.dart';
 import '../../features/products/presentation/bloc/barcode_labels_bloc.dart';
 import '../../features/products/presentation/bloc/barcode_labels_event.dart';
@@ -182,6 +186,8 @@ class InjectionContainer {
   static late GenerateBarcodeUseCase generateBarcodeUseCase;
   static late GenerateMissingBarcodesUseCase generateMissingBarcodesUseCase;
   static late LookupBarcodeProductUseCase lookupBarcodeProductUseCase;
+  static ProductImportHistoryStore? _productImportHistoryStoreOverride;
+  static ProductExcelFilePicker? _productExcelFilePickerOverride;
 
   // Parties & Customers
   static late PartiesDataSource partiesDataSource;
@@ -212,6 +218,7 @@ class InjectionContainer {
     if (_database != null || accountDataSource is AccountLocalDataSource) {
       await database.clearAllBusinessData();
     }
+    await productImportHistoryStore.clearAll();
   }
 
   // Device Security (PIN & Biometrics) & Local Backup
@@ -291,6 +298,8 @@ class InjectionContainer {
   }) {
     _isProductionMode = true;
     _sharedPreferences = sharedPreferences;
+    _productImportHistoryStoreOverride = null;
+    _productExcelFilePickerOverride = null;
     _catalogCategoriesDataSource = CatalogCategoriesDataSource(
       sharedPreferences: sharedPreferences,
     );
@@ -361,9 +370,14 @@ class InjectionContainer {
     PinStorageService? pinStorageServiceParam,
     BiometricAuthService? biometricAuthServiceParam,
     BackupService? backupServiceParam,
+    ProductImportHistoryStore? productImportHistoryStoreParam,
+    ProductExcelFilePicker? productExcelFilePickerParam,
   }) {
     _isProductionMode = false;
     _sharedPreferences = null;
+    _productImportHistoryStoreOverride =
+        productImportHistoryStoreParam ?? InMemoryProductImportHistoryStore();
+    _productExcelFilePickerOverride = productExcelFilePickerParam;
     _catalogCategoriesDataSource = CatalogCategoriesDataSource();
     _barcodeCatalogDataSource =
         barcodeCatalogDataSourceParam ?? BarcodeCatalogDataSource();
@@ -668,6 +682,41 @@ class InjectionContainer {
 
   static BackupManualSaver get backupManualSaver {
     return _backupManualSaverOverride ?? const BackupManualSaver();
+  }
+
+  static ProductImportHistoryStore get productImportHistoryStore {
+    return _productImportHistoryStoreOverride ??
+        SharedPrefsProductImportHistoryStore(
+          getSharedPreferences: _resolveSharedPreferences,
+        );
+  }
+
+  static ProductExcelFilePicker get productExcelFilePicker {
+    return _productExcelFilePickerOverride ?? const ProductExcelFilePicker();
+  }
+
+  static ImportProductsFromExcelUseCase
+      createImportProductsFromExcelUseCase() {
+    return ImportProductsFromExcelUseCase(
+      repository: productsRepository,
+      historyStore: productImportHistoryStore,
+    );
+  }
+
+  static UndoProductExcelImportUseCase createUndoProductExcelImportUseCase() {
+    return UndoProductExcelImportUseCase(
+      repository: productsRepository,
+      historyStore: productImportHistoryStore,
+    );
+  }
+
+  @visibleForTesting
+  static void setProductExcelImportOverrides({
+    ProductImportHistoryStore? historyStore,
+    ProductExcelFilePicker? filePicker,
+  }) {
+    _productImportHistoryStoreOverride = historyStore;
+    _productExcelFilePickerOverride = filePicker;
   }
 
   static Future<SharedPreferences> _resolveSharedPreferences() async {

@@ -95,11 +95,11 @@ class AccountLocalDataSource implements AccountDataSource {
     required String phoneNumber,
     required String otp,
   }) async {
-    // Release builds without a real backend must never fake authentication.
+    // Refuse verification when neither a real backend nor dummy OTP is enabled.
     if (AuthConfig.shouldDisableOtpVerification) {
       return false;
     }
-    // Without a backend, only debug/dev builds with DEMO_AUTH enabled allow the demo OTP.
+    // Without a backend, allow the dummy OTP when DEMO_AUTH is enabled.
     if (!AuthConfig.hasBackendAuth) {
       return AuthConfig.isDemoAuthEnabled && otp.trim() == '123456';
     }

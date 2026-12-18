@@ -10,6 +10,7 @@ import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/responsive_scaler.dart';
 import '../../../quick_bill/presentation/pages/add_products_page.dart';
 import '../../../products/presentation/pages/add_product_page.dart';
+import '../../../products/presentation/utils/product_excel_import_coordinator.dart';
 import '../../../dashboard/presentation/pages/main_navigation_shell.dart';
 import '../../../parties/presentation/pages/add_party_page.dart';
 import '../bloc/account_bloc.dart';
@@ -165,7 +166,41 @@ class SetupCompletePage extends StatelessWidget {
                 }
               },
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 10),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            key: const ValueKey('setup_complete_import_excel_btn'),
+            onPressed: () {
+              ProductExcelImportCoordinator.openImportPage(
+                context,
+                isServiceOverride: isServices,
+                defaultCategoryOverride: resolvedCategory.isNotEmpty
+                    ? resolvedCategory
+                    : null,
+              );
+            },
+            icon: const Icon(Icons.upload_file_outlined, size: 18),
+            label: Text(
+              isServices
+                  ? 'Or import services from Excel (.xlsx / .csv)'
+                  : 'Or import product list from Excel (.xlsx / .csv)',
+              style: const TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: 13.5,
+              ),
+            ),
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.primaryBlue,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              backgroundColor: const Color(0xFFEFF6FF),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
         const Divider(height: 1, thickness: 1, color: Color(0xFFF1F5F9)),
         const SizedBox(height: 16),
         _buildStepItem(

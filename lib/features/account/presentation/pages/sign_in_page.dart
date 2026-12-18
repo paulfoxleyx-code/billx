@@ -2,19 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl_phone_field/intl_phone_field.dart';
 
-import '../../../../core/config/auth_config.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/di/injection_container.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/responsive_scaler.dart';
-import '../../../dashboard/presentation/pages/main_navigation_shell.dart';
 import '../../domain/entities/country_tax_config.dart';
 import '../bloc/sign_in/sign_in_bloc.dart';
 import '../bloc/sign_in/sign_in_event.dart';
 import '../bloc/sign_in/sign_in_state.dart';
-import '../utils/onboarding_navigator.dart';
 import 'verify_otp_page.dart';
 
 /// Screen displaying the Sign In view (Screen 18)
@@ -88,7 +85,7 @@ class _SignInPageState extends State<SignInPage> {
     return BlocProvider.value(
       value: _signInBloc,
       child: BlocConsumer<SignInBloc, SignInState>(
-        listener: (context, state) async {
+        listener: (context, state) {
           if (state.isSuccess) {
             final rawText = _phoneController.text.trim();
             final String targetPhone;
@@ -107,33 +104,12 @@ class _SignInPageState extends State<SignInPage> {
 
             if (widget.onSendOtp != null) {
               widget.onSendOtp!(targetPhone);
-            } else if (AuthConfig.shouldSkipOtpInOfflineRelease) {
-              // Release builds without a backend skip fake OTP and continue
-              // straight to local session resolution.
-              final target =
-                  await OnboardingNavigator.completeAuthenticatedSignIn(
-                context: context,
-                verifiedPhoneNumber: targetPhone,
-                selectedCountry: matchedCountry.name,
-              );
-              if (!context.mounted) return;
-              if (target is MainNavigationShell) {
-                Navigator.of(context).pushAndRemoveUntil(
-                  MaterialPageRoute(builder: (_) => target),
-                  (route) => false,
-                );
-              } else {
-                Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => target),
-                );
-              }
             } else {
               Navigator.of(context).push(
                 MaterialPageRoute(
                   builder: (_) => VerifyOtpPage(
                     phoneNumber: targetPhone,
                     selectedCountry: matchedCountry.name,
-                    initialCode: AuthConfig.isDemoAuthEnabled ? '123456' : '',
                   ),
                 ),
               );
@@ -270,9 +246,7 @@ class _SignInPageState extends State<SignInPage> {
         ),
         const SizedBox(height: 6),
         Text(
-          AuthConfig.shouldSkipOtpInOfflineRelease
-              ? 'Offline mode active: no SMS OTP verification required on this device.'
-              : 'We will send a one-time code to verify your number.',
+          'We will send a one-time code to verify your number.',
           style: AppTextStyles.cardSubtitle.copyWith(
             fontSize: 14,
             color: const Color(0xFF64748B),
@@ -438,9 +412,7 @@ class _SignInPageState extends State<SignInPage> {
                       ),
                     )
                   : Text(
-                      AuthConfig.shouldSkipOtpInOfflineRelease
-                          ? 'Continue'
-                          : 'Send OTP',
+                      'Send OTP',
                       style: AppTextStyles.actionButtonText.copyWith(
                         color: Colors.white,
                         fontWeight: FontWeight.w700,

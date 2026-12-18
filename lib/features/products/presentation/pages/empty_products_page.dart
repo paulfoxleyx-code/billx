@@ -9,12 +9,14 @@ import '../../../../core/responsive/responsive_scaler.dart';
 import '../../../account/domain/entities/onboarding_preferences.dart';
 import '../../../account/presentation/bloc/account_bloc.dart';
 import '../../../account/presentation/bloc/account_state.dart';
+import '../utils/product_excel_import_coordinator.dart';
 import 'add_product_page.dart';
 
 /// Screen displaying the Empty Products view (Screen 23)
 /// with full responsive support for Mobile, Tablet, and Desktop.
 class EmptyProductsPage extends StatelessWidget {
   final VoidCallback? onAddProduct;
+  final VoidCallback? onImportExcel;
   final VoidCallback? onAvatarTap;
   final bool showBottomNav;
   final bool showHeader;
@@ -22,6 +24,7 @@ class EmptyProductsPage extends StatelessWidget {
   const EmptyProductsPage({
     super.key,
     this.onAddProduct,
+    this.onImportExcel,
     this.onAvatarTap,
     this.showBottomNav = false,
     this.showHeader = true,
@@ -246,6 +249,46 @@ class EmptyProductsPage extends StatelessWidget {
                 color: Colors.white,
                 fontWeight: FontWeight.w700,
                 fontSize: 15,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          width: double.infinity,
+          height: 50,
+          child: OutlinedButton.icon(
+            key: const ValueKey('empty_products_import_excel_btn'),
+            onPressed: onImportExcel ??
+                () {
+                  String? category;
+                  try {
+                    final accountState = context.read<AccountBloc>().state;
+                    if (accountState is AccountLoadedState &&
+                        accountState.preferences.businessCategory.isNotEmpty) {
+                      category = accountState.preferences.businessCategory;
+                    }
+                  } catch (_) {}
+                  ProductExcelImportCoordinator.openImportPage(
+                    context,
+                    isServiceOverride: isServices,
+                    defaultCategoryOverride: category,
+                  );
+                },
+            icon: const Icon(Icons.upload_file_outlined, size: 20),
+            label: Text(
+              isServices ? 'Import Services from Excel' : 'Import from Excel',
+              style: AppTextStyles.actionButtonText.copyWith(
+                color: AppColors.primaryBlue,
+                fontWeight: FontWeight.w700,
+                fontSize: 15,
+              ),
+            ),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.primaryBlue,
+              side: const BorderSide(color: AppColors.primaryBlue, width: 1.5),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
               ),
             ),
           ),

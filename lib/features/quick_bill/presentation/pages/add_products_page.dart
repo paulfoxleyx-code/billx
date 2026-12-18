@@ -32,6 +32,7 @@ import '../widgets/add_products_search_bar.dart';
 import '../widgets/custom_categories_sheet.dart';
 import '../widgets/decimal_quantity_dialog.dart';
 import '../../../products/presentation/pages/add_product_page.dart';
+import '../../../products/presentation/utils/product_excel_import_coordinator.dart';
 import 'category_products_page.dart';
 import 'quick_counter_bill_page.dart';
 
@@ -999,6 +1000,29 @@ class _AddProductsPageState extends State<AddProductsPage> {
               fontSize: 13,
               color: Color(0xFF64748B),
               height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 16),
+          OutlinedButton.icon(
+            key: const ValueKey('quick_bill_empty_import_excel_btn'),
+            onPressed: () {
+              ProductExcelImportCoordinator.openImportPage(
+                context,
+                isServiceOverride: isServices,
+                defaultCategoryOverride: _activeCategory,
+              );
+            },
+            icon: const Icon(Icons.upload_file_outlined, size: 18),
+            label: Text(
+              isServices ? 'Import Services from Excel' : 'Import from Excel',
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.primaryBlue,
+              side: const BorderSide(color: Color(0xFFBFDBFE)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
             ),
           ),
         ],

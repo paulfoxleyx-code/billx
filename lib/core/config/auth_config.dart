@@ -2,9 +2,9 @@ import 'package:flutter/foundation.dart';
 
 /// Compile-time authentication mode switches.
 ///
-/// Demo OTP (`123456`) is enabled by default in debug/dev builds unless
-/// disabled via `--dart-define=DEMO_AUTH=false` or `--dart-define=HAS_BACKEND_AUTH=true`.
-/// Release builds without a real backend must never fake SMS OTP verification.
+/// Dummy/demo OTP (`123456`) is enabled by default in all builds when no
+/// backend auth service is wired, unless disabled via `--dart-define=DEMO_AUTH=false`
+/// or `--dart-define=HAS_BACKEND_AUTH=true`.
 class AuthConfig {
   const AuthConfig._();
 
@@ -43,21 +43,20 @@ class AuthConfig {
   static bool get hasBackendAuth =>
       _hasBackendAuthOverride ?? hasBackendAuthFlag;
 
-  /// Demo OTP (`123456` pre-fill + badge) is active by default in debug builds
-  /// when no backend auth is wired (unless `--dart-define=DEMO_AUTH=false`).
-  /// Never enabled in release builds or when `HAS_BACKEND_AUTH=true`.
+  /// Dummy OTP (`123456`) is active when no backend auth is wired
+  /// (unless `--dart-define=DEMO_AUTH=false`).
+  /// Automatically suppressed when `HAS_BACKEND_AUTH=true`.
   static bool get isDemoAuthEnabled {
-    if (isReleaseBuild || hasBackendAuth) return false;
+    if (hasBackendAuth) return false;
     return _demoAuthOverride ?? demoAuthFlag;
   }
 
-  /// True in release builds compiled without a backend SMS/auth service:
-  /// sign-in skips fake OTP verification instead of pretending OTP succeeded.
-  static bool get shouldSkipOtpInOfflineRelease =>
-      isReleaseBuild && !hasBackendAuth;
+  /// Sign-in always proceeds through OTP verification (`VerifyOtpPage`)
+  /// using dummy OTP until a backend SMS/auth service is configured.
+  static bool get shouldSkipOtpInOfflineRelease => false;
 
-  /// True when interactive OTP submission must be refused/disabled rather than
-  /// accepting arbitrary codes.
+  /// True when interactive OTP submission must be refused/disabled because
+  /// neither a backend auth service nor dummy OTP is enabled.
   static bool get shouldDisableOtpVerification =>
-      isReleaseBuild && !hasBackendAuth;
+      !hasBackendAuth && !isDemoAuthEnabled;
 }

@@ -19,6 +19,7 @@ import '../widgets/product_list_tile.dart';
 import '../widgets/products_header.dart';
 import '../widgets/products_search_bar.dart';
 import '../widgets/products_valuation_hero.dart';
+import '../utils/product_excel_import_coordinator.dart';
 import 'add_product_page.dart';
 import 'barcode_labels_page.dart';
 import 'edit_product_page.dart';
@@ -51,11 +52,44 @@ class _ProductsPageState extends State<ProductsPage> {
   late final TextEditingController _searchController;
   String? _resolvedPatternKey;
   bool _categoryHasItemCode = true;
+  bool _hasExcelImportHistory = false;
 
   @override
   void initState() {
     super.initState();
     _searchController = TextEditingController();
+    _refreshExcelImportHistory();
+  }
+
+  Future<void> _refreshExcelImportHistory() async {
+    try {
+      final batches =
+          await InjectionContainer.productImportHistoryStore.getBatches();
+      if (!mounted) return;
+      final hasHistory = batches.isNotEmpty;
+      if (_hasExcelImportHistory != hasHistory) {
+        setState(() => _hasExcelImportHistory = hasHistory);
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _openExcelImportPage(BuildContext context) async {
+    await ProductExcelImportCoordinator.openImportPage(
+      context,
+      isServiceOverride: _isServices(context),
+      defaultCategoryOverride: _businessCategory(context),
+      onAfterChange: _refreshExcelImportHistory,
+    );
+    await _refreshExcelImportHistory();
+  }
+
+  Future<void> _openExcelHistorySheet(BuildContext context) async {
+    await ProductExcelImportCoordinator.openImportHistory(
+      context,
+      isService: _isServices(context),
+      onAfterChange: _refreshExcelImportHistory,
+    );
+    await _refreshExcelImportHistory();
   }
 
   @override
@@ -187,70 +221,131 @@ class _ProductsPageState extends State<ProductsPage> {
       },
     );
 
+    final Widget mainRow;
     if (!showInlineMenu || (!showBarcodeOption && !showStocktakeOption)) {
-      return addButton;
+      mainRow = addButton;
+    } else {
+      mainRow = Row(
+        children: [
+          Expanded(child: addButton),
+          const SizedBox(width: 8),
+          Container(
+            decoration: BoxDecoration(
+              color: AppColors.background,
+              borderRadius: AppDimensions.borderRadiusLarge,
+              border: Border.all(color: AppColors.cardBorder),
+            ),
+            child: PopupMenuButton<String>(
+              key: const ValueKey('products_barcode_menu_btn'),
+              tooltip: 'Product options',
+              icon: const Icon(
+                Icons.more_vert,
+                color: AppColors.textPrimary,
+              ),
+              onSelected: (value) {
+                if (value == 'print_barcode_labels') {
+                  _openBarcodeLabelsPage(context);
+                } else if (value == 'cycle_count') {
+                  _openStocktakePage(context, caps);
+                }
+              },
+              itemBuilder: (_) => [
+                if (showBarcodeOption)
+                  const PopupMenuItem<String>(
+                    value: 'print_barcode_labels',
+                    child: Row(
+                      children: [
+                        Icon(Icons.qr_code_2, size: 18),
+                        SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Print barcode labels',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                if (showStocktakeOption)
+                  const PopupMenuItem<String>(
+                    key: ValueKey('menu_cycle_count_item'),
+                    value: 'cycle_count',
+                    child: Row(
+                      children: [
+                        Icon(Icons.fact_check_outlined, size: 18),
+                        SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Physical stocktake',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      );
     }
 
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(child: addButton),
-        const SizedBox(width: 8),
-        Container(
-          decoration: BoxDecoration(
-            color: AppColors.background,
-            borderRadius: AppDimensions.borderRadiusLarge,
-            border: Border.all(color: AppColors.cardBorder),
-          ),
-          child: PopupMenuButton<String>(
-            key: const ValueKey('products_barcode_menu_btn'),
-            tooltip: 'Product options',
-            icon: const Icon(
-              Icons.more_vert,
-              color: AppColors.textPrimary,
+        mainRow,
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                key: const ValueKey('products_import_excel_btn'),
+                onPressed: () => _openExcelImportPage(context),
+                icon: const Icon(Icons.upload_file_outlined, size: 18),
+                label: const Text(
+                  'Import from Excel',
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
+                ),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.primaryBlue,
+                  backgroundColor: AppColors.background,
+                  side: const BorderSide(color: AppColors.cardBorder),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: AppDimensions.borderRadiusLarge,
+                  ),
+                ),
+              ),
             ),
-            onSelected: (value) {
-              if (value == 'print_barcode_labels') {
-                _openBarcodeLabelsPage(context);
-              } else if (value == 'cycle_count') {
-                _openStocktakePage(context, caps);
-              }
-            },
-            itemBuilder: (_) => [
-              if (showBarcodeOption)
-                const PopupMenuItem<String>(
-                  value: 'print_barcode_labels',
-                  child: Row(
-                    children: [
-                      Icon(Icons.qr_code_2, size: 18),
-                      SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Print barcode labels',
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
+            if (_hasExcelImportHistory) ...[
+              const SizedBox(width: 8),
+              OutlinedButton.icon(
+                key: const ValueKey('products_excel_history_btn'),
+                onPressed: () => _openExcelHistorySheet(context),
+                icon: const Icon(Icons.history, size: 18),
+                label: const Text(
+                  'Uploads',
+                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
+                ),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.textPrimary,
+                  backgroundColor: AppColors.background,
+                  side: const BorderSide(color: AppColors.cardBorder),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: AppDimensions.borderRadiusLarge,
                   ),
                 ),
-              if (showStocktakeOption)
-                const PopupMenuItem<String>(
-                  key: ValueKey('menu_cycle_count_item'),
-                  value: 'cycle_count',
-                  child: Row(
-                    children: [
-                      Icon(Icons.fact_check_outlined, size: 18),
-                      SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Physical stocktake',
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+              ),
             ],
-          ),
+          ],
         ),
       ],
     );
@@ -329,6 +424,7 @@ class _ProductsPageState extends State<ProductsPage> {
               if (widget.isZeroState || state.summary.totalProductsCount == 0 || state.allProducts.isEmpty) {
                 return EmptyProductsPage(
                   showHeader: widget.showHeader,
+                  onImportExcel: () => _openExcelImportPage(context),
                   onAddProduct: () {
                     final isServices = _isServices(context);
                     Navigator.of(context).push(
