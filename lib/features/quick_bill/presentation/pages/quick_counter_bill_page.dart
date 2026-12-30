@@ -689,8 +689,7 @@ class _QuickCounterBillPageState extends State<QuickCounterBillPage> {
   }
 
   Widget _buildCosmeticsAdvisorCard(BuildContext context) {
-    if (!CosmeticsFeatureGate.isActiveForContext(context, listen: true) ||
-        _cosmeticsAdvisors.isEmpty) {
+    if (!CosmeticsFeatureGate.isActiveForContext(context, listen: true)) {
       return const SizedBox.shrink();
     }
     return Padding(
@@ -730,31 +729,40 @@ class _QuickCounterBillPageState extends State<QuickCounterBillPage> {
               ],
             ),
             const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              children: [
-                ChoiceChip(
-                  label: const Text('Counter / None'),
-                  selected: _selectedAdvisor == null,
-                  onSelected: (_) => setState(() => _selectedAdvisor = null),
+            if (_cosmeticsAdvisors.isEmpty)
+              const Text(
+                'No beauty advisors added yet. Add advisors in Cosmetics Manager to tag counter sales.',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  color: AppColors.textSecondary,
                 ),
-                ..._cosmeticsAdvisors.map((advisor) {
-                  final selected = _selectedAdvisor?.id == advisor.id;
-                  return ChoiceChip(
-                    key: ValueKey('cosmetics_advisor_chip_${advisor.id}'),
-                    label: Text(advisor.name),
-                    selected: selected,
-                    selectedColor: const Color(0xFFBE185D).withValues(
-                      alpha: 0.14,
-                    ),
-                    onSelected: (_) => setState(
-                      () => _selectedAdvisor = selected ? null : advisor,
-                    ),
-                  );
-                }),
-              ],
-            ),
+              )
+            else
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  ChoiceChip(
+                    label: const Text('Counter / None'),
+                    selected: _selectedAdvisor == null,
+                    onSelected: (_) => setState(() => _selectedAdvisor = null),
+                  ),
+                  ..._cosmeticsAdvisors.map((advisor) {
+                    final selected = _selectedAdvisor?.id == advisor.id;
+                    return ChoiceChip(
+                      key: ValueKey('cosmetics_advisor_chip_${advisor.id}'),
+                      label: Text(advisor.name),
+                      selected: selected,
+                      selectedColor: const Color(0xFFBE185D).withValues(
+                        alpha: 0.14,
+                      ),
+                      onSelected: (_) => setState(
+                        () => _selectedAdvisor = selected ? null : advisor,
+                      ),
+                    );
+                  }),
+                ],
+              ),
           ],
         ),
       ),

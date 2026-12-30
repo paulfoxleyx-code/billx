@@ -24,8 +24,8 @@ class SendReminderPage extends StatefulWidget {
     required this.invoiceNumber,
     this.clientName = 'Client',
     this.clientPhone = '',
-    this.amount = '₹2,150',
-    this.dueDate = '24 Sep 2026',
+    this.amount = '',
+    this.dueDate = '',
     this.storeName,
   });
 

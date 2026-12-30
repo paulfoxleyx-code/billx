@@ -12,6 +12,8 @@ import 'package:billx/features/products/presentation/pages/product_details_page.
 import 'package:billx/features/products/presentation/pages/delete_product_page.dart';
 import 'package:billx/features/products/data/datasources/products_mock_datasource.dart';
 
+import 'fixtures/demo_test_fixtures.dart';
+
 void main() {
   const sampleProduct = ProductItem(
     id: 'prod_1',
@@ -24,13 +26,14 @@ void main() {
   );
 
   setUp(() {
-    ProductsMockDataSource.enableDemoProducts = true;
-    InjectionContainer.init();
+    InjectionContainer.init(
+      productsDataSourceParam: ProductsMockDataSource(
+        initialProducts: testStationeryProducts,
+      ),
+    );
   });
 
-  tearDown(() {
-    ProductsMockDataSource.enableDemoProducts = false;
-  });
+  tearDown(() {});
 
   testWidgets('EditProductPage renders properly on Mobile (390 x 844) matching Figma', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(390, 844);

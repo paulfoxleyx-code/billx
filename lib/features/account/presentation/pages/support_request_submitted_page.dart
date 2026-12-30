@@ -21,9 +21,9 @@ class SupportRequestSubmittedPage extends StatelessWidget {
   const SupportRequestSubmittedPage({
     super.key,
     this.email = '',
-    this.requestId = 'Request #SM-1048',
+    this.requestId = '',
     this.topic = 'Billing & payments',
-    this.date = '17 Sep 2026',
+    this.date = '',
     this.onDone,
     this.onBack,
     this.onAvatarTap,

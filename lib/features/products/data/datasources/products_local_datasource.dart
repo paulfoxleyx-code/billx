@@ -158,13 +158,23 @@ class ProductsLocalDataSource implements ProductsDataSource {
     BusinessType? businessType,
     String? category,
   }) {
+    // Merchant-scoped SQLite rows belong exclusively to this store. When a
+    // screen passes the store's onboarding businessType + businessCategory
+    // (e.g. 'Grocery & Supermarket' or 'Cosmetics & Beauty Store'), filter by
+    // product vs service mode rather than hiding Excel-imported items whose
+    // spreadsheet Category column holds aisle names like 'Snacks' or 'Skincare'.
+    if (businessType == BusinessType.services) {
+      return p.isService;
+    }
+    if (businessType == BusinessType.vendor) {
+      return !p.isService;
+    }
     if (category == null || category.trim().isEmpty || category.trim() == 'All') {
       return true;
     }
     final catKey = category.toLowerCase().trim();
     if (p.category.toLowerCase().trim() == catKey) return true;
     if ((p.subCategory?.toLowerCase().trim() ?? '') == catKey) return true;
-    if (businessType == BusinessType.services && p.isService) return true;
     return false;
   }
 

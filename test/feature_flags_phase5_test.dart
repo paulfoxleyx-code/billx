@@ -45,59 +45,32 @@ void main() {
 
   tearDown(() {
     FeatureFlags.resetTestOverrides();
-    DashboardMockDataSource.enableDemoRecentBills = false;
-    BillingMockDataSource.enableDemoInvoices = false;
-    PartiesMockDataSource.enableDemoParties = false;
-    ProductsMockDataSource.enableDemoProducts = false;
-    QuickBillMockDataSource.enableDemoLastSale = false;
   });
 
   group('Phase 5 FeatureFlags defaults and release locks', () {
-    test('all four experimental/demo flags default to false', () {
+    test('all experimental flags default to false and mock data sources start empty', () async {
       expect(FeatureFlags.enableSync, isFalse);
       expect(FeatureFlags.enableAiAssistant, isFalse);
       expect(FeatureFlags.enableUsbPrinting, isFalse);
-      expect(FeatureFlags.enableDemoData, isFalse);
+
+      expect(await DashboardMockDataSource().getRecentBills(), isEmpty);
+      expect(await BillingMockDataSource().getInvoices(), isEmpty);
+      expect(await PartiesMockDataSource().getParties(), isEmpty);
+      expect(await ProductsMockDataSource().getProducts(), isEmpty);
+      expect(QuickBillMockDataSource().getLastCompletedSale().products, isEmpty);
     });
 
-    test('release mode forces all feature flags and demo data toggles OFF', () {
+    test('release mode forces all experimental feature flags OFF', () {
       FeatureFlags.setTestOverrides(
         isReleaseOverride: true,
         enableSync: true,
         enableAiAssistant: true,
         enableUsbPrinting: true,
-        enableDemoData: true,
       );
-
-      DashboardMockDataSource.enableDemoRecentBills = true;
-      BillingMockDataSource.enableDemoInvoices = true;
-      PartiesMockDataSource.enableDemoParties = true;
-      ProductsMockDataSource.enableDemoProducts = true;
-      QuickBillMockDataSource.enableDemoLastSale = true;
 
       expect(FeatureFlags.enableSync, isFalse);
       expect(FeatureFlags.enableAiAssistant, isFalse);
       expect(FeatureFlags.enableUsbPrinting, isFalse);
-      expect(FeatureFlags.enableDemoData, isFalse);
-
-      expect(DashboardMockDataSource.enableDemoRecentBills, isFalse);
-      expect(BillingMockDataSource.enableDemoInvoices, isFalse);
-      expect(PartiesMockDataSource.enableDemoParties, isFalse);
-      expect(ProductsMockDataSource.enableDemoProducts, isFalse);
-      expect(QuickBillMockDataSource.enableDemoLastSale, isFalse);
-    });
-
-    test('ENABLE_DEMO_DATA turns on demo data toggles in debug only', () {
-      FeatureFlags.setTestOverrides(
-        isReleaseOverride: false,
-        enableDemoData: true,
-      );
-
-      expect(DashboardMockDataSource.enableDemoRecentBills, isTrue);
-      expect(BillingMockDataSource.enableDemoInvoices, isTrue);
-      expect(PartiesMockDataSource.enableDemoParties, isTrue);
-      expect(ProductsMockDataSource.enableDemoProducts, isTrue);
-      expect(QuickBillMockDataSource.enableDemoLastSale, isTrue);
     });
   });
 

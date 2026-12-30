@@ -1,4 +1,4 @@
-import '../../../../core/config/feature_flags.dart';
+import '../../../../core/utils/invoice_number_formatter.dart';
 import '../../../../core/utils/quantity_formatter.dart';
 
 import '../../domain/entities/customer_selection.dart';
@@ -32,64 +32,38 @@ abstract class QuickBillDataSource {
 }
 
 class QuickBillMockDataSource implements QuickBillDataSource {
-  static bool _enableDemoLastSale = false;
-
-  /// Controls whether demo last sale is returned if none has occurred.
-  /// Only active in debug/test builds; always false in release builds.
-  static bool get enableDemoLastSale =>
-      !FeatureFlags.isReleaseBuild &&
-      (_enableDemoLastSale || FeatureFlags.enableDemoData);
-  static set enableDemoLastSale(bool value) {
-    if (FeatureFlags.isReleaseBuild) return;
-    _enableDemoLastSale = value;
-  }
-
-  static final QuickBillDraft defaultLastSale = QuickBillDraftModel(
-    invoiceNumber: '#048',
-    date: DateTime(2026, 9, 17, 11, 42),
-    customer: const CustomerSelectionModel(
-      id: 'cust_001',
-      name: 'Kavya Traders',
-      description: 'Market Road, Irinjalakuda • GSTIN: 32ABCDE1234F1Z5',
-      isWalkIn: false,
-    ),
-    products: const [
-      BillProductItemModel(
-        id: 'prod_a4_paper',
-        name: 'A4 Copier Paper',
-        quantity: 5,
-        unitPrice: 400.0,
-        unit: 'pack',
-      ),
-      BillProductItemModel(
-        id: 'prod_pens',
-        name: 'Ballpoint Pens',
-        quantity: 10,
-        unitPrice: 100.0,
-        unit: 'box',
-      ),
-    ],
-    paymentMethod: PaymentMethodType.upi,
-    discount: 0.0,
-    gstPercentage: 18.0,
-  );
-
+  final QuickBillDraft? initialLastSale;
   QuickBillDraft? _lastCompletedSale;
 
-  QuickBillDraftModel _draft = QuickBillDraftModel(
-    invoiceNumber: 'INV-2026-049',
-    date: DateTime(2026, 9, 17),
-    customer: const CustomerSelectionModel(
-      id: 'cust_walkin',
-      name: 'Walk-in Customer',
-      description: 'No party selected • Cash sale',
-      isWalkIn: true,
-    ),
-    products: const [],
-    paymentMethod: PaymentMethodType.cash,
-    discount: 0.0,
-    gstPercentage: 18.0,
-  );
+  static String _defaultInvoiceNumber() {
+    final fy = InvoiceNumberFormatter.indiaFinancialYear(DateTime.now());
+    return InvoiceNumberFormatter.formatInvoiceNumber(
+      series: 'INV',
+      financialYear: fy,
+      sequence: 1,
+    );
+  }
+
+  QuickBillDraftModel _draft;
+
+  QuickBillMockDataSource({
+    this.initialLastSale,
+    QuickBillDraftModel? initialDraft,
+  }) : _draft = initialDraft ??
+            QuickBillDraftModel(
+              invoiceNumber: _defaultInvoiceNumber(),
+              date: DateTime.now(),
+              customer: const CustomerSelectionModel(
+                id: 'cust_walkin',
+                name: 'Walk-in Customer',
+                description: 'No party selected • Cash sale',
+                isWalkIn: true,
+              ),
+              products: const [],
+              paymentMethod: PaymentMethodType.cash,
+              discount: 0.0,
+              gstPercentage: 18.0,
+            );
 
   @override
   Future<QuickBillDraftModel> getDraftBill() async {
@@ -216,7 +190,7 @@ class QuickBillMockDataSource implements QuickBillDataSource {
 
   @override
   QuickBillDraft getLastCompletedSale() {
-    return _lastCompletedSale ?? (enableDemoLastSale ? defaultLastSale : _draft);
+    return _lastCompletedSale ?? initialLastSale ?? _draft;
   }
 
   @override
@@ -275,7 +249,7 @@ class QuickBillMockDataSource implements QuickBillDataSource {
     String? invoiceNumber,
   }) {
     _draft = QuickBillDraftModel(
-      invoiceNumber: invoiceNumber ?? 'INV-2026-049',
+      invoiceNumber: invoiceNumber ?? _defaultInvoiceNumber(),
       date: DateTime.now(),
       customer: const CustomerSelectionModel(
         id: 'cust_walkin',

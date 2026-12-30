@@ -12,16 +12,22 @@ import 'package:billx/features/quick_bill/presentation/pages/quick_counter_bill_
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'fixtures/demo_test_fixtures.dart';
 
 void main() {
   setUp(() {
-    ProductsMockDataSource.enableDemoProducts = true;
-    InjectionContainer.init();
+    InjectionContainer.init(
+      productsDataSourceParam: ProductsMockDataSource(
+        initialProducts: [
+          ...testSalonServices,
+          ...testGroceryProducts,
+          ...testElectronicsProducts,
+        ],
+      ),
+    );
   });
 
-  tearDown(() {
-    ProductsMockDataSource.enableDemoProducts = false;
-  });
+  tearDown(() {});
 
   Widget buildTestApp({
     BusinessType? initialBusinessType,
@@ -89,6 +95,12 @@ void main() {
         tester.view.physicalSize = const Size(390, 844);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
+
+        InjectionContainer.init(
+          productsDataSourceParam: ProductsMockDataSource(
+            initialProducts: testGroceryProducts,
+          ),
+        );
 
         await tester.pumpWidget(
           buildTestApp(
@@ -240,6 +252,12 @@ void main() {
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
 
+        InjectionContainer.init(
+          productsDataSourceParam: ProductsMockDataSource(
+            initialProducts: testElectronicsProducts,
+          ),
+        );
+
         await tester.pumpWidget(
           buildTestApp(
             initialBusinessType: BusinessType.vendor,
@@ -296,6 +314,11 @@ void main() {
         addTearDown(tester.view.resetPhysicalSize);
 
         final accountBloc = InjectionContainer.createAccountBloc();
+        InjectionContainer.init(
+          productsDataSourceParam: ProductsMockDataSource(
+            initialProducts: testElectronicsProducts,
+          ),
+        );
         accountBloc.add(
           const SavePreferencesEvent(
             OnboardingPreferences(

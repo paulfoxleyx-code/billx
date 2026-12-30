@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
@@ -605,9 +606,9 @@ class _InvoicePreviewPageState extends State<InvoicePreviewPage> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                const Text(
-                  'Date: 17 Sep 2026',
-                  style: TextStyle(
+                Text(
+                  'Date: ${DateFormat('d MMM yyyy').format(invoice.client.invoiceDate)}',
+                  style: const TextStyle(
                     fontSize: 11,
                     color: AppColors.textSecondary,
                   ),
@@ -988,9 +989,9 @@ class _InvoicePreviewPageState extends State<InvoicePreviewPage> {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      const Text(
-                        'Date: 17 Sep 2026',
-                        style: TextStyle(color: Colors.white70, fontSize: 12),
+                      Text(
+                        'Date: ${DateFormat('d MMM yyyy').format(invoice.client.invoiceDate)}',
+                        style: const TextStyle(color: Colors.white70, fontSize: 12),
                       ),
                     ],
                   ),

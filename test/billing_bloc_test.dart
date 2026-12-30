@@ -6,15 +6,19 @@ import 'package:billx/features/billing/presentation/bloc/billing_bloc.dart';
 import 'package:billx/features/billing/presentation/bloc/billing_event.dart';
 import 'package:billx/features/billing/presentation/bloc/billing_state.dart';
 
+import 'fixtures/demo_test_fixtures.dart';
+
 void main() {
   setUp(() {
-    BillingMockDataSource.enableDemoInvoices = true;
-    InjectionContainer.init();
+    InjectionContainer.init(
+      billingDataSourceParam: BillingMockDataSource(
+        initialInvoices: testBillingInvoices,
+        summaryOverride: testBillingSummary,
+      ),
+    );
   });
 
-  tearDown(() {
-    BillingMockDataSource.enableDemoInvoices = false;
-  });
+  tearDown(() {});
 
   group('BillingBloc Tests', () {
     test('initial state is BillingInitialState', () {

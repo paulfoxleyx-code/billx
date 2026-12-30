@@ -7,7 +7,6 @@ import 'package:billx/features/account/domain/entities/onboarding_preferences.da
 import 'package:billx/features/account/presentation/bloc/account_bloc.dart';
 import 'package:billx/features/account/presentation/bloc/account_event.dart';
 import 'package:billx/features/account/presentation/pages/select_business_type_page.dart';
-import 'package:billx/features/products/data/datasources/products_mock_datasource.dart';
 import 'package:billx/features/products/presentation/bloc/products_bloc.dart';
 import 'package:billx/features/products/presentation/pages/add_product_page.dart';
 import 'package:billx/features/quick_bill/data/datasources/catalog_categories_datasource.dart';
@@ -26,7 +25,6 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() async {
-    ProductsMockDataSource.enableDemoProducts = false;
     SharedPreferences.setMockInitialValues({});
     InjectionContainer.init();
     InjectionContainer.catalogCategoriesDataSource.resetCache();

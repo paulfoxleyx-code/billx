@@ -6,15 +6,16 @@ import 'package:billx/features/parties/presentation/bloc/parties_bloc.dart';
 import 'package:billx/features/parties/presentation/bloc/parties_event.dart';
 import 'package:billx/features/parties/presentation/bloc/parties_state.dart';
 
+import 'fixtures/demo_test_fixtures.dart';
+
 void main() {
   setUp(() {
-    PartiesMockDataSource.enableDemoParties = true;
-    InjectionContainer.init();
+    InjectionContainer.init(
+      partiesDataSourceParam: PartiesMockDataSource(initialParties: testParties),
+    );
   });
 
-  tearDown(() {
-    PartiesMockDataSource.enableDemoParties = false;
-  });
+  tearDown(() {});
 
   group('PartiesBloc Tests', () {
     test('initial state is PartiesInitialState', () {

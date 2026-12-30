@@ -11,7 +11,6 @@ import '../../data/services/invoice_pdf_service.dart';
 import '../../domain/entities/business_entity.dart';
 import '../../domain/entities/client_address.dart';
 import '../../domain/entities/invoice_detail.dart';
-import '../../domain/entities/invoice_line_item.dart';
 
 class DownloadDocumentPage extends StatefulWidget {
   final String invoiceNumber;
@@ -59,19 +58,12 @@ class _DownloadDocumentPageState extends State<DownloadDocumentPage> {
         address: 'Counter POS Sale',
         invoiceDate: DateTime.now(),
       ),
-      items: const [
-        InvoiceLineItem(
-          name: 'Counter Item',
-          quantity: 1,
-          rate: 24.0,
-          amount: 24.0,
-        ),
-      ],
-      subtotal: 24.0,
+      items: const [],
+      subtotal: 0.0,
       discount: 0.0,
       gstPercentage: 0.0,
       gstAmount: 0.0,
-      total: 24.0,
+      total: 0.0,
       isPaid: true,
       paymentMethod: 'UPI',
       paymentDate: DateTime.now(),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
 
 import '../../../../core/config/feature_flags.dart';
 import '../../../../core/constants/app_colors.dart';
@@ -1817,11 +1818,11 @@ class _ThermalPrinterSettingsPageState
                       '--------------------------------',
                       style: TextStyle(fontFamily: 'monospace', color: Colors.grey),
                     ),
-                    const Row(
+                    Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Expanded(child: Text('Inv: INV-PREVIEW', style: TextStyle(fontFamily: 'monospace', fontSize: 10))),
-                        Text('17/09/26 12:00', style: TextStyle(fontFamily: 'monospace', fontSize: 10)),
+                        const Expanded(child: Text('Inv: INV-PREVIEW', style: TextStyle(fontFamily: 'monospace', fontSize: 10))),
+                        Text(DateFormat('dd/MM/yy HH:mm').format(DateTime.now()), style: const TextStyle(fontFamily: 'monospace', fontSize: 10)),
                       ],
                     ),
                     const Align(

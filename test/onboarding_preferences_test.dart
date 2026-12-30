@@ -310,7 +310,7 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       expect(find.text('Receipt Preview (80mm Thermal Roll)'), findsOneWidget);
-      expect(find.text('*** ANANYA STORES ***'), findsOneWidget);
+      expect(find.text('*** YOUR STORE ***'), findsOneWidget);
 
       // Tap 58mm paper size
       await tester.scrollUntilVisible(

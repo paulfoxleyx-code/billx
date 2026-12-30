@@ -220,13 +220,21 @@ class InvoiceGroupList extends StatelessWidget {
 
   Map<String, List<InvoiceItem>> _groupInvoicesByDate(List<InvoiceItem> items) {
     final Map<String, List<InvoiceItem>> groups = {};
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final yesterday = today.subtract(const Duration(days: 1));
 
     for (final item in items) {
+      final itemDay = DateTime(
+        item.dateTime.year,
+        item.dateTime.month,
+        item.dateTime.day,
+      );
       final String groupKey;
-      if (item.dateTime.day == 17 && item.dateTime.month == 9) {
-        groupKey = 'Today · 17 September';
-      } else if (item.dateTime.day == 16 && item.dateTime.month == 9) {
-        groupKey = 'Yesterday · 16 September';
+      if (itemDay == today) {
+        groupKey = 'Today · ${DateFormat('d MMMM').format(item.dateTime)}';
+      } else if (itemDay == yesterday) {
+        groupKey = 'Yesterday · ${DateFormat('d MMMM').format(item.dateTime)}';
       } else {
         groupKey = DateFormat('d MMMM').format(item.dateTime);
       }

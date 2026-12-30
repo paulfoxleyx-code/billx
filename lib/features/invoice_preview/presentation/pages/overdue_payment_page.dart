@@ -168,7 +168,7 @@ class _OverduePaymentPageState extends State<OverduePaymentPage> {
         _buildFormField(
           label: 'Amount received',
           controller: _amountReceivedController,
-          hintText: 'e.g. ₹8,400.00',
+          hintText: 'Enter amount',
           keyboardType: TextInputType.number,
         ),
         const SizedBox(height: 20),
@@ -181,7 +181,7 @@ class _OverduePaymentPageState extends State<OverduePaymentPage> {
         _buildFormField(
           label: 'Payment date',
           controller: _paymentDateController,
-          hintText: 'e.g. 17 Sep 2026',
+          hintText: 'DD MMM YYYY',
         ),
         const SizedBox(height: 20),
         _buildFormField(

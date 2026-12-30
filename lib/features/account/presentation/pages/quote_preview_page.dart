@@ -127,7 +127,7 @@ class QuotePreviewPage extends StatelessWidget {
         const SizedBox(height: 18),
         Text('Prepared for $clientName', style: AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w500)),
         const SizedBox(height: 4),
-        Text('17 Sep 2026 · Valid until $validityText', style: AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w500)),
+        Text('${DateFormat('d MMM yyyy').format(DateTime.now())} · Valid until $validityText', style: AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w500)),
         const SizedBox(height: 20),
         ...items.map((item) => _item(item.name, item.detail, item.formattedTotal)),
         const SizedBox(height: 14),

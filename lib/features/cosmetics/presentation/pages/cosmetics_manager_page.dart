@@ -10,10 +10,6 @@ import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/screen_size.dart';
 import '../../../../core/utils/quantity_formatter.dart';
 import '../../../../core/widgets/common_app_bar.dart';
-import '../../../account/domain/entities/onboarding_preferences.dart';
-import '../../../account/presentation/bloc/account_bloc.dart';
-import '../../../account/presentation/bloc/account_event.dart';
-import '../../../account/presentation/bloc/account_state.dart';
 import '../../../dashboard/presentation/bloc/dashboard_bloc.dart';
 import '../../../dashboard/presentation/bloc/dashboard_event.dart';
 import '../../../parties/presentation/bloc/parties_bloc.dart';
@@ -24,7 +20,6 @@ import '../../../products/domain/entities/shrinkage_reason.dart';
 import '../../../products/presentation/bloc/products_bloc.dart';
 import '../../../products/presentation/bloc/products_event.dart';
 import '../../domain/entities/cosmetics_metadata.dart';
-import '../../domain/services/cosmetics_demo_seed_service.dart';
 
 /// Executive Senior Manager Control Center strictly gated to Cosmetics stores.
 /// Surfaces brand margins, category mix, batch expiry risk (30/60/90d) with
@@ -108,55 +103,6 @@ class _CosmeticsManagerPageState extends State<CosmeticsManagerPage> {
     try {
       context.read<DashboardBloc>().add(const LoadDashboardDataEvent());
     } catch (_) {}
-  }
-
-  Future<void> _seedDemoData() async {
-    if (_isBusy) return;
-    setState(() => _isBusy = true);
-    try {
-      try {
-        final accState = context.read<AccountBloc>().state;
-        if (accState is AccountLoadedState &&
-            !accState.preferences.inventoryCapabilitiesCustomized &&
-            CosmeticsFeatureGate.isActiveForPrefs(accState.preferences)) {
-          final recommended = InventoryCapabilities.defaultsFor(
-            businessType: BusinessType.vendor,
-            category: accState.preferences.businessCategory,
-          );
-          context.read<AccountBloc>().add(
-                SavePreferencesEvent(
-                  accState.preferences.copyWith(
-                    expiryAlertsEnabled: true,
-                    inventoryCapabilities: recommended,
-                  ),
-                ),
-              );
-        }
-      } catch (_) {}
-
-      final result = await CosmeticsDemoSeedService.seedDemoData(
-        productsRepository: InjectionContainer.productsRepository,
-        partiesRepository: InjectionContainer.partiesRepository,
-        metadataStore: InjectionContainer.cosmeticsMetadataStore,
-        dashboardRepository: InjectionContainer.dashboardRepository,
-      );
-
-      _syncBlocsAfterChange();
-      await _loadData();
-      if (!mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              'Demo ready: ${result.productsAdded} SKUs, ${result.partiesAdded} CRM customers & ${result.tagsAdded} advisor bills added.',
-            ),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-    } finally {
-      if (mounted) setState(() => _isBusy = false);
-    }
   }
 
   Future<void> _applyClearanceDiscount(ProductItem product) async {
@@ -243,7 +189,7 @@ class _CosmeticsManagerPageState extends State<CosmeticsManagerPage> {
                 controller: nameCtrl,
                 decoration: const InputDecoration(
                   labelText: 'Advisor Name',
-                  hintText: 'e.g. Kavya Menon',
+                  hintText: 'e.g. Beauty Advisor Name',
                 ),
               ),
               const SizedBox(height: 12),
@@ -449,8 +395,6 @@ class _CosmeticsManagerPageState extends State<CosmeticsManagerPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildTopDemoBanner(),
-          const SizedBox(height: 16),
           _buildKpiGrid(
             retailValue: stockRetailValue,
             costValue: stockCostValue,
@@ -487,78 +431,6 @@ class _CosmeticsManagerPageState extends State<CosmeticsManagerPage> {
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: maxWidth),
         child: listContent,
-      ),
-    );
-  }
-
-  Widget _buildTopDemoBanner() {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFFDF2F8), Color(0xFFFFF1F2)],
-        ),
-        borderRadius: AppDimensions.borderRadiusLarge,
-        border: Border.all(color: _accentBorder),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(9),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: _accentBorder),
-            ),
-            child: const Icon(
-              Icons.auto_awesome,
-              size: 20,
-              color: _accentRose,
-            ),
-          ),
-          const SizedBox(width: 12),
-          const Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Presentation Demo Control',
-                  style: TextStyle(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-                SizedBox(height: 2),
-                Text(
-                  'Populate 8 cosmetics SKUs, expiring batches, testers & beauty advisor sales.',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 10),
-          ElevatedButton(
-            key: const ValueKey('cosmetics_manager_seed_btn'),
-            onPressed: _isBusy ? null : _seedDemoData,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: _accentRose,
-              foregroundColor: Colors.white,
-              elevation: 0,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-            ),
-            child: const Text(
-              'Load Demo Data',
-              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -707,7 +579,7 @@ class _CosmeticsManagerPageState extends State<CosmeticsManagerPage> {
       title: 'Brand Performance & Margin',
       subtitle: 'Stock valuation, gross margin % & counter sales by brand',
       child: sorted.isEmpty
-          ? _emptySectionHint('No cosmetics SKUs yet. Load Demo Data or add products with Brand metadata.')
+          ? _emptySectionHint('No cosmetics SKUs yet. Add products with Brand metadata or import via Excel.')
           : Column(
               children: sorted.map((b) {
                 final avgM = b.marginCount > 0
@@ -1056,7 +928,7 @@ class _CosmeticsManagerPageState extends State<CosmeticsManagerPage> {
       key: const ValueKey('cosmetics_manager_testers_section'),
       icon: Icons.science_outlined,
       title: 'Counter Testers & Sample Spend',
-      subtitle: 'Tracks demo/tester stock removed from sellable inventory',
+      subtitle: 'Tracks tester units removed from sellable inventory',
       trailing: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
@@ -1147,8 +1019,12 @@ class _CosmeticsManagerPageState extends State<CosmeticsManagerPage> {
         label: const Text('Add Advisor'),
         style: TextButton.styleFrom(foregroundColor: _accentRose),
       ),
-      child: Column(
-        children: _advisors.map((advisor) {
+      child: _advisors.isEmpty
+          ? _emptySectionHint(
+              'No beauty advisors added yet. Tap Add Advisor to track counter commissions.',
+            )
+          : Column(
+              children: _advisors.map((advisor) {
           final perf = salesByAdvisor[advisor.name] ??
               (bills: 0, sales: 0.0, commission: 0.0);
           return Padding(

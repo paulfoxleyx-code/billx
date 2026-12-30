@@ -9,14 +9,14 @@ import 'package:billx/features/quick_bill/data/datasources/quick_bill_mock_datas
 import 'package:billx/main.dart';
 
 void main() {
-  setUp(() {
+  setUp(() async {
     InjectionContainer.init();
-    // Verify that demo toggles are FALSE by default for live users
-    expect(DashboardMockDataSource.enableDemoRecentBills, isFalse);
-    expect(BillingMockDataSource.enableDemoInvoices, isFalse);
-    expect(PartiesMockDataSource.enableDemoParties, isFalse);
-    expect(ProductsMockDataSource.enableDemoProducts, isFalse);
-    expect(QuickBillMockDataSource.enableDemoLastSale, isFalse);
+    // Verify all mock data sources start clean and empty with zero dummy data
+    expect(await DashboardMockDataSource().getRecentBills(), isEmpty);
+    expect(await BillingMockDataSource().getInvoices(), isEmpty);
+    expect(await PartiesMockDataSource().getParties(), isEmpty);
+    expect(await ProductsMockDataSource().getProducts(), isEmpty);
+    expect(QuickBillMockDataSource().getLastCompletedSale().products, isEmpty);
   });
 
   testWidgets('Live clean-slate mode: Dashboard shows ₹0, synced status, and no recent bills',

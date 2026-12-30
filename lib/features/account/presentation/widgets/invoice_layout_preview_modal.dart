@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
@@ -282,19 +283,19 @@ class InvoiceLayoutPreviewModal extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 const Text(
-                  'Invoice #: INV-001',
+                  'Invoice #: INV-PREVIEW',
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
                 ),
-                const Text(
-                  'Date: 23 Sep 2026',
-                  style: TextStyle(
+                Text(
+                  'Date: ${DateFormat('d MMM yyyy').format(DateTime.now())}',
+                  style: const TextStyle(
                     color: AppColors.textSecondary,
                     fontSize: 11,
                   ),
                 ),
-                const Text(
-                  'Due: 30 Sep 2026',
-                  style: TextStyle(
+                Text(
+                  'Due: ${DateFormat('d MMM yyyy').format(DateTime.now().add(const Duration(days: 7)))}',
+                  style: const TextStyle(
                     color: AppColors.textSecondary,
                     fontSize: 11,
                   ),
@@ -473,9 +474,9 @@ class InvoiceLayoutPreviewModal extends StatelessWidget {
             const SizedBox(width: 8),
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
-              children: const [
-                Text(
-                  'INV-2026-089',
+              children: [
+                const Text(
+                  'INV-PREVIEW',
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 13,
@@ -483,8 +484,8 @@ class InvoiceLayoutPreviewModal extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  '23-09-2026',
-                  style: TextStyle(
+                  DateFormat('dd-MM-yyyy').format(DateTime.now()),
+                  style: const TextStyle(
                     fontSize: 10,
                     color: AppColors.textSecondary,
                   ),
@@ -500,17 +501,17 @@ class InvoiceLayoutPreviewModal extends StatelessWidget {
         // Compact Customer Bar
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: const [
-            Expanded(
+          children: [
+            const Expanded(
               child: Text(
                 'To: Client / Customer Name',
                 style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
               ),
             ),
-            SizedBox(width: 8),
+            const SizedBox(width: 8),
             Text(
-              'Due: 30-09-2026',
-              style: TextStyle(fontSize: 10, color: AppColors.textSecondary),
+              'Due: ${DateFormat('dd-MM-yyyy').format(DateTime.now().add(const Duration(days: 7)))}',
+              style: const TextStyle(fontSize: 10, color: AppColors.textSecondary),
             ),
           ],
         ),
@@ -638,7 +639,7 @@ class InvoiceLayoutPreviewModal extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    '23 Sep 2026',
+                    DateFormat('d MMM yyyy').format(DateTime.now()),
                     style: TextStyle(
                       color: Colors.white.withValues(alpha: 0.8),
                       fontSize: 10,
@@ -703,8 +704,8 @@ class InvoiceLayoutPreviewModal extends StatelessWidget {
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const [
-                    Text(
+                  children: [
+                    const Text(
                       'PAYMENT DUE',
                       style: TextStyle(
                         fontSize: 9,
@@ -712,8 +713,8 @@ class InvoiceLayoutPreviewModal extends StatelessWidget {
                         color: AppColors.primaryBlue,
                       ),
                     ),
-                    SizedBox(height: 3),
-                    Text(
+                    const SizedBox(height: 3),
+                    const Text(
                       '₹5,291.12',
                       style: TextStyle(
                         fontSize: 14,
@@ -722,8 +723,8 @@ class InvoiceLayoutPreviewModal extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      'Due Date: 30 Sep 2026',
-                      style: TextStyle(
+                      'Due Date: ${DateFormat('d MMM yyyy').format(DateTime.now().add(const Duration(days: 7)))}',
+                      style: const TextStyle(
                         fontSize: 10,
                         color: AppColors.textSecondary,
                       ),

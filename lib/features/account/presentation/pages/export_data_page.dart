@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
@@ -57,6 +58,10 @@ class _ExportDataPageState extends State<ExportDataPage> {
   }
 
   Widget _buildContent({required bool isDesktop, bool showHeader = true}) {
+    final now = DateTime.now();
+    final fyStartYear = now.month >= 4 ? now.year : now.year - 1;
+    final fromDate = DateFormat('dd MMM yyyy').format(DateTime(fyStartYear, 4, 1));
+    final toDate = DateFormat('dd MMM yyyy').format(now);
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(isDesktop ? 32 : 20, 18, isDesktop ? 32 : 20, 24),
       child: Column(
@@ -69,9 +74,9 @@ class _ExportDataPageState extends State<ExportDataPage> {
           _fieldLabel('Record type'),
           _field('Invoices, products & parties'),
           _fieldLabel('From'),
-          _field('01 Apr 2026'),
+          _field(fromDate),
           _fieldLabel('To'),
-          _field('17 Sep 2026'),
+          _field(toDate),
           _fieldLabel('Format'),
           _field('CSV spreadsheet'),
           const SizedBox(height: 2),

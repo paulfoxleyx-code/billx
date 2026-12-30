@@ -384,9 +384,7 @@ void main() {
     expect(find.text('This device'), findsOneWidget);
     expect(find.text('Android · Last active now'), findsOneWidget);
     expect(find.text('Current'), findsOneWidget);
-    expect(find.text('Web session'), findsOneWidget);
-    expect(find.text('Chrome · Last active 16 Sep'), findsOneWidget);
-    expect(find.text('Sign out'), findsOneWidget);
+    expect(find.text('Web session'), findsNothing);
     expect(find.text('Save Settings'), findsNothing);
 
     await tester.pageBack();
@@ -400,7 +398,7 @@ void main() {
     expect(find.text('Keep your records available'), findsOneWidget);
     expect(find.text('Up to date'), findsOneWidget);
     expect(find.text('Last synced just now'), findsOneWidget);
-    expect(find.text('17 Sep 2026 · 12:10 PM'), findsOneWidget);
+    expect(find.text('Local backup ready'), findsOneWidget);
     expect(find.text('Automatic sync'), findsOneWidget);
     expect(find.text('Sync changes when internet is available'), findsOneWidget);
     expect(find.text('Wi‑Fi only'), findsOneWidget);

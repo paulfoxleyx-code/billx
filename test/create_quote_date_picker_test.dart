@@ -26,8 +26,8 @@ void main() {
 
     expect(find.text('Create Quote'), findsOneWidget);
     expect(find.text('Valid until'), findsOneWidget);
-    // Shows the formatted date string instead of a plain text field
-    expect(find.text('24 Sep 2026'), findsOneWidget);
+    // Shows the placeholder prompt instead of a hardcoded dummy date
+    expect(find.text('Select validity date'), findsOneWidget);
     expect(find.byIcon(Icons.calendar_today_outlined), findsOneWidget);
   });
 
@@ -37,7 +37,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Tap on the Valid until date picker field
-    await tester.tap(find.text('24 Sep 2026'));
+    await tester.tap(find.text('Select validity date'));
     await tester.pumpAndSettle();
 
     // Verify DatePickerDialog appears

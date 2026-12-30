@@ -8,15 +8,16 @@ import 'package:billx/features/parties/presentation/bloc/parties_bloc.dart';
 import 'package:billx/features/parties/presentation/bloc/parties_state.dart';
 import 'package:billx/features/parties/presentation/pages/add_party_page.dart';
 
+import 'fixtures/demo_test_fixtures.dart';
+
 void main() {
   setUp(() {
-    PartiesMockDataSource.enableDemoParties = true;
-    InjectionContainer.init();
+    InjectionContainer.init(
+      partiesDataSourceParam: PartiesMockDataSource(initialParties: testParties),
+    );
   });
 
-  tearDown(() {
-    PartiesMockDataSource.enableDemoParties = false;
-  });
+  tearDown(() {});
 
   testWidgets('AddPartyPage renders properly on Mobile (390 x 844) matching Figma', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(390, 844);

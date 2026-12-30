@@ -7,15 +7,18 @@ import 'package:billx/features/products/data/datasources/products_mock_datasourc
 import 'package:billx/features/products/presentation/bloc/products_bloc.dart';
 import 'package:billx/features/products/presentation/pages/products_page.dart';
 
+import 'fixtures/demo_test_fixtures.dart';
+
 void main() {
   setUp(() {
-    ProductsMockDataSource.enableDemoProducts = true;
-    InjectionContainer.init();
+    InjectionContainer.init(
+      productsDataSourceParam: ProductsMockDataSource(
+        initialProducts: testStationeryProducts,
+      ),
+    );
   });
 
-  tearDown(() {
-    ProductsMockDataSource.enableDemoProducts = false;
-  });
+  tearDown(() {});
 
   testWidgets('ProductsPage renders properly on Mobile (390 x 844)', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(390, 844);

@@ -7,27 +7,6 @@ import '../../domain/entities/cosmetics_metadata.dart';
 /// Persists Cosmetics-only senior-manager metadata (brand/shade/tester fields,
 /// customer skin/shade profiles, Beauty Advisors, and tester issuance logs).
 abstract class CosmeticsMetadataStore {
-  static const List<CosmeticsAdvisor> defaultAdvisors = [
-    CosmeticsAdvisor(
-      id: 'adv_ananya',
-      name: 'Ananya Sharma',
-      specialty: 'Skincare Expert',
-      commissionPercent: 3.5,
-    ),
-    CosmeticsAdvisor(
-      id: 'adv_riya',
-      name: 'Riya Verma',
-      specialty: 'Makeup Artist',
-      commissionPercent: 4.0,
-    ),
-    CosmeticsAdvisor(
-      id: 'adv_meera',
-      name: 'Meera Nair',
-      specialty: 'Fragrance Specialist',
-      commissionPercent: 3.0,
-    ),
-  ];
-
   Future<Map<String, CosmeticsProductMeta>> getAllProductMetas();
   Future<CosmeticsProductMeta?> getProductMeta(String productId);
   Future<void> saveProductMeta(CosmeticsProductMeta meta);
@@ -56,8 +35,7 @@ abstract class CosmeticsMetadataStore {
 class InMemoryCosmeticsMetadataStore implements CosmeticsMetadataStore {
   final Map<String, CosmeticsProductMeta> _productMetas = {};
   final Map<String, CosmeticsPartyProfile> _partyProfiles = {};
-  final List<CosmeticsAdvisor> _advisors =
-      List<CosmeticsAdvisor>.from(CosmeticsMetadataStore.defaultAdvisors);
+  final List<CosmeticsAdvisor> _advisors = [];
   final List<CosmeticsInvoiceTag> _invoiceTags = [];
   final List<CosmeticsTesterLog> _testerLogs = [];
 
@@ -142,9 +120,7 @@ class InMemoryCosmeticsMetadataStore implements CosmeticsMetadataStore {
     _partyProfiles.clear();
     _invoiceTags.clear();
     _testerLogs.clear();
-    _advisors
-      ..clear()
-      ..addAll(CosmeticsMetadataStore.defaultAdvisors);
+    _advisors.clear();
   }
 }
 
@@ -295,18 +271,16 @@ class SharedPrefsCosmeticsMetadataStore implements CosmeticsMetadataStore {
     if (prefs == null) return _memoryFallback.getAdvisors();
     final raw = prefs.getString(_keyAdvisors);
     if (raw == null || raw.trim().isEmpty) {
-      return List.unmodifiable(CosmeticsMetadataStore.defaultAdvisors);
+      return const [];
     }
     try {
       final list = jsonDecode(raw) as List<dynamic>;
       final parsed = list
           .map((e) => CosmeticsAdvisor.fromJson(e as Map<String, dynamic>))
           .toList();
-      return parsed.isEmpty
-          ? List.unmodifiable(CosmeticsMetadataStore.defaultAdvisors)
-          : List.unmodifiable(parsed);
+      return List.unmodifiable(parsed);
     } catch (_) {
-      return List.unmodifiable(CosmeticsMetadataStore.defaultAdvisors);
+      return const [];
     }
   }
 

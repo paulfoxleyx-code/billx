@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
@@ -19,7 +20,7 @@ class RecordPaymentPage extends StatefulWidget {
     super.key,
     required this.invoiceNumber,
     this.clientName = '',
-    this.outstandingBalance = 2150.0,
+    this.outstandingBalance = 0.0,
   });
 
   @override
@@ -168,10 +169,7 @@ class _RecordPaymentPageState extends State<RecordPaymentPage> {
     final cleaned = _amountController.text.replaceAll(RegExp(r'[^0-9.]'), '');
     final parsed = double.tryParse(cleaned);
     if (parsed != null && parsed > 0) return parsed;
-    if ((widget.outstandingBalance - 2150.0).abs() < 0.01) {
-      return 1000.0;
-    }
-    return widget.outstandingBalance > 0 ? widget.outstandingBalance : 1000.0;
+    return widget.outstandingBalance > 0 ? widget.outstandingBalance : 0.0;
   }
 
   String get _resolvedMethod {
@@ -207,7 +205,7 @@ class _RecordPaymentPageState extends State<RecordPaymentPage> {
           onChanged: (_) => setState(() {}),
           onSubmitted: (_) => FocusScope.of(context).nextFocus(),
           decoration: InputDecoration(
-            hintText: 'e.g. ₹1,000.00',
+            hintText: 'Enter amount',
             hintStyle: AppTextStyles.cardSubtitle.copyWith(fontSize: 15),
             filled: true,
             fillColor: AppColors.background,
@@ -284,10 +282,10 @@ class _RecordPaymentPageState extends State<RecordPaymentPage> {
         ),
         const SizedBox(height: 18),
         _fieldLabel('Payment date'),
-        _textField(_dateController, 'e.g. 17 Sep 2026', hasBackground: true),
+        _textField(_dateController, 'DD MMM YYYY', hasBackground: true),
         const SizedBox(height: 18),
         _fieldLabel('Reference number'),
-        _textField(_referenceController, 'e.g. UPI-170926-1047 (optional)', hasBackground: true),
+        _textField(_referenceController, 'Transaction reference (optional)', hasBackground: true),
         const SizedBox(height: 18),
         _fieldLabel('Notes'),
         _textField(
@@ -381,7 +379,7 @@ class _RecordPaymentPageState extends State<RecordPaymentPage> {
     final method = _resolvedMethod;
     final dateText = _dateController.text.trim().isNotEmpty
         ? _dateController.text.trim()
-        : '17 Sep 2026';
+        : DateFormat('d MMM yyyy').format(DateTime.now());
 
     final saved = await InjectionContainer.paymentHistoryRepository
         .recordInvoicePayment(

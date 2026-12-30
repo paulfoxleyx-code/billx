@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -15,7 +15,6 @@ import '../../data/services/invoice_pdf_service.dart';
 import '../../domain/entities/business_entity.dart';
 import '../../domain/entities/client_address.dart';
 import '../../domain/entities/invoice_detail.dart';
-import '../../domain/entities/invoice_line_item.dart';
 import 'download_document_page.dart';
 
 /// Screen displayed when user taps "Share Invoice".
@@ -87,14 +86,7 @@ class _ShareDocumentPageState extends State<ShareDocumentPage> {
         address: 'Counter POS Sale',
         invoiceDate: now,
       ),
-      items: const [
-        InvoiceLineItem(
-          name: 'Item 1',
-          quantity: 1,
-          rate: 0.0,
-          amount: 0.0,
-        ),
-      ],
+      items: const [],
       subtotal: 0.00,
       discount: 0.00,
       gstPercentage: 0.0,

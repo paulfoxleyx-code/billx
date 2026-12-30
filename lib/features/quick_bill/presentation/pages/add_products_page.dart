@@ -168,11 +168,9 @@ class _AddProductsPageState extends State<AddProductsPage> {
           explicitFlag: widget.isCustomCategory ?? accCustomFlag,
         );
       });
-      context.read<ProductsBloc>().add(
-        LoadProductsEvent(
-          businessType: bType,
-          category: category,
-        ),
+      _reloadProductsForBilling(
+        businessType: bType,
+        category: category,
       );
       _loadCatalogData();
       return;
@@ -204,11 +202,9 @@ class _AddProductsPageState extends State<AddProductsPage> {
                 : (widget.isCustomCategory ?? prefs.isCustomCategory),
           );
         });
-        context.read<ProductsBloc>().add(
-          LoadProductsEvent(
-            businessType: bType,
-            category: category,
-          ),
+        _reloadProductsForBilling(
+          businessType: bType,
+          category: category,
         );
         _loadCatalogData();
         return;
@@ -317,11 +313,9 @@ class _AddProductsPageState extends State<AddProductsPage> {
     );
 
     if (result != null && mounted) {
-      context.read<ProductsBloc>().add(
-        LoadProductsEvent(
-          businessType: _activeBusinessType,
-          category: _activeCategory,
-        ),
+      _reloadProductsForBilling(
+        businessType: _activeBusinessType,
+        category: _activeCategory,
       );
     }
   }
@@ -811,11 +805,9 @@ class _AddProductsPageState extends State<AddProductsPage> {
                                 explicitFlag: cat == 'Other' ? true : null,
                               );
                             });
-                            context.read<ProductsBloc>().add(
-                              LoadProductsEvent(
-                                businessType: _activeBusinessType,
-                                category: cat,
-                              ),
+                            _reloadProductsForBilling(
+                              businessType: _activeBusinessType,
+                              category: cat,
                             );
                             _loadCatalogData();
                           }
@@ -1010,6 +1002,11 @@ class _AddProductsPageState extends State<AddProductsPage> {
                 context,
                 isServiceOverride: isServices,
                 defaultCategoryOverride: _activeCategory,
+                onAfterChange: () {
+                  if (mounted && _searchController.text.isNotEmpty) {
+                    setState(() => _searchController.clear());
+                  }
+                },
               );
             },
             icon: const Icon(Icons.upload_file_outlined, size: 18),
@@ -1394,6 +1391,22 @@ class _AddProductsPageState extends State<AddProductsPage> {
     );
   }
 
+  void _reloadProductsForBilling({
+    required BusinessType businessType,
+    required String category,
+  }) {
+    context.read<ProductsBloc>().add(const LoadProductsEvent());
+  }
+
+  List<ProductItem> _visibleProducts(
+    ProductsLoadedState productsState,
+    bool isServices,
+  ) {
+    return productsState.filteredProducts
+        .where((p) => p.isService == isServices)
+        .toList(growable: false);
+  }
+
   // ─── Mobile View ─────────────────────────────────────────────────────────
   Widget _buildMobileView(
     BuildContext context,
@@ -1409,6 +1422,7 @@ class _AddProductsPageState extends State<AddProductsPage> {
     );
     final isServices = _activeBusinessType == BusinessType.services;
     final isSearching = _searchController.text.trim().isNotEmpty;
+    final visibleProducts = _visibleProducts(productsState, isServices);
 
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -1418,19 +1432,19 @@ class _AddProductsPageState extends State<AddProductsPage> {
         children: [
           _buildTopControls(context, billState, selectedCount, productsState),
           if (isSearching) ...[
-            if (productsState.filteredProducts.isEmpty)
+            if (visibleProducts.isEmpty)
               _buildSearchEmptyState(
                 context,
                 _searchController.text.trim(),
                 isServices,
               )
             else if (isServices)
-              _buildServiceList(context, draft, productsState.filteredProducts)
+              _buildServiceList(context, draft, visibleProducts)
             else
               _buildProductGrid(
                 context,
                 draft,
-                productsState.filteredProducts,
+                visibleProducts,
                 2,
               ),
           ] else ...[
@@ -1467,7 +1481,7 @@ class _AddProductsPageState extends State<AddProductsPage> {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  '${productsState.filteredProducts.length} items',
+                  '${visibleProducts.length} items',
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
@@ -1477,15 +1491,15 @@ class _AddProductsPageState extends State<AddProductsPage> {
               ],
             ),
             const SizedBox(height: 12),
-            if (productsState.filteredProducts.isEmpty)
+            if (visibleProducts.isEmpty)
               _buildEmptyProductsState(context, isServices)
             else if (isServices)
-              _buildServiceList(context, draft, productsState.filteredProducts)
+              _buildServiceList(context, draft, visibleProducts)
             else
               _buildProductGrid(
                 context,
                 draft,
-                productsState.filteredProducts,
+                visibleProducts,
                 2,
               ),
           ],
@@ -1505,6 +1519,7 @@ class _AddProductsPageState extends State<AddProductsPage> {
     bool isSearching,
   ) {
     final draft = billState.draft;
+    final visibleProducts = _visibleProducts(productsState, isServices);
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: AppDimensions.screenPaddingTablet.copyWith(bottom: 90),
@@ -1528,7 +1543,7 @@ class _AddProductsPageState extends State<AddProductsPage> {
                 productsState,
               ),
               if (isSearching) ...[
-                if (productsState.filteredProducts.isEmpty)
+                if (visibleProducts.isEmpty)
                   _buildSearchEmptyState(
                     context,
                     _searchController.text.trim(),
@@ -1538,13 +1553,13 @@ class _AddProductsPageState extends State<AddProductsPage> {
                   _buildServiceList(
                     context,
                     draft,
-                    productsState.filteredProducts,
+                    visibleProducts,
                   )
                 else
                   _buildProductGrid(
                     context,
                     draft,
-                    productsState.filteredProducts,
+                    visibleProducts,
                     2,
                   ),
               ] else ...[
@@ -1576,7 +1591,7 @@ class _AddProductsPageState extends State<AddProductsPage> {
                     ),
                     const SizedBox(width: 8),
                     Text(
-                      '${productsState.filteredProducts.length} items',
+                      '${visibleProducts.length} items',
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
@@ -1586,19 +1601,19 @@ class _AddProductsPageState extends State<AddProductsPage> {
                   ],
                 ),
                 const SizedBox(height: 12),
-                if (productsState.filteredProducts.isEmpty)
+                if (visibleProducts.isEmpty)
                   _buildEmptyProductsState(context, isServices)
                 else if (isServices)
                   _buildServiceList(
                     context,
                     draft,
-                    productsState.filteredProducts,
+                    visibleProducts,
                   )
                 else
                   _buildProductGrid(
                     context,
                     draft,
-                    productsState.filteredProducts,
+                    visibleProducts,
                     2,
                   ),
               ],
@@ -1620,6 +1635,7 @@ class _AddProductsPageState extends State<AddProductsPage> {
     bool isSearching,
   ) {
     final draft = billState.draft;
+    final visibleProducts = _visibleProducts(productsState, isServices);
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 90),
@@ -1652,7 +1668,7 @@ class _AddProductsPageState extends State<AddProductsPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Search Results (${productsState.filteredProducts.length})',
+                      'Search Results (${visibleProducts.length})',
                       style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
@@ -1660,7 +1676,7 @@ class _AddProductsPageState extends State<AddProductsPage> {
                       ),
                     ),
                     const SizedBox(height: 14),
-                    if (productsState.filteredProducts.isEmpty)
+                    if (visibleProducts.isEmpty)
                       _buildSearchEmptyState(
                         context,
                         _searchController.text.trim(),
@@ -1670,13 +1686,13 @@ class _AddProductsPageState extends State<AddProductsPage> {
                       _buildServiceList(
                         context,
                         draft,
-                        productsState.filteredProducts,
+                        visibleProducts,
                       )
                     else
                       _buildProductGrid(
                         context,
                         draft,
-                        productsState.filteredProducts,
+                        visibleProducts,
                         3,
                       ),
                   ],
@@ -1749,7 +1765,7 @@ class _AddProductsPageState extends State<AddProductsPage> {
                               ),
                               const SizedBox(width: 8),
                               Text(
-                                '${productsState.filteredProducts.length} items',
+                                '${visibleProducts.length} items',
                                 style: const TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
@@ -1759,19 +1775,19 @@ class _AddProductsPageState extends State<AddProductsPage> {
                             ],
                           ),
                           const SizedBox(height: 14),
-                          if (productsState.filteredProducts.isEmpty)
+                          if (visibleProducts.isEmpty)
                             _buildEmptyProductsState(context, isServices)
                           else if (isServices)
                             _buildServiceList(
                               context,
                               draft,
-                              productsState.filteredProducts,
+                              visibleProducts,
                             )
                           else
                             _buildProductGrid(
                               context,
                               draft,
-                              productsState.filteredProducts,
+                              visibleProducts,
                               2,
                             ),
                         ],

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import '../../../../core/di/injection_container.dart';
 import '../../../billing/domain/entities/payment_transaction_record.dart';
 import '../../../billing/presentation/pages/payment_details_page.dart';
@@ -318,12 +319,18 @@ class InvoiceDetailsPage extends StatelessWidget {
     final total = _asCurrencyValue(invoice is Map ? invoice['total'] : invoice.total);
     final clientName = invoice is Map ? (invoice['clientName'] as String? ?? '') : invoice.client.clientName;
     final phone = invoice is Map ? (invoice['phone'] as String? ?? '') : (invoice.client.phone ?? '');
+    final DateTime? rawDate = invoice is Map ? null : invoice.client.invoiceDate as DateTime?;
+    final DateTime resolvedDate = rawDate ?? DateTime.now();
+    final isPaid = invoice is Map ? (invoice['isPaid'] as bool? ?? false) : (invoice.isPaid as bool? ?? false);
+    final receivedVal = isPaid ? total : 0.0;
+    final dateFmt = DateFormat('d MMM yyyy').format(resolvedDate);
+    final dueFmt = DateFormat('d MMM yyyy').format(resolvedDate.add(const Duration(days: 7)));
     return Column(
       children: [
         _metaRow('Invoice total', '₹${_formatCurrency(total)}'),
-        _metaRow('Received', '₹0.00'),
-        _metaRow('Invoice date', '17 Sep 2026'),
-        _metaRow('Due date', '24 Sep 2026'),
+        _metaRow('Received', receivedVal > 0 ? '₹${_formatCurrency(receivedVal)}' : '₹0.00'),
+        _metaRow('Invoice date', dateFmt),
+        _metaRow('Due date', dueFmt),
         if (clientName.isNotEmpty) _partyRow(clientName, phone),
       ],
     );
@@ -412,13 +419,16 @@ class InvoiceDetailsPage extends StatelessWidget {
   }
 
   Widget _buildActivity(BuildContext context, dynamic invoice) {
+    final DateTime? rawDate = invoice is Map ? null : invoice.client.invoiceDate as DateTime?;
+    final resolvedDate = rawDate ?? DateTime.now();
+    final activityTime = DateFormat('d MMM • hh:mm a').format(resolvedDate);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildTrackedPaymentsSection(context, invoice),
         Text('Activity', style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17)),
         const SizedBox(height: 18),
-        _activityRow('Invoice created', '17 Sep • 10:18 AM'),
+        _activityRow('Invoice created', activityTime),
       ],
     );
   }

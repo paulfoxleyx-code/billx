@@ -21,8 +21,8 @@ class ExportPreparedPage extends StatelessWidget {
 
   const ExportPreparedPage({
     super.key,
-    this.fileName = 'SM-BillX-Export-2026.csv',
-    this.fileDetails = '01 Apr–17 Sep 2026 · 284 KB',
+    this.fileName = 'SM-BillX-Export.csv',
+    this.fileDetails = '',
     this.invoicesCount = 0,
     this.productsCount = 0,
     this.partiesCount = 0,

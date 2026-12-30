@@ -9,15 +9,16 @@ import 'package:billx/features/parties/presentation/pages/parties_page.dart';
 import 'package:billx/features/parties/presentation/pages/delete_party_page.dart';
 import 'package:billx/features/parties/domain/entities/party_item.dart';
 
+import 'fixtures/demo_test_fixtures.dart';
+
 void main() {
   setUp(() {
-    PartiesMockDataSource.enableDemoParties = true;
-    InjectionContainer.init();
+    InjectionContainer.init(
+      partiesDataSourceParam: PartiesMockDataSource(initialParties: testParties),
+    );
   });
 
-  tearDown(() {
-    PartiesMockDataSource.enableDemoParties = false;
-  });
+  tearDown(() {});
 
   testWidgets('PartiesPage renders properly on Mobile (390 x 844)', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(390, 844);

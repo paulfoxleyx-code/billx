@@ -6,15 +6,18 @@ import 'package:billx/features/products/presentation/bloc/products_bloc.dart';
 import 'package:billx/features/products/presentation/bloc/products_event.dart';
 import 'package:billx/features/products/presentation/bloc/products_state.dart';
 
+import 'fixtures/demo_test_fixtures.dart';
+
 void main() {
   setUp(() {
-    ProductsMockDataSource.enableDemoProducts = true;
-    InjectionContainer.init();
+    InjectionContainer.init(
+      productsDataSourceParam: ProductsMockDataSource(
+        initialProducts: testStationeryProducts,
+      ),
+    );
   });
 
-  tearDown(() {
-    ProductsMockDataSource.enableDemoProducts = false;
-  });
+  tearDown(() {});
 
   group('ProductsBloc Tests', () {
     test('initial state is ProductsInitialState', () {

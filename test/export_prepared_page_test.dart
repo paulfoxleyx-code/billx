@@ -140,7 +140,7 @@ void main() {
     expect(find.byType(ExportPreparedPage), findsOneWidget);
     expect(find.text('Your records are ready'), findsOneWidget);
     expect(find.text('Export prepared'), findsOneWidget);
-    expect(find.text('SM-BillX-Export-2026.csv'), findsOneWidget);
+    expect(find.text('SM-BillX-Export.csv'), findsOneWidget);
     expect(find.text('Done'), findsOneWidget);
   });
 }

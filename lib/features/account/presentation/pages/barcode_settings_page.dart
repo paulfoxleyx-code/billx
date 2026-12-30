@@ -585,7 +585,7 @@ class _BarcodeSettingsPageState extends State<BarcodeSettingsPage> {
           ],
           if (_settings.showName) ...[
             Text(
-              'Sample Basmati Rice 5kg',
+              'Product Name',
               style: AppTextStyles.cardTitle.copyWith(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,

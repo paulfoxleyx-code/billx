@@ -395,13 +395,7 @@ void main() {
       },
     );
 
-    test('All mock data source demo flags default to false with empty/zero data', () async {
-      expect(DashboardMockDataSource.enableDemoRecentBills, isFalse);
-      expect(BillingMockDataSource.enableDemoInvoices, isFalse);
-      expect(PartiesMockDataSource.enableDemoParties, isFalse);
-      expect(ProductsMockDataSource.enableDemoProducts, isFalse);
-      expect(QuickBillMockDataSource.enableDemoLastSale, isFalse);
-
+    test('All mock data sources default to clean empty state with zero dummy data', () async {
       expect(await DashboardMockDataSource().getRecentBills(), isEmpty);
       final mockSync = await DashboardMockDataSource().getSyncStatus();
       expect(mockSync.offlineQueuedSalesCount, 0);
@@ -409,6 +403,7 @@ void main() {
       expect(await BillingMockDataSource().getInvoices(), isEmpty);
       expect(await PartiesMockDataSource().getParties(), isEmpty);
       expect(await ProductsMockDataSource().getProducts(), isEmpty);
+      expect(QuickBillMockDataSource().getLastCompletedSale().products, isEmpty);
     });
 
     test(

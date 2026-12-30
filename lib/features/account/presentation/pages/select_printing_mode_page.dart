@@ -1658,11 +1658,11 @@ class _SelectPrintingModePageState extends State<SelectPrintingModePage> {
         const SizedBox(height: 6),
         Container(height: 1, color: AppColors.cardBorder),
         const SizedBox(height: 4),
-        _miniRow('1. Sample Item 1', '2', '₹25', '₹50'),
+        _miniRow('1. Product A', '2', '₹25', '₹50'),
         const SizedBox(height: 2),
-        _miniRow('2. Sample Item 2', '1', '₹28', '₹28'),
+        _miniRow('2. Product B', '1', '₹28', '₹28'),
         const SizedBox(height: 2),
-        _miniRow('3. Sample Item 3', '1', '₹145', '₹145'),
+        _miniRow('3. Product C', '1', '₹145', '₹145'),
         const SizedBox(height: 6),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
@@ -1879,7 +1879,7 @@ class _SelectPrintingModePageState extends State<SelectPrintingModePage> {
               children: [
                 Builder(
                   builder: (ctx) {
-                    String store = 'ANANYA STORES';
+                    String store = 'YOUR STORE';
                     try {
                       final acc = ctx.watch<AccountBloc>().state;
                       if (acc is AccountLoadedState && acc.profile.storeName.isNotEmpty) {

@@ -239,8 +239,6 @@ class _SecurityPageState extends State<SecurityPage> {
         Text('Signed-in devices', style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17)),
         const SizedBox(height: 18),
         _deviceRow('This device', 'Android · Last active now', isCurrent: true),
-        const SizedBox(height: 8),
-        _sessionRow('Web session', 'Chrome · Last active 16 Sep', 'Sign out'),
         const SizedBox(height: 16),
       ],
     );
@@ -365,38 +363,6 @@ class _SecurityPageState extends State<SecurityPage> {
         if (isCurrent)
           Text('Current', style: AppTextStyles.cardSubtitle.copyWith(color: AppColors.textSecondary)),
       ],
-    );
-  }
-
-  Widget _sessionRow(String title, String subtitle, String actionText) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 14),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppColors.cardBorder)),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w700)),
-                const SizedBox(height: 4),
-                Text(subtitle, style: AppTextStyles.cardSubtitle),
-              ],
-            ),
-          ),
-          InkWell(
-            onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Signed out of web session'), behavior: SnackBarBehavior.floating),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Text(actionText, style: AppTextStyles.sectionActionLink),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

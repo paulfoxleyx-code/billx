@@ -197,8 +197,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
         OutlinedButton.icon(
           onPressed: () {
             InjectionContainer.notificationManager.notifyProductAdded(
-              productName: 'Sample Basmati Rice 5kg',
-              price: 499.00,
+              productName: 'Sample Product',
+              price: 0.0,
             );
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(

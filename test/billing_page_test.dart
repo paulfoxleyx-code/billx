@@ -5,15 +5,19 @@ import 'package:billx/core/di/injection_container.dart';
 import 'package:billx/features/account/presentation/pages/account_page.dart';
 import 'package:billx/features/billing/data/datasources/billing_mock_datasource.dart';
 
+import 'fixtures/demo_test_fixtures.dart';
+
 void main() {
   setUp(() {
-    BillingMockDataSource.enableDemoInvoices = true;
-    InjectionContainer.init();
+    InjectionContainer.init(
+      billingDataSourceParam: BillingMockDataSource(
+        initialInvoices: testBillingInvoices,
+        summaryOverride: testBillingSummary,
+      ),
+    );
   });
 
-  tearDown(() {
-    BillingMockDataSource.enableDemoInvoices = false;
-  });
+  tearDown(() {});
 
   testWidgets('Billing screen renders properly on Mobile (390 x 844)', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(390, 844);

@@ -1,12 +1,18 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:billx/core/di/injection_container.dart';
+import 'package:billx/features/invoice_preview/data/datasources/invoice_preview_mock_datasource.dart';
 import 'package:billx/features/invoice_preview/presentation/bloc/invoice_preview_bloc.dart';
 import 'package:billx/features/invoice_preview/presentation/bloc/invoice_preview_event.dart';
 import 'package:billx/features/invoice_preview/presentation/bloc/invoice_preview_state.dart';
+import 'fixtures/demo_test_fixtures.dart';
 
 void main() {
   setUp(() {
-    InjectionContainer.init();
+    InjectionContainer.init(
+      invoicePreviewDataSourceParam: InvoicePreviewMockDataSource(
+        initialInvoices: {'INV-2026-048': testInvoiceDetail048},
+      ),
+    );
   });
 
   group('InvoicePreviewBloc Tests', () {

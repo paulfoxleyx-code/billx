@@ -23,6 +23,7 @@ class ReceivedPaymentItem {
 class ReceivedPaymentsPage extends StatelessWidget {
   final double totalAmount;
   final int totalInvoices;
+  final String? periodLabel;
   final List<ReceivedPaymentItem>? payments;
   final Map<String, String>? byMethod;
 
@@ -30,9 +31,15 @@ class ReceivedPaymentsPage extends StatelessWidget {
     super.key,
     this.totalAmount = 0.0,
     this.totalInvoices = 0,
+    this.periodLabel,
     this.payments,
     this.byMethod,
   });
+
+  String get _resolvedPeriodLabel =>
+      (periodLabel != null && periodLabel!.trim().isNotEmpty)
+          ? periodLabel!
+          : DateFormat('MMMM yyyy').format(DateTime.now());
 
   @override
   Widget build(BuildContext context) {
@@ -41,9 +48,9 @@ class ReceivedPaymentsPage extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: isDesktopTablet
-          ? const CommonAppBar(
+          ? CommonAppBar(
               title: 'Received Payments',
-              subtitle: 'September 2026',
+              subtitle: _resolvedPeriodLabel,
               showBackButton: true,
               backgroundColor: AppColors.background,
             )
@@ -145,7 +152,7 @@ class ReceivedPaymentsPage extends StatelessWidget {
             children: [
               Text('Received Payments', style: AppTextStyles.storeTitle.copyWith(fontSize: 26)),
               const SizedBox(height: 2),
-              Text('September 2026', style: AppTextStyles.greetingSubtitle),
+              Text(_resolvedPeriodLabel, style: AppTextStyles.greetingSubtitle),
             ],
           ),
         ),

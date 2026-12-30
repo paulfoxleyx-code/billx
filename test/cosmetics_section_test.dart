@@ -4,7 +4,6 @@ import 'package:billx/features/account/presentation/bloc/account_bloc.dart';
 import 'package:billx/features/account/presentation/bloc/account_event.dart';
 import 'package:billx/features/account/presentation/pages/select_business_type_page.dart';
 import 'package:billx/features/cosmetics/domain/entities/cosmetics_metadata.dart';
-import 'package:billx/features/cosmetics/domain/services/cosmetics_demo_seed_service.dart';
 import 'package:billx/features/cosmetics/presentation/pages/cosmetics_manager_page.dart';
 import 'package:billx/features/dashboard/presentation/bloc/dashboard_bloc.dart';
 import 'package:billx/features/dashboard/presentation/bloc/dashboard_event.dart';
@@ -13,7 +12,6 @@ import 'package:billx/features/parties/domain/entities/party_item.dart';
 import 'package:billx/features/parties/presentation/bloc/parties_bloc.dart';
 import 'package:billx/features/parties/presentation/pages/add_party_page.dart';
 import 'package:billx/features/parties/presentation/pages/party_details_page.dart';
-import 'package:billx/features/products/data/datasources/products_mock_datasource.dart';
 import 'package:billx/features/products/presentation/bloc/products_bloc.dart';
 import 'package:billx/features/products/presentation/bloc/products_event.dart';
 import 'package:billx/features/products/presentation/pages/add_product_page.dart';
@@ -27,6 +25,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'fixtures/demo_test_fixtures.dart';
 
 /// Advances FakeAsync timer ticks so sequential Future.delayed(50ms) mock
 /// datasource chains resolve deterministically inside widget tests.
@@ -95,13 +94,10 @@ void main() {
   setUp(() {
     TestWidgetsFlutterBinding.ensureInitialized();
     SharedPreferences.setMockInitialValues({});
-    ProductsMockDataSource.enableDemoProducts = false;
     InjectionContainer.init();
   });
 
-  tearDown(() {
-    ProductsMockDataSource.enableDemoProducts = false;
-  });
+  tearDown(() {});
 
   group('Cosmetics feature gating & capabilities', () {
     test('CosmeticsFeatureGate activates only for Cosmetics vendor/both', () {
@@ -182,40 +178,15 @@ void main() {
     );
   });
 
-  group('Cosmetics demo seed & empty products onboarding', () {
-    test('CosmeticsDemoSeedService seeds 8 SKUs, batches, customers, testers & advisor tags', () async {
-      final first = await CosmeticsDemoSeedService.seedDemoData(
-        productsRepository: InjectionContainer.productsRepository,
-        partiesRepository: InjectionContainer.partiesRepository,
-        metadataStore: InjectionContainer.cosmeticsMetadataStore,
-        dashboardRepository: InjectionContainer.dashboardRepository,
-      );
-      expect(first.productsAdded, 8);
-      expect(first.partiesAdded, 2);
-      expect(first.tagsAdded, 3);
-
-      final products = await InjectionContainer.getProductsUseCase();
-      expect(products.length, 8);
-      final metas =
-          await InjectionContainer.cosmeticsMetadataStore.getAllProductMetas();
-      expect(metas['cos_demo_1']?.brand, 'Lakmé');
-      expect(metas['cos_demo_2']?.shadeName, 'Natural Beige 220');
-
-      final batches =
-          await InjectionContainer.getProductBatchesUseCase('cos_demo_1');
-      expect(batches, isNotEmpty);
-
-      final second = await CosmeticsDemoSeedService.seedDemoData(
-        productsRepository: InjectionContainer.productsRepository,
-        partiesRepository: InjectionContainer.partiesRepository,
-        metadataStore: InjectionContainer.cosmeticsMetadataStore,
-      );
-      expect(second.productsAdded, 0);
-      expect(second.partiesAdded, 0);
+  group('Cosmetics clean slate & empty products onboarding', () {
+    test('CosmeticsMetadataStore starts clean with zero pre-seeded dummy advisors', () async {
+      final advisors = await InjectionContainer.cosmeticsMetadataStore.getAdvisors();
+      expect(advisors, isEmpty);
+      expect(await InjectionContainer.getProductsUseCase(), isEmpty);
     });
 
     testWidgets(
-      'EmptyProductsPage shows Load Cosmetics Demo Data only for Cosmetics stores',
+      'EmptyProductsPage does NOT show demo seed button for Cosmetics or Grocery stores',
       (tester) async {
         tester.view.physicalSize = const Size(412, 915);
         tester.view.devicePixelRatio = 1.0;
@@ -236,18 +207,13 @@ void main() {
 
         expect(
           find.byKey(const ValueKey('empty_products_load_cosmetics_demo_btn')),
-          findsOneWidget,
+          findsNothing,
         );
-
-        await tester.tap(
-          find.byKey(const ValueKey('empty_products_load_cosmetics_demo_btn')),
-        );
-        await _flushTimers(tester, ticks: 65);
-
+        expect(find.text('Load Cosmetics Demo Data'), findsNothing);
         final products = await tester.runAsync(
           () => InjectionContainer.getProductsUseCase(),
         );
-        expect(products?.length, 8);
+        expect(products, isEmpty);
 
         final groceryAcc = await _createAccountBlocWithCategory(
           tester,
@@ -334,7 +300,7 @@ void main() {
         addTearDown(() => tester.view.resetPhysicalSize());
 
         await tester.runAsync(
-          () => CosmeticsDemoSeedService.seedDemoData(
+          () => seedCosmeticsTestData(
             productsRepository: InjectionContainer.productsRepository,
             partiesRepository: InjectionContainer.partiesRepository,
             metadataStore: InjectionContainer.cosmeticsMetadataStore,
@@ -381,7 +347,7 @@ void main() {
         addTearDown(() => tester.view.resetPhysicalSize());
 
         await tester.runAsync(
-          () => CosmeticsDemoSeedService.seedDemoData(
+          () => seedCosmeticsTestData(
             productsRepository: InjectionContainer.productsRepository,
             partiesRepository: InjectionContainer.partiesRepository,
             metadataStore: InjectionContainer.cosmeticsMetadataStore,
@@ -391,7 +357,7 @@ void main() {
         final allProducts = await tester.runAsync(
           () => InjectionContainer.getProductsUseCase(),
         );
-        final lipstick = allProducts!.firstWhere((p) => p.id == 'cos_demo_1');
+        final lipstick = allProducts!.firstWhere((p) => p.id == 'cos_test_1');
         final initialStock = lipstick.stockQuantity;
 
         final cosmeticsAcc = await _createAccountBlocWithCategory(
@@ -424,13 +390,13 @@ void main() {
           () => InjectionContainer.getProductsUseCase(),
         );
         final updatedLipstick = updatedProducts!.firstWhere(
-          (p) => p.id == 'cos_demo_1',
+          (p) => p.id == 'cos_test_1',
         );
         expect(updatedLipstick.stockQuantity, initialStock - 1);
 
         final meta = await tester.runAsync(
           () => InjectionContainer.cosmeticsMetadataStore.getProductMeta(
-            'cos_demo_1',
+            'cos_test_1',
           ),
         );
         expect(meta?.testerUnits, 3);
@@ -440,14 +406,14 @@ void main() {
 
   group('CosmeticsManagerPage, Dashboard, Billing & Party CRM', () {
     testWidgets(
-      'CosmeticsManagerPage renders KPIs, advisors, and applies 20% clearance discount',
+      'CosmeticsManagerPage renders KPIs, advisors, and applies 20% clearance discount without demo controls',
       (tester) async {
         tester.view.physicalSize = const Size(1100, 900);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(() => tester.view.resetPhysicalSize());
 
         await tester.runAsync(
-          () => CosmeticsDemoSeedService.seedDemoData(
+          () => seedCosmeticsTestData(
             productsRepository: InjectionContainer.productsRepository,
             partiesRepository: InjectionContainer.partiesRepository,
             metadataStore: InjectionContainer.cosmeticsMetadataStore,
@@ -468,6 +434,8 @@ void main() {
         );
         await _flushTimers(tester, ticks: 20);
 
+        expect(find.text('Presentation Demo Control'), findsNothing);
+        expect(find.text('Load Demo Data'), findsNothing);
         expect(
           find.byKey(const ValueKey('cosmetics_manager_kpi_grid')),
           findsOneWidget,
@@ -476,11 +444,11 @@ void main() {
           find.byKey(const ValueKey('cosmetics_manager_brand_section')),
           findsOneWidget,
         );
-        expect(find.text('Ananya Sharma'), findsOneWidget);
-        expect(find.text('Riya Verma'), findsOneWidget);
+        expect(find.text('Advisor One'), findsOneWidget);
+        expect(find.text('Advisor Two'), findsOneWidget);
 
         final clearanceBtn = find.byKey(
-          const ValueKey('cosmetics_clearance_btn_cos_demo_1'),
+          const ValueKey('cosmetics_clearance_btn_cos_test_1'),
         );
         await tester.ensureVisible(clearanceBtn);
         await tester.tap(clearanceBtn);
@@ -489,7 +457,7 @@ void main() {
         final refreshed = await tester.runAsync(
           () => InjectionContainer.getProductsUseCase(),
         );
-        final cos1 = refreshed!.firstWhere((p) => p.id == 'cos_demo_1');
+        final cos1 = refreshed!.firstWhere((p) => p.id == 'cos_test_1');
         expect(cos1.price, 399);
       },
     );
@@ -581,7 +549,10 @@ void main() {
           find.byKey(const ValueKey('quick_bill_cosmetics_advisor_card')),
           findsOneWidget,
         );
-        expect(find.text('Ananya Sharma'), findsOneWidget);
+        expect(
+          find.textContaining('No beauty advisors added yet'),
+          findsOneWidget,
+        );
 
         await tester.pumpWidget(
           _wrapWithBlocs(

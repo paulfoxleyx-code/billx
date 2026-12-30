@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../../core/backup/backup_service.dart';
@@ -524,7 +525,10 @@ class _BackupAndExportPageState extends State<BackupAndExportPage> {
         ),
         const SizedBox(height: 8),
         Text(
-          '17 Sep 2026 · 12:10 PM',
+          _excelBackupStatus.lastSuccessAt != null
+              ? DateFormat('d MMM yyyy · hh:mm a')
+                  .format(_excelBackupStatus.lastSuccessAt!.toLocal())
+              : 'Local backup ready',
           style: AppTextStyles.cardSubtitle.copyWith(fontSize: 15),
         ),
         const SizedBox(height: 22),

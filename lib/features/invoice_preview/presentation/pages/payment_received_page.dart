@@ -27,12 +27,12 @@ class PaymentReceivedPage extends StatelessWidget {
     required this.invoiceNumber,
     this.clientName = '',
     this.referenceId,
-    this.amount = 1000.0,
+    this.amount = 0.0,
     this.paymentMethod = 'UPI',
-    this.paymentDate = '17 Sep 2026',
-    this.invoiceTotal = 2150.0,
-    this.receivedToDate = 1000.0,
-    this.stillDue = 1150.0,
+    this.paymentDate = '',
+    this.invoiceTotal = 0.0,
+    this.receivedToDate = 0.0,
+    this.stillDue = 0.0,
   });
 
   static String _formatWhole(double value) {
@@ -90,7 +90,7 @@ class PaymentReceivedPage extends StatelessWidget {
   Widget _buildContent(BuildContext context, {required bool isDesktop, required bool isMobile}) {
     final channel = classifyPaymentMethod(paymentMethod);
     final hasRef = referenceId != null && referenceId!.trim().isNotEmpty;
-    final displayRef = hasRef ? referenceId!.trim() : 'UPI-170926-1047';
+    final displayRef = hasRef ? referenceId!.trim() : 'Not provided';
 
     final content = SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
@@ -322,6 +322,15 @@ class PaymentReceivedPage extends StatelessWidget {
                     builder: (_) => PartiallyPaidInvoiceDetailsPage(
                       invoiceNumber: invoiceNumber,
                       clientName: clientName,
+                      remainingBalance: stillDue,
+                      invoiceTotal: invoiceTotal,
+                      receivedAmount: receivedToDate,
+                      paymentMethod: paymentMethod,
+                      paymentDate: paymentDate,
+                      receiptReference:
+                          (referenceId != null && referenceId!.trim().isNotEmpty)
+                              ? referenceId!.trim()
+                              : '',
                     ),
                   ),
                 ),

@@ -10,20 +10,24 @@ import 'package:billx/features/quick_bill/domain/entities/customer_selection.dar
 import 'package:billx/features/quick_bill/domain/entities/quick_bill_draft.dart';
 import 'package:billx/features/quick_bill/presentation/widgets/quick_bill_preview_dialog.dart';
 
+import 'fixtures/demo_test_fixtures.dart';
+
 void main() {
   setUp(() {
-    InjectionContainer.init();
-    QuickBillMockDataSource.enableDemoLastSale = true;
+    InjectionContainer.init(
+      quickBillDataSourceParam: QuickBillMockDataSource(
+        initialLastSale: testLastSale,
+      ),
+    );
   });
 
-  tearDown(() {
-    QuickBillMockDataSource.enableDemoLastSale = false;
-  });
+  tearDown(() {});
 
   Future<void> navigateToQuickBill(WidgetTester tester) async {
     final mockDataSource =
         InjectionContainer.quickBillDataSource as QuickBillMockDataSource;
     mockDataSource.resetDraft(
+      invoiceNumber: 'INV-2026-049',
       products: const [
         BillProductItemModel(
           id: 'prod_rice',

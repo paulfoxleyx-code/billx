@@ -196,12 +196,9 @@ void main() {
   group('Payment History & Reference ID Tracking UI flows', () {
     setUp(() {
       InjectionContainer.init();
-      QuickBillMockDataSource.enableDemoLastSale = true;
     });
 
-    tearDown(() {
-      QuickBillMockDataSource.enableDemoLastSale = false;
-    });
+    tearDown(() {});
 
     testWidgets(
       'QuickCounterBill -> custom Reference ID & Online UPI -> PaymentCollectedPage -> PaymentDetailsPage',

@@ -1,6 +1,5 @@
 import 'package:billx/core/di/injection_container.dart';
 import 'package:billx/features/account/presentation/bloc/account_bloc.dart';
-import 'package:billx/features/parties/data/datasources/parties_mock_datasource.dart';
 import 'package:billx/features/parties/presentation/bloc/parties_bloc.dart';
 import 'package:billx/features/parties/presentation/pages/parties_page.dart';
 import 'package:flutter/material.dart';
@@ -9,13 +8,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   setUp(() {
-    PartiesMockDataSource.enableDemoParties = false;
     InjectionContainer.init();
   });
 
-  tearDown(() {
-    PartiesMockDataSource.enableDemoParties = false;
-  });
+  tearDown(() {});
 
   Widget buildApp() {
     return MultiBlocProvider(

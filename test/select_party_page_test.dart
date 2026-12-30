@@ -10,15 +10,16 @@ import 'package:billx/features/quick_bill/presentation/bloc/quick_bill_bloc.dart
 import 'package:billx/features/quick_bill/presentation/pages/quick_counter_bill_page.dart';
 import 'package:billx/features/quick_bill/presentation/widgets/customer_selection_card.dart';
 
+import 'fixtures/demo_test_fixtures.dart';
+
 void main() {
   setUp(() {
-    PartiesMockDataSource.enableDemoParties = true;
-    InjectionContainer.init();
+    InjectionContainer.init(
+      partiesDataSourceParam: PartiesMockDataSource(initialParties: testParties),
+    );
   });
 
-  tearDown(() {
-    PartiesMockDataSource.enableDemoParties = false;
-  });
+  tearDown(() {});
 
   testWidgets('SelectPartyPage renders properly on Mobile (390 x 844) matching Figma', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(390, 844);
@@ -254,8 +255,9 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(() => tester.view.resetPhysicalSize());
 
-    PartiesMockDataSource.enableDemoParties = false;
-    InjectionContainer.init();
+    InjectionContainer.init(
+      partiesDataSourceParam: PartiesMockDataSource(),
+    );
 
     await tester.pumpWidget(
       BlocProvider<PartiesBloc>(

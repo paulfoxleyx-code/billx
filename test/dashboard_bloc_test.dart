@@ -6,15 +6,21 @@ import 'package:billx/features/dashboard/presentation/bloc/dashboard_bloc.dart';
 import 'package:billx/features/dashboard/presentation/bloc/dashboard_event.dart';
 import 'package:billx/features/dashboard/presentation/bloc/dashboard_state.dart';
 
+import 'fixtures/demo_test_fixtures.dart';
+
 void main() {
   setUp(() {
-    InjectionContainer.init();
-    DashboardMockDataSource.enableDemoRecentBills = true;
+    InjectionContainer.init(
+      dashboardDataSourceParam: DashboardMockDataSource(
+        initialRecentBills: testRecentBills,
+        initialMonthlyMetrics: testMonthlyMetrics,
+        initialOfflineQueuedCount: 12,
+        initialIsPending: true,
+      ),
+    );
   });
 
-  tearDown(() {
-    DashboardMockDataSource.enableDemoRecentBills = false;
-  });
+  tearDown(() {});
 
   group('DashboardBloc Tests', () {
     test('initial state is DashboardInitialState', () {

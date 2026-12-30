@@ -6,16 +6,18 @@ import 'package:billx/features/quick_bill/domain/entities/quick_bill_draft.dart'
 import 'package:billx/features/quick_bill/presentation/bloc/quick_bill_bloc.dart';
 import 'package:billx/features/quick_bill/presentation/bloc/quick_bill_event.dart';
 import 'package:billx/features/quick_bill/presentation/bloc/quick_bill_state.dart';
+import 'fixtures/demo_test_fixtures.dart';
 
 void main() {
   setUp(() {
-    InjectionContainer.init();
-    QuickBillMockDataSource.enableDemoLastSale = true;
+    InjectionContainer.init(
+      quickBillDataSourceParam: QuickBillMockDataSource(
+        initialLastSale: testLastSale,
+      ),
+    );
   });
 
-  tearDown(() {
-    QuickBillMockDataSource.enableDemoLastSale = false;
-  });
+  tearDown(() {});
 
   group('QuickBillBloc Tests', () {
     test('initial state is QuickBillInitialState', () {
@@ -39,7 +41,7 @@ void main() {
         emitsInOrder([
           isA<QuickBillLoadingState>(),
           predicate<QuickBillLoadedState>((state) {
-            return state.draft.invoiceNumber == 'INV-2026-049' &&
+            return state.draft.invoiceNumber.startsWith('INV-') &&
                 state.draft.customer.name == 'Walk-in Customer' &&
                 state.draft.products.isEmpty &&
                 state.draft.paymentMethod == PaymentMethodType.cash &&

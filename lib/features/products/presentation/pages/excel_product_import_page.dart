@@ -892,6 +892,44 @@ class _ExcelProductImportPageState extends State<ExcelProductImportPage> {
           ],
         ),
 
+        if (addCount == 0 && updateCount == 0 && skipCount > 0) ...[
+          const SizedBox(height: 10),
+          Container(
+            key: const ValueKey('excel_import_all_duplicates_banner'),
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFFBEB),
+              borderRadius: AppDimensions.borderRadiusMedium,
+              border: Border.all(color: const Color(0xFFFDE68A)),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(
+                  Icons.info_outline,
+                  color: Color(0xFFB45309),
+                  size: 18,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'All $skipCount item${skipCount == 1 ? '' : 's'} in this spreadsheet '
+                    '${skipCount == 1 ? 'is' : 'are'} already saved in your catalogue. '
+                    'Select "Update existing products" above to update prices or stock.',
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      color: Color(0xFF92400E),
+                      fontWeight: FontWeight.w600,
+                      height: 1.35,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+
         if (_showInvalidRows && invalidRows.isNotEmpty) ...[
           const SizedBox(height: 10),
           Container(

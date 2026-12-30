@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
@@ -1017,14 +1018,14 @@ class _InvoiceLayoutPageState extends State<InvoiceLayoutPage> {
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
                 ),
                 Text(
-                  'Date: 23 Sep 2026',
+                  'Date: ${DateFormat('d MMM yyyy').format(DateTime.now())}',
                   style: TextStyle(
                     color: AppColors.textSecondary,
                     fontSize: 11,
                   ),
                 ),
                 Text(
-                  'Due: 30 Sep 2026',
+                  'Due: ${DateFormat('d MMM yyyy').format(DateTime.now().add(const Duration(days: 7)))}',
                   style: TextStyle(
                     color: AppColors.textSecondary,
                     fontSize: 11,
@@ -1369,7 +1370,7 @@ class _InvoiceLayoutPageState extends State<InvoiceLayoutPage> {
                     ),
                   ),
                   Text(
-                    '23 Sep 2026',
+                    DateFormat('d MMM yyyy').format(DateTime.now()),
                     style: TextStyle(
                       color: Colors.white.withValues(alpha: 0.8),
                       fontSize: 10,
@@ -1453,7 +1454,7 @@ class _InvoiceLayoutPageState extends State<InvoiceLayoutPage> {
                       ),
                     ),
                     Text(
-                      'Due Date: 30 Sep 2026',
+                      'Due Date: ${DateFormat('d MMM yyyy').format(DateTime.now().add(const Duration(days: 7)))}',
                       style: TextStyle(
                         fontSize: 10,
                         color: AppColors.textSecondary,
@@ -1659,7 +1660,7 @@ class _InvoiceLayoutPageState extends State<InvoiceLayoutPage> {
             isCompact: isCompact,
           ),
           _tableRow(
-            'Highlighter Markers (Pack 5)',
+            'Sample Product / Service 4',
             '4 sets',
             '₹146.00',
             '₹584.00',

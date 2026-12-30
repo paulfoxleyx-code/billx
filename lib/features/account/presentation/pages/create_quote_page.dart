@@ -38,7 +38,7 @@ class _CreateQuotePageState extends State<CreateQuotePage> {
   final FocusNode _clientFocusNode = FocusNode();
   final FocusNode _dateFocusNode = FocusNode();
 
-  late DateTime? _validUntilDate = widget.initialValidUntilDate ?? DateTime(2026, 9, 24);
+  late DateTime? _validUntilDate = widget.initialValidUntilDate;
 
   // Dynamic list of quoted items
   late final List<QuotedItem> _items = widget.initialItems != null
@@ -58,7 +58,8 @@ class _CreateQuotePageState extends State<CreateQuotePage> {
   double get _grandTotal => _subtotal + _gst;
 
   Future<void> _selectDate(BuildContext context) async {
-    final DateTime initial = _validUntilDate ?? DateTime(2026, 9, 24);
+    final DateTime initial =
+        _validUntilDate ?? DateTime.now().add(const Duration(days: 7));
 
     final DateTime? picked = await showDatePicker(
       context: context,
@@ -472,7 +473,7 @@ class _CreateQuotePageState extends State<CreateQuotePage> {
 
     final validityStr = _validUntilDate != null
         ? DateFormat('d MMM').format(_validUntilDate!)
-        : '24 Sep';
+        : 'No expiry';
 
     final createdQuote = QuoteData(
       client: client,
@@ -823,7 +824,7 @@ class _CreateQuotePageState extends State<CreateQuotePage> {
     final quoteData = QuoteData(
       client: client,
       number: widget.nextQuoteNumber,
-      validity: _validUntilDate != null ? DateFormat('d MMM yyyy').format(_validUntilDate!) : '24 Sep 2026',
+      validity: _validUntilDate != null ? DateFormat('d MMM yyyy').format(_validUntilDate!) : 'Valid on approval',
       amount: '₹${NumberFormat('#,##,###').format(_grandTotal.toInt())}',
       status: 'Draft',
       totalValue: _grandTotal,

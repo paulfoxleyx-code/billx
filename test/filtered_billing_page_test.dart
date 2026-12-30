@@ -119,7 +119,7 @@ void main() {
 
     // 4. Notice Banner
     expect(
-      find.text('Showing unpaid invoices dated 01–30 Sep 2026, sorted newest first.'),
+      find.text('Showing filtered unpaid invoices, sorted newest first.'),
       findsOneWidget,
     );
 

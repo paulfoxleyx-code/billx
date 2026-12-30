@@ -333,7 +333,7 @@ class FilteredBillingPage extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
       ),
       child: Text(
-        'Showing unpaid invoices dated 01–30 Sep 2026, sorted newest first.',
+        'Showing filtered unpaid invoices, sorted newest first.',
         style: AppTextStyles.cardSubtitle.copyWith(
           fontSize: 13,
           color: AppColors.textSecondary,

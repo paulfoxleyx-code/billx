@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:billx/core/backup/excel/backup_file_picker.dart';
@@ -650,5 +651,266 @@ void main() {
 
       expect(find.byType(ExcelProductImportPage), findsOneWidget);
     });
+
+    test(
+      'File-backed SQLite persists Excel items with custom/aisle categories across full AppDatabase close & reopen',
+      () async {
+        final tempDir =
+            Directory.systemTemp.createTempSync('billx_excel_restart_');
+        addTearDown(() async {
+          await InjectionContainer.closeDatabase();
+          if (tempDir.existsSync()) {
+            tempDir.deleteSync(recursive: true);
+          }
+        });
+
+        final dbFile = File('${tempDir.path}/billx_test.sqlite');
+        SharedPreferences.setMockInitialValues({
+          'billx_is_authenticated': true,
+          'billx_pref_business_type': 'vendor',
+          'billx_pref_business_category': 'Cosmetics & Beauty Store',
+          'billx_pref_onboarding_completed': true,
+        });
+
+        Future<void> openSession() async {
+          final prefs = await SharedPreferences.getInstance();
+          final prefDs = PreferencesLocalDataSourceImpl(prefs);
+          InjectionContainer.initProduction(
+            isAuthenticated: true,
+            sharedPreferences: prefs,
+            db: AppDatabase(NativeDatabase(dbFile)),
+            preferencesDataSource: prefDs,
+          );
+        }
+
+        // Session 1: Import Excel rows with item-level Category values.
+        await openSession();
+        final excelBytes = OoxmlWorkbookWriter.write([
+          OoxmlSheetData(
+            name: 'Cosmetics',
+            headers: const ['Name', 'Selling Price', 'Unit', 'Stock', 'Category'],
+            rows: [
+              [
+                const OoxmlCell.text('Glow Vitamin C Serum'),
+                const OoxmlCell.money(650),
+                const OoxmlCell.text('bottle'),
+                const OoxmlCell.integer(20),
+                const OoxmlCell.text('Skincare'),
+              ],
+              [
+                const OoxmlCell.text('Velvet Matte Lipstick'),
+                const OoxmlCell.money(499),
+                const OoxmlCell.text('piece'),
+                const OoxmlCell.integer(35),
+                const OoxmlCell.text('Lipsticks'),
+              ],
+            ],
+          ),
+        ]);
+
+        final doc = ProductSpreadsheetParser.parseBytes(
+          fileName: 'cosmetics_catalogue.xlsx',
+          bytes: excelBytes,
+        );
+        final sheet = doc.sheets.single;
+        final mapping =
+            ProductSpreadsheetParser.autoDetectMappings(sheet.headers);
+        final preview = ProductSpreadsheetParser.buildPreviewRows(
+          sheet: sheet,
+          columnMapping: mapping,
+          existingProducts: const [],
+          duplicateMode: ProductImportDuplicateMode.skip,
+          defaultCategory: 'Cosmetics & Beauty Store',
+          isService: false,
+        );
+
+        final importRes = await InjectionContainer
+            .createImportProductsFromExcelUseCase()(
+          fileName: 'cosmetics_catalogue.xlsx',
+          sheetName: sheet.name,
+          rows: preview,
+          isService: false,
+        );
+        expect(importRes.addedCount, 2);
+
+        // Close SQLite completely and reopen a fresh session on the same file.
+        await InjectionContainer.closeDatabase();
+        await openSession();
+
+        // Query with businessType + onboarding businessCategory (as billing does):
+        final visibleInBilling =
+            await InjectionContainer.productsRepository.getProducts(
+          businessType: BusinessType.vendor,
+          category: 'Cosmetics & Beauty Store',
+        );
+        expect(
+          visibleInBilling.map((p) => p.name),
+          containsAll(['Glow Vitamin C Serum', 'Velvet Matte Lipstick']),
+        );
+
+        // Unfiltered query for ProductsPage & re-upload duplicate check:
+        final allItems =
+            await InjectionContainer.productsRepository.getProducts();
+        expect(allItems.length, 2);
+
+        final reuploadPreview = ProductSpreadsheetParser.buildPreviewRows(
+          sheet: sheet,
+          columnMapping: mapping,
+          existingProducts: allItems,
+          duplicateMode: ProductImportDuplicateMode.skip,
+          defaultCategory: 'Cosmetics & Beauty Store',
+          isService: false,
+        );
+        expect(
+          reuploadPreview
+              .every((r) => r.action == ProductImportRowAction.skipDuplicate),
+          isTrue,
+        );
+      },
+    );
+
+    testWidgets(
+      'App reopen UI: Excel products with item categories stay visible in AddProductsPage & ProductsPage and re-upload shows duplicate guidance banner',
+      (tester) async {
+        final historyStore = InMemoryProductImportHistoryStore();
+        InjectionContainer.init(
+          isAuthenticated: true,
+          productImportHistoryStoreParam: historyStore,
+          productExcelFilePickerParam: ProductExcelFilePicker(adapter: fakePicker),
+        );
+
+        final excelBytes = OoxmlWorkbookWriter.write([
+          OoxmlSheetData(
+            name: 'Cosmetics',
+            headers: const ['Name', 'Selling Price', 'Unit', 'Stock', 'Category'],
+            rows: [
+              [
+                const OoxmlCell.text('Glow Vitamin C Serum'),
+                const OoxmlCell.money(650),
+                const OoxmlCell.text('bottle'),
+                const OoxmlCell.integer(20),
+                const OoxmlCell.text('Skincare'),
+              ],
+              [
+                const OoxmlCell.text('Velvet Matte Lipstick'),
+                const OoxmlCell.money(499),
+                const OoxmlCell.text('piece'),
+                const OoxmlCell.integer(35),
+                const OoxmlCell.text('Lipsticks'),
+              ],
+            ],
+          ),
+        ]);
+        fakePicker.nextFile = PickedBackupFile(
+          fileName: 'cosmetics_catalogue.xlsx',
+          bytes: excelBytes,
+        );
+
+        await tester.binding.setSurfaceSize(const Size(390, 844));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+
+        // Session 1: import Excel items whose Category column uses item-level
+        // categories ('Skincare', 'Lipsticks') on a Cosmetics store.
+        await tester.pumpWidget(wrapWithBlocs(const ProductsPage()));
+        await tester.pump(const Duration(milliseconds: 150));
+        await tester.pumpAndSettle();
+
+        await tester.tap(
+          find.byKey(const ValueKey('empty_products_import_excel_btn')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(const ValueKey('excel_import_pick_file_btn')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('excel_import_confirm_btn')));
+        await tester.pump(const Duration(milliseconds: 200));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Glow Vitamin C Serum'), findsOneWidget);
+        expect(find.text('Velvet Matte Lipstick'), findsOneWidget);
+
+        // Session 2: simulate closing & reopening with fresh BLoCs over the
+        // same persisted catalogue and shared BLoC tree across tabs.
+        final existingDs = InjectionContainer.productsDataSource;
+        InjectionContainer.init(
+          isAuthenticated: true,
+          productsDataSourceParam: existingDs,
+          productImportHistoryStoreParam: historyStore,
+          productExcelFilePickerParam: ProductExcelFilePicker(adapter: fakePicker),
+        );
+
+        var showProductsTab = false;
+        await tester.pumpWidget(
+          MultiBlocProvider(
+            key: UniqueKey(),
+            providers: [
+              BlocProvider<AccountBloc>(
+                create: (_) => InjectionContainer.createAccountBloc()
+                  ..add(
+                    const SavePreferencesEvent(
+                      OnboardingPreferences(
+                        businessType: BusinessType.vendor,
+                        businessCategory: 'Cosmetics & Beauty Store',
+                        isOnboardingCompleted: true,
+                      ),
+                    ),
+                  ),
+              ),
+              BlocProvider<ProductsBloc>(
+                create: (_) => InjectionContainer.createProductsBloc(),
+              ),
+              BlocProvider<QuickBillBloc>(
+                create: (_) => InjectionContainer.createQuickBillBloc(),
+              ),
+            ],
+            child: StatefulBuilder(
+              builder: (context, setHostState) => MaterialApp(
+                home: showProductsTab
+                    ? const ProductsPage()
+                    : Scaffold(
+                        body: const AddProductsPage(),
+                        floatingActionButton: FloatingActionButton(
+                          key: const ValueKey('switch_to_products_tab'),
+                          onPressed: () =>
+                              setHostState(() => showProductsTab = true),
+                        ),
+                      ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 250));
+        await tester.pumpAndSettle();
+
+        // 1. Create Bill (AddProductsPage) after reopen shows all Excel items
+        expect(find.text('No Products Added Yet'), findsNothing);
+        expect(find.text('Glow Vitamin C Serum'), findsOneWidget);
+        expect(find.text('Velvet Matte Lipstick'), findsOneWidget);
+
+        // 2. Switching to ProductsPage with same shared ProductsBloc keeps all items
+        await tester.tap(find.byKey(const ValueKey('switch_to_products_tab')));
+        await tester.pump(const Duration(milliseconds: 200));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(EmptyProductsPage), findsNothing);
+        expect(find.text('Glow Vitamin C Serum'), findsOneWidget);
+        expect(find.text('Velvet Matte Lipstick'), findsOneWidget);
+
+        // 3. Re-uploading the same Excel shows clear duplicate explanation banner
+        await tester.tap(find.byKey(const ValueKey('products_import_excel_btn')));
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(const ValueKey('excel_import_pick_file_btn')),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('2 Duplicates skipped'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('excel_import_all_duplicates_banner')),
+          findsOneWidget,
+        );
+      },
+    );
   });
 }

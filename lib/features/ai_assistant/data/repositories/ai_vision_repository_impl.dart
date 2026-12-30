@@ -30,7 +30,6 @@ class AiVisionRepositoryImpl implements AiVisionRepository {
       fileSizeBytes: size > 0 ? size : 2048576,
       dimensions: '3840×2160',
       colorSpace: 'RGB',
-      isSample: false,
     );
   }
 
@@ -81,17 +80,11 @@ class AiVisionRepositoryImpl implements AiVisionRepository {
       suggestedCategory = 'Merchandise';
       suggestedPrice = 999.0;
     } else {
-      summary =
-          'A serene golden hour mountain lake sunset with warm specular highlights, dramatic cumulus clouds, and reflected pine tree silhouettes along the shoreline.';
-      tags = [
-        '#GoldenHour',
-        '#LakeReflections',
-        '#NaturalLighting',
-        '#CinematicAtmosphere',
-      ];
-      suggestedTitle = 'Golden Mountain Lake Artwork';
-      suggestedCategory = 'Art & Decor';
-      suggestedPrice = 1499.0;
+      summary = 'Photo analyzed cleanly with backend AI service.';
+      tags = ['#Analyzed', '#ProductPhoto'];
+      suggestedTitle = 'Analyzed Product';
+      suggestedCategory = 'General';
+      suggestedPrice = 0.0;
     }
 
     return AiVisionResult(

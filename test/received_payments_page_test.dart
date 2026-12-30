@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 import 'package:billx/features/dashboard/presentation/pages/received_payments_page.dart';
 
 void main() {
@@ -36,8 +37,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    final expectedPeriod = DateFormat('MMMM yyyy').format(DateTime.now());
     expect(find.text('Received Payments'), findsOneWidget);
-    expect(find.text('September 2026'), findsOneWidget);
+    expect(find.text(expectedPeriod), findsOneWidget);
     expect(find.text('₹1,42,800'), findsOneWidget);
     expect(find.text('Received across 34 invoices'), findsOneWidget);
     expect(find.text('Payment method'), findsOneWidget);

@@ -10,15 +10,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'fixtures/demo_test_fixtures.dart';
+
 void main() {
   setUp(() {
-    ProductsMockDataSource.enableDemoProducts = true;
-    InjectionContainer.init();
+    InjectionContainer.init(
+      productsDataSourceParam: ProductsMockDataSource(
+        initialProducts: testQuickBillVegProducts,
+      ),
+    );
   });
 
-  tearDown(() {
-    ProductsMockDataSource.enableDemoProducts = false;
-  });
+  tearDown(() {});
 
   Widget buildPage({
     BusinessType? businessType,
