@@ -13,7 +13,7 @@ import 'package:billx/features/account/domain/usecases/save_excel_backup_usecase
 import 'package:billx/features/account/presentation/bloc/account_bloc.dart';
 import 'package:billx/features/account/presentation/pages/backup_and_export_page.dart';
 import 'package:billx/features/account/presentation/pages/confirm_logout_page.dart';
-import 'package:billx/features/account/presentation/pages/welcome_page.dart';
+import 'package:billx/features/account/presentation/pages/sign_in_page.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -114,13 +114,13 @@ void main() {
         find.byKey(const ValueKey('logout_backup_progress_dialog')),
         findsOneWidget,
       );
-      expect(find.byType(WelcomePage), findsNothing);
+      expect(find.byType(SignInPage), findsNothing);
 
-      // Complete export -> logs out cleanly and moves to WelcomePage.
+      // Complete export -> logs out cleanly and moves to SignInPage.
       exportCompleter.complete();
       await tester.pumpAndSettle();
 
-      expect(find.byType(WelcomePage), findsOneWidget);
+      expect(find.byType(SignInPage), findsOneWidget);
       expect(await fakeStorage.listOwned(), hasLength(1));
 
       final status = await statusStore.load();
@@ -202,7 +202,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(ConfirmLogoutPage), findsOneWidget);
-      expect(find.byType(WelcomePage), findsNothing);
+      expect(find.byType(SignInPage), findsNothing);
       expect(prefs.getBool('billx_is_authenticated'), isTrue);
 
       // 2. Tap Log Out again -> Log out anyway proceeds to logout and retains local data
@@ -213,7 +213,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.byType(WelcomePage), findsOneWidget);
+      expect(find.byType(SignInPage), findsOneWidget);
       expect(prefs.getBool('billx_is_authenticated'), isFalse);
       final products = await db.select(db.products).get();
       expect(products, hasLength(1));

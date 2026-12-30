@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
@@ -6,17 +7,59 @@ import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/screen_size.dart';
 import '../../../../core/widgets/common_app_bar.dart';
 import '../../../../core/widgets/responsive_bottom_bar.dart';
+import '../../../billing/domain/entities/payment_transaction_record.dart';
+import '../../../billing/presentation/pages/payment_details_page.dart';
 import 'partially_paid_invoice_details_page.dart';
 
 class PaymentReceivedPage extends StatelessWidget {
   final String invoiceNumber;
   final String clientName;
+  final String? referenceId;
+  final double amount;
+  final String paymentMethod;
+  final String paymentDate;
+  final double invoiceTotal;
+  final double receivedToDate;
+  final double stillDue;
 
   const PaymentReceivedPage({
     super.key,
     required this.invoiceNumber,
     this.clientName = '',
+    this.referenceId,
+    this.amount = 1000.0,
+    this.paymentMethod = 'UPI',
+    this.paymentDate = '17 Sep 2026',
+    this.invoiceTotal = 2150.0,
+    this.receivedToDate = 1000.0,
+    this.stillDue = 1150.0,
   });
+
+  static String _formatWhole(double value) {
+    final intVal = value.round().toString();
+    if (intVal.length <= 3) return '₹$intVal';
+    final lastThree = intVal.substring(intVal.length - 3);
+    final rest = intVal.substring(0, intVal.length - 3);
+    final formattedRest = rest.replaceAllMapped(
+      RegExp(r'(\d+?)(?=(\d\d)+$)'),
+      (Match m) => '${m[1]},',
+    );
+    return '₹$formattedRest,$lastThree';
+  }
+
+  static String _formatDecimal(double value) {
+    final intPart = value.floor();
+    final dec = (value - intPart).toStringAsFixed(2).substring(1);
+    final intStr = intPart.toString();
+    if (intStr.length <= 3) return '₹$intStr$dec';
+    final lastThree = intStr.substring(intStr.length - 3);
+    final rest = intStr.substring(0, intStr.length - 3);
+    final formattedRest = rest.replaceAllMapped(
+      RegExp(r'(\d+?)(?=(\d\d)+$)'),
+      (Match m) => '${m[1]},',
+    );
+    return '₹$formattedRest,$lastThree$dec';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -45,6 +88,10 @@ class PaymentReceivedPage extends StatelessWidget {
   }
 
   Widget _buildContent(BuildContext context, {required bool isDesktop, required bool isMobile}) {
+    final channel = classifyPaymentMethod(paymentMethod);
+    final hasRef = referenceId != null && referenceId!.trim().isNotEmpty;
+    final displayRef = hasRef ? referenceId!.trim() : 'UPI-170926-1047';
+
     final content = SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
         isDesktop ? 32 : 20,
@@ -63,12 +110,31 @@ class PaymentReceivedPage extends StatelessWidget {
           const SizedBox(height: 22),
           Text('Receipt details', style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17)),
           const SizedBox(height: 12),
-          _detailRow('Method', 'UPI'),
-          _detailRow('Date', '17 Sep 2026'),
-          _detailRow('Reference', 'UPI-170926-1047'),
-          _detailRow('Invoice total', '₹2,150.00'),
-          _detailRow('Received to date', '₹1,000.00'),
-          _detailRow('Still due', '₹1,150.00'),
+          _detailRow('Payment mode', channel.detailedLabel),
+          _detailRow('Method', paymentMethod),
+          _detailRow('Date', paymentDate),
+          _referenceRow(context, displayRef),
+          _detailRow('Invoice total', _formatDecimal(invoiceTotal)),
+          _detailRow('Received to date', _formatDecimal(receivedToDate)),
+          _detailRow('Still due', _formatDecimal(stillDue)),
+          if (hasRef) ...[
+            const SizedBox(height: 6),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                key: const ValueKey('payment_received_track_btn'),
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => PaymentDetailsPage(referenceId: displayRef),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.track_changes_rounded, size: 17),
+                label: const Text('Track Payment Details'),
+              ),
+            ),
+          ],
           const SizedBox(height: 10),
           _buildNotice(),
         ],
@@ -144,7 +210,7 @@ class PaymentReceivedPage extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 18),
-          Text('₹1,000', style: AppTextStyles.salesHeroAmount.copyWith(color: Colors.black, fontSize: 38, letterSpacing: -1.0)),
+          Text(_formatWhole(amount), style: AppTextStyles.salesHeroAmount.copyWith(color: Colors.black, fontSize: 38, letterSpacing: -1.0)),
           const SizedBox(height: 12),
           Text('Payment saved', style: AppTextStyles.cardTitle.copyWith(color: Colors.black, fontWeight: FontWeight.w700)),
           const SizedBox(height: 16),
@@ -157,13 +223,72 @@ class PaymentReceivedPage extends StatelessWidget {
     );
   }
 
+  Widget _referenceRow(BuildContext context, String ref) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              'Reference ID',
+              style: AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w400),
+            ),
+          ),
+          Flexible(
+            child: InkWell(
+              onTap: () async {
+                await Clipboard.setData(ClipboardData(text: ref));
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Copied Reference ID: $ref'),
+                    duration: const Duration(seconds: 2),
+                  ),
+                );
+              },
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      ref,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.cardTitle.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.primaryBlue,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  const Icon(
+                    Icons.copy_rounded,
+                    size: 15,
+                    color: AppColors.primaryBlue,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _detailRow(String label, String value) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(
         children: [
           Expanded(child: Text(label, style: AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w400))),
-          Text(value, style: AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w500)),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w500),
+            ),
+          ),
         ],
       ),
     );

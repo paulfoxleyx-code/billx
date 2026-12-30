@@ -89,6 +89,7 @@ class _BusinessSetupPageState extends State<BusinessSetupPage> {
     'Clothing, Apparel & Footwear',
     'Hardware, Electrical & Sanitary',
     'Pharmacy & Medical Store',
+    'Cosmetics & Beauty Store',
     'Restaurant, Bakery & Cafe',
     'Wholesale Distributor & FMCG',
     'Books & Stationery Store',
@@ -1131,6 +1132,8 @@ class _BusinessSetupPageState extends State<BusinessSetupPage> {
         return '🔧';
       case 'Pharmacy & Medical Store':
         return '💊';
+      case 'Cosmetics & Beauty Store':
+        return '💄';
       case 'Restaurant, Bakery & Cafe':
         return '☕';
       case 'Wholesale Distributor & FMCG':

@@ -436,12 +436,9 @@ class _AddProductsPageState extends State<AddProductsPage> {
       child: OutlinedButton.icon(
         key: const Key('manage_custom_categories_btn'),
         onPressed: _openCustomCategoriesSheet,
-        icon: Icon(
-          hasCustomCats ? Icons.category_outlined : Icons.data_object,
-          size: 16,
-        ),
+        icon: const Icon(Icons.category_outlined, size: 16),
         label: Text(
-          hasCustomCats ? 'Manage Categories' : 'Set Categories / JSON',
+          hasCustomCats ? 'Manage Categories' : 'Add Categories',
           style: const TextStyle(
             fontSize: 12.5,
             fontWeight: FontWeight.w600,
@@ -561,6 +558,8 @@ class _AddProductsPageState extends State<AddProductsPage> {
         return '🔧';
       case 'Pharmacy & Medical Store':
         return '💊';
+      case 'Cosmetics & Beauty Store':
+        return '💄';
       case 'Restaurant, Bakery & Cafe':
         return '☕';
       case 'Wholesale Distributor & FMCG':
@@ -696,6 +695,7 @@ class _AddProductsPageState extends State<AddProductsPage> {
             'Clothing, Apparel & Footwear',
             'Hardware, Electrical & Sanitary',
             'Pharmacy & Medical Store',
+            'Cosmetics & Beauty Store',
             'Restaurant, Bakery & Cafe',
             'Wholesale Distributor & FMCG',
             'Books & Stationery Store',

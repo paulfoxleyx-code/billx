@@ -217,20 +217,16 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(390, 844));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      // 1. User logs out
+      // 1. User logs out -> opens SignInPage directly (skips WelcomePage)
       await tester.pumpWidget(const BillXApp(home: ConfirmLogoutPage()));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Log Out'));
       await tester.pumpAndSettle();
-      expect(find.byType(WelcomePage), findsOneWidget);
-
-      // 2. Tap Get Started -> SignInPage
-      await tester.tap(find.text('Get Started'));
-      await tester.pumpAndSettle();
       expect(find.byType(SignInPage), findsOneWidget);
+      expect(find.byType(WelcomePage), findsNothing);
       expect(find.text('Send OTP'), findsOneWidget);
 
-      // 3. Enter existing mobile number -> must go to VerifyOtpPage (NOT Home directly)
+      // 2. Enter existing mobile number -> must go to VerifyOtpPage (NOT Home directly)
       await tester.enterText(find.byType(TextField), '9876543210');
       await tester.pumpAndSettle();
       await tester.tap(find.text('Send OTP'));

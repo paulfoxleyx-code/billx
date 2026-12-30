@@ -17,6 +17,7 @@ import '../../../account/domain/entities/onboarding_preferences.dart';
 import '../../../account/presentation/bloc/account_bloc.dart';
 import '../../../account/presentation/bloc/account_state.dart';
 import '../../../account/presentation/utils/inventory_capabilities_helper.dart';
+import '../../../cosmetics/domain/entities/cosmetics_metadata.dart';
 import '../../data/datasources/catalog_json_loader.dart';
 import '../../data/services/barcode_label_pdf_service.dart';
 import '../../domain/entities/barcode_label_item.dart';
@@ -55,7 +56,9 @@ class ProductDetailsPage extends StatefulWidget {
 class _ProductDetailsPageState extends State<ProductDetailsPage> {
   List<StockMovementItem> _movements = const [];
   List<ProductBatchItem> _batches = const [];
+  CosmeticsProductMeta? _cosmeticsMeta;
   bool _isLoadingMovements = true;
+  bool _isIssuingTester = false;
   int _lastStockMilli = -1;
   int _lastAdjustmentNonce = -1;
 
@@ -77,10 +80,16 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
           widget.product.id,
         );
       } catch (_) {}
+      CosmeticsProductMeta? cosmeticsMeta;
+      try {
+        cosmeticsMeta = await InjectionContainer.cosmeticsMetadataStore
+            .getProductMeta(widget.product.id);
+      } catch (_) {}
       if (!mounted) return;
       setState(() {
         _movements = items;
         _batches = batches;
+        _cosmeticsMeta = cosmeticsMeta;
         _isLoadingMovements = false;
       });
     } catch (_) {
@@ -267,6 +276,7 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                 ? liveProduct.itemCode!
                 : '—',
           ),
+          _buildCosmeticsSection(context, liveProduct),
           if (showBatches) ...[
             const SizedBox(height: 16),
             _buildBatchesSection(context, liveProduct, caps),
@@ -297,6 +307,237 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
       );
     }
     return content;
+  }
+
+  Future<void> _issueCounterTester(
+    BuildContext context,
+    ProductItem liveProduct,
+  ) async {
+    if (_isIssuingTester ||
+        liveProduct.effectiveStockMilli < QuantityFormatter.scale) {
+      return;
+    }
+    final messenger = ScaffoldMessenger.of(context);
+    ProductsBloc? productsBloc;
+    try {
+      productsBloc = context.read<ProductsBloc>();
+    } catch (_) {}
+    setState(() => _isIssuingTester = true);
+    try {
+
+      const reasonText = 'Counter tester issued';
+      if (productsBloc != null) {
+        productsBloc.add(
+          AdjustStockEvent(
+            productId: liveProduct.id,
+            delta: -1,
+            deltaMilli: -QuantityFormatter.scale,
+            reason: reasonText,
+            reasonCode: StockAdjustmentReasonCode.internalUse.code,
+          ),
+        );
+      } else {
+        await InjectionContainer.adjustStockUseCase(
+          productId: liveProduct.id,
+          delta: -1,
+          deltaMilli: -QuantityFormatter.scale,
+          reason: reasonText,
+          reasonCode: StockAdjustmentReasonCode.internalUse.code,
+        );
+      }
+
+      final existing = _cosmeticsMeta ??
+          await InjectionContainer.cosmeticsMetadataStore
+              .getProductMeta(liveProduct.id) ??
+          CosmeticsProductMeta(productId: liveProduct.id);
+      final updatedMeta = existing.copyWith(
+        testerUnits: existing.testerUnits + 1,
+      );
+      await InjectionContainer.cosmeticsMetadataStore
+          .saveProductMeta(updatedMeta);
+
+      final unitCost = liveProduct.costPrice ?? (liveProduct.price * 0.65);
+      await InjectionContainer.cosmeticsMetadataStore.addTesterLog(
+        CosmeticsTesterLog(
+          id: 'tester_${DateTime.now().microsecondsSinceEpoch}',
+          productId: liveProduct.id,
+          productName: liveProduct.name,
+          brand: updatedMeta.brand,
+          shadeName: updatedMeta.shadeName,
+          units: 1,
+          unitCost: unitCost,
+          issuedAt: DateTime.now(),
+        ),
+      );
+
+      if (!mounted) return;
+      setState(() => _cosmeticsMeta = updatedMeta);
+      await _loadStockMovements();
+      if (!mounted) return;
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              'Issued 1 unit of ${liveProduct.name} as Counter Tester (${updatedMeta.testerUnits} active)',
+            ),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+    } finally {
+      if (mounted) {
+        setState(() => _isIssuingTester = false);
+      }
+    }
+  }
+
+  Widget _buildCosmeticsSection(
+    BuildContext context,
+    ProductItem liveProduct,
+  ) {
+    final isCosmetics =
+        CosmeticsFeatureGate.isActiveForContext(context, listen: true) &&
+            !liveProduct.isService;
+    if (!isCosmetics) return const SizedBox.shrink();
+
+    final meta = _cosmeticsMeta;
+    final swatchColor = meta?.parsedShadeColor;
+    final testerCount = meta?.testerUnits ?? 0;
+    final canIssueTester =
+        !_isIssuingTester && liveProduct.effectiveStockMilli >= QuantityFormatter.scale;
+
+    return Container(
+      key: const ValueKey('product_cosmetics_meta_card'),
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 16),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFDF2F8),
+        borderRadius: AppDimensions.borderRadiusLarge,
+        border: Border.all(color: const Color(0xFFFBCFE8)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.face_retouching_natural_outlined,
+                size: 18,
+                color: Color(0xFFBE185D),
+              ),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Text(
+                  'Cosmetics Counter Profile',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ),
+              if (testerCount > 0)
+                _statusPill(
+                  '$testerCount tester${testerCount == 1 ? '' : 's'} active',
+                  Colors.white,
+                  const Color(0xFF9D174D),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (meta == null || !meta.hasAnyAttribute)
+            Text(
+              'Tap Edit Product to add Brand, Shade swatch, Pack size, PAO & Supplier.',
+              style: AppTextStyles.cardSubtitle.copyWith(fontSize: 12.5),
+            )
+          else ...[
+            if (meta.hasBrand) _detailRow('Brand', meta.brand.trim()),
+            if (meta.hasShade)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: Row(
+                  children: [
+                    Expanded(
+                      flex: 4,
+                      child: Text(
+                        'Shade / Variant',
+                        style: AppTextStyles.cardTitle.copyWith(
+                          fontWeight: FontWeight.w400,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Flexible(
+                      flex: 5,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          if (swatchColor != null) ...[
+                            Container(
+                              width: 14,
+                              height: 14,
+                              margin: const EdgeInsets.only(right: 6),
+                              decoration: BoxDecoration(
+                                color: swatchColor,
+                                shape: BoxShape.circle,
+                                border: Border.all(color: AppColors.cardBorder),
+                              ),
+                            ),
+                          ],
+                          Flexible(
+                            child: Text(
+                              meta.shadeName.trim(),
+                              textAlign: TextAlign.end,
+                              style: AppTextStyles.cardTitle.copyWith(
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            if (meta.hasPackSize) _detailRow('Pack size', meta.packSize.trim()),
+            if (meta.skinOrHairType.trim().isNotEmpty)
+              _detailRow('Skin / Hair type', meta.skinOrHairType.trim()),
+            if (meta.paoMonths.trim().isNotEmpty)
+              _detailRow('PAO (After opening)', meta.paoMonths.trim()),
+            if (meta.supplierName.trim().isNotEmpty)
+              _detailRow('Brand distributor', meta.supplierName.trim()),
+          ],
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              key: const ValueKey('issue_counter_tester_btn'),
+              onPressed: canIssueTester
+                  ? () => _issueCounterTester(context, liveProduct)
+                  : null,
+              icon: const Icon(Icons.science_outlined, size: 17),
+              label: Text(
+                canIssueTester
+                    ? 'Issue 1 Unit as Counter Tester'
+                    : 'Insufficient Stock for Counter Tester',
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: const Color(0xFFBE185D),
+                backgroundColor: Colors.white,
+                side: const BorderSide(color: Color(0xFFF9A8D4)),
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                shape: RoundedRectangleBorder(
+                  borderRadius: AppDimensions.borderRadiusMedium,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildBatchesSection(
@@ -560,8 +801,10 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
+            flex: 4,
             child: Text(
               label,
               style: AppTextStyles.cardTitle.copyWith(
@@ -569,10 +812,15 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
               ),
             ),
           ),
-          Text(
-            value,
-            style: AppTextStyles.cardTitle.copyWith(
-              fontWeight: FontWeight.w500,
+          const SizedBox(width: 12),
+          Expanded(
+            flex: 5,
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: AppTextStyles.cardTitle.copyWith(
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ),
         ],

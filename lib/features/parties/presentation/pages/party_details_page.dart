@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/di/injection_container.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/screen_size.dart';
 import '../../../../core/widgets/common_app_bar.dart';
 import '../../../../core/widgets/responsive_bottom_bar.dart';
+import '../../../cosmetics/domain/entities/cosmetics_metadata.dart';
 import '../../domain/entities/party_item.dart';
 import 'edit_party_page.dart';
 
@@ -21,7 +24,7 @@ class PartyTransactionItem {
   });
 }
 
-class PartyDetailsPage extends StatelessWidget {
+class PartyDetailsPage extends StatefulWidget {
   final PartyItem party;
   final double? totalBilled;
   final double? totalReceived;
@@ -36,6 +39,28 @@ class PartyDetailsPage extends StatelessWidget {
   });
 
   @override
+  State<PartyDetailsPage> createState() => _PartyDetailsPageState();
+}
+
+class _PartyDetailsPageState extends State<PartyDetailsPage> {
+  CosmeticsPartyProfile? _beautyProfile;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadBeautyProfile();
+  }
+
+  Future<void> _loadBeautyProfile() async {
+    try {
+      final profile = await InjectionContainer.cosmeticsMetadataStore
+          .getPartyProfile(widget.party.id);
+      if (!mounted) return;
+      setState(() => _beautyProfile = profile);
+    } catch (_) {}
+  }
+
+  @override
   Widget build(BuildContext context) {
     final isDesktopTablet = !context.isMobile;
 
@@ -44,7 +69,7 @@ class PartyDetailsPage extends StatelessWidget {
       appBar: isDesktopTablet
           ? CommonAppBar(
               title: 'Party Details',
-              subtitle: party.name,
+              subtitle: widget.party.name,
               showBackButton: true,
               backgroundColor: AppColors.background,
             )
@@ -81,30 +106,31 @@ class PartyDetailsPage extends StatelessWidget {
             _buildHeader(context),
             const SizedBox(height: 28),
           ],
-          Text(_formatCurrency(party.balance), style: AppTextStyles.salesHeroAmount.copyWith(color: Colors.black, fontSize: 38, letterSpacing: -1.0)),
+          Text(_formatCurrency(widget.party.balance), style: AppTextStyles.salesHeroAmount.copyWith(color: Colors.black, fontSize: 38, letterSpacing: -1.0)),
           const SizedBox(height: 2),
           Text('Outstanding balance', style: AppTextStyles.cardSubtitle.copyWith(fontSize: 13)),
           const SizedBox(height: 18),
           _buildStatusChip(),
           const SizedBox(height: 20),
-          Text(party.name, style: AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w700)),
+          Text(widget.party.name, style: AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 20),
-          if (party.phoneNumber.isNotEmpty)
-            Text(party.phoneNumber, style: AppTextStyles.cardSubtitle.copyWith(fontSize: 14)),
-          if ((party.businessAddress ?? '').isNotEmpty) ...[
+          if (widget.party.phoneNumber.isNotEmpty)
+            Text(widget.party.phoneNumber, style: AppTextStyles.cardSubtitle.copyWith(fontSize: 14)),
+          if ((widget.party.businessAddress ?? '').isNotEmpty) ...[
             const SizedBox(height: 4),
-            Text(party.businessAddress!, style: AppTextStyles.cardSubtitle.copyWith(fontSize: 14)),
+            Text(widget.party.businessAddress!, style: AppTextStyles.cardSubtitle.copyWith(fontSize: 14)),
           ],
           const SizedBox(height: 20),
           Text('Client summary', style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17)),
           const SizedBox(height: 12),
-          _detailRow('Total billed', totalBilled != null ? _formatCurrency(totalBilled!) : '₹0'),
-          _detailRow('Total received', totalReceived != null ? _formatCurrency(totalReceived!) : '₹0'),
+          _detailRow('Total billed', widget.totalBilled != null ? _formatCurrency(widget.totalBilled!) : '₹0'),
+          _detailRow('Total received', widget.totalReceived != null ? _formatCurrency(widget.totalReceived!) : '₹0'),
+          _buildCosmeticsProfileSection(context),
           const SizedBox(height: 8),
           Text('Transactions', style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17)),
           const SizedBox(height: 16),
-          if ((transactions ?? []).isNotEmpty)
-            ...transactions!.map((t) => _transactionRow(t.invoiceNumber, t.dateAndStatus, t.amount))
+          if ((widget.transactions ?? []).isNotEmpty)
+            ...widget.transactions!.map((t) => _transactionRow(t.invoiceNumber, t.dateAndStatus, t.amount))
           else
             Text('No transactions yet', style: AppTextStyles.cardSubtitle.copyWith(fontSize: 14)),
         ],
@@ -130,7 +156,7 @@ class PartyDetailsPage extends StatelessWidget {
             children: [
               Text('Party Details', style: AppTextStyles.storeTitle.copyWith(fontSize: 26)),
               const SizedBox(height: 2),
-              Text(party.name, style: AppTextStyles.greetingSubtitle),
+              Text(widget.party.name, style: AppTextStyles.greetingSubtitle),
             ],
           ),
         ),
@@ -147,7 +173,7 @@ class PartyDetailsPage extends StatelessWidget {
         children: [
           Container(width: 7, height: 7, decoration: const BoxDecoration(color: AppColors.primaryBlue, shape: BoxShape.circle)),
           const SizedBox(width: 7),
-          Text(party.status.displayName, style: AppTextStyles.cardSubtitle.copyWith(color: AppColors.textPrimary, fontSize: 13)),
+          Text(widget.party.status.displayName, style: AppTextStyles.cardSubtitle.copyWith(color: AppColors.textPrimary, fontSize: 13)),
         ],
       ),
     );
@@ -157,9 +183,24 @@ class PartyDetailsPage extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(child: Text(label, style: AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w400))),
-          Text(value, style: AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w500)),
+          Expanded(
+            flex: 4,
+            child: Text(
+              label,
+              style: AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w400),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            flex: 5,
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w500),
+            ),
+          ),
         ],
       ),
     );
@@ -197,9 +238,12 @@ class PartyDetailsPage extends StatelessWidget {
           children: [
             Expanded(
               child: OutlinedButton(
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => EditPartyPage(party: party)),
-                ),
+                onPressed: () async {
+                  await Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => EditPartyPage(party: widget.party)),
+                  );
+                  await _loadBeautyProfile();
+                },
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.primaryBlue,
                   side: const BorderSide(color: AppColors.primaryBlue, width: 1.5),
@@ -227,6 +271,129 @@ class PartyDetailsPage extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildCosmeticsProfileSection(BuildContext context) {
+    if (!CosmeticsFeatureGate.isActiveForContext(context, listen: true)) {
+      return const SizedBox.shrink();
+    }
+    final profile = _beautyProfile;
+    return Container(
+      key: const ValueKey('party_details_cosmetics_card'),
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 12, bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFDF2F8),
+        borderRadius: AppDimensions.borderRadiusLarge,
+        border: Border.all(color: const Color(0xFFFBCFE8)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(
+                Icons.face_retouching_natural_outlined,
+                size: 18,
+                color: Color(0xFFBE185D),
+              ),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Beauty Profile & Shade History',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (profile == null || !profile.hasDetails)
+            const Text(
+              'Tap Edit Party to save skin type, preferred brands & shade notes, or complete a bill to log purchased shades automatically.',
+              style: TextStyle(
+                fontSize: 12.5,
+                color: AppColors.textSecondary,
+              ),
+            )
+          else ...[
+            if (profile.skinType.trim().isNotEmpty)
+              _detailRow('Skin / Hair type', profile.skinType.trim()),
+            if (profile.preferredBrands.trim().isNotEmpty)
+              _detailRow('Preferred brands', profile.preferredBrands.trim()),
+            if (profile.shadeNotes.trim().isNotEmpty)
+              _detailRow('Shade / Allergy notes', profile.shadeNotes.trim()),
+            if (profile.shadeHistory.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              const Text(
+                'Purchased Shades',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 6),
+              ...profile.shadeHistory.map((rec) {
+                final dotColor = CosmeticsProductMeta.parseHexColor(rec.shadeHex);
+                final dateText = DateFormat('d MMM yyyy').format(rec.purchasedAt);
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 5),
+                  child: Row(
+                    children: [
+                      if (dotColor != null) ...[
+                        Container(
+                          width: 11,
+                          height: 11,
+                          margin: const EdgeInsets.only(right: 8),
+                          decoration: BoxDecoration(
+                            color: dotColor,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: AppColors.cardBorder),
+                          ),
+                        ),
+                      ],
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              rec.productName,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                            Text(
+                              [
+                                if (rec.brand.trim().isNotEmpty) rec.brand.trim(),
+                                if (rec.shadeName.trim().isNotEmpty)
+                                  rec.shadeName.trim(),
+                                rec.invoiceNumber,
+                                dateText,
+                              ].join(' · '),
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }),
+            ],
+          ],
+        ],
       ),
     );
   }

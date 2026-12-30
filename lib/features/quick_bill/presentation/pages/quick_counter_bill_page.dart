@@ -27,6 +27,8 @@ import '../../../account/domain/entities/onboarding_preferences.dart';
 import '../../../account/presentation/bloc/account_bloc.dart';
 import '../../../account/presentation/bloc/account_state.dart';
 import '../../../account/presentation/pages/account_page.dart';
+import '../../../billing/domain/entities/payment_transaction_record.dart';
+import '../../../cosmetics/domain/entities/cosmetics_metadata.dart';
 import 'add_products_page.dart';
 import 'bill_discount_page.dart';
 import 'payment_collected_page.dart';
@@ -41,10 +43,99 @@ import '../../../dashboard/presentation/bloc/dashboard_event.dart';
 
 /// Screen representing "Quick Counter Bill" (INV-2026-049 • 17 Sep 2026)
 /// supporting Mobile, Tablet, and Desktop responsive layouts.
-class QuickCounterBillPage extends StatelessWidget {
+class QuickCounterBillPage extends StatefulWidget {
   final bool showBackButton;
 
   const QuickCounterBillPage({super.key, this.showBackButton = false});
+
+  @override
+  State<QuickCounterBillPage> createState() => _QuickCounterBillPageState();
+}
+
+class _QuickCounterBillPageState extends State<QuickCounterBillPage> {
+  List<CosmeticsAdvisor> _cosmeticsAdvisors = const [];
+  CosmeticsAdvisor? _selectedAdvisor;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCosmeticsAdvisors();
+  }
+
+  Future<void> _loadCosmeticsAdvisors() async {
+    try {
+      final advisors =
+          await InjectionContainer.cosmeticsMetadataStore.getAdvisors();
+      if (!mounted) return;
+      setState(() => _cosmeticsAdvisors = advisors);
+    } catch (_) {}
+  }
+
+  Future<void> _recordCosmeticsSaleMetadata(
+    BuildContext context,
+    QuickBillDraft draft,
+  ) async {
+    final catalogProducts = <String, ProductItem>{};
+    for (final item in draft.products) {
+      final prod = _findCatalogProduct(context, item.id);
+      if (prod != null) {
+        catalogProducts[item.id] = prod;
+      }
+    }
+    try {
+      final store = InjectionContainer.cosmeticsMetadataStore;
+      final metas = await store.getAllProductMetas();
+
+      if (_selectedAdvisor != null) {
+        final brands = <String>{};
+        final categories = <String>{};
+        for (final item in draft.products) {
+          if (item.effectiveQuantityMilli <= 0) continue;
+          final brand = metas[item.id]?.brand.trim() ?? '';
+          if (brand.isNotEmpty) brands.add(brand);
+          final prod = catalogProducts[item.id];
+          final cat = prod?.subCategory?.trim() ?? prod?.category.trim() ?? '';
+          if (cat.isNotEmpty) categories.add(cat);
+        }
+        await store.saveInvoiceTag(
+          CosmeticsInvoiceTag(
+            invoiceNumber: draft.invoiceNumber,
+            advisorName: _selectedAdvisor!.name,
+            commissionPercent: _selectedAdvisor!.commissionPercent,
+            totalAmount: draft.grandTotal,
+            itemBrands: brands.toList(),
+            itemCategories: categories.toList(),
+            createdAt: draft.date,
+          ),
+        );
+      }
+
+      if (!draft.customer.isWalkIn && draft.customer.id.trim().isNotEmpty) {
+        final records = <CosmeticsPurchaseShadeRecord>[];
+        for (final item in draft.products) {
+          if (item.isService || item.effectiveQuantityMilli <= 0) continue;
+          final meta = metas[item.id];
+          records.add(
+            CosmeticsPurchaseShadeRecord(
+              productId: item.id,
+              productName: item.name,
+              brand: meta?.brand ?? '',
+              shadeName: meta?.shadeName ?? '',
+              shadeHex: meta?.shadeHex ?? '',
+              invoiceNumber: draft.invoiceNumber,
+              purchasedAt: draft.date,
+            ),
+          );
+        }
+        if (records.isNotEmpty) {
+          await store.appendPurchaseShadeRecords(
+            partyId: draft.customer.id,
+            records: records,
+          );
+        }
+      }
+    } catch (_) {}
+  }
 
   void _openAddProducts(BuildContext context) {
     BusinessType? businessType;
@@ -272,7 +363,7 @@ class QuickCounterBillPage extends StatelessWidget {
           QuickBillHeader(
             invoiceNumber: draft.invoiceNumber,
             dateString: dateFormatted,
-            showBackButton: showBackButton,
+            showBackButton: widget.showBackButton,
             onBackTap: () => Navigator.of(context).maybePop(),
             onAvatarTap: () {
               Navigator.of(context)
@@ -286,6 +377,7 @@ class QuickCounterBillPage extends StatelessWidget {
             customer: draft.customer,
             onTap: () => _openCustomerSelection(context),
           ),
+          _buildCosmeticsAdvisorCard(context),
           const SizedBox(height: 18),
 
           // Products Section
@@ -309,9 +401,15 @@ class QuickCounterBillPage extends StatelessWidget {
           // Payment Method Selector
           PaymentMethodSelector(
             selectedMethod: draft.paymentMethod,
+            paymentReference: draft.paymentReference,
             onMethodChanged: (method) {
               context.read<QuickBillBloc>().add(
                 SelectPaymentMethodEvent(method),
+              );
+            },
+            onPaymentReferenceChanged: (value) {
+              context.read<QuickBillBloc>().add(
+                UpdatePaymentDetailsEvent(paymentReference: value),
               );
             },
           ),
@@ -351,7 +449,7 @@ class QuickCounterBillPage extends StatelessWidget {
               QuickBillHeader(
                 invoiceNumber: draft.invoiceNumber,
                 dateString: dateFormatted,
-                showBackButton: showBackButton,
+                showBackButton: widget.showBackButton,
                 onBackTap: () => Navigator.of(context).maybePop(),
                 onAvatarTap: () {
                   Navigator.of(context).push(
@@ -373,6 +471,7 @@ class QuickCounterBillPage extends StatelessWidget {
                           customer: draft.customer,
                           onTap: () => _openCustomerSelection(context),
                         ),
+                        _buildCosmeticsAdvisorCard(context),
                         const SizedBox(height: 20),
                         ProductsSectionCard(
                           products: draft.products,
@@ -393,9 +492,15 @@ class QuickCounterBillPage extends StatelessWidget {
                         const SizedBox(height: 20),
                         PaymentMethodSelector(
                           selectedMethod: draft.paymentMethod,
+                          paymentReference: draft.paymentReference,
                           onMethodChanged: (method) {
                             context.read<QuickBillBloc>().add(
                               SelectPaymentMethodEvent(method),
+                            );
+                          },
+                          onPaymentReferenceChanged: (value) {
+                            context.read<QuickBillBloc>().add(
+                              UpdatePaymentDetailsEvent(paymentReference: value),
                             );
                           },
                         ),
@@ -507,20 +612,36 @@ class QuickCounterBillPage extends StatelessWidget {
       }
     }
 
-    context.read<QuickBillBloc>().add(const SaveAndShareBillEvent());
+    final resolvedRef = state.draft.paymentMethod == PaymentMethodType.credit
+        ? null
+        : PaymentReferenceGenerator.resolveOrGenerate(
+            explicitReference: state.draft.paymentReference,
+            method: state.draft.paymentMethod.name,
+            paidAt: state.draft.date,
+          );
+    final resolvedDraft = resolvedRef != null
+        ? state.draft.copyWith(paymentReference: resolvedRef)
+        : state.draft;
+
+    context.read<QuickBillBloc>().add(
+      SaveAndShareBillEvent(
+        paymentReference: resolvedRef,
+        paymentNotes: resolvedDraft.paymentNotes,
+      ),
+    );
 
     // Save transaction to Recent Client Billing
     final recentBill = RecentBill(
-      id: state.draft.invoiceNumber,
-      clientName: state.draft.customer.name.trim().isEmpty
+      id: resolvedDraft.invoiceNumber,
+      clientName: resolvedDraft.customer.name.trim().isEmpty
           ? 'Walk-in Customer'
-          : state.draft.customer.name,
-      invoiceNumber: state.draft.invoiceNumber.startsWith('#')
-          ? state.draft.invoiceNumber
-          : '#${state.draft.invoiceNumber}',
-      date: state.draft.date,
-      amount: state.draft.grandTotal,
-      status: state.draft.paymentMethod == PaymentMethodType.credit
+          : resolvedDraft.customer.name,
+      invoiceNumber: resolvedDraft.invoiceNumber.startsWith('#')
+          ? resolvedDraft.invoiceNumber
+          : '#${resolvedDraft.invoiceNumber}',
+      date: resolvedDraft.date,
+      amount: resolvedDraft.grandTotal,
+      status: resolvedDraft.paymentMethod == PaymentMethodType.credit
           ? BillPaymentStatus.pending
           : BillPaymentStatus.paid,
     );
@@ -532,6 +653,10 @@ class QuickCounterBillPage extends StatelessWidget {
     try {
       context.read<DashboardBloc>().add(AddRecentBillEvent(recentBill));
     } catch (_) {}
+
+    if (CosmeticsFeatureGate.isActiveForContext(context, listen: false)) {
+      _recordCosmeticsSaleMetadata(context, resolvedDraft);
+    }
 
     BillingType billingType = BillingType.both;
     try {
@@ -555,9 +680,82 @@ class QuickCounterBillPage extends StatelessWidget {
             if (dashboardBloc != null) BlocProvider.value(value: dashboardBloc),
           ],
           child: PaymentCollectedPage(
-            draft: state.draft,
+            draft: resolvedDraft,
             billingType: billingType,
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCosmeticsAdvisorCard(BuildContext context) {
+    if (!CosmeticsFeatureGate.isActiveForContext(context, listen: true) ||
+        _cosmeticsAdvisors.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: Container(
+        key: const ValueKey('quick_bill_cosmetics_advisor_card'),
+        width: double.infinity,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFDF2F8),
+          borderRadius: AppDimensions.borderRadiusLarge,
+          border: Border.all(color: const Color(0xFFFBCFE8)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Row(
+              children: [
+                Icon(
+                  Icons.badge_outlined,
+                  size: 17,
+                  color: Color(0xFFBE185D),
+                ),
+                SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'Beauty Advisor Attribution',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                ChoiceChip(
+                  label: const Text('Counter / None'),
+                  selected: _selectedAdvisor == null,
+                  onSelected: (_) => setState(() => _selectedAdvisor = null),
+                ),
+                ..._cosmeticsAdvisors.map((advisor) {
+                  final selected = _selectedAdvisor?.id == advisor.id;
+                  return ChoiceChip(
+                    key: ValueKey('cosmetics_advisor_chip_${advisor.id}'),
+                    label: Text(advisor.name),
+                    selected: selected,
+                    selectedColor: const Color(0xFFBE185D).withValues(
+                      alpha: 0.14,
+                    ),
+                    onSelected: (_) => setState(
+                      () => _selectedAdvisor = selected ? null : advisor,
+                    ),
+                  );
+                }),
+              ],
+            ),
+          ],
         ),
       ),
     );

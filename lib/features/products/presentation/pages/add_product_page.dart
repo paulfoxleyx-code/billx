@@ -28,6 +28,8 @@ import '../../data/datasources/catalog_json_loader.dart';
 import '../../domain/entities/barcode_lookup_result.dart';
 import '../../domain/entities/product_item.dart';
 import '../widgets/retail_inventory_fields_section.dart';
+import '../../../cosmetics/domain/entities/cosmetics_metadata.dart';
+import '../../../cosmetics/presentation/widgets/cosmetics_product_fields_section.dart';
 import '../../domain/services/barcode_payload_parser.dart';
 import '../../domain/services/barcode_validator.dart';
 import '../bloc/products_bloc.dart';
@@ -76,6 +78,13 @@ class _AddProductPageState extends State<AddProductPage> {
   late final TextEditingController _maxStockController;
   late final TextEditingController _initialBatchController;
   DateTime? _initialExpiryDate;
+  late final TextEditingController _cosmeticsBrandController;
+  late final TextEditingController _cosmeticsShadeController;
+  late final TextEditingController _cosmeticsShadeHexController;
+  late final TextEditingController _cosmeticsPackSizeController;
+  late final TextEditingController _cosmeticsSkinTypeController;
+  late final TextEditingController _cosmeticsSupplierController;
+  String _cosmeticsPao = '';
 
   late final FocusNode _nameFocusNode;
   late final FocusNode _unitFocusNode;
@@ -146,6 +155,12 @@ class _AddProductPageState extends State<AddProductPage> {
     _shelfLocationController = TextEditingController();
     _maxStockController = TextEditingController();
     _initialBatchController = TextEditingController();
+    _cosmeticsBrandController = TextEditingController();
+    _cosmeticsShadeController = TextEditingController();
+    _cosmeticsShadeHexController = TextEditingController();
+    _cosmeticsPackSizeController = TextEditingController();
+    _cosmeticsSkinTypeController = TextEditingController();
+    _cosmeticsSupplierController = TextEditingController();
     _priceController.addListener(_onPriceOrStockChanged);
     _stockController.addListener(_onPriceOrStockChanged);
 
@@ -694,6 +709,12 @@ class _AddProductPageState extends State<AddProductPage> {
     _shelfLocationController.dispose();
     _maxStockController.dispose();
     _initialBatchController.dispose();
+    _cosmeticsBrandController.dispose();
+    _cosmeticsShadeController.dispose();
+    _cosmeticsShadeHexController.dispose();
+    _cosmeticsPackSizeController.dispose();
+    _cosmeticsSkinTypeController.dispose();
+    _cosmeticsSupplierController.dispose();
     super.dispose();
   }
 
@@ -956,6 +977,31 @@ class _AddProductPageState extends State<AddProductPage> {
             ),
           );
 
+      final isCosmetics = !pattern.isService &&
+          effectiveType != BusinessType.services &&
+          (CosmeticsFeatureGate.isActiveForPrefs(prefs) ||
+              CosmeticsFeatureGate.isCosmeticsBusiness(
+                businessType: effectiveType,
+                category: pattern.categoryName,
+              ));
+      if (isCosmetics) {
+        final cosmeticsMeta = CosmeticsProductMeta(
+          productId: product.id,
+          brand: _cosmeticsBrandController.text.trim(),
+          shadeName: _cosmeticsShadeController.text.trim(),
+          shadeHex: _cosmeticsShadeHexController.text.trim(),
+          packSize: _cosmeticsPackSizeController.text.trim(),
+          skinOrHairType: _cosmeticsSkinTypeController.text.trim(),
+          paoMonths: _cosmeticsPao.trim(),
+          supplierName: _cosmeticsSupplierController.text.trim(),
+        );
+        if (cosmeticsMeta.hasAnyAttribute) {
+          await InjectionContainer.cosmeticsMetadataStore.saveProductMeta(
+            cosmeticsMeta,
+          );
+        }
+      }
+
       if (finalBarcode != null && finalBarcode.isNotEmpty) {
         await InjectionContainer.barcodeCatalogDataSource.learnBarcode(
           BarcodeCatalogEntry(
@@ -1003,8 +1049,15 @@ class _AddProductPageState extends State<AddProductPage> {
         _shelfLocationController.clear();
         _maxStockController.clear();
         _initialBatchController.clear();
+        _cosmeticsBrandController.clear();
+        _cosmeticsShadeController.clear();
+        _cosmeticsShadeHexController.clear();
+        _cosmeticsPackSizeController.clear();
+        _cosmeticsSkinTypeController.clear();
+        _cosmeticsSupplierController.clear();
         setState(() {
           _initialExpiryDate = null;
+          _cosmeticsPao = '';
           _selectedImagePath = null;
           _errorMessage = null;
           _barcodeError = null;
@@ -1568,6 +1621,38 @@ class _AddProductPageState extends State<AddProductPage> {
                     onClearExpiryDate: () =>
                         setState(() => _initialExpiryDate = null),
                     onChanged: () => setState(() {}),
+                  );
+                },
+              ),
+
+              Builder(
+                builder: (ctx) {
+                  final prefs = _readOnboardingPreferences(ctx, listen: true);
+                  final effectiveType = _readEffectiveBusinessType(
+                    ctx,
+                    listen: true,
+                  );
+                  final isCosmetics = !pattern.isService &&
+                      effectiveType != BusinessType.services &&
+                      (CosmeticsFeatureGate.isActiveForPrefs(prefs) ||
+                          CosmeticsFeatureGate.isCosmeticsBusiness(
+                            businessType: effectiveType,
+                            category: pattern.categoryName,
+                          ));
+                  if (!isCosmetics) return const SizedBox.shrink();
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: CosmeticsProductFieldsSection(
+                      brandController: _cosmeticsBrandController,
+                      shadeNameController: _cosmeticsShadeController,
+                      shadeHexController: _cosmeticsShadeHexController,
+                      packSizeController: _cosmeticsPackSizeController,
+                      skinOrHairTypeController: _cosmeticsSkinTypeController,
+                      supplierController: _cosmeticsSupplierController,
+                      selectedPaoMonths: _cosmeticsPao,
+                      onPaoSelected: (pao) => setState(() => _cosmeticsPao = pao),
+                      onChanged: () => setState(() {}),
+                    ),
                   );
                 },
               ),

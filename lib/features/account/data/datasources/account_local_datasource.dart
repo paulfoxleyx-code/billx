@@ -68,6 +68,7 @@ class AccountLocalDataSource implements AccountDataSource {
 
   @override
   Future<void> logout() async {
+    await preferencesDataSource.setHasSeenWelcome(true);
     await preferencesDataSource.setAuthenticated(false);
   }
 

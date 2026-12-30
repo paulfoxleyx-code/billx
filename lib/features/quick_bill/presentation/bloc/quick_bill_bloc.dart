@@ -1,6 +1,9 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/database/app_database_models.dart';
+import '../../../../core/di/injection_container.dart';
+import '../../../billing/domain/entities/payment_transaction_record.dart';
+import '../../domain/entities/quick_bill_draft.dart';
 import '../../domain/usecases/get_quick_bill_draft_usecase.dart';
 import '../../domain/usecases/repeat_last_sale_usecase.dart';
 import '../../domain/usecases/save_bill_draft_usecase.dart';
@@ -78,6 +81,7 @@ class QuickBillBloc extends Bloc<QuickBillEvent, QuickBillState> {
   }) : super(const QuickBillInitialState()) {
     on<LoadQuickBillEvent>(_onLoadQuickBill);
     on<SelectPaymentMethodEvent>(_onSelectPaymentMethod);
+    on<UpdatePaymentDetailsEvent>(_onUpdatePaymentDetails);
     on<SelectCustomerEvent>(_onSelectCustomer);
     on<UpdateBillDiscountEvent>(_onUpdateBillDiscount);
     on<ChangeProductQuantityEvent>(_onChangeProductQuantity);
@@ -185,6 +189,27 @@ class QuickBillBloc extends Bloc<QuickBillEvent, QuickBillState> {
     }
   }
 
+  Future<void> _onUpdatePaymentDetails(
+    UpdatePaymentDetailsEvent event,
+    Emitter<QuickBillState> emit,
+  ) async {
+    if (state is! QuickBillLoadedState) return;
+    final current = state as QuickBillLoadedState;
+    final cleanRef = event.paymentReference?.trim();
+    final cleanNotes = event.paymentNotes?.trim();
+    final updated = current.draft.copyWith(
+      paymentReference:
+          event.paymentReference != null && cleanRef!.isNotEmpty ? cleanRef : null,
+      clearPaymentReference:
+          event.paymentReference != null && cleanRef!.isEmpty,
+      paymentNotes:
+          event.paymentNotes != null && cleanNotes!.isNotEmpty ? cleanNotes : null,
+      clearPaymentNotes: event.paymentNotes != null && cleanNotes!.isEmpty,
+    );
+    await saveBillDraftUseCase.repository.setDraft(updated);
+    emit(current.copyWith(draft: updated, isSavedSuccessfully: false));
+  }
+
   Future<void> _onSaveAndShareBill(
     SaveAndShareBillEvent event,
     Emitter<QuickBillState> emit,
@@ -195,7 +220,37 @@ class QuickBillBloc extends Bloc<QuickBillEvent, QuickBillState> {
 
     emit(current.copyWith(isSaving: true));
     try {
-      await saveBillDraftUseCase(current.draft);
+      var draftToSave = current.draft;
+      if (event.paymentReference != null) {
+        final clean = event.paymentReference!.trim();
+        draftToSave = draftToSave.copyWith(
+          paymentReference: clean.isEmpty ? null : clean,
+          clearPaymentReference: clean.isEmpty,
+        );
+      }
+      if (event.paymentNotes != null) {
+        final clean = event.paymentNotes!.trim();
+        draftToSave = draftToSave.copyWith(
+          paymentNotes: clean.isEmpty ? null : clean,
+          clearPaymentNotes: clean.isEmpty,
+        );
+      }
+      if (draftToSave.paymentMethod != PaymentMethodType.credit) {
+        final resolvedRef = PaymentReferenceGenerator.resolveOrGenerate(
+          explicitReference: draftToSave.paymentReference,
+          method: draftToSave.paymentMethod.name,
+          paidAt: draftToSave.date,
+        );
+        draftToSave = draftToSave.copyWith(paymentReference: resolvedRef);
+      } else {
+        draftToSave = draftToSave.copyWith(clearPaymentReference: true);
+      }
+
+      await saveBillDraftUseCase(draftToSave);
+      await InjectionContainer.paymentHistoryRepository.recordQuickBillPayment(
+        draftToSave,
+        resolvedReference: draftToSave.paymentReference,
+      );
       final emptyDraft = await getQuickBillDraftUseCase();
       emit(current.copyWith(
         draft: emptyDraft,

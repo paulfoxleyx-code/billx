@@ -48,6 +48,8 @@ class CreateBillRequest {
   final int amountPaidMinor;
   final String currency;
   final String paymentMethod;
+  final String? paymentReference;
+  final String? paymentNotes;
   final String? notes;
   final String businessNameSnapshot;
   final String businessTaxIdSnapshot;
@@ -76,6 +78,8 @@ class CreateBillRequest {
     required this.amountPaidMinor,
     this.currency = 'INR',
     required this.paymentMethod,
+    this.paymentReference,
+    this.paymentNotes,
     this.notes,
     this.businessNameSnapshot = '',
     this.businessTaxIdSnapshot = '',

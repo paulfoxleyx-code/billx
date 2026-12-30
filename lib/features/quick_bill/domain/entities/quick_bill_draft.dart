@@ -18,6 +18,8 @@ class QuickBillDraft extends Equatable {
   final CustomerSelection customer;
   final List<BillProductItem> products;
   final PaymentMethodType paymentMethod;
+  final String? paymentReference;
+  final String? paymentNotes;
   final double discount;
   final double gstPercentage;
   final String taxPricingMode;
@@ -32,6 +34,8 @@ class QuickBillDraft extends Equatable {
     required this.customer,
     required this.products,
     required this.paymentMethod,
+    this.paymentReference,
+    this.paymentNotes,
     this.discount = 0.0,
     this.gstPercentage = 18.0,
     this.taxPricingMode = 'exclusive',
@@ -91,6 +95,10 @@ class QuickBillDraft extends Equatable {
     CustomerSelection? customer,
     List<BillProductItem>? products,
     PaymentMethodType? paymentMethod,
+    String? paymentReference,
+    bool clearPaymentReference = false,
+    String? paymentNotes,
+    bool clearPaymentNotes = false,
     double? discount,
     double? gstPercentage,
     String? taxPricingMode,
@@ -105,6 +113,11 @@ class QuickBillDraft extends Equatable {
       customer: customer ?? this.customer,
       products: products ?? this.products,
       paymentMethod: paymentMethod ?? this.paymentMethod,
+      paymentReference: clearPaymentReference
+          ? null
+          : (paymentReference ?? this.paymentReference),
+      paymentNotes:
+          clearPaymentNotes ? null : (paymentNotes ?? this.paymentNotes),
       discount: discount ?? this.discount,
       gstPercentage: gstPercentage ?? this.gstPercentage,
       taxPricingMode: taxPricingMode ?? this.taxPricingMode,
@@ -122,6 +135,8 @@ class QuickBillDraft extends Equatable {
         customer,
         products,
         paymentMethod,
+        paymentReference,
+        paymentNotes,
         discount,
         gstPercentage,
         taxPricingMode,

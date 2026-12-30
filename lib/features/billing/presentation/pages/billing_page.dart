@@ -22,6 +22,7 @@ import '../../../quick_bill/presentation/pages/add_products_page.dart';
 import '../../../account/presentation/pages/account_page.dart';
 import 'bill_filters_page.dart';
 import 'empty_billing_page.dart';
+import 'payment_history_page.dart';
 
 /// Full responsive Billing screen for Mobile, Tablet, and Desktop.
 class BillingPage extends StatefulWidget {
@@ -137,6 +138,22 @@ class _BillingPageState extends State<BillingPage> {
   }
 
   // Mobile View matching the Figma screenshot exactly
+  Widget _buildPaymentHistoryButton(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      child: OutlinedButton.icon(
+        key: const ValueKey('billing_payment_history_btn'),
+        onPressed: () {
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const PaymentHistoryPage()),
+          );
+        },
+        icon: const Icon(Icons.history_rounded, size: 18),
+        label: const Text('Payment History & Track ID'),
+      ),
+    );
+  }
+
   Widget _buildMobileView(BuildContext context, BillingLoadedState state) {
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -161,7 +178,9 @@ class _BillingPageState extends State<BillingPage> {
 
           // Hero Total Billed Amount
           BillingHeroAmount(summary: state.summary),
-          const SizedBox(height: 18),
+          const SizedBox(height: 14),
+          _buildPaymentHistoryButton(context),
+          const SizedBox(height: 14),
 
           // Search & Filter Tune Bar
           BillingSearchFilterBar(
@@ -238,8 +257,10 @@ class _BillingPageState extends State<BillingPage> {
               const SizedBox(height: 24),
             ] else ...[
               BillingHeroAmount(summary: state.summary),
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
             ],
+            _buildPaymentHistoryButton(context),
+            const SizedBox(height: 16),
             Row(
               children: [
                 Expanded(
@@ -349,7 +370,9 @@ class _BillingPageState extends State<BillingPage> {
               ),
               const SizedBox(height: 20),
             ],
-            const SizedBox(height: 28),
+            const SizedBox(height: 16),
+            _buildPaymentHistoryButton(context),
+            const SizedBox(height: 18),
             Row(
               children: [
                 Expanded(

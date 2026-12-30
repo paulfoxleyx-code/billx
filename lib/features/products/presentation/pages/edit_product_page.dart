@@ -26,6 +26,8 @@ import '../widgets/edit_product_bottom_bar.dart';
 import '../widgets/edit_product_text_field.dart';
 import '../widgets/product_barcode_field_section.dart';
 import '../widgets/retail_inventory_fields_section.dart';
+import '../../../cosmetics/domain/entities/cosmetics_metadata.dart';
+import '../../../cosmetics/presentation/widgets/cosmetics_product_fields_section.dart';
 
 /// Dedicated Edit Product page matching the Figma design screenshot.
 class EditProductPage extends StatefulWidget {
@@ -53,6 +55,22 @@ class _EditProductPageState extends State<EditProductPage> {
   late final TextEditingController _costPriceController;
   late final TextEditingController _shelfLocationController;
   late final TextEditingController _maxStockController;
+  late final TextEditingController _cosmeticsBrandController;
+  late final TextEditingController _cosmeticsShadeController;
+  late final TextEditingController _cosmeticsShadeHexController;
+  late final TextEditingController _cosmeticsPackSizeController;
+  late final TextEditingController _cosmeticsSkinTypeController;
+  late final TextEditingController _cosmeticsSupplierController;
+  String _cosmeticsPao = '';
+  int _cosmeticsTesterUnits = 0;
+
+  String _initialCosmeticsBrand = '';
+  String _initialCosmeticsShade = '';
+  String _initialCosmeticsShadeHex = '';
+  String _initialCosmeticsPackSize = '';
+  String _initialCosmeticsSkinType = '';
+  String _initialCosmeticsPao = '';
+  String _initialCosmeticsSupplier = '';
 
   bool _isSaving = false;
   bool _isSubmitting = false;
@@ -125,6 +143,12 @@ class _EditProductPageState extends State<EditProductPage> {
     _shelfLocationController =
         TextEditingController(text: _initialShelfLocation);
     _maxStockController = TextEditingController(text: _initialMaxStock);
+    _cosmeticsBrandController = TextEditingController();
+    _cosmeticsShadeController = TextEditingController();
+    _cosmeticsShadeHexController = TextEditingController();
+    _cosmeticsPackSizeController = TextEditingController();
+    _cosmeticsSkinTypeController = TextEditingController();
+    _cosmeticsSupplierController = TextEditingController();
 
     for (final c in [
       _nameController,
@@ -139,11 +163,42 @@ class _EditProductPageState extends State<EditProductPage> {
       _costPriceController,
       _shelfLocationController,
       _maxStockController,
+      _cosmeticsBrandController,
+      _cosmeticsShadeController,
+      _cosmeticsShadeHexController,
+      _cosmeticsPackSizeController,
+      _cosmeticsSkinTypeController,
+      _cosmeticsSupplierController,
     ]) {
       c.addListener(_onFieldChanged);
     }
 
     _heroPriceDisplay = _formatHeroPrice(p.price);
+    _loadCosmeticsMeta();
+  }
+
+  Future<void> _loadCosmeticsMeta() async {
+    final meta = await InjectionContainer.cosmeticsMetadataStore
+        .getProductMeta(widget.product.id);
+    if (!mounted || meta == null) return;
+    setState(() {
+      _initialCosmeticsBrand = meta.brand.trim();
+      _initialCosmeticsShade = meta.shadeName.trim();
+      _initialCosmeticsShadeHex = meta.shadeHex.trim();
+      _initialCosmeticsPackSize = meta.packSize.trim();
+      _initialCosmeticsSkinType = meta.skinOrHairType.trim();
+      _initialCosmeticsPao = meta.paoMonths.trim();
+      _initialCosmeticsSupplier = meta.supplierName.trim();
+      _cosmeticsTesterUnits = meta.testerUnits;
+
+      _cosmeticsBrandController.text = _initialCosmeticsBrand;
+      _cosmeticsShadeController.text = _initialCosmeticsShade;
+      _cosmeticsShadeHexController.text = _initialCosmeticsShadeHex;
+      _cosmeticsPackSizeController.text = _initialCosmeticsPackSize;
+      _cosmeticsSkinTypeController.text = _initialCosmeticsSkinType;
+      _cosmeticsPao = _initialCosmeticsPao;
+      _cosmeticsSupplierController.text = _initialCosmeticsSupplier;
+    });
   }
 
   void _onFieldChanged() {
@@ -313,6 +368,15 @@ class _EditProductPageState extends State<EditProductPage> {
     final barcodeChanged = currentBarcode != _initialBarcode ||
         (currentBarcode.isNotEmpty && _barcodeType != _initialBarcodeType);
 
+    final cosmeticsChanged =
+        _cosmeticsBrandController.text.trim() != _initialCosmeticsBrand ||
+        _cosmeticsShadeController.text.trim() != _initialCosmeticsShade ||
+        _cosmeticsShadeHexController.text.trim() != _initialCosmeticsShadeHex ||
+        _cosmeticsPackSizeController.text.trim() != _initialCosmeticsPackSize ||
+        _cosmeticsSkinTypeController.text.trim() != _initialCosmeticsSkinType ||
+        _cosmeticsPao.trim() != _initialCosmeticsPao ||
+        _cosmeticsSupplierController.text.trim() != _initialCosmeticsSupplier;
+
     return _nameController.text.trim() != _initialName.trim() ||
         currentPriceClean != initialPriceClean ||
         _unitController.text.trim() != _initialUnit.trim() ||
@@ -326,7 +390,8 @@ class _EditProductPageState extends State<EditProductPage> {
         _costPriceController.text.trim() != _initialCostPrice ||
         _shelfLocationController.text.trim() != _initialShelfLocation ||
         _maxStockController.text.trim() != _initialMaxStock ||
-        barcodeChanged;
+        barcodeChanged ||
+        cosmeticsChanged;
   }
 
   @override
@@ -343,6 +408,12 @@ class _EditProductPageState extends State<EditProductPage> {
     _costPriceController.dispose();
     _shelfLocationController.dispose();
     _maxStockController.dispose();
+    _cosmeticsBrandController.dispose();
+    _cosmeticsShadeController.dispose();
+    _cosmeticsShadeHexController.dispose();
+    _cosmeticsPackSizeController.dispose();
+    _cosmeticsSkinTypeController.dispose();
+    _cosmeticsSupplierController.dispose();
     super.dispose();
   }
 
@@ -539,6 +610,32 @@ class _EditProductPageState extends State<EditProductPage> {
         clearBarcode: shouldClearBarcode,
       );
 
+      final prefs = _readPreferences(context, listen: false);
+      if (CosmeticsFeatureGate.isActiveForPrefs(prefs) &&
+          !widget.product.isService) {
+        final cosmeticsMeta = CosmeticsProductMeta(
+          productId: widget.product.id,
+          brand: _cosmeticsBrandController.text.trim(),
+          shadeName: _cosmeticsShadeController.text.trim(),
+          shadeHex: _cosmeticsShadeHexController.text.trim(),
+          packSize: _cosmeticsPackSizeController.text.trim(),
+          skinOrHairType: _cosmeticsSkinTypeController.text.trim(),
+          paoMonths: _cosmeticsPao.trim(),
+          testerUnits: _cosmeticsTesterUnits,
+          supplierName: _cosmeticsSupplierController.text.trim(),
+        );
+        if (cosmeticsMeta.hasAnyAttribute) {
+          await InjectionContainer.cosmeticsMetadataStore.saveProductMeta(
+            cosmeticsMeta,
+          );
+        } else {
+          await InjectionContainer.cosmeticsMetadataStore.deleteProductMeta(
+            widget.product.id,
+          );
+        }
+      }
+
+      if (!mounted) return;
       context.read<ProductsBloc>().add(UpdateProductEvent(updated));
       Navigator.of(context).pop();
     } finally {
@@ -791,6 +888,31 @@ class _EditProductPageState extends State<EditProductPage> {
           },
         ),
         const SizedBox(height: 18),
+
+        // 5b. Cosmetics-only SKU details
+        Builder(
+          builder: (ctx) {
+            final isCosmetics =
+                CosmeticsFeatureGate.isActiveForContext(ctx, listen: true) &&
+                    !widget.product.isService;
+            if (!isCosmetics) return const SizedBox.shrink();
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 18),
+              child: CosmeticsProductFieldsSection(
+                brandController: _cosmeticsBrandController,
+                shadeNameController: _cosmeticsShadeController,
+                shadeHexController: _cosmeticsShadeHexController,
+                packSizeController: _cosmeticsPackSizeController,
+                skinOrHairTypeController: _cosmeticsSkinTypeController,
+                supplierController: _cosmeticsSupplierController,
+                selectedPaoMonths: _cosmeticsPao,
+                testerUnits: _cosmeticsTesterUnits,
+                onPaoSelected: (pao) => setState(() => _cosmeticsPao = pao),
+                onChanged: _onFieldChanged,
+              ),
+            );
+          },
+        ),
 
         // 6. HSN / SAC & GST rate
         EditProductTextField(

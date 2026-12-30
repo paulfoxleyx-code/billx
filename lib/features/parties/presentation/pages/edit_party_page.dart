@@ -4,12 +4,14 @@ import 'package:intl_phone_field/intl_phone_field.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/di/injection_container.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/screen_size.dart';
 import '../../../../core/widgets/common_app_bar.dart';
 import '../../../../core/widgets/responsive_bottom_bar.dart';
 import '../../../../core/widgets/unsaved_changes_dialog.dart';
 import '../../../account/domain/entities/country_tax_config.dart';
+import '../../../cosmetics/domain/entities/cosmetics_metadata.dart';
 import '../../domain/entities/party_item.dart';
 import '../bloc/parties_bloc.dart';
 import '../bloc/parties_event.dart';
@@ -34,6 +36,13 @@ class _EditPartyPageState extends State<EditPartyPage> {
   late final TextEditingController _pinController;
   late final TextEditingController _gstinController;
   late final TextEditingController _termsController;
+  late final TextEditingController _cosmeticsBrandsController;
+  late final TextEditingController _cosmeticsShadeNotesController;
+  String _cosmeticsSkinType = '';
+  String _initialCosmeticsSkinType = '';
+  String _initialCosmeticsBrands = '';
+  String _initialCosmeticsShadeNotes = '';
+  List<CosmeticsPurchaseShadeRecord> _existingShadeHistory = const [];
 
   late CountryTaxConfig _selectedTaxConfig;
   late String _selectedCountryISOCode;
@@ -82,6 +91,8 @@ class _EditPartyPageState extends State<EditPartyPage> {
     _pinController = TextEditingController(text: _initialPin);
     _gstinController = TextEditingController(text: _initialGstin);
     _termsController = TextEditingController(text: _initialTerms);
+    _cosmeticsBrandsController = TextEditingController();
+    _cosmeticsShadeNotesController = TextEditingController();
 
     for (final c in [
       _nameController,
@@ -91,9 +102,30 @@ class _EditPartyPageState extends State<EditPartyPage> {
       _pinController,
       _gstinController,
       _termsController,
+      _cosmeticsBrandsController,
+      _cosmeticsShadeNotesController,
     ]) {
       c.addListener(_onFieldChanged);
     }
+    _loadCosmeticsProfile();
+  }
+
+  Future<void> _loadCosmeticsProfile() async {
+    try {
+      final profile = await InjectionContainer.cosmeticsMetadataStore
+          .getPartyProfile(widget.party.id);
+      if (!mounted || profile == null) return;
+      setState(() {
+        _initialCosmeticsSkinType = profile.skinType.trim();
+        _initialCosmeticsBrands = profile.preferredBrands.trim();
+        _initialCosmeticsShadeNotes = profile.shadeNotes.trim();
+        _existingShadeHistory = profile.shadeHistory;
+
+        _cosmeticsSkinType = _initialCosmeticsSkinType;
+        _cosmeticsBrandsController.text = _initialCosmeticsBrands;
+        _cosmeticsShadeNotesController.text = _initialCosmeticsShadeNotes;
+      });
+    } catch (_) {}
   }
 
   static String _getDialCodeForIso(String iso) {
@@ -151,6 +183,12 @@ class _EditPartyPageState extends State<EditPartyPage> {
         ? currentRawPhone
         : '$_selectedCountryDialCode $currentRawPhone';
 
+    final cosmeticsChanged =
+        _cosmeticsSkinType.trim() != _initialCosmeticsSkinType ||
+        _cosmeticsBrandsController.text.trim() != _initialCosmeticsBrands ||
+        _cosmeticsShadeNotesController.text.trim() !=
+            _initialCosmeticsShadeNotes;
+
     return _nameController.text.trim() != _initialName ||
         formattedCurrentPhone != _initialPhone ||
         _selectedCountryISOCode != _initialCountryISOCode ||
@@ -158,7 +196,8 @@ class _EditPartyPageState extends State<EditPartyPage> {
         _addressController.text.trim() != _initialAddress ||
         _pinController.text.trim() != _initialPin ||
         _gstinController.text.trim() != _initialGstin ||
-        _termsController.text.trim() != _initialTerms;
+        _termsController.text.trim() != _initialTerms ||
+        cosmeticsChanged;
   }
 
   @override
@@ -170,6 +209,8 @@ class _EditPartyPageState extends State<EditPartyPage> {
     _pinController.dispose();
     _gstinController.dispose();
     _termsController.dispose();
+    _cosmeticsBrandsController.dispose();
+    _cosmeticsShadeNotesController.dispose();
     super.dispose();
   }
 
@@ -298,6 +339,66 @@ class _EditPartyPageState extends State<EditPartyPage> {
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => _saveParty(),
           ),
+          if (CosmeticsFeatureGate.isActiveForContext(context, listen: true))
+            Container(
+              key: const ValueKey('party_cosmetics_profile_section'),
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 18),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFDF2F8),
+                borderRadius: AppDimensions.borderRadiusLarge,
+                border: Border.all(color: const Color(0xFFFBCFE8)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Beauty & Shade Profile (Cosmetics)',
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      'All Skin',
+                      'Oily / Acne',
+                      'Dry',
+                      'Combination',
+                      'Sensitive',
+                    ].map((skin) {
+                      final selected = _cosmeticsSkinType == skin;
+                      return ChoiceChip(
+                        label: Text(skin),
+                        selected: selected,
+                        selectedColor: const Color(0xFFBE185D).withValues(
+                          alpha: 0.14,
+                        ),
+                        onSelected: (_) => setState(
+                          () => _cosmeticsSkinType = selected ? '' : skin,
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 12),
+                  _fieldLabel('Preferred beauty brands'),
+                  _field(
+                    _cosmeticsBrandsController,
+                    hint: 'e.g. Minimalist, Lakmé, Plum',
+                  ),
+                  _fieldLabel('Shade & allergy notes'),
+                  _field(
+                    _cosmeticsShadeNotesController,
+                    hint: 'e.g. Maybelline 220, Avoid strong fragrance',
+                  ),
+                ],
+              ),
+            ),
         ],
       ),
     );
@@ -364,7 +465,7 @@ class _EditPartyPageState extends State<EditPartyPage> {
     );
   }
 
-  void _saveParty() {
+  Future<void> _saveParty() async {
     final name = _nameController.text.trim();
     final words = name.split(' ').where((word) => word.isNotEmpty).toList();
     final initials = words.length > 1
@@ -384,6 +485,19 @@ class _EditPartyPageState extends State<EditPartyPage> {
     _initialGstin = _gstinController.text.trim();
     _initialTerms = _termsController.text.trim();
 
+    if (CosmeticsFeatureGate.isActiveForContext(context, listen: false)) {
+      await InjectionContainer.cosmeticsMetadataStore.savePartyProfile(
+        CosmeticsPartyProfile(
+          partyId: widget.party.id,
+          skinType: _cosmeticsSkinType.trim(),
+          preferredBrands: _cosmeticsBrandsController.text.trim(),
+          shadeNotes: _cosmeticsShadeNotesController.text.trim(),
+          shadeHistory: _existingShadeHistory,
+        ),
+      );
+    }
+
+    if (!mounted) return;
     final trimmedTaxId = _gstinController.text.trim();
     context.read<PartiesBloc>().add(UpdatePartyEvent(PartyItem(
       id: widget.party.id,

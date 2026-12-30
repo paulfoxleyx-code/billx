@@ -1,9 +1,4 @@
-import 'dart:convert';
-import 'dart:io';
-
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/di/injection_container.dart';
@@ -12,10 +7,9 @@ import '../../../../core/widgets/category_visual_widget.dart';
 import '../../../account/domain/entities/onboarding_preferences.dart';
 import '../../domain/entities/catalog_category_models.dart';
 
-/// Modal sheet allowing users with a custom ("Other") business type to
-/// optionally configure their own Categories & Subcategories (with or without
-/// images) or import/export an external JSON catalog matching:
-/// `{categories: [{cat_id, category_name, category_image}], subcategories: [{sub_cat_id, cat_id, subcategory_name, sub_cat_image}]}`.
+/// Modal sheet allowing merchants with a custom ("Other") business type to
+/// organise their own Categories & Subcategories (with optional icons/photos)
+/// without exposing technical JSON or import schemas.
 class CustomCategoriesSheet extends StatefulWidget {
   final BusinessType businessType;
   final String businessCategory;
@@ -59,12 +53,10 @@ class _CustomCategoriesSheetState extends State<CustomCategoriesSheet> {
 
   final TextEditingController _catNameController = TextEditingController();
   final TextEditingController _subNameController = TextEditingController();
-  final TextEditingController _jsonController = TextEditingController();
 
   String _catImage = '';
   String _subImage = '';
   int? _selectedParentCatId;
-  bool _showJsonEditor = false;
   String? _statusError;
   String? _statusSuccess;
 
@@ -82,7 +74,6 @@ class _CustomCategoriesSheetState extends State<CustomCategoriesSheet> {
   void dispose() {
     _catNameController.dispose();
     _subNameController.dispose();
-    _jsonController.dispose();
     super.dispose();
   }
 
@@ -146,6 +137,17 @@ class _CustomCategoriesSheetState extends State<CustomCategoriesSheet> {
       return;
     }
 
+    final duplicate = _categories.any(
+      (c) => c.categoryName.toLowerCase().trim() == name.toLowerCase(),
+    );
+    if (duplicate) {
+      setState(() {
+        _statusError = 'Category "$name" already exists';
+        _statusSuccess = null;
+      });
+      return;
+    }
+
     final catId = _nextCatId();
     final created = CatalogCategoryModel(
       catId: catId,
@@ -177,6 +179,19 @@ class _CustomCategoriesSheetState extends State<CustomCategoriesSheet> {
     if (name.isEmpty) {
       setState(() {
         _statusError = 'Please enter a subcategory name';
+        _statusSuccess = null;
+      });
+      return;
+    }
+
+    final duplicate = _subcategories.any(
+      (s) =>
+          s.catId == parentId &&
+          s.subcategoryName.toLowerCase().trim() == name.toLowerCase(),
+    );
+    if (duplicate) {
+      setState(() {
+        _statusError = 'Subcategory "$name" already exists here';
         _statusSuccess = null;
       });
       return;
@@ -217,97 +232,6 @@ class _CustomCategoriesSheetState extends State<CustomCategoriesSheet> {
     await _persistAndNotify('Subcategory removed');
   }
 
-  Future<void> _importFromJsonFile() async {
-    try {
-      final PlatformFile? file = await FilePicker.pickFile(
-        dialogTitle: 'Select Categories JSON',
-        type: FileType.custom,
-        allowedExtensions: const ['json'],
-      );
-      if (file == null) return;
-      String rawJson;
-      try {
-        final bytes = await file.readAsBytes();
-        rawJson = utf8.decode(bytes);
-      } catch (_) {
-        if (file.path != null && file.path!.isNotEmpty) {
-          rawJson = await File(file.path!).readAsString();
-        } else {
-          return;
-        }
-      }
-      await _applyImportedJson(rawJson);
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _statusError = 'Could not read JSON file: $e';
-        _statusSuccess = null;
-      });
-    }
-  }
-
-  Future<void> _applyImportedJson(String rawJson) async {
-    try {
-      final bundle = await InjectionContainer.catalogCategoriesDataSource
-          .importCustomJson(
-        businessType: widget.businessType,
-        businessCategory: widget.businessCategory,
-        rawJson: rawJson,
-      );
-      if (!mounted) return;
-      setState(() {
-        _categories = List.of(bundle.categories);
-        _subcategories = List.of(bundle.subcategories);
-        _selectedParentCatId =
-            _categories.isNotEmpty ? _categories.first.catId : null;
-        _statusError = null;
-        _statusSuccess =
-            'Imported ${_categories.length} categories & ${_subcategories.length} subcategories';
-        _showJsonEditor = false;
-      });
-    } on FormatException catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _statusError = e.message;
-        _statusSuccess = null;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _statusError = 'Invalid JSON: $e';
-        _statusSuccess = null;
-      });
-    }
-  }
-
-  void _toggleJsonEditor() {
-    setState(() {
-      _showJsonEditor = !_showJsonEditor;
-      if (_showJsonEditor) {
-        final bundle = _currentBundle();
-        _jsonController.text = bundle.isEmpty
-            ? const JsonEncoder.withIndent('  ').convert({
-                'categories': [
-                  {
-                    'cat_id': 1,
-                    'category_name': 'Living Room',
-                    'category_image': '',
-                  },
-                ],
-                'subcategories': [
-                  {
-                    'sub_cat_id': 101,
-                    'cat_id': 1,
-                    'subcategory_name': 'Sofas',
-                    'sub_cat_image': '',
-                  },
-                ],
-              })
-            : bundle.toPrettyExternalJson();
-      }
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
@@ -338,7 +262,7 @@ class _CustomCategoriesSheetState extends State<CustomCategoriesSheet> {
                         ),
                         const SizedBox(height: 2),
                         const Text(
-                          'Optional: add your own categories & subcategories or import JSON.',
+                          'Add your own categories & subcategories to organise your items.',
                           style: TextStyle(
                             fontSize: 12,
                             color: Color(0xFF64748B),
@@ -392,33 +316,9 @@ class _CustomCategoriesSheetState extends State<CustomCategoriesSheet> {
                 ),
                 const SizedBox(height: 10),
               ],
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  OutlinedButton.icon(
-                    onPressed: _importFromJsonFile,
-                    icon: const Icon(Icons.upload_file_outlined, size: 16),
-                    label: const Text('Import JSON File'),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: _toggleJsonEditor,
-                    icon: Icon(
-                      _showJsonEditor ? Icons.list_alt : Icons.data_object,
-                      size: 16,
-                    ),
-                    label: Text(
-                      _showJsonEditor ? 'Back to Form' : 'Paste / Edit JSON',
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
               Flexible(
                 child: SingleChildScrollView(
-                  child: _showJsonEditor
-                      ? _buildJsonEditorView()
-                      : _buildManualFormView(),
+                  child: _buildManualFormView(),
                 ),
               ),
               const SizedBox(height: 12),
@@ -448,66 +348,17 @@ class _CustomCategoriesSheetState extends State<CustomCategoriesSheet> {
     );
   }
 
-  Widget _buildJsonEditorView() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'External JSON Schema (cat_id, category_name, category_image + sub_cat_id, cat_id, subcategory_name, sub_cat_image)',
-          style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
-        ),
-        const SizedBox(height: 8),
-        TextField(
-          key: const Key('custom_catalog_json_input'),
-          controller: _jsonController,
-          maxLines: 10,
-          style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
-          decoration: InputDecoration(
-            filled: true,
-            fillColor: AppColors.searchBarBg,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-            ),
-          ),
-        ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: ElevatedButton(
-                onPressed: () => _applyImportedJson(_jsonController.text),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primaryBlue,
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                ),
-                child: const Text('Apply JSON'),
-              ),
-            ),
-            const SizedBox(width: 8),
-            OutlinedButton.icon(
-              onPressed: () {
-                Clipboard.setData(ClipboardData(text: _jsonController.text));
-                setState(() {
-                  _statusSuccess = 'JSON copied to clipboard';
-                  _statusError = null;
-                });
-              },
-              icon: const Icon(Icons.copy, size: 15),
-              label: const Text('Copy'),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
   Widget _buildManualFormView() {
+    final catHint = widget.businessType == BusinessType.services
+        ? 'e.g. Installations, Consultations'
+        : 'e.g. Best Sellers, Accessories, Gift Packs';
+    final subHint = widget.businessType == BusinessType.services
+        ? 'e.g. Home Visit, Express Repair'
+        : 'e.g. Travel Size, Combo Offers';
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // 1. Add Category
         const Text(
           'Add Category',
           style: TextStyle(
@@ -523,8 +374,10 @@ class _CustomCategoriesSheetState extends State<CustomCategoriesSheet> {
               child: TextField(
                 key: const Key('custom_cat_name_input'),
                 controller: _catNameController,
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) => _addCategory(),
                 decoration: InputDecoration(
-                  hintText: 'e.g. Living Room, Sofas',
+                  hintText: catHint,
                   filled: true,
                   fillColor: AppColors.searchBarBg,
                   isDense: true,
@@ -549,6 +402,7 @@ class _CustomCategoriesSheetState extends State<CustomCategoriesSheet> {
               ),
             ),
             ElevatedButton(
+              key: const Key('custom_add_category_btn'),
               onPressed: _addCategory,
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primaryBlue,
@@ -561,7 +415,6 @@ class _CustomCategoriesSheetState extends State<CustomCategoriesSheet> {
         ),
         const SizedBox(height: 16),
 
-        // 2. Add Subcategory
         if (_categories.isNotEmpty) ...[
           const Text(
             'Add Subcategory',
@@ -587,7 +440,7 @@ class _CustomCategoriesSheetState extends State<CustomCategoriesSheet> {
                 .map(
                   (c) => DropdownMenuItem<int>(
                     value: c.catId,
-                    child: Text('${c.categoryName} (#${c.catId})'),
+                    child: Text(c.categoryName),
                   ),
                 )
                 .toList(),
@@ -600,8 +453,10 @@ class _CustomCategoriesSheetState extends State<CustomCategoriesSheet> {
                 child: TextField(
                   key: const Key('custom_subcat_name_input'),
                   controller: _subNameController,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => _addSubCategory(),
                   decoration: InputDecoration(
-                    hintText: 'e.g. 3-Seater Sofa, Coffee Table',
+                    hintText: subHint,
                     filled: true,
                     fillColor: AppColors.searchBarBg,
                     isDense: true,
@@ -626,6 +481,7 @@ class _CustomCategoriesSheetState extends State<CustomCategoriesSheet> {
                 ),
               ),
               ElevatedButton(
+                key: const Key('custom_add_subcategory_btn'),
                 onPressed: _addSubCategory,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primaryBlue,
@@ -639,7 +495,6 @@ class _CustomCategoriesSheetState extends State<CustomCategoriesSheet> {
           const SizedBox(height: 16),
         ],
 
-        // 3. Existing list
         if (_categories.isNotEmpty) ...[
           const Text(
             'Your Custom Categories & Subcategories',
@@ -677,7 +532,7 @@ class _CustomCategoriesSheetState extends State<CustomCategoriesSheet> {
                       ],
                       Expanded(
                         child: Text(
-                          '${cat.categoryName} (cat_id: ${cat.catId})',
+                          cat.categoryName,
                           style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,

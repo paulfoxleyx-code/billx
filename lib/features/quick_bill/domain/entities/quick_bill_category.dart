@@ -148,6 +148,129 @@ class QuickBillCategoriesData {
   // VENDOR / RETAIL CATEGORIES
   // ──────────────────────────────────────────────────────────────────────────
 
+  static List<QuickBillCategorySection> getCosmeticsSections() {
+    return const [
+      QuickBillCategorySection(
+        sectionTitle: 'Skincare & Makeup',
+        items: [
+          QuickBillCategoryItem(
+            id: 'cos_skincare',
+            catId: 951,
+            title: 'Skincare & Serums',
+            iconEmoji: '🧴',
+            backgroundColor: Color(0xFFEFF6FF),
+            filterKey: 'Skincare & Serums',
+            subCategories: [
+              'All',
+              'Face Serums & Actives',
+              'Moisturizers & Gels',
+              'Sunscreens (SPF)',
+            ],
+            badge: 'POPULAR',
+          ),
+          QuickBillCategoryItem(
+            id: 'cos_lip_cheek',
+            catId: 952,
+            title: 'Lip & Cheek Makeup',
+            iconEmoji: '💄',
+            backgroundColor: Color(0xFFFCE7F3),
+            filterKey: 'Makeup & Color Cosmetics',
+            subCategories: [
+              'All',
+              'Matte & Liquid Lipsticks',
+              'Lip Balms & Tints',
+              'Blush & Highlighters',
+            ],
+          ),
+          QuickBillCategoryItem(
+            id: 'cos_face_eye',
+            catId: 953,
+            title: 'Face & Eye Makeup',
+            iconEmoji: '✨',
+            backgroundColor: Color(0xFFFEF3C7),
+            filterKey: 'Makeup & Color Cosmetics',
+            subCategories: [
+              'All',
+              'Foundations & Concealers',
+              'Kajal, Mascara & Liners',
+              'Compacts & Primers',
+            ],
+          ),
+          QuickBillCategoryItem(
+            id: 'cos_tools',
+            catId: 954,
+            title: 'Beauty Tools & Nails',
+            iconEmoji: '🖌️',
+            backgroundColor: Color(0xFFEDE9FE),
+            filterKey: 'Beauty Tools & Brushes',
+            subCategories: [
+              'All',
+              'Makeup Brushes & Sponges',
+              'Nail Polish & Removers',
+            ],
+          ),
+        ],
+      ),
+      QuickBillCategorySection(
+        sectionTitle: 'Hair, Fragrance & Grooming',
+        items: [
+          QuickBillCategoryItem(
+            id: 'cos_haircare',
+            catId: 955,
+            title: 'Haircare & Oils',
+            iconEmoji: '💆',
+            backgroundColor: Color(0xFFDCFCE7),
+            filterKey: 'Haircare',
+            subCategories: [
+              'All',
+              'Hair Serums & Oils',
+              'Shampoos & Masks',
+            ],
+          ),
+          QuickBillCategoryItem(
+            id: 'cos_fragrance',
+            catId: 956,
+            title: 'Fragrances & Mists',
+            iconEmoji: '🌸',
+            backgroundColor: Color(0xFFFFE4E6),
+            filterKey: 'Fragrances & Perfumes',
+            subCategories: [
+              'All',
+              'EDP & EDT Perfumes',
+              'Body Mists & Deos',
+            ],
+          ),
+          QuickBillCategoryItem(
+            id: 'cos_bath',
+            catId: 957,
+            title: 'Bath & Body',
+            iconEmoji: '🫧',
+            backgroundColor: Color(0xFFCCFBF1),
+            filterKey: 'Bath & Body',
+            subCategories: [
+              'All',
+              'Body Washes & Scrubs',
+              'Body Lotions & Butters',
+            ],
+          ),
+          QuickBillCategoryItem(
+            id: 'cos_grooming',
+            catId: 958,
+            title: 'Men\'s Grooming & Kits',
+            iconEmoji: '🎁',
+            backgroundColor: Color(0xFFFFEDD5),
+            filterKey: 'Gift Sets & Combos',
+            subCategories: [
+              'All',
+              'Beard & Shave Care',
+              'Bridal & Gift Sets',
+            ],
+          ),
+        ],
+      ),
+    ];
+  }
+
   static List<QuickBillCategorySection> getGrocerySections() {
     return const [
       QuickBillCategorySection(
@@ -1737,6 +1860,13 @@ class QuickBillCategoriesData {
         cat.contains('pharmacy & medical')) {
       return getPharmacySections();
     }
+    if (cat.contains('cosmetic') ||
+        cat.contains('beauty store') ||
+        cat.contains('skincare') ||
+        cat.contains('fragrance')) {
+      return getCosmeticsSections();
+    }
+
     if (cat == 'restaurant, bakery & cafe' ||
         cat.contains('restaurant, bakery')) {
       return getRestaurantSections();
@@ -2136,6 +2266,35 @@ class QuickBillCategoriesData {
           emoji: '🩹',
           colors: [Color(0xFFF59E0B), Color(0xFFD97706)],
           targetItemId: 'rx_first_aid',
+        ),
+      ];
+    }
+
+    if (cat.contains('cosmetic') ||
+        cat.contains('beauty store') ||
+        cat.contains('skincare') ||
+        cat.contains('fragrance')) {
+      return const [
+        QuickBillBannerItem(
+          title: 'Skincare &\nActive Serums',
+          emoji: '🧴',
+          colors: [Color(0xFF2563EB), Color(0xFF1D4ED8)],
+          targetItemId: 'cos_skincare',
+          targetCatId: 951,
+        ),
+        QuickBillBannerItem(
+          title: 'Color Makeup\n& Lip Shades',
+          emoji: '💄',
+          colors: [Color(0xFFDB2777), Color(0xFF9D174D)],
+          targetItemId: 'cos_lip_cheek',
+          targetCatId: 952,
+        ),
+        QuickBillBannerItem(
+          title: 'Perfumes &\nLuxury Mists',
+          emoji: '🌸',
+          colors: [Color(0xFF8B5CF6), Color(0xFF6D28D9)],
+          targetItemId: 'cos_fragrance',
+          targetCatId: 956,
         ),
       ];
     }

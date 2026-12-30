@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
@@ -6,6 +6,7 @@ import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/screen_size.dart';
 import '../../../../core/widgets/common_app_bar.dart';
+import '../../../billing/presentation/pages/payment_history_page.dart';
 
 class ReceivedPaymentItem {
   final String clientName;
@@ -96,6 +97,20 @@ class ReceivedPaymentsPage extends StatelessWidget {
             const SizedBox(height: 14),
             ...byMethod!.entries.map((e) => _summaryRow(e.key, e.value)),
           ],
+          const SizedBox(height: 18),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              key: const ValueKey('received_payments_tracker_btn'),
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const PaymentHistoryPage()),
+                );
+              },
+              icon: const Icon(Icons.track_changes_rounded, size: 18),
+              label: const Text('Track Payments by Reference ID'),
+            ),
+          ),
         ],
       ),
     );

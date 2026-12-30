@@ -9,6 +9,7 @@ import '../../../../core/responsive/responsive_scaler.dart';
 import '../../../account/presentation/bloc/account_bloc.dart';
 import '../../../account/presentation/bloc/account_state.dart';
 import '../../../quick_bill/presentation/pages/add_products_page.dart';
+import 'payment_history_page.dart';
 
 /// Screen displaying the Empty Billing view (Screen 22)
 /// with full responsive support for Mobile, Tablet, and Desktop.
@@ -256,6 +257,23 @@ class EmptyBillingPage extends StatelessWidget {
                 fontSize: 15,
               ),
             ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          width: double.infinity,
+          height: 46,
+          child: OutlinedButton.icon(
+            key: const ValueKey('empty_billing_payment_history_btn'),
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const PaymentHistoryPage(),
+                ),
+              );
+            },
+            icon: const Icon(Icons.history_rounded, size: 18),
+            label: const Text('Payment History & Track ID'),
           ),
         ),
       ],

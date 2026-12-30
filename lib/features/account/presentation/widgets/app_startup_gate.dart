@@ -10,12 +10,13 @@ import '../bloc/account_bloc.dart';
 import '../bloc/account_event.dart';
 import '../bloc/account_state.dart';
 import '../pages/pin_lock_page.dart';
+import '../pages/sign_in_page.dart';
 import '../pages/welcome_page.dart';
 import '../utils/onboarding_navigator.dart';
 
 /// Startup Gatekeeper widget that dynamically determines whether to open
-/// the onboarding flow ([WelcomePage]) for new/unauthenticated users or
-/// the main dashboard ([MainNavigationShell]) for returning/authenticated users.
+/// [WelcomePage] (first install / fresh reinstall only), [SignInPage] (logged-out
+/// returning install), or [MainNavigationShell] / resumed onboarding step.
 class AppStartupGate extends StatefulWidget {
   final bool? isAuthenticated;
 
@@ -30,6 +31,7 @@ class AppStartupGate extends StatefulWidget {
 
 class _AppStartupGateState extends State<AppStartupGate> {
   OnboardingStep? _persistedOnboardingStep;
+  bool _hasSeenWelcome = false;
   bool _stepLoaded = false;
   bool _requiresPinUnlock = false;
   bool _pinUnlocked = false;
@@ -65,10 +67,12 @@ class _AppStartupGateState extends State<AppStartupGate> {
 
   Future<void> _loadStartupMetadata() async {
     OnboardingStep? step;
+    bool hasSeenWelcome = false;
     bool requiresLock = false;
     try {
-      step = await InjectionContainer.preferencesLocalDataSource
-          .getOnboardingStep();
+      final prefDs = InjectionContainer.preferencesLocalDataSource;
+      step = await prefDs.getOnboardingStep();
+      hasSeenWelcome = await prefDs.hasSeenWelcome();
       final pinService = InjectionContainer.pinStorageService;
       final hasPin = await pinService.hasPin();
       if (hasPin) {
@@ -79,6 +83,7 @@ class _AppStartupGateState extends State<AppStartupGate> {
     if (!mounted) return;
     setState(() {
       _persistedOnboardingStep = step;
+      _hasSeenWelcome = hasSeenWelcome;
       _requiresPinUnlock = requiresLock;
       _stepLoaded = true;
     });
@@ -127,9 +132,12 @@ class _AppStartupGateState extends State<AppStartupGate> {
             );
           }
           return target;
-        } else if (state is AccountUnauthenticatedState ||
-            state is AccountLoggedOutState) {
-          return const WelcomePage();
+        } else if (state is AccountLoggedOutState) {
+          return const SignInPage(showBackButton: false);
+        } else if (state is AccountUnauthenticatedState) {
+          return _hasSeenWelcome
+              ? const SignInPage(showBackButton: false)
+              : const WelcomePage();
         }
 
         // Show branded startup splash while verifying status

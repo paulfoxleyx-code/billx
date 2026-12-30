@@ -6,6 +6,7 @@ import 'package:intl_phone_field/intl_phone_field.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/di/injection_container.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/screen_size.dart';
 import '../../../../core/widgets/common_app_bar.dart';
@@ -13,6 +14,7 @@ import '../../../account/domain/entities/country_tax_config.dart';
 import '../../../account/domain/entities/user_profile.dart';
 import '../../../account/presentation/bloc/account_bloc.dart';
 import '../../../account/presentation/bloc/account_state.dart';
+import '../../../cosmetics/domain/entities/cosmetics_metadata.dart';
 import '../../domain/entities/party_item.dart';
 import '../bloc/parties_bloc.dart';
 import '../bloc/parties_event.dart';
@@ -34,6 +36,9 @@ class _AddPartyPageState extends State<AddPartyPage> {
   late final TextEditingController _addressController;
   late final TextEditingController _gstinController;
   late final TextEditingController _balanceController;
+  late final TextEditingController _cosmeticsBrandsController;
+  late final TextEditingController _cosmeticsShadeNotesController;
+  String _cosmeticsSkinType = '';
 
   late final FocusNode _clientNameFocusNode;
   late final FocusNode _businessNameFocusNode;
@@ -58,6 +63,8 @@ class _AddPartyPageState extends State<AddPartyPage> {
     _addressController = TextEditingController();
     _gstinController = TextEditingController();
     _balanceController = TextEditingController();
+    _cosmeticsBrandsController = TextEditingController();
+    _cosmeticsShadeNotesController = TextEditingController();
 
     _clientNameFocusNode = FocusNode();
     _businessNameFocusNode = FocusNode();
@@ -140,6 +147,8 @@ class _AddPartyPageState extends State<AddPartyPage> {
     _addressController.dispose();
     _gstinController.dispose();
     _balanceController.dispose();
+    _cosmeticsBrandsController.dispose();
+    _cosmeticsShadeNotesController.dispose();
 
     _clientNameFocusNode.dispose();
     _businessNameFocusNode.dispose();
@@ -150,7 +159,7 @@ class _AddPartyPageState extends State<AddPartyPage> {
     super.dispose();
   }
 
-  void _onSaveParty() {
+  Future<void> _onSaveParty() async {
     final clientName = _clientNameController.text.trim();
     final businessName = _businessNameController.text.trim();
     final rawPhone = _phoneController.text.trim();
@@ -196,6 +205,21 @@ class _AddPartyPageState extends State<AddPartyPage> {
       countryCode: _selectedCountryISOCode,
     );
 
+    if (CosmeticsFeatureGate.isActiveForContext(context, listen: false)) {
+      final profile = CosmeticsPartyProfile(
+        partyId: newParty.id,
+        skinType: _cosmeticsSkinType.trim(),
+        preferredBrands: _cosmeticsBrandsController.text.trim(),
+        shadeNotes: _cosmeticsShadeNotesController.text.trim(),
+      );
+      if (profile.hasDetails) {
+        await InjectionContainer.cosmeticsMetadataStore.savePartyProfile(
+          profile,
+        );
+      }
+    }
+
+    if (!mounted) return;
     context.read<PartiesBloc>().add(AddPartyEvent(newParty));
     Navigator.of(context).pop();
   }
@@ -473,6 +497,68 @@ class _AddPartyPageState extends State<AddPartyPage> {
             fontWeight: FontWeight.w400,
           ),
         ),
+        if (CosmeticsFeatureGate.isActiveForContext(context, listen: true)) ...[
+          const SizedBox(height: 20),
+          Container(
+            key: const ValueKey('party_cosmetics_profile_section'),
+            width: double.infinity,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFDF2F8),
+              borderRadius: AppDimensions.borderRadiusLarge,
+              border: Border.all(color: const Color(0xFFFBCFE8)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Beauty & Shade Profile (Cosmetics)',
+                  style: TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    'All Skin',
+                    'Oily / Acne',
+                    'Dry',
+                    'Combination',
+                    'Sensitive',
+                  ].map((skin) {
+                    final selected = _cosmeticsSkinType == skin;
+                    return ChoiceChip(
+                      label: Text(skin),
+                      selected: selected,
+                      selectedColor: const Color(0xFFBE185D).withValues(
+                        alpha: 0.14,
+                      ),
+                      onSelected: (_) => setState(
+                        () => _cosmeticsSkinType = selected ? '' : skin,
+                      ),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 12),
+                AddPartyTextField(
+                  label: 'Preferred beauty brands (optional)',
+                  placeholder: 'e.g. Minimalist, Lakmé, Plum',
+                  controller: _cosmeticsBrandsController,
+                ),
+                const SizedBox(height: 12),
+                AddPartyTextField(
+                  label: 'Foundation / Lip shade & allergy notes',
+                  placeholder: 'e.g. Warm Ivory 220, Fragrance-free',
+                  controller: _cosmeticsShadeNotesController,
+                ),
+              ],
+            ),
+          ),
+        ],
       ],
     );
   }

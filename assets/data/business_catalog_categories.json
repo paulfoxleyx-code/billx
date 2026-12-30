@@ -2387,6 +2387,232 @@
             "target_item_id": "bs_notebooks"
           }
         ]
+      },
+      "Cosmetics & Beauty Store": {
+        "business_type_image": "💄",
+        "categories": [
+          {
+            "cat_id": 951,
+            "category_name": "Skincare & Serums",
+            "category_image": "🧴",
+            "section_title": "Skincare & Makeup",
+            "filter_key": "Skincare & Serums",
+            "background_color": "#EFF6FF",
+            "badge": "POPULAR",
+            "legacy_id": "cos_skincare"
+          },
+          {
+            "cat_id": 952,
+            "category_name": "Lip & Cheek Makeup",
+            "category_image": "💄",
+            "section_title": "Skincare & Makeup",
+            "filter_key": "Makeup & Color Cosmetics",
+            "background_color": "#FCE7F3",
+            "legacy_id": "cos_lip_cheek"
+          },
+          {
+            "cat_id": 953,
+            "category_name": "Face & Eye Makeup",
+            "category_image": "✨",
+            "section_title": "Skincare & Makeup",
+            "filter_key": "Makeup & Color Cosmetics",
+            "background_color": "#FEF3C7",
+            "legacy_id": "cos_face_eye"
+          },
+          {
+            "cat_id": 954,
+            "category_name": "Beauty Tools & Nails",
+            "category_image": "🖌️",
+            "section_title": "Skincare & Makeup",
+            "filter_key": "Beauty Tools & Brushes",
+            "background_color": "#EDE9FE",
+            "legacy_id": "cos_tools"
+          },
+          {
+            "cat_id": 955,
+            "category_name": "Haircare & Oils",
+            "category_image": "💆",
+            "section_title": "Hair, Fragrance & Grooming",
+            "filter_key": "Haircare",
+            "background_color": "#DCFCE7",
+            "legacy_id": "cos_haircare"
+          },
+          {
+            "cat_id": 956,
+            "category_name": "Fragrances & Mists",
+            "category_image": "🌸",
+            "section_title": "Hair, Fragrance & Grooming",
+            "filter_key": "Fragrances & Perfumes",
+            "background_color": "#FFE4E6",
+            "legacy_id": "cos_fragrance"
+          },
+          {
+            "cat_id": 957,
+            "category_name": "Bath & Body",
+            "category_image": "🫧",
+            "section_title": "Hair, Fragrance & Grooming",
+            "filter_key": "Bath & Body",
+            "background_color": "#CCFBF1",
+            "legacy_id": "cos_bath"
+          },
+          {
+            "cat_id": 958,
+            "category_name": "Men's Grooming & Kits",
+            "category_image": "🎁",
+            "section_title": "Hair, Fragrance & Grooming",
+            "filter_key": "Gift Sets & Combos",
+            "background_color": "#FFEDD5",
+            "legacy_id": "cos_grooming"
+          }
+        ],
+        "subcategories": [
+          {
+            "sub_cat_id": 95101,
+            "cat_id": 951,
+            "subcategory_name": "Face Serums & Actives",
+            "sub_cat_image": "🧪"
+          },
+          {
+            "sub_cat_id": 95102,
+            "cat_id": 951,
+            "subcategory_name": "Moisturizers & Gels",
+            "sub_cat_image": "🧴"
+          },
+          {
+            "sub_cat_id": 95103,
+            "cat_id": 951,
+            "subcategory_name": "Sunscreens (SPF)",
+            "sub_cat_image": "☀️"
+          },
+          {
+            "sub_cat_id": 95201,
+            "cat_id": 952,
+            "subcategory_name": "Matte & Liquid Lipsticks",
+            "sub_cat_image": "💄"
+          },
+          {
+            "sub_cat_id": 95202,
+            "cat_id": 952,
+            "subcategory_name": "Lip Balms & Tints",
+            "sub_cat_image": "💋"
+          },
+          {
+            "sub_cat_id": 95203,
+            "cat_id": 952,
+            "subcategory_name": "Blush & Highlighters",
+            "sub_cat_image": "🌺"
+          },
+          {
+            "sub_cat_id": 95301,
+            "cat_id": 953,
+            "subcategory_name": "Foundations & Concealers",
+            "sub_cat_image": "✨"
+          },
+          {
+            "sub_cat_id": 95302,
+            "cat_id": 953,
+            "subcategory_name": "Kajal, Mascara & Liners",
+            "sub_cat_image": "👁️"
+          },
+          {
+            "sub_cat_id": 95303,
+            "cat_id": 953,
+            "subcategory_name": "Compacts & Primers",
+            "sub_cat_image": "🪞"
+          },
+          {
+            "sub_cat_id": 95401,
+            "cat_id": 954,
+            "subcategory_name": "Makeup Brushes & Sponges",
+            "sub_cat_image": "🖌️"
+          },
+          {
+            "sub_cat_id": 95402,
+            "cat_id": 954,
+            "subcategory_name": "Nail Polish & Removers",
+            "sub_cat_image": "💅"
+          },
+          {
+            "sub_cat_id": 95501,
+            "cat_id": 955,
+            "subcategory_name": "Hair Serums & Oils",
+            "sub_cat_image": "💆"
+          },
+          {
+            "sub_cat_id": 95502,
+            "cat_id": 955,
+            "subcategory_name": "Shampoos & Masks",
+            "sub_cat_image": "🧴"
+          },
+          {
+            "sub_cat_id": 95601,
+            "cat_id": 956,
+            "subcategory_name": "EDP & EDT Perfumes",
+            "sub_cat_image": "🌸"
+          },
+          {
+            "sub_cat_id": 95602,
+            "cat_id": 956,
+            "subcategory_name": "Body Mists & Deos",
+            "sub_cat_image": "💨"
+          },
+          {
+            "sub_cat_id": 95701,
+            "cat_id": 957,
+            "subcategory_name": "Body Washes & Scrubs",
+            "sub_cat_image": "🫧"
+          },
+          {
+            "sub_cat_id": 95702,
+            "cat_id": 957,
+            "subcategory_name": "Body Lotions & Butters",
+            "sub_cat_image": "🧴"
+          },
+          {
+            "sub_cat_id": 95801,
+            "cat_id": 958,
+            "subcategory_name": "Beard & Shave Care",
+            "sub_cat_image": "🧔"
+          },
+          {
+            "sub_cat_id": 95802,
+            "cat_id": 958,
+            "subcategory_name": "Bridal & Gift Sets",
+            "sub_cat_image": "🎁"
+          }
+        ],
+        "banners": [
+          {
+            "title": "Skincare &\nActive Serums",
+            "image": "🧴",
+            "colors": [
+              "#2563EB",
+              "#1D4ED8"
+            ],
+            "target_cat_id": 951,
+            "target_item_id": "cos_skincare"
+          },
+          {
+            "title": "Color Makeup\n& Lip Shades",
+            "image": "💄",
+            "colors": [
+              "#DB2777",
+              "#9D174D"
+            ],
+            "target_cat_id": 952,
+            "target_item_id": "cos_lip_cheek"
+          },
+          {
+            "title": "Perfumes &\nLuxury Mists",
+            "image": "🌸",
+            "colors": [
+              "#8B5CF6",
+              "#6D28D9"
+            ],
+            "target_cat_id": 956,
+            "target_item_id": "cos_fragrance"
+          }
+        ]
       }
     },
     "services": {

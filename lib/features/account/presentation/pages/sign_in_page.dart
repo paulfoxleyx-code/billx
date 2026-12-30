@@ -21,12 +21,14 @@ class SignInPage extends StatefulWidget {
   final String initialPhoneNumber;
   final void Function(String phoneNumber)? onSendOtp;
   final SignInBloc? bloc;
+  final bool showBackButton;
 
   const SignInPage({
     super.key,
     this.initialPhoneNumber = '',
     this.onSendOtp,
     this.bloc,
+    this.showBackButton = true,
   });
 
   @override
@@ -201,14 +203,16 @@ class _SignInPageState extends State<SignInPage> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        IconButton(
-          icon: const Icon(Icons.chevron_left, size: 28),
-          padding: EdgeInsets.zero,
-          constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-          onPressed: () => Navigator.of(context).maybePop(),
-          tooltip: 'Back',
-        ),
-        const SizedBox(width: 8),
+        if (widget.showBackButton) ...[
+          IconButton(
+            icon: const Icon(Icons.chevron_left, size: 28),
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+            onPressed: () => Navigator.of(context).maybePop(),
+            tooltip: 'Back',
+          ),
+          const SizedBox(width: 8),
+        ],
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

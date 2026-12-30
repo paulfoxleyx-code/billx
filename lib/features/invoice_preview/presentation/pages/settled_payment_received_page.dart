@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
@@ -6,6 +7,8 @@ import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/responsive_scaler.dart';
 import '../../../../core/widgets/responsive_bottom_bar.dart';
+import '../../../billing/domain/entities/payment_transaction_record.dart';
+import '../../../billing/presentation/pages/payment_details_page.dart';
 import 'share_document_page.dart';
 
 /// Screen displaying Settled Payment Received.
@@ -18,6 +21,7 @@ class SettledPaymentReceivedPage extends StatelessWidget {
   final String paymentDate;
   final double invoiceTotal;
   final double balanceDue;
+  final String? referenceId;
   final VoidCallback? onDone;
   final VoidCallback? onShareReceipt;
   final VoidCallback? onBack;
@@ -31,6 +35,7 @@ class SettledPaymentReceivedPage extends StatelessWidget {
     this.paymentDate = '',
     this.invoiceTotal = 0.0,
     this.balanceDue = 0.0,
+    this.referenceId,
     this.onDone,
     this.onShareReceipt,
     this.onBack,
@@ -140,7 +145,7 @@ class SettledPaymentReceivedPage extends StatelessWidget {
         const SizedBox(height: 28),
         _buildClientSection(),
         const SizedBox(height: 20),
-        _buildDetailsSection(),
+        _buildDetailsSection(context),
         const SizedBox(height: 24),
         _buildSettlementNotice(),
         const SizedBox(height: 16),
@@ -260,10 +265,84 @@ class SettledPaymentReceivedPage extends StatelessWidget {
     );
   }
 
-  Widget _buildDetailsSection() {
+  Widget _buildDetailsSection(BuildContext context) {
+    final hasRef = referenceId != null && referenceId!.trim().isNotEmpty;
+    final channel = classifyPaymentMethod(paymentMethod);
     return Column(
       children: [
         _detailRow('Payment method', paymentMethod),
+        if (hasRef) ...[
+          const SizedBox(height: 16),
+          _detailRow('Payment mode', channel.detailedLabel),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Reference ID',
+                  style: AppTextStyles.cardSubtitle.copyWith(
+                    fontSize: 15,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ),
+              Flexible(
+                child: InkWell(
+                  onTap: () async {
+                    final ref = referenceId!.trim();
+                    await Clipboard.setData(ClipboardData(text: ref));
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('Copied Reference ID: $ref'),
+                        duration: const Duration(seconds: 2),
+                      ),
+                    );
+                  },
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          referenceId!.trim(),
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.cardTitle.copyWith(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.primaryBlue,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      const Icon(
+                        Icons.copy_rounded,
+                        size: 15,
+                        color: AppColors.primaryBlue,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => PaymentDetailsPage(
+                      referenceId: referenceId!.trim(),
+                    ),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.track_changes_rounded, size: 16),
+              label: const Text('Track Payment Details'),
+            ),
+          ),
+        ],
         const SizedBox(height: 16),
         _detailRow('Payment date', paymentDate),
         const SizedBox(height: 16),

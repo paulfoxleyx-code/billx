@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:billx/core/di/injection_container.dart';
 import 'package:billx/features/account/presentation/pages/confirm_logout_page.dart';
+import 'package:billx/features/account/presentation/pages/sign_in_page.dart';
 import 'package:billx/features/account/presentation/pages/welcome_page.dart';
 
 void main() {
@@ -110,7 +111,7 @@ void main() {
     expect(getStartedTriggered, isTrue);
   });
 
-  testWidgets('ConfirmLogoutPage default Log Out navigates to WelcomePage', (WidgetTester tester) async {
+  testWidgets('ConfirmLogoutPage default Log Out navigates to SignInPage', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(() => tester.view.resetPhysicalSize());
@@ -128,9 +129,11 @@ void main() {
     await tester.tap(find.text('Log Out'));
     await tester.pumpAndSettle();
 
-    // WelcomePage should now be visible
-    expect(find.byType(WelcomePage), findsOneWidget);
-    expect(find.text('Welcome'), findsOneWidget);
-    expect(find.text('Your counter.\nYour business.\nUnder control.'), findsOneWidget);
+    // SignInPage should now be visible directly (WelcomePage skipped on logout)
+    expect(find.byType(SignInPage), findsOneWidget);
+    expect(find.byType(WelcomePage), findsNothing);
+    expect(find.text('Sign In'), findsOneWidget);
+    expect(find.text('Sign in with your mobile'), findsOneWidget);
+    expect(find.byIcon(Icons.chevron_left), findsNothing);
   });
 }

@@ -263,7 +263,7 @@ void main() {
     );
 
     testWidgets(
-      'Custom user can import external JSON categories/subcategories with empty images and browse them without images',
+      'Custom user can add categories & subcategories via simple form (no JSON UI) and browse without images',
       (tester) async {
         tester.view.physicalSize = const Size(390, 844);
         tester.view.devicePixelRatio = 1.0;
@@ -272,34 +272,33 @@ void main() {
         await tester.pumpWidget(buildApp(home: const AddProductsPage()));
         await tester.pumpAndSettle();
 
+        expect(find.text('Set Categories / JSON'), findsNothing);
+        expect(find.text('Add Categories'), findsOneWidget);
+
         // Open CustomCategoriesSheet
         await tester.tap(find.byKey(const Key('manage_custom_categories_btn')));
         await tester.pumpAndSettle();
         expect(find.byType(CustomCategoriesSheet), findsOneWidget);
 
-        // Switch to Paste / Edit JSON and apply custom Furniture categories without images
-        await tester.tap(find.text('Paste / Edit JSON'));
+        // Ensure developer JSON buttons / copy UI are completely removed
+        expect(find.text('Import JSON File'), findsNothing);
+        expect(find.text('Paste / Edit JSON'), findsNothing);
+        expect(find.text('Apply JSON'), findsNothing);
+        expect(find.text('Copy'), findsNothing);
+
+        // Add custom category & subcategory via normal form
+        await tester.enterText(
+          find.byKey(const Key('custom_cat_name_input')),
+          'Living Room',
+        );
+        await tester.tap(find.byKey(const Key('custom_add_category_btn')));
         await tester.pumpAndSettle();
 
-        final customJson = json.encode({
-          'categories': [
-            {'cat_id': 1, 'category_name': 'Living Room', 'category_image': ''},
-          ],
-          'subcategories': [
-            {
-              'sub_cat_id': 101,
-              'cat_id': 1,
-              'subcategory_name': '3-Seater Sofa',
-              'sub_cat_image': '',
-            },
-          ],
-        });
-
         await tester.enterText(
-          find.byKey(const Key('custom_catalog_json_input')),
-          customJson,
+          find.byKey(const Key('custom_subcat_name_input')),
+          '3-Seater Sofa',
         );
-        await tester.tap(find.text('Apply JSON'));
+        await tester.tap(find.byKey(const Key('custom_add_subcategory_btn')));
         await tester.pumpAndSettle();
 
         await tester.tap(find.text('Done'));
@@ -316,6 +315,32 @@ void main() {
         expect(find.byType(CategoryProductsPage), findsOneWidget);
         expect(find.text('3-Seater Sofa'), findsOneWidget);
         expect(find.byType(CategoryVisualWidget), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'Cosmetics & Beauty Store is curated in AddProductsPage and does not show custom category button',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        await tester.pumpWidget(
+          buildApp(
+            prefs: const OnboardingPreferences(
+              businessType: BusinessType.vendor,
+              businessCategory: 'Cosmetics & Beauty Store',
+              isCustomCategory: false,
+              isOnboardingCompleted: true,
+            ),
+            home: const AddProductsPage(),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Cosmetics & Beauty Store'), findsOneWidget);
+        expect(find.text('Skincare & Serums'), findsOneWidget);
+        expect(find.byKey(const Key('manage_custom_categories_btn')), findsNothing);
       },
     );
 

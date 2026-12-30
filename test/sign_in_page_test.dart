@@ -153,8 +153,10 @@ void main() {
     await tester.tap(find.text('Get Started'));
     await tester.pumpAndSettle();
 
-    // SignInPage should now be shown
+    // SignInPage should now be shown without back button and Welcome removed from stack
     expect(find.byType(SignInPage), findsOneWidget);
+    expect(find.byType(WelcomePage), findsNothing);
+    expect(find.byIcon(Icons.chevron_left), findsNothing);
     expect(find.text('Sign In'), findsOneWidget);
     expect(find.text('Sign in with your mobile'), findsOneWidget);
   });

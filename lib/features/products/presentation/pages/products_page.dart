@@ -30,6 +30,8 @@ import '../../../account/presentation/bloc/account_bloc.dart';
 import '../../../account/presentation/bloc/account_state.dart';
 import '../../../account/presentation/pages/account_page.dart';
 import '../../../account/presentation/utils/inventory_capabilities_helper.dart';
+import '../../../cosmetics/domain/entities/cosmetics_metadata.dart';
+import '../../../cosmetics/presentation/pages/cosmetics_manager_page.dart';
 import 'cycle_count_page.dart';
 import 'empty_products_page.dart';
 
@@ -53,12 +55,42 @@ class _ProductsPageState extends State<ProductsPage> {
   String? _resolvedPatternKey;
   bool _categoryHasItemCode = true;
   bool _hasExcelImportHistory = false;
+  Map<String, CosmeticsProductMeta> _cosmeticsMetas = const {};
+  int _lastProductCount = -1;
 
   @override
   void initState() {
     super.initState();
     _searchController = TextEditingController();
     _refreshExcelImportHistory();
+    _refreshCosmeticsMetas();
+  }
+
+  Future<void> _refreshCosmeticsMetas() async {
+    try {
+      final metas =
+          await InjectionContainer.cosmeticsMetadataStore.getAllProductMetas();
+      if (!mounted) return;
+      setState(() => _cosmeticsMetas = metas);
+    } catch (_) {}
+  }
+
+  Future<void> _openCosmeticsManagerPage(BuildContext context) async {
+    ProductsBloc? productsBloc;
+    try {
+      productsBloc = context.read<ProductsBloc>();
+    } catch (_) {}
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => productsBloc != null
+            ? BlocProvider.value(
+                value: productsBloc,
+                child: const CosmeticsManagerPage(),
+              )
+            : const CosmeticsManagerPage(),
+      ),
+    );
+    await _refreshCosmeticsMetas();
   }
 
   Future<void> _refreshExcelImportHistory() async {
@@ -194,6 +226,16 @@ class _ProductsPageState extends State<ProductsPage> {
     context.read<ProductsBloc>().add(SearchProductsEvent(query));
   }
 
+  Future<void> _pushAndRefresh(
+    BuildContext context,
+    Widget page,
+  ) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => page),
+    );
+    await _refreshCosmeticsMetas();
+  }
+
   Widget _buildAddWithOptionalBarcodeMenu(
     BuildContext context, {
     required bool showInlineMenu,
@@ -201,20 +243,21 @@ class _ProductsPageState extends State<ProductsPage> {
     required bool showStocktakeOption,
     required InventoryCapabilities caps,
   }) {
+    final isCosmetics = !_isServices(context) &&
+        CosmeticsFeatureGate.isActiveForContext(context, listen: true);
     final addButton = AddProductButton(
       label: _isServices(context) ? 'Add Service' : 'Add Product',
       onTap: () {
         final isServices = _isServices(context);
-        Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => BlocProvider.value(
-              value: context.read<ProductsBloc>(),
-              child: AddProductPage(
-                businessType:
-                    isServices ? BusinessType.services : BusinessType.vendor,
-                category: _businessCategory(context),
-                isCustomCategory: _isCustomCategory(context),
-              ),
+        _pushAndRefresh(
+          context,
+          BlocProvider.value(
+            value: context.read<ProductsBloc>(),
+            child: AddProductPage(
+              businessType:
+                  isServices ? BusinessType.services : BusinessType.vendor,
+              category: _businessCategory(context),
+              isCustomCategory: _isCustomCategory(context),
             ),
           ),
         );
@@ -347,6 +390,30 @@ class _ProductsPageState extends State<ProductsPage> {
             ],
           ],
         ),
+        if (isCosmetics) ...[
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            key: const ValueKey('products_cosmetics_manager_btn'),
+            onPressed: () => _openCosmeticsManagerPage(context),
+            icon: const Icon(Icons.face_retouching_natural_outlined, size: 18),
+            label: const Text(
+              'Cosmetics Manager Hub',
+              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
+            ),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: const Color(0xFFBE185D),
+              backgroundColor: const Color(0xFFFDF2F8),
+              side: const BorderSide(color: Color(0xFFFBCFE8)),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 10,
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: AppDimensions.borderRadiusLarge,
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -376,6 +443,13 @@ class _ProductsPageState extends State<ProductsPage> {
       body: SafeArea(
         child: BlocConsumer<ProductsBloc, ProductsState>(
           listener: (context, state) {
+            if (state is ProductsLoadedState) {
+              if (state.allProducts.length != _lastProductCount ||
+                  state.userMessage != null) {
+                _lastProductCount = state.allProducts.length;
+                _refreshCosmeticsMetas();
+              }
+            }
             if (state is ProductsLoadedState && state.userMessage != null) {
               ScaffoldMessenger.of(context).hideCurrentSnackBar();
               ScaffoldMessenger.of(context).showSnackBar(
@@ -452,6 +526,7 @@ class _ProductsPageState extends State<ProductsPage> {
                 color: AppColors.primaryBlue,
                 onRefresh: () async {
                   context.read<ProductsBloc>().add(const LoadProductsEvent());
+                  await _refreshCosmeticsMetas();
                 },
                 child: ResponsiveLayout(
                   mobile: (ctx) => _buildMobileView(ctx, state),
@@ -601,28 +676,30 @@ class _ProductsPageState extends State<ProductsPage> {
               itemBuilder: (context, index) {
                 final product = state.filteredProducts[index];
                 final productsBloc = context.read<ProductsBloc>();
+                final isCosmetics = !isServices &&
+                    CosmeticsFeatureGate.isActiveForContext(
+                      context,
+                      listen: true,
+                    );
                 return ProductListTile(
                   product: product,
                   hideFallbackIcon: _isCustomCategory(context),
                   capabilities: caps,
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => BlocProvider.value(
-                        value: productsBloc,
-                        child: ProductDetailsPage(product: product),
-                      ),
+                  cosmeticsMeta: isCosmetics ? _cosmeticsMetas[product.id] : null,
+                  onTap: () => _pushAndRefresh(
+                    context,
+                    BlocProvider.value(
+                      value: productsBloc,
+                      child: ProductDetailsPage(product: product),
                     ),
                   ),
-                  onEdit: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => BlocProvider.value(
-                          value: productsBloc,
-                          child: EditProductPage(product: product),
-                        ),
-                      ),
-                    );
-                  },
+                  onEdit: () => _pushAndRefresh(
+                    context,
+                    BlocProvider.value(
+                      value: productsBloc,
+                      child: EditProductPage(product: product),
+                    ),
+                  ),
                   onDelete: () {
                     Navigator.of(context).push(
                       MaterialPageRoute(
@@ -799,28 +876,32 @@ class _ProductsPageState extends State<ProductsPage> {
                             itemBuilder: (context, index) {
                               final product = state.filteredProducts[index];
                               final productsBloc = context.read<ProductsBloc>();
+                              final isCosmetics = !isServices &&
+                                  CosmeticsFeatureGate.isActiveForContext(
+                                    context,
+                                    listen: true,
+                                  );
                               return ProductListTile(
                                 product: product,
                                 hideFallbackIcon: _isCustomCategory(context),
                                 capabilities: caps,
-                                onTap: () => Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (_) => BlocProvider.value(
-                                      value: productsBloc,
-                                      child: ProductDetailsPage(product: product),
-                                    ),
+                                cosmeticsMeta: isCosmetics
+                                    ? _cosmeticsMetas[product.id]
+                                    : null,
+                                onTap: () => _pushAndRefresh(
+                                  context,
+                                  BlocProvider.value(
+                                    value: productsBloc,
+                                    child: ProductDetailsPage(product: product),
                                   ),
                                 ),
-                                onEdit: () {
-                                  Navigator.of(context).push(
-                                    MaterialPageRoute(
-                                      builder: (_) => BlocProvider.value(
-                                        value: productsBloc,
-                                        child: EditProductPage(product: product),
-                                      ),
-                                    ),
-                                  );
-                                },
+                                onEdit: () => _pushAndRefresh(
+                                  context,
+                                  BlocProvider.value(
+                                    value: productsBloc,
+                                    child: EditProductPage(product: product),
+                                  ),
+                                ),
                                 onDelete: () {
                                   Navigator.of(context).push(
                                     MaterialPageRoute(

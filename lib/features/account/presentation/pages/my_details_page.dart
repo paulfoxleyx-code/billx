@@ -97,6 +97,7 @@ class _MyDetailsPageState extends State<MyDetailsPage> {
     'Clothing, Apparel & Footwear',
     'Hardware, Electrical & Sanitary',
     'Pharmacy & Medical Store',
+    'Cosmetics & Beauty Store',
     'Restaurant, Bakery & Cafe',
     'Wholesale Distributor & FMCG',
     'Books & Stationery Store',

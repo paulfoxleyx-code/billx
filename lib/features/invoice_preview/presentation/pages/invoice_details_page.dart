@@ -1,4 +1,7 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
+import '../../../../core/di/injection_container.dart';
+import '../../../billing/domain/entities/payment_transaction_record.dart';
+import '../../../billing/presentation/pages/payment_details_page.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
@@ -119,7 +122,7 @@ class InvoiceDetailsPage extends StatelessWidget {
           const SizedBox(height: 24),
           _buildInvoiceItems(invoice),
           const SizedBox(height: 24),
-          _buildActivity(invoice),
+          _buildActivity(context, invoice),
           const SizedBox(height: 20),
           _buildActionButtons(context, invoice),
         ],
@@ -143,7 +146,7 @@ class InvoiceDetailsPage extends StatelessWidget {
               const SizedBox(height: 24),
               _buildInvoiceItems(invoice),
               const SizedBox(height: 24),
-              _buildActivity(invoice),
+              _buildActivity(context, invoice),
               const SizedBox(height: 20),
               _buildActionButtons(context, invoice),
             ],
@@ -220,6 +223,94 @@ class InvoiceDetailsPage extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildTrackedPaymentsSection(BuildContext context, dynamic invoice) {
+    final invNumber = _invoiceId(invoice);
+    if (invNumber.isEmpty) return const SizedBox.shrink();
+    return FutureBuilder<List<PaymentTransactionRecord>>(
+      future: InjectionContainer.paymentHistoryRepository.getPaymentsForInvoice(
+        invNumber,
+      ),
+      builder: (context, snapshot) {
+        final items = snapshot.data ?? const [];
+        if (items.isEmpty) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Tracked Payments',
+                style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17),
+              ),
+              const SizedBox(height: 10),
+              for (final pay in items)
+                InkWell(
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => PaymentDetailsPage(payment: pay),
+                      ),
+                    );
+                  },
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.scaffoldBackground,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.cardBorder),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          pay.channel == PaymentChannel.online
+                              ? Icons.wifi_tethering_rounded
+                              : Icons.point_of_sale_rounded,
+                          size: 18,
+                          color: AppColors.primaryBlue,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                pay.referenceId,
+                                style: AppTextStyles.cardTitle.copyWith(
+                                  fontSize: 13,
+                                  color: AppColors.primaryBlue,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '${pay.channel.label} · ${pay.methodLabel}',
+                                style: AppTextStyles.cardSubtitle.copyWith(
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Icon(
+                          Icons.chevron_right_rounded,
+                          size: 18,
+                          color: AppColors.textSecondary,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -320,10 +411,11 @@ class InvoiceDetailsPage extends StatelessWidget {
     );
   }
 
-  Widget _buildActivity(dynamic invoice) {
+  Widget _buildActivity(BuildContext context, dynamic invoice) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        _buildTrackedPaymentsSection(context, invoice),
         Text('Activity', style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17)),
         const SizedBox(height: 18),
         _activityRow('Invoice created', '17 Sep • 10:18 AM'),

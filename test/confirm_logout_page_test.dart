@@ -8,7 +8,7 @@ import 'package:billx/features/account/data/datasources/preferences_local_dataso
 import 'package:billx/features/account/presentation/bloc/account_bloc.dart';
 import 'package:billx/features/account/presentation/pages/account_page.dart';
 import 'package:billx/features/account/presentation/pages/confirm_logout_page.dart';
-import 'package:billx/features/account/presentation/pages/welcome_page.dart';
+import 'package:billx/features/account/presentation/pages/sign_in_page.dart';
 import 'package:billx/features/account/presentation/widgets/confirm_logout_bottom_sheet.dart';
 import 'package:billx/main.dart';
 
@@ -162,7 +162,7 @@ void main() {
   });
 
   testWidgets(
-      'ConfirmLogoutBottomSheet Log Out executes current logout flow and navigates to WelcomePage',
+      'ConfirmLogoutBottomSheet Log Out executes current logout flow and navigates to SignInPage',
       (WidgetTester tester) async {
     SharedPreferences.setMockInitialValues({
       'billx_is_authenticated': true,
@@ -193,7 +193,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(ConfirmLogoutBottomSheet), findsNothing);
-    expect(find.byType(WelcomePage), findsOneWidget);
+    expect(find.byType(SignInPage), findsOneWidget);
+    expect(find.byIcon(Icons.chevron_left), findsNothing);
     expect(await prefDs.isAuthenticated(), isFalse);
   });
 

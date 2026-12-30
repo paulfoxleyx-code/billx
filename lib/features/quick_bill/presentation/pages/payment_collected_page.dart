@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 
@@ -18,6 +19,8 @@ import '../../../account/presentation/bloc/account_event.dart';
 import '../../../account/presentation/bloc/account_state.dart';
 import '../../../account/presentation/pages/invoice_layout_page.dart';
 import '../../../account/presentation/pages/thermal_printer_settings_page.dart';
+import '../../../billing/domain/entities/payment_transaction_record.dart';
+import '../../../billing/presentation/pages/payment_details_page.dart';
 import '../../../dashboard/presentation/pages/main_navigation_shell.dart';
 import '../../../invoice_preview/presentation/bloc/invoice_preview_bloc.dart';
 import '../../../invoice_preview/presentation/pages/invoice_preview_page.dart';
@@ -470,8 +473,132 @@ class _PaymentCollectedPageState extends State<PaymentCollectedPage> {
               ),
             ],
           ),
+          if (widget.draft.paymentMethod != PaymentMethodType.credit) ...[
+            const Divider(height: 20, color: AppColors.cardBorder),
+            _buildPaymentReferenceRows(),
+          ],
         ],
       ),
+    );
+  }
+
+  Widget _buildPaymentReferenceRows() {
+    final channel = classifyPaymentMethod(widget.draft.paymentMethod.name);
+    final refId = PaymentReferenceGenerator.resolveOrGenerate(
+      explicitReference: widget.draft.paymentReference,
+      method: widget.draft.paymentMethod.name,
+      paidAt: widget.draft.date,
+    );
+
+    return Column(
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              child: Text(
+                'Payment Mode',
+                style: AppTextStyles.cardSubtitle.copyWith(
+                  fontSize: 13.5,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                channel.detailedLabel,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.end,
+                style: AppTextStyles.cardTitle.copyWith(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  color: channel == PaymentChannel.online
+                      ? const Color(0xFF1D4ED8)
+                      : const Color(0xFF047857),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const Divider(height: 20, color: AppColors.cardBorder),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Reference ID',
+              style: AppTextStyles.cardSubtitle.copyWith(
+                fontSize: 13.5,
+                color: AppColors.textSecondary,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  Flexible(
+                    child: Text(
+                      refId,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.cardTitle.copyWith(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.primaryBlue,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  InkWell(
+                    key: const ValueKey('payment_collected_copy_ref_btn'),
+                    onTap: () async {
+                      await Clipboard.setData(ClipboardData(text: refId));
+                      if (!mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('Copied Reference ID: $refId'),
+                          duration: const Duration(seconds: 2),
+                        ),
+                      );
+                    },
+                    child: const Padding(
+                      padding: EdgeInsets.all(4),
+                      child: Icon(
+                        Icons.copy_rounded,
+                        size: 16,
+                        color: AppColors.primaryBlue,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton.icon(
+            key: const ValueKey('payment_collected_history_btn'),
+            onPressed: () async {
+              final navigator = Navigator.of(context);
+              await InjectionContainer.paymentHistoryRepository
+                  .recordQuickBillPayment(
+                widget.draft,
+                resolvedReference: refId,
+              );
+              if (!mounted) return;
+              await navigator.push(
+                MaterialPageRoute(
+                  builder: (_) => PaymentDetailsPage(referenceId: refId),
+                ),
+              );
+            },
+            icon: const Icon(Icons.track_changes_rounded, size: 17),
+            label: const Text('Track Payment Details'),
+          ),
+        ),
+      ],
     );
   }
 

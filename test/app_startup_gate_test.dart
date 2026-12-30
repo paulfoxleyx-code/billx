@@ -46,8 +46,14 @@ void main() {
       await tester.tap(getStartedBtn);
       await tester.pumpAndSettle();
 
-      // 2. SignInPage (Screen 18)
+      // 2. SignInPage (Screen 18) with no back button and WelcomePage cleared
       expect(find.byType(SignInPage), findsOneWidget);
+      expect(find.byType(WelcomePage), findsNothing);
+      expect(find.byIcon(Icons.chevron_left), findsNothing);
+      expect(
+        Navigator.of(tester.element(find.byType(SignInPage))).canPop(),
+        isFalse,
+      );
       expect(find.text('Sign in with your mobile'), findsOneWidget);
       await tester.enterText(find.byType(TextField), '9876543210');
       await tester.pumpAndSettle();
@@ -145,7 +151,7 @@ void main() {
       expect(find.text('Your Store'), findsOneWidget);
     });
 
-    testWidgets('Logging out from ConfirmLogoutPage sets unauthenticated and returns to WelcomePage', (WidgetTester tester) async {
+    testWidgets('Logging out from ConfirmLogoutPage sets unauthenticated and opens SignInPage directly', (WidgetTester tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -159,7 +165,9 @@ void main() {
       await tester.tap(logoutBtn);
       await tester.pumpAndSettle();
 
-      expect(find.byType(WelcomePage), findsOneWidget);
+      expect(find.byType(SignInPage), findsOneWidget);
+      expect(find.byType(WelcomePage), findsNothing);
+      expect(find.byIcon(Icons.chevron_left), findsNothing);
     });
   });
 }

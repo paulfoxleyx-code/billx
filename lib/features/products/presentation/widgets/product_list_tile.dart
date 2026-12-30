@@ -6,6 +6,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/widgets/category_visual_widget.dart';
 import '../../../account/domain/entities/inventory_capabilities.dart';
+import '../../../cosmetics/domain/entities/cosmetics_metadata.dart';
 import '../../domain/entities/product_item.dart';
 
 class ProductListTile extends StatelessWidget {
@@ -15,6 +16,7 @@ class ProductListTile extends StatelessWidget {
   final VoidCallback? onDelete;
   final bool hideFallbackIcon;
   final InventoryCapabilities? capabilities;
+  final CosmeticsProductMeta? cosmeticsMeta;
 
   const ProductListTile({
     super.key,
@@ -24,6 +26,7 @@ class ProductListTile extends StatelessWidget {
     this.onDelete,
     this.hideFallbackIcon = false,
     this.capabilities,
+    this.cosmeticsMeta,
   });
 
   @override
@@ -80,6 +83,40 @@ class ProductListTile extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
+                  if (_cosmeticsSubtitle != null) ...[
+                    const SizedBox(height: 3),
+                    Row(
+                      children: [
+                        if (cosmeticsMeta?.parsedShadeColor != null) ...[
+                          Container(
+                            width: 10,
+                            height: 10,
+                            margin: const EdgeInsets.only(right: 6),
+                            decoration: BoxDecoration(
+                              color: cosmeticsMeta!.parsedShadeColor,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: AppColors.cardBorder,
+                                width: 0.8,
+                              ),
+                            ),
+                          ),
+                        ],
+                        Expanded(
+                          child: Text(
+                            _cosmeticsSubtitle!,
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF9D174D),
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                   const SizedBox(height: 6),
                   Row(
                     children: [
@@ -144,6 +181,19 @@ class ProductListTile extends StatelessWidget {
                             bgColor: const Color(0xFFF1F5F9),
                             textColor: AppColors.textSecondary,
                           ),
+                        if (_showPaoPill)
+                          _statusPill(
+                            label: 'PAO ${cosmeticsMeta!.paoMonths.trim()}',
+                            bgColor: const Color(0xFFFDF2F8),
+                            textColor: const Color(0xFF9D174D),
+                          ),
+                        if (_showTesterPill)
+                          _statusPill(
+                            label:
+                                '${cosmeticsMeta!.testerUnits} tester${cosmeticsMeta!.testerUnits == 1 ? '' : 's'}',
+                            bgColor: const Color(0xFFF5F3FF),
+                            textColor: const Color(0xFF6D28D9),
+                          ),
                       ],
                     ),
                   ],
@@ -192,6 +242,24 @@ class ProductListTile extends StatelessWidget {
       capabilities?.trackCostAndMargin == true &&
       product.grossMarginPercent != null;
 
+  String? get _cosmeticsSubtitle {
+    final meta = cosmeticsMeta;
+    if (meta == null) return null;
+    final parts = [
+      meta.brand.trim(),
+      meta.shadeName.trim(),
+      meta.packSize.trim(),
+    ].where((p) => p.isNotEmpty).toList();
+    if (parts.isEmpty) return null;
+    return parts.join(' · ');
+  }
+
+  bool get _showPaoPill =>
+      cosmeticsMeta != null && cosmeticsMeta!.paoMonths.trim().isNotEmpty;
+
+  bool get _showTesterPill =>
+      cosmeticsMeta != null && cosmeticsMeta!.testerUnits > 0;
+
   bool get _showShelfPill =>
       capabilities?.enableCycleCountAndShelfLocation == true &&
       !product.isService &&
@@ -202,7 +270,9 @@ class ProductListTile extends StatelessWidget {
       product.isLowStockWarning ||
       _showExpiryPill ||
       _showMarginPill ||
-      _showShelfPill;
+      _showShelfPill ||
+      _showPaoPill ||
+      _showTesterPill;
 
   Widget _statusPill({
     required String label,

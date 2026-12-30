@@ -135,6 +135,36 @@
           "suggested_icons": ["💊", "🩹", "🧴", "🩺", "🍊", "💉", "🧪", "🩼"],
           "description_placeholder": "Dosage, batch number, expiry date, manufacturer"
         },
+        "Cosmetics & Beauty Store": {
+          "icon": "💄",
+          "is_service": false,
+          "name_label": "Cosmetic / Beauty item name",
+          "name_placeholder": "e.g. Matte Lipstick, Vitamin C Serum, EDP Perfume",
+          "price_label": "Selling price (₹)",
+          "price_placeholder": "0.00",
+          "has_mrp": true,
+          "mrp_label": "Printed MRP (₹)",
+          "has_stock": true,
+          "stock_label": "Sellable stock units",
+          "has_item_code": true,
+          "item_code_label": "Shade Code / SKU / Barcode",
+          "has_duration": false,
+          "has_specialist": false,
+          "units": ["piece", "bottle", "tube", "jar", "box", "kit", "pack", "ml", "g"],
+          "default_unit": "piece",
+          "subcategories": [
+            "Skincare & Serums",
+            "Makeup & Color Cosmetics",
+            "Haircare",
+            "Fragrances & Perfumes",
+            "Bath & Body",
+            "Men's Grooming",
+            "Beauty Tools & Brushes",
+            "Gift Sets & Combos"
+          ],
+          "suggested_icons": ["💄", "🧴", "✨", "💅", "🌸", "🌿", "🖌️", "🎁"],
+          "description_placeholder": "Brand, shade name/code, volume (ml/g), skin type, PAO"
+        },
         "Restaurant, Bakery & Cafe": {
           "icon": "☕",
           "is_service": false,

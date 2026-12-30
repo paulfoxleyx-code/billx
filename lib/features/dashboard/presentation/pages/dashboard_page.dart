@@ -20,6 +20,7 @@ import '../widgets/device_status_card.dart';
 import '../widgets/total_sales_card.dart';
 import '../widgets/ai_assistant_banner_card.dart';
 import '../../../ai_assistant/presentation/pages/ai_vision_prompt_page.dart';
+import '../../../billing/presentation/pages/payment_history_page.dart';
 import '../../../quick_bill/presentation/pages/add_products_page.dart';
 import '../../../invoice_preview/presentation/pages/invoice_preview_page.dart';
 import '../../../account/presentation/bloc/account_bloc.dart';
@@ -27,6 +28,8 @@ import '../../../account/presentation/bloc/account_state.dart';
 import '../../../account/presentation/pages/account_page.dart';
 import '../../../account/presentation/pages/language_region_page.dart';
 import '../../../account/presentation/pages/thermal_printer_settings_page.dart';
+import '../../../cosmetics/domain/entities/cosmetics_metadata.dart';
+import '../../../cosmetics/presentation/pages/cosmetics_manager_page.dart';
 import '../../../quick_bill/presentation/bloc/quick_bill_bloc.dart';
 import '../../../quick_bill/presentation/bloc/quick_bill_event.dart';
 import '../../../quick_bill/presentation/pages/quick_counter_bill_page.dart';
@@ -255,6 +258,11 @@ class _DashboardPageState extends State<DashboardPage>
             const SizedBox(height: 16),
           ],
 
+          _buildCosmeticsManagerCard(context),
+
+          _buildPaymentHistoryCard(context),
+          const SizedBox(height: 14),
+
           // Quick Action Buttons (New Sale, Repeat last sale)
           QuickActionButtons(
             onNewSale: () => _navigateToQuickBill(context),
@@ -340,6 +348,13 @@ class _DashboardPageState extends State<DashboardPage>
                               ),
                             ),
                           ],
+                          _buildCosmeticsManagerCard(
+                            context,
+                            topPadding: 14,
+                            bottomPadding: 0,
+                          ),
+                          const SizedBox(height: 14),
+                          _buildPaymentHistoryCard(context),
                           const SizedBox(height: 20),
                           RecentBillingSection(
                             bills: state.data.recentBills,
@@ -450,6 +465,13 @@ class _DashboardPageState extends State<DashboardPage>
                           ),
                         ),
                       ],
+                      _buildCosmeticsManagerCard(
+                        context,
+                        topPadding: 16,
+                        bottomPadding: 0,
+                      ),
+                      const SizedBox(height: 16),
+                      _buildPaymentHistoryCard(context),
                       const SizedBox(height: 16),
                       DeviceStatusCard(
                         onTap: () => _navigateToThermalPrinterSettings(context),
@@ -461,6 +483,147 @@ class _DashboardPageState extends State<DashboardPage>
             ),
             const SizedBox(height: 36),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPaymentHistoryCard(BuildContext context) {
+    return InkWell(
+      key: const ValueKey('dashboard_payment_history_card'),
+      borderRadius: AppDimensions.borderRadiusLarge,
+      onTap: () {
+        Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const PaymentHistoryPage()),
+        );
+      },
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: AppColors.background,
+          borderRadius: AppDimensions.borderRadiusLarge,
+          border: Border.all(color: AppColors.cardBorder),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(9),
+              decoration: BoxDecoration(
+                color: AppColors.iconBgBlue,
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: const Icon(
+                Icons.receipt_long_rounded,
+                size: 20,
+                color: AppColors.primaryBlue,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Payment History & Tracker',
+                    style: AppTextStyles.cardTitle.copyWith(fontSize: 14),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Track Online/Offline payments by Reference ID',
+                    style: AppTextStyles.cardSubtitle.copyWith(fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(
+              Icons.chevron_right_rounded,
+              color: AppColors.textSecondary,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCosmeticsManagerCard(
+    BuildContext context, {
+    double topPadding = 0,
+    double bottomPadding = 16,
+  }) {
+    if (!CosmeticsFeatureGate.isActiveForContext(context, listen: true)) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: EdgeInsets.only(top: topPadding, bottom: bottomPadding),
+      child: InkWell(
+        key: const ValueKey('dashboard_cosmetics_manager_card'),
+        borderRadius: AppDimensions.borderRadiusLarge,
+        onTap: () async {
+          await Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const CosmeticsManagerPage()),
+          );
+          if (context.mounted) {
+            try {
+              context.read<DashboardBloc>().add(const LoadDashboardDataEvent());
+            } catch (_) {}
+          }
+        },
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFFFDF2F8), Color(0xFFFFF1F2)],
+            ),
+            borderRadius: AppDimensions.borderRadiusLarge,
+            border: Border.all(color: const Color(0xFFFBCFE8)),
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFFBCFE8)),
+                ),
+                child: const Icon(
+                  Icons.face_retouching_natural_outlined,
+                  color: Color(0xFFBE185D),
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Cosmetics Manager Hub',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    SizedBox(height: 2),
+                    Text(
+                      'Brand margins, near-expiry clearance, testers & advisors',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(
+                Icons.chevron_right,
+                color: Color(0xFFBE185D),
+              ),
+            ],
+          ),
         ),
       ),
     );

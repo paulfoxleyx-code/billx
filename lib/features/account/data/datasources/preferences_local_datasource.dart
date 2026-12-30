@@ -15,6 +15,8 @@ abstract class PreferencesLocalDataSource {
   });
   Future<String?> getLastAuthenticatedPhone();
   Future<void> setLastAuthenticatedPhone(String phoneNumber);
+  Future<bool> hasSeenWelcome();
+  Future<void> setHasSeenWelcome(bool value);
   Future<void> resetOnboardingStateForAccountSwitch();
   Future<Map<String, String>> getBankDetails();
   Future<void> saveBankDetails(Map<String, String> details);
@@ -27,6 +29,7 @@ abstract class PreferencesLocalDataSource {
 class PreferencesMockDataSource implements PreferencesLocalDataSource {
   OnboardingPreferences _preferences;
   bool _isAuthenticated = false;
+  bool _hasSeenWelcome = false;
   OnboardingStep? _onboardingStep;
   String? _lastAuthenticatedPhone;
   Map<String, String> _bankDetails = const {};
@@ -43,7 +46,8 @@ class PreferencesMockDataSource implements PreferencesLocalDataSource {
             OnboardingPreferences(
               isOnboardingCompleted: authenticated ?? false,
             ),
-        _isAuthenticated = authenticated ?? (initial?.isOnboardingCompleted ?? false);
+        _isAuthenticated = authenticated ?? (initial?.isOnboardingCompleted ?? false),
+        _hasSeenWelcome = authenticated ?? (initial?.isOnboardingCompleted ?? false);
 
   @override
   Future<OnboardingPreferences> getPreferences() async => _preferences;
@@ -67,6 +71,19 @@ class PreferencesMockDataSource implements PreferencesLocalDataSource {
   @override
   Future<void> setLastAuthenticatedPhone(String phoneNumber) async {
     _lastAuthenticatedPhone = phoneNumber.trim();
+  }
+
+  @override
+  Future<bool> hasSeenWelcome() async {
+    return _hasSeenWelcome ||
+        _isAuthenticated ||
+        _preferences.isOnboardingCompleted ||
+        (_lastAuthenticatedPhone?.trim().isNotEmpty ?? false);
+  }
+
+  @override
+  Future<void> setHasSeenWelcome(bool value) async {
+    _hasSeenWelcome = value;
   }
 
   @override
@@ -168,12 +185,14 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
       'billx_pref_inventory_caps_customized';
   static const String _keyOnboardingStep = 'billx_pref_onboarding_step';
   static const String _keyLastAuthenticatedPhone = 'billx_last_auth_phone_v1';
+  static const String _keyHasSeenWelcome = 'billx_has_seen_welcome_v1';
   static const String _keyBankDetails = 'billx_account_bank_details';
   static const String _keyUpiDetails = 'billx_account_upi_details';
   static const String _keyAcceptedPayments = 'billx_account_accepted_payments';
 
   final SharedPreferences? _prefs;
   OnboardingPreferences _memoryCache = const OnboardingPreferences();
+  bool _memoryHasSeenWelcome = false;
   OnboardingStep? _memoryOnboardingStep;
   String? _memoryLastAuthPhone;
   Map<String, String> _memoryBankDetails = const {};
@@ -206,7 +225,7 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
     final billingTypeStr = prefs.getString(_keyBillingType);
     final businessTypeStr = prefs.getString(_keyBusinessType);
     final category = prefs.getString(_keyCategory) ?? 'Grocery & Supermarket';
-    final isCustom = prefs.getBool(_keyIsCustom) ?? false;
+    var isCustom = prefs.getBool(_keyIsCustom) ?? false;
     final isCompleted = prefs.getBool(_keyOnboardingDone) ?? false;
     final paperSize = prefs.getString(_keyPaperSize) ?? '80mm';
     final printerInterface = prefs.getString(_keyPrinterInterface) ?? 'bluetooth';
@@ -253,6 +272,15 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
       businessType = BusinessType.services;
     } else if (businessTypeStr == 'both') {
       businessType = BusinessType.both;
+    }
+
+    // Heal earlier installs where Cosmetics & Beauty Store could be flagged
+    // as a custom "Other" category before it existed in all setup pickers.
+    if (isCustom &&
+        businessType != BusinessType.services &&
+        category.toLowerCase().trim() == 'cosmetics & beauty store') {
+      isCustom = false;
+      prefs.setBool(_keyIsCustom, false);
     }
 
     InventoryCapabilities? inventoryCapabilities;
@@ -424,6 +452,31 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
     _memoryLastAuthPhone = trimmed;
     final prefs = await _getPrefs();
     await prefs?.setString(_keyLastAuthenticatedPhone, trimmed);
+  }
+
+  @override
+  Future<bool> hasSeenWelcome() async {
+    if (_memoryHasSeenWelcome) return true;
+    final prefs = await _getPrefs();
+    if (prefs == null) {
+      return _memoryCache.isOnboardingCompleted ||
+          (_memoryLastAuthPhone?.trim().isNotEmpty ?? false);
+    }
+    final seen = (prefs.getBool(_keyHasSeenWelcome) ?? false) ||
+        (prefs.getBool(_keyIsAuthenticated) ?? false) ||
+        (prefs.getBool(_keyOnboardingDone) ?? false) ||
+        (prefs.getString(_keyLastAuthenticatedPhone)?.trim().isNotEmpty ?? false);
+    if (seen) {
+      _memoryHasSeenWelcome = true;
+    }
+    return seen;
+  }
+
+  @override
+  Future<void> setHasSeenWelcome(bool value) async {
+    _memoryHasSeenWelcome = value;
+    final prefs = await _getPrefs();
+    await prefs?.setBool(_keyHasSeenWelcome, value);
   }
 
   @override

@@ -68,6 +68,21 @@ class InventoryCapabilities extends Equatable {
       );
     }
 
+    if (cat.contains('cosmetic') ||
+        cat.contains('beauty store') ||
+        cat.contains('skincare') ||
+        cat.contains('fragrance')) {
+      return const InventoryCapabilities(
+        trackInventory: true,
+        trackCostAndMargin: true,
+        trackExpiryAndBatches: true,
+        allowFractionalQuantities: false,
+        structuredShrinkageReasons: true,
+        enableCycleCountAndShelfLocation: true,
+        expiryAlertDays: 60,
+      );
+    }
+
     if (cat.contains('wholesale') ||
         cat.contains('fmcg') ||
         cat.contains('distributor')) {
@@ -213,6 +228,12 @@ class InventoryCapabilities extends Equatable {
     }
     if (cat.contains('pharmacy') || cat.contains('medical')) {
       return 'Medical store pack enabled: strict batch & 30-day expiry alerts (FEFO), margin tracking, expired write-offs, and rack cycle counts.';
+    }
+    if (cat.contains('cosmetic') ||
+        cat.contains('beauty store') ||
+        cat.contains('skincare') ||
+        cat.contains('fragrance')) {
+      return 'Cosmetics Manager pack enabled: Brand/Shade/PAO attributes, 60-day expiry alerts (FEFO), counter tester tracking, Beauty Advisor sales, and customer shade profiles.';
     }
     if (cat.contains('wholesale') ||
         cat.contains('fmcg') ||

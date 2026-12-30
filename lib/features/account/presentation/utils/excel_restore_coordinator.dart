@@ -445,8 +445,17 @@ class ExcelRestoreCoordinator {
     );
 
     if (navigateToSignInIfUnauthenticated) {
-      await navigator.push(
-        MaterialPageRoute(builder: (_) => const SignInPage()),
+      try {
+        await InjectionContainer.preferencesLocalDataSource.setHasSeenWelcome(
+          true,
+        );
+      } catch (_) {}
+      if (!context.mounted) return true;
+      await navigator.pushAndRemoveUntil(
+        MaterialPageRoute(
+          builder: (_) => const SignInPage(showBackButton: false),
+        ),
+        (route) => false,
       );
     }
     return true;

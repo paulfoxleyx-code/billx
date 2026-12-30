@@ -8,6 +8,7 @@ import '../utils/uuid_generator.dart';
 import 'app_database_models.dart';
 import 'app_database_steps.dart';
 import 'database_storage_migrator.dart';
+import '../../features/billing/domain/entities/payment_transaction_record.dart';
 
 export 'app_database_models.dart';
 
@@ -744,6 +745,14 @@ class AppDatabase extends _$AppDatabase {
               (tbl) => tbl.invoiceId.equals(invoiceId) & tbl.deletedAt.isNull(),
             ))
           .get();
+
+  Future<List<PaymentEntry>> getAllPayments() => (select(payments)
+        ..where((tbl) => tbl.deletedAt.isNull())
+        ..orderBy([
+          (tbl) => OrderingTerm.desc(tbl.paidAt),
+          (tbl) => OrderingTerm.desc(tbl.createdAt),
+        ]))
+      .get();
 
   Future<List<PaymentEntry>> getPaymentsForInvoice(String invoiceId) =>
       (select(payments)
@@ -1581,6 +1590,11 @@ class AppDatabase extends _$AppDatabase {
       }
 
       if (clampedPaidMinor > 0) {
+        final resolvedRef = PaymentReferenceGenerator.resolveOrGenerate(
+          explicitReference: request.paymentReference,
+          method: request.paymentMethod,
+          paidAt: request.invoiceDate,
+        );
         await into(payments).insert(
           PaymentsCompanion(
             id: Value(UuidGenerator.newUuidV4()),
@@ -1590,6 +1604,8 @@ class AppDatabase extends _$AppDatabase {
             currency: Value(request.currency.toUpperCase()),
             method: Value(request.paymentMethod.toUpperCase()),
             paidAt: Value(request.invoiceDate),
+            reference: Value(resolvedRef),
+            notes: Value(request.paymentNotes),
             uuid: Value(UuidGenerator.newUuidV4()),
             createdAt: Value(now),
             updatedAt: Value(now),
@@ -1642,6 +1658,11 @@ class AppDatabase extends _$AppDatabase {
         paymentMethod: method,
       );
 
+      final resolvedReference = PaymentReferenceGenerator.resolveOrGenerate(
+        explicitReference: reference,
+        method: method,
+        paidAt: paymentDate,
+      );
       await into(payments).insert(
         PaymentsCompanion(
           id: Value(UuidGenerator.newUuidV4()),
@@ -1651,7 +1672,7 @@ class AppDatabase extends _$AppDatabase {
           currency: Value(inv.currency),
           method: Value(method.toUpperCase()),
           paidAt: Value(paymentDate),
-          reference: Value(reference),
+          reference: Value(resolvedReference),
           notes: Value(notes),
           uuid: Value(UuidGenerator.newUuidV4()),
           createdAt: Value(now),

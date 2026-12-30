@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/di/injection_container.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/screen_size.dart';
 import '../../../../core/widgets/common_app_bar.dart';
 import '../../../../core/widgets/responsive_bottom_bar.dart';
+import '../../../billing/domain/entities/payment_transaction_record.dart';
 import 'payment_received_page.dart';
 
 class RecordPaymentPage extends StatefulWidget {
@@ -136,21 +138,150 @@ class _RecordPaymentPageState extends State<RecordPaymentPage> {
     );
   }
 
+  String _formatWhole(double value) {
+    final intVal = value.round().toString();
+    if (intVal.length <= 3) return '₹$intVal';
+    final lastThree = intVal.substring(intVal.length - 3);
+    final rest = intVal.substring(0, intVal.length - 3);
+    final formattedRest = rest.replaceAllMapped(
+      RegExp(r'(\d+?)(?=(\d\d)+$)'),
+      (Match m) => '${m[1]},',
+    );
+    return '₹$formattedRest,$lastThree';
+  }
+
+  String _formatDecimal(double value) {
+    final intPart = value.floor();
+    final dec = (value - intPart).toStringAsFixed(2).substring(1);
+    final intStr = intPart.toString();
+    if (intStr.length <= 3) return '₹$intStr$dec';
+    final lastThree = intStr.substring(intStr.length - 3);
+    final rest = intStr.substring(0, intStr.length - 3);
+    final formattedRest = rest.replaceAllMapped(
+      RegExp(r'(\d+?)(?=(\d\d)+$)'),
+      (Match m) => '${m[1]},',
+    );
+    return '₹$formattedRest,$lastThree$dec';
+  }
+
+  double get _resolvedAmount {
+    final cleaned = _amountController.text.replaceAll(RegExp(r'[^0-9.]'), '');
+    final parsed = double.tryParse(cleaned);
+    if (parsed != null && parsed > 0) return parsed;
+    if ((widget.outstandingBalance - 2150.0).abs() < 0.01) {
+      return 1000.0;
+    }
+    return widget.outstandingBalance > 0 ? widget.outstandingBalance : 1000.0;
+  }
+
+  String get _resolvedMethod {
+    final raw = _paymentMethodController.text.trim();
+    return raw.isNotEmpty ? raw : 'UPI';
+  }
+
   Widget _buildContent() {
+    final afterBalance =
+        (widget.outstandingBalance - _resolvedAmount).clamp(0.0, double.infinity);
+    final channel = classifyPaymentMethod(_resolvedMethod);
+    final isOnline = channel == PaymentChannel.online;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('₹2,150', style: AppTextStyles.salesHeroAmount.copyWith(color: AppColors.textPrimary, fontSize: 36, letterSpacing: -1.0)),
+        Text(
+          _formatWhole(widget.outstandingBalance),
+          style: AppTextStyles.salesHeroAmount.copyWith(
+            color: AppColors.textPrimary,
+            fontSize: 36,
+            letterSpacing: -1.0,
+          ),
+        ),
         const SizedBox(height: 8),
         Text('Outstanding balance', style: AppTextStyles.cardSubtitle.copyWith(fontSize: 15)),
         const SizedBox(height: 18),
         _fieldLabel('Amount received'),
-        _textField(_amountController, 'e.g. ₹1,000.00', keyboardType: TextInputType.number),
+        TextField(
+          controller: _amountController,
+          keyboardType: TextInputType.number,
+          textInputAction: TextInputAction.next,
+          onChanged: (_) => setState(() {}),
+          onSubmitted: (_) => FocusScope.of(context).nextFocus(),
+          decoration: InputDecoration(
+            hintText: 'e.g. ₹1,000.00',
+            hintStyle: AppTextStyles.cardSubtitle.copyWith(fontSize: 15),
+            filled: true,
+            fillColor: AppColors.background,
+            border: OutlineInputBorder(
+              borderRadius: AppDimensions.borderRadiusLarge,
+              borderSide: BorderSide.none,
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: AppDimensions.borderRadiusLarge,
+              borderSide: BorderSide.none,
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: AppDimensions.borderRadiusLarge,
+              borderSide: const BorderSide(color: AppColors.primaryBlue, width: 1.5),
+            ),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+          ),
+        ),
         const SizedBox(height: 12),
         Text('Enter the full amount or a partial payment.', style: AppTextStyles.cardSubtitle.copyWith(fontSize: 14)),
         const SizedBox(height: 18),
-        _fieldLabel('Payment method'),
-        _textField(_paymentMethodController, 'e.g. UPI, Cash, Card', hasBackground: true),
+        Row(
+          children: [
+            Expanded(child: _fieldLabel('Payment method')),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                decoration: BoxDecoration(
+                  color: isOnline
+                      ? const Color(0xFFDBEAFE)
+                      : const Color(0xFFD1FAE5),
+                  borderRadius: AppDimensions.borderRadiusPill,
+                ),
+                child: Text(
+                  channel.detailedLabel,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.pillBadgeText.copyWith(
+                    fontSize: 11,
+                    color: isOnline
+                        ? const Color(0xFF1D4ED8)
+                        : const Color(0xFF047857),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        TextField(
+          controller: _paymentMethodController,
+          textInputAction: TextInputAction.next,
+          onChanged: (_) => setState(() {}),
+          onSubmitted: (_) => FocusScope.of(context).nextFocus(),
+          decoration: InputDecoration(
+            hintText: 'e.g. UPI, Cash, Card',
+            hintStyle: AppTextStyles.cardSubtitle.copyWith(fontSize: 15),
+            filled: true,
+            fillColor: AppColors.searchBarBg,
+            border: OutlineInputBorder(
+              borderRadius: AppDimensions.borderRadiusLarge,
+              borderSide: BorderSide.none,
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: AppDimensions.borderRadiusLarge,
+              borderSide: BorderSide.none,
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: AppDimensions.borderRadiusLarge,
+              borderSide: const BorderSide(color: AppColors.primaryBlue, width: 1.5),
+            ),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+          ),
+        ),
         const SizedBox(height: 18),
         _fieldLabel('Payment date'),
         _textField(_dateController, 'e.g. 17 Sep 2026', hasBackground: true),
@@ -179,7 +310,10 @@ class _RecordPaymentPageState extends State<RecordPaymentPage> {
               ),
             ),
             const SizedBox(width: 10),
-            Text('₹1,150.00', style: AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w700)),
+            Text(
+              _formatDecimal(afterBalance),
+              style: AppTextStyles.cardTitle.copyWith(fontWeight: FontWeight.w700),
+            ),
           ],
         ),
       ],
@@ -241,12 +375,38 @@ class _RecordPaymentPageState extends State<RecordPaymentPage> {
     );
   }
 
-  void _savePayment() {
-    Navigator.of(context).pushReplacement(
+  Future<void> _savePayment() async {
+    final navigator = Navigator.of(context);
+    final amount = _resolvedAmount;
+    final method = _resolvedMethod;
+    final dateText = _dateController.text.trim().isNotEmpty
+        ? _dateController.text.trim()
+        : '17 Sep 2026';
+
+    final saved = await InjectionContainer.paymentHistoryRepository
+        .recordInvoicePayment(
+      invoiceNumberOrId: widget.invoiceNumber,
+      amount: amount,
+      method: method,
+      referenceId: _referenceController.text.trim(),
+      notes: _notesController.text.trim(),
+      clientName: widget.clientName,
+      invoiceTotalHint: widget.outstandingBalance,
+    );
+
+    if (!mounted) return;
+    await navigator.pushReplacement(
       MaterialPageRoute(
         builder: (_) => PaymentReceivedPage(
           invoiceNumber: widget.invoiceNumber,
           clientName: widget.clientName,
+          referenceId: saved.referenceId,
+          amount: saved.amount,
+          paymentMethod: saved.methodLabel,
+          paymentDate: dateText,
+          invoiceTotal: saved.invoiceTotal,
+          receivedToDate: saved.invoicePaidTotal,
+          stillDue: saved.balanceDue,
         ),
       ),
     );

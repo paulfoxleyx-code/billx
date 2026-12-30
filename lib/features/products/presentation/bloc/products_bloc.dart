@@ -1,9 +1,12 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/di/injection_container.dart';
 import '../../../../core/database/app_database_models.dart';
 import '../../../../core/services/notifications/app_notification_manager.dart';
 import '../../../../core/utils/quantity_formatter.dart';
 import '../../../account/domain/entities/onboarding_preferences.dart';
 import '../../../account/domain/usecases/get_onboarding_preferences_usecase.dart';
+import '../../../cosmetics/data/datasources/cosmetics_metadata_store.dart';
+import '../../../cosmetics/domain/entities/cosmetics_metadata.dart';
 import '../../domain/entities/product_item.dart';
 import '../../domain/entities/products_summary.dart';
 import '../../domain/services/barcode_validator.dart';
@@ -31,6 +34,8 @@ class ProductsBloc extends Bloc<ProductsEvent, ProductsState> {
   final DeleteProductBatchUseCase? deleteProductBatchUseCase;
   final GetOnboardingPreferencesUseCase? getOnboardingPreferencesUseCase;
   final AppNotificationManager? notificationManager;
+  final CosmeticsMetadataStore? cosmeticsMetadataStore;
+  final Map<String, CosmeticsProductMeta> _cosmeticsMetas = {};
 
   ProductsBloc({
     required this.getProductsUseCase,
@@ -44,6 +49,7 @@ class ProductsBloc extends Bloc<ProductsEvent, ProductsState> {
     this.deleteProductBatchUseCase,
     this.getOnboardingPreferencesUseCase,
     this.notificationManager,
+    this.cosmeticsMetadataStore,
   }) : super(const ProductsInitialState()) {
     on<LoadProductsEvent>(_onLoadProducts);
     on<SearchProductsEvent>(_onSearchProducts);
@@ -82,6 +88,7 @@ class ProductsBloc extends Bloc<ProductsEvent, ProductsState> {
         businessType: event.businessType,
         category: event.category,
       );
+      await _refreshCosmeticsMetas();
       final summary = await getProductsSummaryUseCase(
         businessType: event.businessType,
         category: event.category,
@@ -98,13 +105,27 @@ class ProductsBloc extends Bloc<ProductsEvent, ProductsState> {
     }
   }
 
-  void _onSearchProducts(
+  Future<void> _refreshCosmeticsMetas() async {
+    try {
+      final store =
+          cosmeticsMetadataStore ?? InjectionContainer.cosmeticsMetadataStore;
+      final metas = await store.getAllProductMetas();
+      _cosmeticsMetas
+        ..clear()
+        ..addAll(metas);
+    } catch (_) {}
+  }
+
+  Future<void> _onSearchProducts(
     SearchProductsEvent event,
     Emitter<ProductsState> emit,
-  ) {
+  ) async {
     if (state is ProductsLoadedState) {
       final current = state as ProductsLoadedState;
       final query = event.query.toLowerCase().trim();
+      if (query.isNotEmpty && _cosmeticsMetas.isEmpty) {
+        await _refreshCosmeticsMetas();
+      }
       final filtered = _applyFilters(
         allProducts: current.allProducts,
         category: current.selectedCategory,
@@ -237,6 +258,12 @@ class ProductsBloc extends Bloc<ProductsEvent, ProductsState> {
       final current = state as ProductsLoadedState;
       try {
         await deleteProductUseCase(event.productId);
+        try {
+          final store =
+              cosmeticsMetadataStore ?? InjectionContainer.cosmeticsMetadataStore;
+          await store.deleteProductMeta(event.productId);
+          _cosmeticsMetas.remove(event.productId);
+        } catch (_) {}
         final updatedAll = current.allProducts
             .where((p) => p.id != event.productId)
             .toList();
@@ -335,6 +362,7 @@ class ProductsBloc extends Bloc<ProductsEvent, ProductsState> {
         );
       }
 
+      await _refreshCosmeticsMetas();
       final updatedAll = [addedItem, ...current.allProducts];
       final updatedFiltered = _applyFilters(
         allProducts: updatedAll,
@@ -408,6 +436,7 @@ class ProductsBloc extends Bloc<ProductsEvent, ProductsState> {
       if (updateProductUseCase != null) {
         await updateProductUseCase!(event.product);
       }
+      await _refreshCosmeticsMetas();
       final updatedAll = current.allProducts.map((p) {
         return p.id == event.product.id ? event.product : p;
       }).toList();
@@ -546,6 +575,7 @@ class ProductsBloc extends Bloc<ProductsEvent, ProductsState> {
         }
       }
 
+      await _refreshCosmeticsMetas();
       final updatedAll = current.allProducts.map((p) {
         return p.id == updatedProduct.id ? updatedProduct : p;
       }).toList();
@@ -801,12 +831,23 @@ class ProductsBloc extends Bloc<ProductsEvent, ProductsState> {
           (p.shelfLocation != null &&
               p.shelfLocation!.toLowerCase().contains(query)) ||
           (p.barcode != null && p.barcode!.toLowerCase().contains(query)) ||
-          (p.itemCode != null && p.itemCode!.toLowerCase().contains(query));
+          (p.itemCode != null && p.itemCode!.toLowerCase().contains(query)) ||
+          _matchesCosmeticsMeta(p.id, query);
       return matchesLowStock &&
           matchesExpiring &&
           matchesCategory &&
           matchesSubCategory &&
           matchesQuery;
     }).toList();
+  }
+
+  bool _matchesCosmeticsMeta(String productId, String query) {
+    final meta = _cosmeticsMetas[productId];
+    if (meta == null) return false;
+    return meta.brand.toLowerCase().contains(query) ||
+        meta.shadeName.toLowerCase().contains(query) ||
+        meta.packSize.toLowerCase().contains(query) ||
+        meta.skinOrHairType.toLowerCase().contains(query) ||
+        meta.supplierName.toLowerCase().contains(query);
   }
 }

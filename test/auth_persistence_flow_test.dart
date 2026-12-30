@@ -2,6 +2,7 @@ import 'package:billx/core/di/injection_container.dart';
 import 'package:billx/features/account/data/datasources/preferences_local_datasource.dart';
 import 'package:billx/features/account/presentation/pages/confirm_logout_page.dart';
 import 'package:billx/features/account/presentation/pages/setup_complete_page.dart';
+import 'package:billx/features/account/presentation/pages/sign_in_page.dart';
 import 'package:billx/features/account/presentation/pages/welcome_page.dart';
 import 'package:billx/features/dashboard/presentation/pages/main_navigation_shell.dart';
 import 'package:billx/main.dart';
@@ -72,7 +73,7 @@ void main() {
       expect(find.byType(WelcomePage), findsNothing);
     });
 
-    testWidgets('Logging out resets persistent auth; restart returns to WelcomePage',
+    testWidgets('Logging out resets persistent auth and opens SignInPage; restart opens SignInPage',
         (tester) async {
       // 1. Start authenticated
       SharedPreferences.setMockInitialValues({
@@ -101,11 +102,14 @@ void main() {
       await tester.tap(logoutBtn);
       await tester.pumpAndSettle();
 
-      // Navigates to WelcomePage
-      expect(find.byType(WelcomePage), findsOneWidget);
+      // Navigates directly to SignInPage (NOT WelcomePage)
+      expect(find.byType(SignInPage), findsOneWidget);
+      expect(find.byType(WelcomePage), findsNothing);
+      expect(find.byIcon(Icons.chevron_left), findsNothing);
 
-      // Storage is reset to false
+      // Auth is reset to false, but welcome-seen flag remains persisted
       expect(await prefDataSource.isAuthenticated(), isFalse);
+      expect(await prefDataSource.hasSeenWelcome(), isTrue);
 
       // 3. Simulate App Restart
       final isAuthOnRestart = await prefDataSource.isAuthenticated();
@@ -119,9 +123,31 @@ void main() {
       await tester.pumpWidget(const BillXApp());
       await tester.pumpAndSettle();
 
-      // Opens WelcomePage on restart
-      expect(find.byType(WelcomePage), findsOneWidget);
+      // Opens SignInPage on restart instead of WelcomePage
+      expect(find.byType(SignInPage), findsOneWidget);
+      expect(find.byType(WelcomePage), findsNothing);
       expect(find.byType(MainNavigationShell), findsNothing);
+    });
+
+    testWidgets('Fresh install or reinstall (empty storage) opens WelcomePage',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final prefDataSource = PreferencesLocalDataSourceImpl(prefs);
+
+      InjectionContainer.init(
+        isAuthenticated: false,
+        preferencesDataSource: prefDataSource,
+      );
+
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(const BillXApp());
+      await tester.pumpAndSettle();
+
+      expect(find.byType(WelcomePage), findsOneWidget);
+      expect(find.byType(SignInPage), findsNothing);
     });
   });
 }

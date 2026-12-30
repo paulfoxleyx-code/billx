@@ -13,6 +13,7 @@ import '../pages/business_tax_location_page.dart';
 import '../pages/select_business_type_page.dart';
 import '../pages/select_printing_mode_page.dart';
 import '../pages/setup_complete_page.dart';
+import '../pages/sign_in_page.dart';
 import '../pages/welcome_page.dart';
 
 /// Shared post-authentication and startup route resolver for BillX.
@@ -155,6 +156,7 @@ class OnboardingNavigator {
       await prefDs.setLastAuthenticatedPhone(trimmedNewPhone);
     }
 
+    await prefDs.setHasSeenWelcome(true);
     await InjectionContainer.setAuthStatusUseCase(true);
 
     final prefs = await prefDs.getPreferences();
@@ -234,10 +236,14 @@ class OnboardingNavigator {
     required OnboardingPreferences preferences,
     required UserProfile profile,
     OnboardingStep? step,
-    Widget unauthenticatedScreen = const WelcomePage(),
+    bool hasSeenWelcome = false,
+    Widget? unauthenticatedScreen,
   }) {
     if (!isAuthenticated) {
-      return unauthenticatedScreen;
+      return unauthenticatedScreen ??
+          (hasSeenWelcome
+              ? const SignInPage(showBackButton: false)
+              : const WelcomePage());
     }
     return resolveScreen(
       preferences: preferences,
@@ -250,8 +256,12 @@ class OnboardingNavigator {
   /// the appropriate start screen identically to [AppStartupGate].
   static Future<Widget> resolveCurrentStartScreen() async {
     final isAuthenticated = await InjectionContainer.checkAuthStatusUseCase();
+    final hasSeenWelcome =
+        await InjectionContainer.preferencesLocalDataSource.hasSeenWelcome();
     if (!isAuthenticated) {
-      return const WelcomePage();
+      return hasSeenWelcome
+          ? const SignInPage(showBackButton: false)
+          : const WelcomePage();
     }
     final preferences =
         await InjectionContainer.getOnboardingPreferencesUseCase();
@@ -263,6 +273,7 @@ class OnboardingNavigator {
       preferences: preferences,
       profile: profile,
       step: step,
+      hasSeenWelcome: hasSeenWelcome,
     );
   }
 }

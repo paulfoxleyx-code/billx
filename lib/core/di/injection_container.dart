@@ -20,8 +20,11 @@ import '../security/biometric_auth_service.dart';
 import '../security/pin_storage_service.dart';
 import '../../features/billing/data/datasources/billing_local_datasource.dart';
 import '../../features/billing/data/datasources/billing_mock_datasource.dart';
+import '../../features/billing/data/datasources/payment_history_datasource.dart';
 import '../../features/billing/data/repositories/billing_repository_impl.dart';
+import '../../features/billing/data/repositories/payment_history_repository_impl.dart';
 import '../../features/billing/domain/repositories/billing_repository.dart';
+import '../../features/billing/domain/repositories/payment_history_repository.dart';
 import '../../features/billing/domain/usecases/get_billing_summary_usecase.dart';
 import '../../features/billing/domain/usecases/get_invoices_usecase.dart';
 import '../../features/billing/presentation/bloc/billing_bloc.dart';
@@ -55,6 +58,7 @@ import '../../features/invoice_preview/domain/usecases/get_invoice_preview_useca
 import '../../features/invoice_preview/domain/usecases/share_invoice_usecase.dart';
 import '../../features/invoice_preview/presentation/bloc/invoice_preview_bloc.dart';
 import '../../features/invoice_preview/presentation/bloc/invoice_preview_event.dart';
+import '../../features/cosmetics/data/datasources/cosmetics_metadata_store.dart';
 import '../../features/products/data/datasources/barcode_catalog_datasource.dart';
 import '../../features/products/data/datasources/product_import_history_store.dart';
 import '../../features/products/data/datasources/products_local_datasource.dart';
@@ -143,6 +147,8 @@ class InjectionContainer {
   static late BillingRepository billingRepository;
   static late GetBillingSummaryUseCase getBillingSummaryUseCase;
   static late GetInvoicesUseCase getInvoicesUseCase;
+  static late PaymentHistoryDataSource paymentHistoryDataSource;
+  static late PaymentHistoryRepository paymentHistoryRepository;
 
   // Quick Counter Bill
   static CatalogCategoriesDataSource? _catalogCategoriesDataSource;
@@ -188,6 +194,7 @@ class InjectionContainer {
   static late LookupBarcodeProductUseCase lookupBarcodeProductUseCase;
   static ProductImportHistoryStore? _productImportHistoryStoreOverride;
   static ProductExcelFilePicker? _productExcelFilePickerOverride;
+  static CosmeticsMetadataStore? _cosmeticsMetadataStoreOverride;
 
   // Parties & Customers
   static late PartiesDataSource partiesDataSource;
@@ -219,6 +226,7 @@ class InjectionContainer {
       await database.clearAllBusinessData();
     }
     await productImportHistoryStore.clearAll();
+    await cosmeticsMetadataStore.clearAll();
   }
 
   // Device Security (PIN & Biometrics) & Local Backup
@@ -300,6 +308,7 @@ class InjectionContainer {
     _sharedPreferences = sharedPreferences;
     _productImportHistoryStoreOverride = null;
     _productExcelFilePickerOverride = null;
+    _cosmeticsMetadataStoreOverride = null;
     _catalogCategoriesDataSource = CatalogCategoriesDataSource(
       sharedPreferences: sharedPreferences,
     );
@@ -325,6 +334,9 @@ class InjectionContainer {
       accountDataSourceParam: resolvedAccountDataSource,
       dashboardDataSourceParam: DashboardLocalDataSource(database: resolvedDb),
       billingDataSourceParam: BillingLocalDataSource(database: resolvedDb),
+      paymentHistoryDataSourceParam: PaymentHistoryLocalDataSource(
+        database: resolvedDb,
+      ),
       quickBillDataSourceParam: QuickBillLocalDataSource(
         database: resolvedDb,
         accountDataSource: resolvedAccountDataSource,
@@ -361,6 +373,7 @@ class InjectionContainer {
     AccountDataSource? accountDataSourceParam,
     DashboardDataSource? dashboardDataSourceParam,
     BillingDataSource? billingDataSourceParam,
+    PaymentHistoryDataSource? paymentHistoryDataSourceParam,
     QuickBillDataSource? quickBillDataSourceParam,
     InvoicePreviewDataSource? invoicePreviewDataSourceParam,
     ProductsDataSource? productsDataSourceParam,
@@ -372,12 +385,15 @@ class InjectionContainer {
     BackupService? backupServiceParam,
     ProductImportHistoryStore? productImportHistoryStoreParam,
     ProductExcelFilePicker? productExcelFilePickerParam,
+    CosmeticsMetadataStore? cosmeticsMetadataStoreParam,
   }) {
     _isProductionMode = false;
     _sharedPreferences = null;
     _productImportHistoryStoreOverride =
         productImportHistoryStoreParam ?? InMemoryProductImportHistoryStore();
     _productExcelFilePickerOverride = productExcelFilePickerParam;
+    _cosmeticsMetadataStoreOverride =
+        cosmeticsMetadataStoreParam ?? InMemoryCosmeticsMetadataStore();
     _catalogCategoriesDataSource = CatalogCategoriesDataSource();
     _barcodeCatalogDataSource =
         barcodeCatalogDataSourceParam ?? BarcodeCatalogDataSource();
@@ -396,6 +412,8 @@ class InjectionContainer {
       dashboardDataSourceParam:
           dashboardDataSourceParam ?? DashboardMockDataSource(),
       billingDataSourceParam: billingDataSourceParam ?? BillingMockDataSource(),
+      paymentHistoryDataSourceParam:
+          paymentHistoryDataSourceParam ?? InMemoryPaymentHistoryDataSource(),
       quickBillDataSourceParam:
           quickBillDataSourceParam ?? QuickBillMockDataSource(),
       invoicePreviewDataSourceParam:
@@ -412,6 +430,7 @@ class InjectionContainer {
     required AccountDataSource accountDataSourceParam,
     required DashboardDataSource dashboardDataSourceParam,
     required BillingDataSource billingDataSourceParam,
+    required PaymentHistoryDataSource paymentHistoryDataSourceParam,
     required QuickBillDataSource quickBillDataSourceParam,
     required InvoicePreviewDataSource invoicePreviewDataSourceParam,
     required ProductsDataSource productsDataSourceParam,
@@ -439,6 +458,10 @@ class InjectionContainer {
     // Billing Data Sources & Repositories
     billingDataSource = billingDataSourceParam;
     billingRepository = BillingRepositoryImpl(dataSource: billingDataSource);
+    paymentHistoryDataSource = paymentHistoryDataSourceParam;
+    paymentHistoryRepository = PaymentHistoryRepositoryImpl(
+      dataSource: paymentHistoryDataSource,
+    );
     getBillingSummaryUseCase = GetBillingSummaryUseCase(billingRepository);
     getInvoicesUseCase = GetInvoicesUseCase(billingRepository);
 
@@ -717,6 +740,20 @@ class InjectionContainer {
   }) {
     _productImportHistoryStoreOverride = historyStore;
     _productExcelFilePickerOverride = filePicker;
+  }
+
+  static CosmeticsMetadataStore get cosmeticsMetadataStore {
+    return _cosmeticsMetadataStoreOverride ??
+        SharedPrefsCosmeticsMetadataStore(
+          getSharedPreferences: _resolveSharedPreferences,
+        );
+  }
+
+  @visibleForTesting
+  static void setCosmeticsMetadataStoreOverride(
+    CosmeticsMetadataStore? store,
+  ) {
+    _cosmeticsMetadataStoreOverride = store;
   }
 
   static Future<SharedPreferences> _resolveSharedPreferences() async {

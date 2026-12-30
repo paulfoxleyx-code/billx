@@ -4,11 +4,21 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/di/injection_container.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/responsive_scaler.dart';
 import '../../../account/domain/entities/onboarding_preferences.dart';
 import '../../../account/presentation/bloc/account_bloc.dart';
+import '../../../account/presentation/bloc/account_event.dart';
 import '../../../account/presentation/bloc/account_state.dart';
+import '../../../cosmetics/domain/entities/cosmetics_metadata.dart';
+import '../../../cosmetics/domain/services/cosmetics_demo_seed_service.dart';
+import '../../../dashboard/presentation/bloc/dashboard_bloc.dart';
+import '../../../dashboard/presentation/bloc/dashboard_event.dart';
+import '../../../parties/presentation/bloc/parties_bloc.dart';
+import '../../../parties/presentation/bloc/parties_event.dart';
+import '../bloc/products_bloc.dart';
+import '../bloc/products_event.dart';
 import '../utils/product_excel_import_coordinator.dart';
 import 'add_product_page.dart';
 
@@ -38,6 +48,57 @@ class EmptyProductsPage extends StatelessWidget {
       }
     } catch (_) {}
     return false;
+  }
+
+  Future<void> _loadCosmeticsDemoData(BuildContext context) async {
+    try {
+      final accState = context.read<AccountBloc>().state;
+      if (accState is AccountLoadedState &&
+          !accState.preferences.inventoryCapabilitiesCustomized &&
+          CosmeticsFeatureGate.isActiveForPrefs(accState.preferences)) {
+        final recommended = InventoryCapabilities.defaultsFor(
+          businessType: BusinessType.vendor,
+          category: accState.preferences.businessCategory,
+        );
+        context.read<AccountBloc>().add(
+              SavePreferencesEvent(
+                accState.preferences.copyWith(
+                  expiryAlertsEnabled: true,
+                  inventoryCapabilities: recommended,
+                ),
+              ),
+            );
+      }
+    } catch (_) {}
+
+    final res = await CosmeticsDemoSeedService.seedDemoData(
+      productsRepository: InjectionContainer.productsRepository,
+      partiesRepository: InjectionContainer.partiesRepository,
+      metadataStore: InjectionContainer.cosmeticsMetadataStore,
+      dashboardRepository: InjectionContainer.dashboardRepository,
+    );
+
+    if (!context.mounted) return;
+    try {
+      context.read<ProductsBloc>().add(const LoadProductsEvent());
+    } catch (_) {}
+    try {
+      context.read<PartiesBloc>().add(const LoadPartiesEvent());
+    } catch (_) {}
+    try {
+      context.read<DashboardBloc>().add(const LoadDashboardDataEvent());
+    } catch (_) {}
+
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            'Loaded Cosmetics demo (${res.productsAdded} SKUs, ${res.partiesAdded} CRM customers, ${res.tagsAdded} bills)',
+          ),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
   }
 
   @override
@@ -293,6 +354,35 @@ class EmptyProductsPage extends StatelessWidget {
             ),
           ),
         ),
+        if (!isServices &&
+            CosmeticsFeatureGate.isActiveForContext(context, listen: true)) ...[
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            height: 50,
+            child: OutlinedButton.icon(
+              key: const ValueKey('empty_products_load_cosmetics_demo_btn'),
+              onPressed: () => _loadCosmeticsDemoData(context),
+              icon: const Icon(Icons.auto_awesome, size: 19),
+              label: Text(
+                'Load Cosmetics Demo Data',
+                style: AppTextStyles.actionButtonText.copyWith(
+                  color: const Color(0xFFBE185D),
+                  fontWeight: FontWeight.w700,
+                  fontSize: 15,
+                ),
+              ),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: const Color(0xFFBE185D),
+                backgroundColor: const Color(0xFFFDF2F8),
+                side: const BorderSide(color: Color(0xFFF9A8D4), width: 1.5),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }

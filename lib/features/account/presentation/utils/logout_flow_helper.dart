@@ -10,10 +10,10 @@ import '../../../../core/di/injection_container.dart';
 import '../../domain/usecases/save_excel_backup_usecase.dart';
 import '../bloc/account_bloc.dart';
 import '../bloc/account_event.dart';
-import '../pages/welcome_page.dart';
+import '../pages/sign_in_page.dart';
 
 /// Shared coordinator for pre-logout automatic Excel backup, failure retry/skip
-/// prompting, dispatching [LogoutEvent], and resetting navigation to [WelcomePage].
+/// prompting, dispatching [LogoutEvent], and resetting navigation to [SignInPage].
 class LogoutFlowHelper {
   const LogoutFlowHelper._();
 
@@ -172,6 +172,11 @@ class LogoutFlowHelper {
       return;
     }
     try {
+      unawaited(
+        InjectionContainer.preferencesLocalDataSource.setHasSeenWelcome(true),
+      );
+    } catch (_) {}
+    try {
       final bloc = accountBloc ?? context.read<AccountBloc>();
       bloc.add(const LogoutEvent());
     } catch (_) {
@@ -179,7 +184,7 @@ class LogoutFlowHelper {
     }
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(
-        builder: (_) => const WelcomePage(),
+        builder: (_) => const SignInPage(showBackButton: false),
       ),
       (route) => false,
     );

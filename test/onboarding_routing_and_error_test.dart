@@ -20,6 +20,7 @@ import 'package:billx/features/account/presentation/pages/confirm_logout_page.da
 import 'package:billx/features/account/presentation/pages/select_business_type_page.dart';
 import 'package:billx/features/account/presentation/pages/select_printing_mode_page.dart';
 import 'package:billx/features/account/presentation/pages/setup_complete_page.dart';
+import 'package:billx/features/account/presentation/pages/sign_in_page.dart';
 import 'package:billx/features/account/presentation/pages/verify_otp_page.dart';
 import 'package:billx/features/account/presentation/pages/welcome_page.dart';
 import 'package:billx/features/account/presentation/utils/onboarding_navigator.dart';
@@ -286,7 +287,8 @@ void main() {
       await tester.tap(find.text('Log Out'));
       await tester.pumpAndSettle();
 
-      expect(find.byType(WelcomePage), findsOneWidget);
+      expect(find.byType(SignInPage), findsOneWidget);
+      expect(find.byType(WelcomePage), findsNothing);
       expect(await prefDs.isAuthenticated(), isFalse);
       // Onboarding progress must survive logout
       expect((await prefDs.getPreferences()).isOnboardingCompleted, isTrue);

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/di/injection_container.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/responsive_scaler.dart';
 import '../../../../core/widgets/responsive_bottom_bar.dart';
@@ -365,22 +366,42 @@ class _OverduePaymentPageState extends State<OverduePaymentPage> {
     );
   }
 
-  void _savePayment() {
+  Future<void> _savePayment() async {
     if (widget.onSavePayment != null) {
       widget.onSavePayment!();
     } else {
-      Navigator.of(context).pushReplacement(
+      final navigator = Navigator.of(context);
+      final messenger = ScaffoldMessenger.of(context);
+      final rawMethod = _paymentMethodController.text.trim();
+      final method =
+          rawMethod.isNotEmpty ? rawMethod : widget.paymentMethod;
+      final saved = await InjectionContainer.paymentHistoryRepository
+          .recordInvoicePayment(
+        invoiceNumberOrId: widget.invoiceNumber.isNotEmpty
+            ? widget.invoiceNumber
+            : 'INV-OVERDUE',
+        amount: widget.amount,
+        method: method,
+        referenceId: _referenceNumberController.text.trim(),
+        clientName: widget.clientName,
+        invoiceTotalHint: widget.amount,
+      );
+      if (!mounted) return;
+      await navigator.pushReplacement(
         MaterialPageRoute(
           builder: (_) => SettledPaymentReceivedPage(
             invoiceNumber: widget.invoiceNumber,
             clientName: widget.clientName,
             amount: widget.amount,
-            paymentMethod: widget.paymentMethod,
+            paymentMethod: method,
             paymentDate: widget.paymentDate,
+            invoiceTotal: saved.invoiceTotal,
+            balanceDue: saved.balanceDue,
+            referenceId: saved.referenceId,
           ),
         ),
       );
-      ScaffoldMessenger.of(context)
+      messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(
           const SnackBar(

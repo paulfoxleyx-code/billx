@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/di/injection_container.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/responsive_scaler.dart';
 import '../../domain/usecases/restore_excel_backup_usecase.dart';
@@ -56,13 +59,20 @@ class _WelcomePageState extends State<WelcomePage> {
     }
     _lastPressedTime = now;
 
+    try {
+      unawaited(
+        InjectionContainer.preferencesLocalDataSource.setHasSeenWelcome(true),
+      );
+    } catch (_) {}
+
     if (widget.onGetStarted != null) {
       widget.onGetStarted!();
     } else {
-      Navigator.of(context).push(
+      Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(
-          builder: (_) => const SignInPage(),
+          builder: (_) => const SignInPage(showBackButton: false),
         ),
+        (route) => false,
       );
     }
   }

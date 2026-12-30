@@ -560,6 +560,8 @@ class QuickBillLocalDataSource implements QuickBillDataSource {
         amountPaidMinor: amountPaidMinor,
         currency: breakdown.currency,
         paymentMethod: bill.paymentMethod.name.toUpperCase(),
+        paymentReference: bill.paymentReference,
+        paymentNotes: bill.paymentNotes,
         notes: 'Thank you for your business.',
         businessNameSnapshot:
             profile.storeName.isNotEmpty ? profile.storeName : 'Your Store',

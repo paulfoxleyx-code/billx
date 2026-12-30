@@ -29,6 +29,7 @@ class CatalogCategoriesDataSource {
     'Clothing, Apparel & Footwear',
     'Hardware, Electrical & Sanitary',
     'Pharmacy & Medical Store',
+    'Cosmetics & Beauty Store',
     'Restaurant, Bakery & Cafe',
     'Wholesale Distributor & FMCG',
     'Books & Stationery Store',

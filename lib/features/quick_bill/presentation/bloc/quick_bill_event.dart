@@ -74,8 +74,30 @@ class ChangeProductQuantityEvent extends QuickBillEvent {
       ];
 }
 
+class UpdatePaymentDetailsEvent extends QuickBillEvent {
+  final String? paymentReference;
+  final String? paymentNotes;
+
+  const UpdatePaymentDetailsEvent({
+    this.paymentReference,
+    this.paymentNotes,
+  });
+
+  @override
+  List<Object?> get props => [paymentReference, paymentNotes];
+}
+
 class SaveAndShareBillEvent extends QuickBillEvent {
-  const SaveAndShareBillEvent();
+  final String? paymentReference;
+  final String? paymentNotes;
+
+  const SaveAndShareBillEvent({
+    this.paymentReference,
+    this.paymentNotes,
+  });
+
+  @override
+  List<Object?> get props => [paymentReference, paymentNotes];
 }
 
 /// Triggered when user taps "Repeat last sale" to populate with previous sale's items & customer.
