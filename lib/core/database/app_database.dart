@@ -357,6 +357,85 @@ class DocumentSeries extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// Uploaded product/service Excel & CSV spreadsheets persisted inside local
+/// SQLite (`AppDatabase` v4) so the source file, sheet metadata, categories,
+/// and rollback snapshots survive app restarts and device file deletion.
+@DataClassName('UploadedExcelFileEntry')
+@TableIndex(
+  name: 'idx_uploaded_excel_files_imported_at',
+  columns: {#importedAtUtc},
+)
+class UploadedExcelFiles extends Table {
+  TextColumn get id => text()();
+  TextColumn get fileName => text()();
+  TextColumn get sheetName => text().withDefault(const Constant(''))();
+  TextColumn get fileExtension => text().withDefault(const Constant('xlsx'))();
+  BlobColumn get fileBytes => blob()();
+  IntColumn get fileSizeBytes => integer().withDefault(const Constant(0))();
+  TextColumn get contentHash => text().withDefault(const Constant(''))();
+  IntColumn get addedCount => integer().withDefault(const Constant(0))();
+  IntColumn get updatedCount => integer().withDefault(const Constant(0))();
+  IntColumn get skippedCount => integer().withDefault(const Constant(0))();
+  TextColumn get createdProductIdsJson =>
+      text().withDefault(const Constant('[]'))();
+  TextColumn get updatedSnapshotsJson =>
+      text().withDefault(const Constant('[]'))();
+  TextColumn get categoriesJson =>
+      text().withDefault(const Constant('[]'))();
+  BoolColumn get isService => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get importedAtUtc => dateTime()();
+
+  TextColumn get uuid => text().clientDefault(UuidGenerator.newUuidV4).unique()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Merchant business-type preferences, industry operation rules, and token
+/// counters persisted inside local SQLite (`AppDatabase` v5).
+@DataClassName('BusinessSettingEntry')
+class BusinessSettingsRecords extends Table {
+  TextColumn get key => text()();
+  TextColumn get valueJson => text()();
+  TextColumn get uuid => text().clientDefault(UuidGenerator.newUuidV4).unique()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {key};
+}
+
+/// Industry-specific item attributes, party profiles, staff/commission records,
+/// bill context tags (IMEI/Serial, KOT token, Rx/Patient, Job Card, LR/Route),
+/// and operational logs persisted in local SQLite (`AppDatabase` v5).
+@DataClassName('BusinessDomainRecordEntry')
+@TableIndex(
+  name: 'idx_domain_records_vertical_type',
+  columns: {#verticalKey, #recordType},
+)
+@TableIndex(
+  name: 'idx_domain_records_ref',
+  columns: {#referenceId},
+)
+class BusinessDomainRecords extends Table {
+  TextColumn get id => text()();
+  TextColumn get verticalKey => text()();
+  TextColumn get recordType => text()();
+  TextColumn get referenceId => text().nullable()();
+  TextColumn get payloadJson => text()();
+  TextColumn get uuid => text().clientDefault(UuidGenerator.newUuidV4).unique()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 @DriftDatabase(
   tables: [
     Products,
@@ -369,12 +448,15 @@ class DocumentSeries extends Table {
     Quotes,
     QuoteItems,
     DocumentSeries,
+    UploadedExcelFiles,
+    BusinessSettingsRecords,
+    BusinessDomainRecords,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? e]) : super(e ?? _openConnection());
 
-  static const int currentSchemaVersion = 3;
+  static const int currentSchemaVersion = 5;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -606,6 +688,16 @@ class AppDatabase extends _$AppDatabase {
               schema.stockMovements,
               schema.stockMovements.unitCostMinor,
             );
+          },
+          from3To4: (m, schema) async {
+            await m.createTable(schema.uploadedExcelFiles);
+            await m.createIndex(schema.idxUploadedExcelFilesImportedAt);
+          },
+          from4To5: (m, schema) async {
+            await m.createTable(schema.businessSettingsRecords);
+            await m.createTable(schema.businessDomainRecords);
+            await m.createIndex(schema.idxDomainRecordsVerticalType);
+            await m.createIndex(schema.idxDomainRecordsRef);
           },
         ),
         beforeOpen: (details) async {
@@ -1823,8 +1915,164 @@ class AppDatabase extends _$AppDatabase {
       await delete(products).go();
       await delete(parties).go();
       await delete(documentSeries).go();
+      await delete(uploadedExcelFiles).go();
+      await delete(businessSettingsRecords).go();
+      await delete(businessDomainRecords).go();
     });
   }
+
+  // ── Business Settings & Vertical Domain Records CRUD ───────────────────────
+  Future<void> upsertBusinessSetting(String key, String valueJson) {
+    final now = DateTime.now();
+    return into(businessSettingsRecords).insertOnConflictUpdate(
+      BusinessSettingsRecordsCompanion(
+        key: Value(key),
+        valueJson: Value(valueJson),
+        updatedAt: Value(now),
+        deletedAt: const Value(null),
+      ),
+    );
+  }
+
+  Future<String?> getBusinessSettingJson(String key) async {
+    final row = await (select(businessSettingsRecords)
+          ..where((tbl) => tbl.key.equals(key) & tbl.deletedAt.isNull()))
+        .getSingleOrNull();
+    return row?.valueJson;
+  }
+
+  Future<void> deleteBusinessSetting(String key) =>
+      (delete(businessSettingsRecords)..where((tbl) => tbl.key.equals(key)))
+          .go();
+
+  Future<void> upsertDomainRecord({
+    required String id,
+    required String verticalKey,
+    required String recordType,
+    String? referenceId,
+    required String payloadJson,
+  }) {
+    final now = DateTime.now();
+    return into(businessDomainRecords).insertOnConflictUpdate(
+      BusinessDomainRecordsCompanion(
+        id: Value(id),
+        verticalKey: Value(verticalKey),
+        recordType: Value(recordType),
+        referenceId: Value(referenceId),
+        payloadJson: Value(payloadJson),
+        updatedAt: Value(now),
+        deletedAt: const Value(null),
+      ),
+    );
+  }
+
+  Future<List<BusinessDomainRecordEntry>> getDomainRecords({
+    String? verticalKey,
+    String? recordType,
+    String? referenceId,
+  }) {
+    return (select(businessDomainRecords)
+          ..where((tbl) {
+            Expression<bool> cond = tbl.deletedAt.isNull();
+            if (verticalKey != null && verticalKey.isNotEmpty) {
+              cond = cond & tbl.verticalKey.equals(verticalKey);
+            }
+            if (recordType != null && recordType.isNotEmpty) {
+              cond = cond & tbl.recordType.equals(recordType);
+            }
+            if (referenceId != null && referenceId.isNotEmpty) {
+              cond = cond & tbl.referenceId.equals(referenceId);
+            }
+            return cond;
+          })
+          ..orderBy([(tbl) => OrderingTerm.desc(tbl.updatedAt)]))
+        .get();
+  }
+
+  Future<BusinessDomainRecordEntry?> getDomainRecordById(String id) {
+    return (select(businessDomainRecords)
+          ..where((tbl) => tbl.id.equals(id) & tbl.deletedAt.isNull()))
+        .getSingleOrNull();
+  }
+
+  Future<void> softDeleteDomainRecord(String id) {
+    final now = DateTime.now();
+    return (update(businessDomainRecords)..where((tbl) => tbl.id.equals(id)))
+        .write(
+      BusinessDomainRecordsCompanion(
+        deletedAt: Value(now),
+        updatedAt: Value(now),
+      ),
+    );
+  }
+
+  Future<void> softDeleteDomainRecords({
+    String? verticalKey,
+    String? recordType,
+    String? referenceId,
+  }) {
+    final now = DateTime.now();
+    return (update(businessDomainRecords)
+          ..where((tbl) {
+            Expression<bool> cond = tbl.deletedAt.isNull();
+            if (verticalKey != null && verticalKey.isNotEmpty) {
+              cond = cond & tbl.verticalKey.equals(verticalKey);
+            }
+            if (recordType != null && recordType.isNotEmpty) {
+              cond = cond & tbl.recordType.equals(recordType);
+            }
+            if (referenceId != null && referenceId.isNotEmpty) {
+              cond = cond & tbl.referenceId.equals(referenceId);
+            }
+            return cond;
+          }))
+        .write(
+      BusinessDomainRecordsCompanion(
+        deletedAt: Value(now),
+        updatedAt: Value(now),
+      ),
+    );
+  }
+
+  Future<void> clearDomainRecords({String? verticalKey}) {
+    if (verticalKey != null && verticalKey.isNotEmpty) {
+      return (delete(businessDomainRecords)
+            ..where((tbl) => tbl.verticalKey.equals(verticalKey)))
+          .go();
+    }
+    return delete(businessDomainRecords).go();
+  }
+
+  // ── Uploaded Excel Files CRUD ──────────────────────────────────────────────
+  Future<void> upsertUploadedExcelFile(UploadedExcelFilesCompanion entry) {
+    return into(uploadedExcelFiles).insertOnConflictUpdate(entry);
+  }
+
+  Future<List<UploadedExcelFileEntry>> getAllUploadedExcelFiles() {
+    return (select(uploadedExcelFiles)
+          ..where((tbl) => tbl.deletedAt.isNull())
+          ..orderBy([(tbl) => OrderingTerm.desc(tbl.importedAtUtc)]))
+        .get();
+  }
+
+  Future<UploadedExcelFileEntry?> getUploadedExcelFileById(String id) {
+    return (select(uploadedExcelFiles)
+          ..where((tbl) => tbl.id.equals(id) & tbl.deletedAt.isNull()))
+        .getSingleOrNull();
+  }
+
+  Future<void> softDeleteUploadedExcelFile(String id) {
+    final now = DateTime.now();
+    return (update(uploadedExcelFiles)..where((tbl) => tbl.id.equals(id)))
+        .write(
+      UploadedExcelFilesCompanion(
+        deletedAt: Value(now),
+        updatedAt: Value(now),
+      ),
+    );
+  }
+
+  Future<void> clearUploadedExcelFiles() => delete(uploadedExcelFiles).go();
 }
 
 /// Join projection combining a [StockMovementEntry] with its optional invoice

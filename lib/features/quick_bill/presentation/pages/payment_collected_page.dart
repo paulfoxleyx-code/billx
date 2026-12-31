@@ -2123,7 +2123,7 @@ class _PaymentCollectedPageState extends State<PaymentCollectedPage> {
     } else {
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(
-          builder: (_) => const MainNavigationShell(initialIndex: 2),
+          builder: (_) => const MainNavigationShell(initialIndex: 0),
         ),
         (route) => false,
       );
@@ -2141,7 +2141,7 @@ class _PaymentCollectedPageState extends State<PaymentCollectedPage> {
       // Redirect directly to Create Bill tab (Add Products screen)
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(
-          builder: (_) => const MainNavigationShell(initialIndex: 2),
+          builder: (_) => const MainNavigationShell(initialIndex: 0),
         ),
         (route) => false,
       );

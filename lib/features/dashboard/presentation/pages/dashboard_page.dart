@@ -30,6 +30,9 @@ import '../../../account/presentation/pages/language_region_page.dart';
 import '../../../account/presentation/pages/thermal_printer_settings_page.dart';
 import '../../../cosmetics/domain/entities/cosmetics_metadata.dart';
 import '../../../cosmetics/presentation/pages/cosmetics_manager_page.dart';
+import '../../../business_operations/domain/entities/business_vertical_catalog.dart';
+import '../../../business_operations/presentation/pages/business_operations_hub_page.dart';
+import '../../../account/domain/entities/onboarding_preferences.dart';
 import '../../../quick_bill/presentation/bloc/quick_bill_bloc.dart';
 import '../../../quick_bill/presentation/bloc/quick_bill_event.dart';
 import '../../../quick_bill/presentation/pages/quick_counter_bill_page.dart';
@@ -259,6 +262,7 @@ class _DashboardPageState extends State<DashboardPage>
           ],
 
           _buildCosmeticsManagerCard(context),
+          _buildVerticalOperationsCard(context),
 
           _buildPaymentHistoryCard(context),
           const SizedBox(height: 14),
@@ -349,6 +353,11 @@ class _DashboardPageState extends State<DashboardPage>
                             ),
                           ],
                           _buildCosmeticsManagerCard(
+                            context,
+                            topPadding: 14,
+                            bottomPadding: 0,
+                          ),
+                          _buildVerticalOperationsCard(
                             context,
                             topPadding: 14,
                             bottomPadding: 0,
@@ -621,6 +630,107 @@ class _DashboardPageState extends State<DashboardPage>
               const Icon(
                 Icons.chevron_right,
                 color: Color(0xFFBE185D),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildVerticalOperationsCard(
+    BuildContext context, {
+    double topPadding = 0,
+    double bottomPadding = 16,
+  }) {
+    if (CosmeticsFeatureGate.isActiveForContext(context, listen: true)) {
+      return const SizedBox.shrink();
+    }
+    OnboardingPreferences? prefs;
+    try {
+      final accState = context.watch<AccountBloc>().state;
+      if (accState is AccountLoadedState) {
+        prefs = accState.preferences;
+      }
+    } catch (_) {}
+    if (prefs == null) return const SizedBox.shrink();
+
+    final spec = BusinessVerticalCatalog.resolve(
+      businessType: prefs.businessType,
+      category: prefs.businessCategory,
+      isCustomCategory: prefs.isCustomCategory,
+    );
+    if (spec.usesSpecializedCosmeticsModule) {
+      return const SizedBox.shrink();
+    }
+
+    return Padding(
+      padding: EdgeInsets.only(top: topPadding, bottom: bottomPadding),
+      child: InkWell(
+        key: ValueKey('dashboard_vertical_hub_card_${spec.key}'),
+        borderRadius: AppDimensions.borderRadiusLarge,
+        onTap: () async {
+          await Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => const BusinessOperationsHubPage(),
+            ),
+          );
+          if (context.mounted) {
+            try {
+              context.read<DashboardBloc>().add(const LoadDashboardDataEvent());
+            } catch (_) {}
+          }
+        },
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: spec.accentSoftBg,
+            borderRadius: AppDimensions.borderRadiusLarge,
+            border: Border.all(color: spec.accentBorder),
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: spec.accentBorder),
+                ),
+                child: Icon(
+                  spec.hubIcon,
+                  color: spec.accentColor,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      spec.hubTitle,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      spec.hubSubtitle,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.chevron_right,
+                color: spec.accentColor,
               ),
             ],
           ),

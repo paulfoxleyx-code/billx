@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../constants/app_colors.dart';
 
 /// Central theme configuration for the application.
 class AppTheme {
   AppTheme._();
+
+  static const List<String> _fontFallback = ['NotoSans', 'NotoSansArabic'];
 
   static ThemeData get lightTheme {
     final base = ThemeData.light(useMaterial3: true);
@@ -16,7 +17,14 @@ class AppTheme {
         secondary: AppColors.actionAmber,
         surface: AppColors.background,
       ),
-      textTheme: GoogleFonts.interTextTheme(base.textTheme),
+      textTheme: base.textTheme.apply(
+        fontFamily: 'Inter',
+        fontFamilyFallback: _fontFallback,
+      ),
+      primaryTextTheme: base.primaryTextTheme.apply(
+        fontFamily: 'Inter',
+        fontFamilyFallback: _fontFallback,
+      ),
       appBarTheme: const AppBarTheme(
         backgroundColor: AppColors.background,
         elevation: 0,

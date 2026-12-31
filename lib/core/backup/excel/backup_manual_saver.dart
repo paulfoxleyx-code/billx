@@ -59,6 +59,7 @@ class ManualBackupSaveResult {
 class BackupManualSaver {
   static const String xlsxMimeType =
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  static const String csvMimeType = 'text/csv';
 
   final RawSaveFileAdapter adapter;
   final bool writeDesktopFileIfPath;
@@ -74,12 +75,17 @@ class BackupManualSaver {
     required String fileName,
     required Uint8List bytes,
     String dialogTitle = 'Save BillX backup (.xlsx)',
+    String? mimeType,
   }) async {
+    final resolvedMime = mimeType ??
+        (fileName.trim().toLowerCase().endsWith('.csv')
+            ? csvMimeType
+            : xlsxMimeType);
     final uri = await adapter.saveFile(
       dialogTitle: dialogTitle,
       fileName: fileName,
       bytes: bytes,
-      mimeType: xlsxMimeType,
+      mimeType: resolvedMime,
     );
     if (uri == null) {
       return const ManualBackupSaveResult.cancelled();

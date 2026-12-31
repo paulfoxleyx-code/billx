@@ -12,7 +12,14 @@ class AppNotificationManager {
     required this.firebaseService,
   });
 
-  /// Initialize all notification services
+  /// Initializes local offline notifications without triggering any network
+  /// or Firebase Cloud Messaging calls.
+  Future<void> initializeLocal() async {
+    await localService.initialize();
+    debugPrint('AppNotificationManager local notifications initialized.');
+  }
+
+  /// Initialize notification services (local always; Firebase only if online).
   Future<void> initialize() async {
     await localService.initialize();
     await firebaseService.initialize();
@@ -96,13 +103,13 @@ class AppNotificationManager {
   /// Get device FCM token for server registration
   String? get adminFcmToken => firebaseService.fcmToken;
 
-  /// Subscribe to custom admin topic
-  Future<void> subscribeToAdminTopic(String topic) async {
-    await firebaseService.subscribeToTopic(topic);
+  /// Subscribe to custom admin topic (returns false if offline/unavailable).
+  Future<bool> subscribeToAdminTopic(String topic) async {
+    return firebaseService.subscribeToTopic(topic);
   }
 
-  /// Unsubscribe from custom admin topic
-  Future<void> unsubscribeFromAdminTopic(String topic) async {
-    await firebaseService.unsubscribeFromTopic(topic);
+  /// Unsubscribe from custom admin topic (returns false if offline/unavailable).
+  Future<bool> unsubscribeFromAdminTopic(String topic) async {
+    return firebaseService.unsubscribeFromTopic(topic);
   }
 }

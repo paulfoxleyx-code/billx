@@ -58,6 +58,7 @@ import '../../features/invoice_preview/domain/usecases/get_invoice_preview_useca
 import '../../features/invoice_preview/domain/usecases/share_invoice_usecase.dart';
 import '../../features/invoice_preview/presentation/bloc/invoice_preview_bloc.dart';
 import '../../features/invoice_preview/presentation/bloc/invoice_preview_event.dart';
+import '../../features/business_operations/data/datasources/business_operations_store.dart';
 import '../../features/cosmetics/data/datasources/cosmetics_metadata_store.dart';
 import '../../features/products/data/datasources/barcode_catalog_datasource.dart';
 import '../../features/products/data/datasources/product_import_history_store.dart';
@@ -101,6 +102,7 @@ import '../../features/account/data/datasources/quotes_local_datasource.dart';
 import '../../features/account/domain/usecases/get_onboarding_preferences_usecase.dart';
 import '../../features/account/domain/usecases/save_onboarding_preferences_usecase.dart';
 import '../../features/account/data/datasources/account_mock_datasource.dart';
+import '../../features/account/data/repositories/fake_cloud_backup_repository.dart';
 import '../../features/account/data/repositories/account_repository_impl.dart';
 import '../../features/account/domain/repositories/account_repository.dart';
 import '../../features/account/domain/usecases/check_auth_status_usecase.dart';
@@ -120,6 +122,7 @@ import '../../features/account/presentation/bloc/account_event.dart';
 import '../../features/ai_assistant/data/repositories/ai_vision_repository_impl.dart';
 import '../../features/ai_assistant/domain/repositories/ai_vision_repository.dart';
 import '../../features/ai_assistant/presentation/bloc/ai_vision_bloc.dart';
+import '../services/network_connectivity.dart';
 import '../services/notifications/local_notification_service.dart';
 import '../services/notifications/firebase_notification_service.dart';
 import '../services/notifications/app_notification_manager.dart';
@@ -195,6 +198,7 @@ class InjectionContainer {
   static ProductImportHistoryStore? _productImportHistoryStoreOverride;
   static ProductExcelFilePicker? _productExcelFilePickerOverride;
   static CosmeticsMetadataStore? _cosmeticsMetadataStoreOverride;
+  static BusinessOperationsStore? _businessOperationsStoreOverride;
 
   // Parties & Customers
   static late PartiesDataSource partiesDataSource;
@@ -227,6 +231,7 @@ class InjectionContainer {
     }
     await productImportHistoryStore.clearAll();
     await cosmeticsMetadataStore.clearAll();
+    await businessOperationsStore.clearAll();
   }
 
   // Device Security (PIN & Biometrics) & Local Backup
@@ -263,12 +268,13 @@ class InjectionContainer {
   static Future<void> rewireProductionDatabaseAfterRestore() async {
     final prefs = _sharedPreferences ?? await SharedPreferences.getInstance();
     _sharedPreferences = prefs;
-    final prefDs = PreferencesLocalDataSourceImpl(prefs);
+    final restoredDb = AppDatabase();
+    final prefDs = PreferencesLocalDataSourceImpl(prefs, restoredDb);
     final isAuth = await prefDs.isAuthenticated();
     initProduction(
       isAuthenticated: isAuth,
       sharedPreferences: prefs,
-      db: AppDatabase(),
+      db: restoredDb,
       preferencesDataSource: prefDs,
       pinStorageServiceParam: _pinStorageService,
       biometricAuthServiceParam: _biometricAuthService,
@@ -303,12 +309,14 @@ class InjectionContainer {
     PinStorageService? pinStorageServiceParam,
     BiometricAuthService? biometricAuthServiceParam,
     BackupService? backupServiceParam,
+    Future<bool> Function()? ensureFirebaseInitializedParam,
   }) {
     _isProductionMode = true;
     _sharedPreferences = sharedPreferences;
     _productImportHistoryStoreOverride = null;
     _productExcelFilePickerOverride = null;
     _cosmeticsMetadataStoreOverride = null;
+    _businessOperationsStoreOverride = null;
     _catalogCategoriesDataSource = CatalogCategoriesDataSource(
       sharedPreferences: sharedPreferences,
     );
@@ -322,8 +330,8 @@ class InjectionContainer {
     _biometricAuthService = biometricAuthServiceParam ?? BiometricAuthService();
     _backupService = backupServiceParam ?? _createDefaultBackupService();
     final resolvedDb = database;
-    final resolvedPrefsDataSource =
-        preferencesDataSource ?? PreferencesLocalDataSourceImpl(sharedPreferences);
+    final resolvedPrefsDataSource = preferencesDataSource ??
+        PreferencesLocalDataSourceImpl(sharedPreferences, resolvedDb);
     final resolvedAccountDataSource = AccountLocalDataSource(
       sharedPreferences: sharedPreferences,
       preferencesDataSource: resolvedPrefsDataSource,
@@ -360,6 +368,7 @@ class InjectionContainer {
         database: resolvedDb,
         sharedPreferences: sharedPreferences,
       ),
+      ensureFirebaseInitializedParam: ensureFirebaseInitializedParam,
     );
   }
 
@@ -386,6 +395,7 @@ class InjectionContainer {
     ProductImportHistoryStore? productImportHistoryStoreParam,
     ProductExcelFilePicker? productExcelFilePickerParam,
     CosmeticsMetadataStore? cosmeticsMetadataStoreParam,
+    BusinessOperationsStore? businessOperationsStoreParam,
   }) {
     _isProductionMode = false;
     _sharedPreferences = null;
@@ -394,6 +404,8 @@ class InjectionContainer {
     _productExcelFilePickerOverride = productExcelFilePickerParam;
     _cosmeticsMetadataStoreOverride =
         cosmeticsMetadataStoreParam ?? InMemoryCosmeticsMetadataStore();
+    _businessOperationsStoreOverride =
+        businessOperationsStoreParam ?? InMemoryBusinessOperationsStore();
     _catalogCategoriesDataSource = CatalogCategoriesDataSource();
     _barcodeCatalogDataSource =
         barcodeCatalogDataSourceParam ?? BarcodeCatalogDataSource();
@@ -436,14 +448,17 @@ class InjectionContainer {
     required ProductsDataSource productsDataSourceParam,
     required PartiesDataSource partiesDataSourceParam,
     required QuotesDataSource quotesDataSourceParam,
+    Future<bool> Function()? ensureFirebaseInitializedParam,
   }) {
     // AI Assistant Repository
     aiVisionRepository = AiVisionRepositoryImpl();
 
     // Notifications
     localNotificationService = LocalNotificationService();
-    firebaseNotificationService =
-        FirebaseNotificationService(localNotificationService);
+    firebaseNotificationService = FirebaseNotificationService(
+      localNotificationService,
+      ensureFirebaseInitialized: ensureFirebaseInitializedParam,
+    );
     notificationManager = AppNotificationManager(
       localService: localNotificationService,
       firebaseService: firebaseNotificationService,
@@ -708,10 +723,19 @@ class InjectionContainer {
   }
 
   static ProductImportHistoryStore get productImportHistoryStore {
-    return _productImportHistoryStoreOverride ??
-        SharedPrefsProductImportHistoryStore(
-          getSharedPreferences: _resolveSharedPreferences,
-        );
+    if (_productImportHistoryStoreOverride != null) {
+      return _productImportHistoryStoreOverride!;
+    }
+    final legacyPrefs = SharedPrefsProductImportHistoryStore(
+      getSharedPreferences: _resolveSharedPreferences,
+    );
+    if (_database != null || _isProductionMode) {
+      return DriftProductImportHistoryStore(
+        database: database,
+        legacyPrefsStore: legacyPrefs,
+      );
+    }
+    return legacyPrefs;
   }
 
   static ProductExcelFilePicker get productExcelFilePicker {
@@ -743,10 +767,19 @@ class InjectionContainer {
   }
 
   static CosmeticsMetadataStore get cosmeticsMetadataStore {
-    return _cosmeticsMetadataStoreOverride ??
-        SharedPrefsCosmeticsMetadataStore(
-          getSharedPreferences: _resolveSharedPreferences,
-        );
+    if (_cosmeticsMetadataStoreOverride != null) {
+      return _cosmeticsMetadataStoreOverride!;
+    }
+    final legacyPrefs = SharedPrefsCosmeticsMetadataStore(
+      getSharedPreferences: _resolveSharedPreferences,
+    );
+    if (_database != null || _isProductionMode) {
+      return DriftCosmeticsMetadataStore(
+        database: database,
+        legacyPrefsStore: legacyPrefs,
+      );
+    }
+    return legacyPrefs;
   }
 
   @visibleForTesting
@@ -754,6 +787,24 @@ class InjectionContainer {
     CosmeticsMetadataStore? store,
   ) {
     _cosmeticsMetadataStoreOverride = store;
+  }
+
+  static BusinessOperationsStore get businessOperationsStore {
+    if (_businessOperationsStoreOverride != null) {
+      return _businessOperationsStoreOverride!;
+    }
+    if (_database != null || _isProductionMode) {
+      return DriftBusinessOperationsStore(database: database);
+    }
+    return _businessOperationsStoreOverride ??=
+        InMemoryBusinessOperationsStore();
+  }
+
+  @visibleForTesting
+  static void setBusinessOperationsStoreOverride(
+    BusinessOperationsStore? store,
+  ) {
+    _businessOperationsStoreOverride = store;
   }
 
   static Future<SharedPreferences> _resolveSharedPreferences() async {
@@ -815,10 +866,13 @@ class InjectionContainer {
   }
 
   static UploadBackupToCloudUseCase createUploadBackupToCloudUseCase() {
+    final repo = cloudBackupRepository;
     return UploadBackupToCloudUseCase(
       exporter: excelBackupExporter,
-      repository: cloudBackupRepository,
+      repository: repo,
       mutex: backupExecutionMutex,
+      checkInternetConnection:
+          repo is FakeCloudBackupRepository ? null : NetworkConnectivity.hasInternet,
     );
   }
 

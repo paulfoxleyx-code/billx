@@ -782,19 +782,26 @@ class AddProductItemTile extends StatelessWidget {
                 tooltip: 'Decrease ${product.name}',
               ),
             ),
-            GestureDetector(
-              onTap: onIncrement,
-              onLongPress: onTapQuantity,
-              behavior: HitTestBehavior.opaque,
-              child: const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 4),
-                child: Text(
-                  'ADD',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF0F3E99),
-                    letterSpacing: 0.5,
+            Expanded(
+              child: GestureDetector(
+                onTap: onIncrement,
+                onLongPress: onTapQuantity,
+                behavior: HitTestBehavior.opaque,
+                child: const Center(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 4),
+                      child: Text(
+                        'ADD',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF0F3E99),
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -845,17 +852,24 @@ class AddProductItemTile extends StatelessWidget {
               tooltip: 'Decrease ${product.name}',
             ),
           ),
-          InkWell(
-            onTap: onTapQuantity,
-            borderRadius: BorderRadius.circular(4),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Text(
-                QuantityFormatter.formatMilli(_effectiveMilli),
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.white,
+          Expanded(
+            child: InkWell(
+              onTap: onTapQuantity,
+              borderRadius: BorderRadius.circular(4),
+              child: Center(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: Text(
+                      QuantityFormatter.formatMilli(_effectiveMilli),
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),

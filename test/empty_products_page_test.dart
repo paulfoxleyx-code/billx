@@ -113,11 +113,11 @@ void main() {
     await tester.pumpWidget(buildTestWidget(showBottomNav: true));
     await tester.pumpAndSettle();
 
-    expect(find.text('Home'), findsOneWidget);
-    expect(find.text('Billing'), findsOneWidget);
     expect(find.text('Create Bill'), findsOneWidget);
+    expect(find.text('Billing'), findsOneWidget);
     expect(find.text('Products'), findsNWidgets(2)); // Header and bottom nav item
     expect(find.text('Parties'), findsOneWidget);
+    expect(find.text('Dashboard'), findsOneWidget);
   });
 
   testWidgets('ProductsPage with isZeroState: true renders EmptyProductsPage', (WidgetTester tester) async {

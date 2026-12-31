@@ -28,6 +28,9 @@ import '../widgets/product_barcode_field_section.dart';
 import '../widgets/retail_inventory_fields_section.dart';
 import '../../../cosmetics/domain/entities/cosmetics_metadata.dart';
 import '../../../cosmetics/presentation/widgets/cosmetics_product_fields_section.dart';
+import '../../../business_operations/domain/entities/business_domain_models.dart';
+import '../../../business_operations/domain/entities/business_vertical_catalog.dart';
+import '../../../business_operations/presentation/widgets/vertical_item_fields_section.dart';
 
 /// Dedicated Edit Product page matching the Figma design screenshot.
 class EditProductPage extends StatefulWidget {
@@ -71,6 +74,9 @@ class _EditProductPageState extends State<EditProductPage> {
   String _initialCosmeticsSkinType = '';
   String _initialCosmeticsPao = '';
   String _initialCosmeticsSupplier = '';
+  Map<String, String> _initialVerticalAttrs = const {};
+  Map<String, String> _verticalAttrs = {};
+  int _verticalSyncRevision = 0;
 
   bool _isSaving = false;
   bool _isSubmitting = false;
@@ -175,6 +181,18 @@ class _EditProductPageState extends State<EditProductPage> {
 
     _heroPriceDisplay = _formatHeroPrice(p.price);
     _loadCosmeticsMeta();
+    _loadVerticalSpecs();
+  }
+
+  Future<void> _loadVerticalSpecs() async {
+    final specs = await InjectionContainer.businessOperationsStore
+        .getProductSpecs(widget.product.id);
+    if (!mounted || specs == null) return;
+    setState(() {
+      _initialVerticalAttrs = Map.unmodifiable(specs.attributes);
+      _verticalAttrs = Map.from(specs.attributes);
+      _verticalSyncRevision++;
+    });
   }
 
   Future<void> _loadCosmeticsMeta() async {
@@ -377,6 +395,19 @@ class _EditProductPageState extends State<EditProductPage> {
         _cosmeticsPao.trim() != _initialCosmeticsPao ||
         _cosmeticsSupplierController.text.trim() != _initialCosmeticsSupplier;
 
+    bool verticalChanged = false;
+    final allKeys = <String>{
+      ..._initialVerticalAttrs.keys,
+      ..._verticalAttrs.keys,
+    };
+    for (final k in allKeys) {
+      if ((_initialVerticalAttrs[k] ?? '').trim() !=
+          (_verticalAttrs[k] ?? '').trim()) {
+        verticalChanged = true;
+        break;
+      }
+    }
+
     return _nameController.text.trim() != _initialName.trim() ||
         currentPriceClean != initialPriceClean ||
         _unitController.text.trim() != _initialUnit.trim() ||
@@ -391,7 +422,8 @@ class _EditProductPageState extends State<EditProductPage> {
         _shelfLocationController.text.trim() != _initialShelfLocation ||
         _maxStockController.text.trim() != _initialMaxStock ||
         barcodeChanged ||
-        cosmeticsChanged;
+        cosmeticsChanged ||
+        verticalChanged;
   }
 
   @override
@@ -631,6 +663,32 @@ class _EditProductPageState extends State<EditProductPage> {
         } else {
           await InjectionContainer.cosmeticsMetadataStore.deleteProductMeta(
             widget.product.id,
+          );
+        }
+      } else {
+        final verticalSpec = BusinessVerticalCatalog.resolve(
+          businessType: widget.product.isService
+              ? BusinessType.services
+              : prefs.businessType,
+          category: prefs.businessCategory.trim().isNotEmpty
+              ? prefs.businessCategory
+              : widget.product.category,
+          isCustomCategory: prefs.isCustomCategory,
+        );
+        if (!verticalSpec.usesSpecializedCosmeticsModule &&
+            verticalSpec.itemFields.isNotEmpty) {
+          final cleanAttrs = <String, String>{};
+          for (final entry in _verticalAttrs.entries) {
+            final v = entry.value.trim();
+            if (v.isNotEmpty) cleanAttrs[entry.key] = v;
+          }
+          await InjectionContainer.businessOperationsStore.saveProductSpecs(
+            VerticalProductSpecs(
+              productId: widget.product.id,
+              verticalKey: verticalSpec.key,
+              attributes: cleanAttrs,
+              updatedAt: DateTime.now(),
+            ),
           );
         }
       }
@@ -889,26 +947,52 @@ class _EditProductPageState extends State<EditProductPage> {
         ),
         const SizedBox(height: 18),
 
-        // 5b. Cosmetics-only SKU details
+        // 5b. Cosmetics or Industry-Specific SKU details
         Builder(
           builder: (ctx) {
+            final prefs = _readPreferences(ctx, listen: true);
             final isCosmetics =
                 CosmeticsFeatureGate.isActiveForContext(ctx, listen: true) &&
                     !widget.product.isService;
-            if (!isCosmetics) return const SizedBox.shrink();
+            if (isCosmetics) {
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 18),
+                child: CosmeticsProductFieldsSection(
+                  brandController: _cosmeticsBrandController,
+                  shadeNameController: _cosmeticsShadeController,
+                  shadeHexController: _cosmeticsShadeHexController,
+                  packSizeController: _cosmeticsPackSizeController,
+                  skinOrHairTypeController: _cosmeticsSkinTypeController,
+                  supplierController: _cosmeticsSupplierController,
+                  selectedPaoMonths: _cosmeticsPao,
+                  testerUnits: _cosmeticsTesterUnits,
+                  onPaoSelected: (pao) => setState(() => _cosmeticsPao = pao),
+                  onChanged: _onFieldChanged,
+                ),
+              );
+            }
+            final verticalSpec = BusinessVerticalCatalog.resolve(
+              businessType: widget.product.isService
+                  ? BusinessType.services
+                  : prefs.businessType,
+              category: prefs.businessCategory.trim().isNotEmpty
+                  ? prefs.businessCategory
+                  : widget.product.category,
+              isCustomCategory: prefs.isCustomCategory,
+            );
+            if (verticalSpec.usesSpecializedCosmeticsModule ||
+                verticalSpec.itemFields.isEmpty) {
+              return const SizedBox.shrink();
+            }
             return Padding(
               padding: const EdgeInsets.only(bottom: 18),
-              child: CosmeticsProductFieldsSection(
-                brandController: _cosmeticsBrandController,
-                shadeNameController: _cosmeticsShadeController,
-                shadeHexController: _cosmeticsShadeHexController,
-                packSizeController: _cosmeticsPackSizeController,
-                skinOrHairTypeController: _cosmeticsSkinTypeController,
-                supplierController: _cosmeticsSupplierController,
-                selectedPaoMonths: _cosmeticsPao,
-                testerUnits: _cosmeticsTesterUnits,
-                onPaoSelected: (pao) => setState(() => _cosmeticsPao = pao),
-                onChanged: _onFieldChanged,
+              child: VerticalItemFieldsSection(
+                spec: verticalSpec,
+                values: _verticalAttrs,
+                syncRevision: _verticalSyncRevision,
+                onChanged: (key, val) {
+                  setState(() => _verticalAttrs[key] = val);
+                },
               ),
             );
           },

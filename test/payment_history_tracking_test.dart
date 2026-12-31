@@ -224,8 +224,6 @@ void main() {
         await tester.pump(const Duration(milliseconds: 300));
         await tester.pumpAndSettle();
 
-        await tester.tap(find.byIcon(Icons.add));
-        await tester.pumpAndSettle();
         await tester.tap(find.text('View Bill'));
         await tester.pumpAndSettle();
 

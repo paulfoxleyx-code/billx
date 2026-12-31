@@ -1,6 +1,7 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+import '../network_connectivity.dart';
 import 'local_notification_service.dart';
 import 'notification_channels.dart';
 
@@ -12,15 +13,33 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 
 class FirebaseNotificationService {
   final LocalNotificationService _localNotificationService;
+  final Future<bool> Function()? internetChecker;
+  final Future<bool> Function()? ensureFirebaseInitialized;
 
-  FirebaseNotificationService(this._localNotificationService);
+  FirebaseNotificationService(
+    this._localNotificationService, {
+    this.internetChecker,
+    this.ensureFirebaseInitialized,
+  });
 
-  FirebaseMessaging? get _messaging {
+  Future<bool> _hasInternet() async {
+    final checker = internetChecker ?? NetworkConnectivity.hasInternet;
+    return checker();
+  }
+
+  Future<FirebaseMessaging?> _resolveMessaging() async {
+    final ensureInit = ensureFirebaseInitialized;
     try {
+      if (Firebase.apps.isEmpty && ensureInit != null) {
+        final initialized = await ensureInit();
+        if (!initialized) return null;
+      }
       if (Firebase.apps.isNotEmpty) {
         return FirebaseMessaging.instance;
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('Firebase lazy initialization skipped: $e');
+    }
     return null;
   }
 
@@ -43,7 +62,13 @@ class FirebaseNotificationService {
       return;
     }
 
-    final messaging = _messaging;
+    if (!await _hasInternet()) {
+      debugPrint(
+          'FirebaseNotificationService skipped while offline.');
+      return;
+    }
+
+    final messaging = await _resolveMessaging();
     if (messaging == null) {
       debugPrint(
           'Firebase not configured or in test mode; skipping FirebaseNotificationService.');
@@ -122,29 +147,38 @@ class FirebaseNotificationService {
     }
   }
 
-  /// Subscribe to specific admin or branch topic
-  Future<void> subscribeToTopic(String topic) async {
-    if (!isSupportedPlatform) return;
-    final messaging = _messaging;
-    if (messaging == null) return;
+  /// Subscribe to specific admin or branch topic (online only).
+  Future<bool> subscribeToTopic(String topic) async {
+    if (!isSupportedPlatform) return false;
+    if (!await _hasInternet()) return false;
+    if (!_isInitialized) {
+      await initialize();
+    }
+    final messaging = await _resolveMessaging();
+    if (messaging == null) return false;
     try {
       await messaging.subscribeToTopic(topic);
       debugPrint('Subscribed to topic: $topic');
+      return true;
     } catch (e) {
       debugPrint('Error subscribing to topic $topic: $e');
+      return false;
     }
   }
 
-  /// Unsubscribe from topic
-  Future<void> unsubscribeFromTopic(String topic) async {
-    if (!isSupportedPlatform) return;
-    final messaging = _messaging;
-    if (messaging == null) return;
+  /// Unsubscribe from topic (online only).
+  Future<bool> unsubscribeFromTopic(String topic) async {
+    if (!isSupportedPlatform) return false;
+    if (!await _hasInternet()) return false;
+    final messaging = await _resolveMessaging();
+    if (messaging == null) return false;
     try {
       await messaging.unsubscribeFromTopic(topic);
       debugPrint('Unsubscribed from topic: $topic');
+      return true;
     } catch (e) {
       debugPrint('Error unsubscribing from topic $topic: $e');
+      return false;
     }
   }
 }

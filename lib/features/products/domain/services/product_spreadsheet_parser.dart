@@ -3,6 +3,8 @@ import 'dart:typed_data';
 
 import '../../../../core/backup/excel/ooxml_workbook.dart';
 import '../../../../core/utils/quantity_formatter.dart';
+import '../../../quick_bill/domain/entities/quick_bill_category.dart';
+import '../../../quick_bill/domain/services/catalog_category_matcher.dart';
 import '../entities/product_excel_import.dart';
 import '../entities/product_item.dart';
 import 'barcode_validator.dart';
@@ -339,6 +341,10 @@ class ProductSpreadsheetParser {
 
   /// Evaluates every row of [sheet] using [columnMapping] and returns preview
   /// rows with duplicate detection and validation errors.
+  ///
+  /// When [requireCategory] is `true`, rows missing both an Excel `Category`
+  /// cell and an explicit [rowCategoryOverrides] / [fallbackCategory] are
+  /// flagged invalid until categorized.
   static List<ParsedProductImportRow> buildPreviewRows({
     required ParsedSpreadsheetSheet sheet,
     required Map<ProductImportField, int?> columnMapping,
@@ -347,6 +353,10 @@ class ProductSpreadsheetParser {
     required String defaultCategory,
     required bool isService,
     double defaultGstRate = 18.0,
+    bool requireCategory = false,
+    String? fallbackCategory,
+    Map<int, String> rowCategoryOverrides = const {},
+    List<QuickBillCategoryItem> catalogCategoryCards = const [],
   }) {
     final byBarcode = <String, ProductItem>{};
     final byNameLower = <String, ProductItem>{};
@@ -411,15 +421,48 @@ class ProductSpreadsheetParser {
       }
       final stockMilli = QuantityFormatter.toMilli(stockQty);
 
+      final overrideCategory =
+          (rowCategoryOverrides[row.rowNumber] ?? '').trim();
       final rawCategory = readField(ProductImportField.category);
-      final category = rawCategory.isNotEmpty
-          ? rawCategory
-          : (defaultCategory.trim().isNotEmpty
-              ? defaultCategory.trim()
-              : 'General');
-
       final subCategoryText = readField(ProductImportField.subCategory);
-      final subCategory = subCategoryText.isNotEmpty ? subCategoryText : null;
+      final cleanFallback = (fallbackCategory ?? '').trim();
+      final String category;
+      final bool hasExplicitCategory;
+      String? subCategory =
+          subCategoryText.isNotEmpty ? subCategoryText : null;
+
+      if (overrideCategory.isNotEmpty) {
+        category = overrideCategory;
+        hasExplicitCategory = true;
+      } else if (rawCategory.isNotEmpty) {
+        if (catalogCategoryCards.isNotEmpty) {
+          final normalized = CatalogCategoryMatcher.normalizeForCatalog(
+            rawCategory: rawCategory,
+            rawSubCategory: subCategoryText,
+            productName: name,
+            cards: catalogCategoryCards,
+          );
+          category = normalized.category;
+          subCategory = normalized.subCategory;
+        } else {
+          category = rawCategory;
+        }
+        hasExplicitCategory = true;
+      } else if (requireCategory) {
+        if (cleanFallback.isNotEmpty) {
+          category = cleanFallback;
+          hasExplicitCategory = true;
+        } else {
+          category = '';
+          hasExplicitCategory = false;
+          errors.add('Missing category — select a category above');
+        }
+      } else {
+        category = defaultCategory.trim().isNotEmpty
+            ? defaultCategory.trim()
+            : 'General';
+        hasExplicitCategory = false;
+      }
 
       final rawGst = readRaw(ProductImportField.gstRate);
       final parsedGst = _parseTaxRate(rawGst);
@@ -554,6 +597,7 @@ class ProductSpreadsheetParser {
           matchedExisting: matchedExisting,
           errors: List.unmodifiable(errors),
           action: action,
+          hasExplicitCategory: hasExplicitCategory,
         ),
       );
     }

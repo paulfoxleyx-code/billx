@@ -5,8 +5,11 @@ import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/di/injection_container.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/services/barcode_scanner_service.dart';
+import '../../../../core/utils/quantity_formatter.dart';
 import '../../../../core/widgets/tablet_constrained_body.dart';
 import '../../data/datasources/catalog_json_loader.dart';
+import '../../domain/entities/product_item.dart';
+import '../../domain/entities/shrinkage_reason.dart';
 import '../../domain/services/barcode_payload_parser.dart';
 import '../../domain/services/barcode_validator.dart';
 import '../bloc/barcode_labels_bloc.dart';
@@ -19,6 +22,7 @@ import '../widgets/product_list_tile.dart';
 import '../widgets/products_header.dart';
 import '../widgets/products_search_bar.dart';
 import '../widgets/products_valuation_hero.dart';
+import '../widgets/quick_add_stock_dialog.dart';
 import '../utils/product_excel_import_coordinator.dart';
 import 'add_product_page.dart';
 import 'barcode_labels_page.dart';
@@ -32,6 +36,10 @@ import '../../../account/presentation/pages/account_page.dart';
 import '../../../account/presentation/utils/inventory_capabilities_helper.dart';
 import '../../../cosmetics/domain/entities/cosmetics_metadata.dart';
 import '../../../cosmetics/presentation/pages/cosmetics_manager_page.dart';
+import '../../../business_operations/domain/entities/business_domain_models.dart';
+import '../../../business_operations/domain/entities/business_vertical_catalog.dart';
+import '../../../business_operations/domain/entities/business_vertical_spec.dart';
+import '../../../business_operations/presentation/pages/business_operations_hub_page.dart';
 import 'cycle_count_page.dart';
 import 'empty_products_page.dart';
 
@@ -56,6 +64,7 @@ class _ProductsPageState extends State<ProductsPage> {
   bool _categoryHasItemCode = true;
   bool _hasExcelImportHistory = false;
   Map<String, CosmeticsProductMeta> _cosmeticsMetas = const {};
+  Map<String, VerticalProductSpecs> _verticalSpecs = const {};
   int _lastProductCount = -1;
 
   @override
@@ -70,9 +79,45 @@ class _ProductsPageState extends State<ProductsPage> {
     try {
       final metas =
           await InjectionContainer.cosmeticsMetadataStore.getAllProductMetas();
+      final specs =
+          await InjectionContainer.businessOperationsStore.getAllProductSpecs();
       if (!mounted) return;
-      setState(() => _cosmeticsMetas = metas);
+      setState(() {
+        _cosmeticsMetas = metas;
+        _verticalSpecs = specs;
+      });
     } catch (_) {}
+  }
+
+  BusinessVerticalSpec? _resolveActiveVerticalSpec(
+    BuildContext context, {
+    bool listen = false,
+  }) {
+    final prefs = _readPreferences(context, listen: listen);
+    if (prefs == null) return null;
+    return BusinessVerticalCatalog.resolve(
+      businessType: prefs.businessType,
+      category: prefs.businessCategory,
+      isCustomCategory: prefs.isCustomCategory,
+    );
+  }
+
+  Future<void> _openBusinessOperationsHubPage(BuildContext context) async {
+    ProductsBloc? productsBloc;
+    try {
+      productsBloc = context.read<ProductsBloc>();
+    } catch (_) {}
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => productsBloc != null
+            ? BlocProvider.value(
+                value: productsBloc,
+                child: const BusinessOperationsHubPage(),
+              )
+            : const BusinessOperationsHubPage(),
+      ),
+    );
+    await _refreshCosmeticsMetas();
   }
 
   Future<void> _openCosmeticsManagerPage(BuildContext context) async {
@@ -234,6 +279,53 @@ class _ProductsPageState extends State<ProductsPage> {
       MaterialPageRoute(builder: (_) => page),
     );
     await _refreshCosmeticsMetas();
+  }
+
+  static bool _supportsDecimalUnit(String unit) {
+    final normalized = unit.trim().toLowerCase();
+    return normalized == 'kg' ||
+        normalized == 'kilogram' ||
+        normalized == 'g' ||
+        normalized == 'gram' ||
+        normalized == 'grams' ||
+        normalized == 'l' ||
+        normalized == 'lt' ||
+        normalized == 'ltr' ||
+        normalized == 'litre' ||
+        normalized == 'liter' ||
+        normalized == 'ml' ||
+        normalized == 'm' ||
+        normalized == 'meter' ||
+        normalized == 'metre' ||
+        normalized == 'ft' ||
+        normalized == 'yard';
+  }
+
+  Future<void> _openQuickAddStock(
+    BuildContext context,
+    ProductItem product,
+    InventoryCapabilities caps,
+  ) async {
+    final productsBloc = context.read<ProductsBloc>();
+    final deltaMilli = await QuickAddStockDialog.show(
+      context,
+      product: product,
+      allowFractional:
+          caps.allowFractionalQuantities || _supportsDecimalUnit(product.unit),
+    );
+    if (deltaMilli == null || deltaMilli <= 0 || !mounted) return;
+    productsBloc.add(
+      AdjustStockEvent(
+        productId: product.id,
+        delta: QuantityFormatter.toLegacyInt(
+          deltaMilli,
+          minimumOneIfPositive: true,
+        ),
+        deltaMilli: deltaMilli,
+        reason: 'Quick restock from catalogue',
+        reasonCode: StockAdjustmentReasonCode.purchaseRestock.code,
+      ),
+    );
   }
 
   Widget _buildAddWithOptionalBarcodeMenu(
@@ -413,7 +505,42 @@ class _ProductsPageState extends State<ProductsPage> {
               ),
             ),
           ),
-        ],
+        ] else
+          Builder(
+            builder: (ctx) {
+              final spec = _resolveActiveVerticalSpec(ctx, listen: true);
+              if (spec == null || spec.usesSpecializedCosmeticsModule) {
+                return const SizedBox.shrink();
+              }
+              return Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: OutlinedButton.icon(
+                  key: ValueKey('products_vertical_hub_btn_${spec.key}'),
+                  onPressed: () => _openBusinessOperationsHubPage(ctx),
+                  icon: Icon(spec.hubIcon, size: 18),
+                  label: Text(
+                    spec.hubTitle,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13.5,
+                    ),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: spec.accentColor,
+                    backgroundColor: spec.accentSoftBg,
+                    side: BorderSide(color: spec.accentBorder),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: AppDimensions.borderRadiusLarge,
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
       ],
     );
   }
@@ -681,11 +808,19 @@ class _ProductsPageState extends State<ProductsPage> {
                       context,
                       listen: true,
                     );
+                final activeSpec =
+                    _resolveActiveVerticalSpec(context, listen: true);
                 return ProductListTile(
                   product: product,
                   hideFallbackIcon: _isCustomCategory(context),
                   capabilities: caps,
                   cosmeticsMeta: isCosmetics ? _cosmeticsMetas[product.id] : null,
+                  verticalSpec: !isCosmetics ? activeSpec : null,
+                  verticalProductSpecs:
+                      !isCosmetics ? _verticalSpecs[product.id] : null,
+                  onAddStock: product.isService
+                      ? null
+                      : () => _openQuickAddStock(context, product, caps),
                   onTap: () => _pushAndRefresh(
                     context,
                     BlocProvider.value(
@@ -881,6 +1016,10 @@ class _ProductsPageState extends State<ProductsPage> {
                                     context,
                                     listen: true,
                                   );
+                              final activeSpec = _resolveActiveVerticalSpec(
+                                context,
+                                listen: true,
+                              );
                               return ProductListTile(
                                 product: product,
                                 hideFallbackIcon: _isCustomCategory(context),
@@ -888,6 +1027,17 @@ class _ProductsPageState extends State<ProductsPage> {
                                 cosmeticsMeta: isCosmetics
                                     ? _cosmeticsMetas[product.id]
                                     : null,
+                                verticalSpec: !isCosmetics ? activeSpec : null,
+                                verticalProductSpecs: !isCosmetics
+                                    ? _verticalSpecs[product.id]
+                                    : null,
+                                onAddStock: product.isService
+                                    ? null
+                                    : () => _openQuickAddStock(
+                                          context,
+                                          product,
+                                          caps,
+                                        ),
                                 onTap: () => _pushAndRefresh(
                                   context,
                                   BlocProvider.value(

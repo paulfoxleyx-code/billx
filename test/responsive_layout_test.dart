@@ -22,9 +22,15 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
 
+    expect(find.text('Add Products'), findsOneWidget);
+    expect(find.text('Create Bill'), findsOneWidget);
+    expect(find.text('Dashboard'), findsOneWidget);
+
+    await tester.tap(find.text('Dashboard'));
+    await tester.pumpAndSettle();
+
     expect(find.text('Ananya Stores'), findsOneWidget);
     expect(find.text('New Sale'), findsOneWidget);
-    expect(find.text('Create Bill'), findsOneWidget);
   });
 
   testWidgets('Renders properly on Tablet (820 x 1180)', (WidgetTester tester) async {
@@ -36,8 +42,13 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
 
-    expect(find.text('Ananya Stores'), findsOneWidget);
     expect(find.byType(NavigationRail), findsOneWidget);
+    expect(find.text('Add Products'), findsOneWidget);
+
+    await tester.tap(find.text('Dashboard'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ananya Stores'), findsOneWidget);
   });
 
   testWidgets('Renders properly on Desktop (1440 x 900)', (WidgetTester tester) async {
@@ -49,8 +60,13 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
 
-    expect(find.text('Ananya Stores'), findsOneWidget);
     expect(find.byType(NavigationRail), findsOneWidget);
+    expect(find.text('Add Products'), findsOneWidget);
+
+    await tester.tap(find.text('Dashboard'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ananya Stores'), findsOneWidget);
     expect(find.text('Device Status'), findsOneWidget);
   });
 

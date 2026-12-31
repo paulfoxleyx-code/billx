@@ -102,6 +102,7 @@ class ParsedProductImportRow extends Equatable {
   final ProductItem? matchedExisting;
   final List<String> errors;
   final ProductImportRowAction action;
+  final bool hasExplicitCategory;
 
   const ParsedProductImportRow({
     required this.rowNumber,
@@ -125,6 +126,7 @@ class ParsedProductImportRow extends Equatable {
     this.matchedExisting,
     this.errors = const [],
     required this.action,
+    this.hasExplicitCategory = true,
   });
 
   bool get isValid => errors.isEmpty && price != null;
@@ -152,6 +154,7 @@ class ParsedProductImportRow extends Equatable {
         matchedExisting,
         errors,
         action,
+        hasExplicitCategory,
       ];
 }
 
@@ -188,6 +191,10 @@ class ProductImportBatch extends Equatable {
   final List<String> createdProductIds;
   final List<ProductImportRollbackSnapshot> updatedSnapshots;
   final int skippedCount;
+  final List<String> categories;
+  final int fileSizeBytes;
+  final bool hasStoredFile;
+  final bool isService;
 
   const ProductImportBatch({
     required this.batchId,
@@ -197,6 +204,10 @@ class ProductImportBatch extends Equatable {
     this.createdProductIds = const [],
     this.updatedSnapshots = const [],
     this.skippedCount = 0,
+    this.categories = const [],
+    this.fileSizeBytes = 0,
+    this.hasStoredFile = false,
+    this.isService = false,
   });
 
   int get addedCount => createdProductIds.length;
@@ -211,6 +222,10 @@ class ProductImportBatch extends Equatable {
         'createdProductIds': createdProductIds,
         'updatedSnapshots': updatedSnapshots.map((s) => s.toJson()).toList(),
         'skippedCount': skippedCount,
+        'categories': categories,
+        'fileSizeBytes': fileSizeBytes,
+        'hasStoredFile': hasStoredFile,
+        'isService': isService,
       };
 
   factory ProductImportBatch.fromJson(Map<String, dynamic> json) {
@@ -232,6 +247,13 @@ class ProductImportBatch extends Equatable {
               .toList() ??
           const [],
       skippedCount: (json['skippedCount'] as num?)?.toInt() ?? 0,
+      categories: (json['categories'] as List<dynamic>?)
+              ?.map((e) => e.toString())
+              .toList() ??
+          const [],
+      fileSizeBytes: (json['fileSizeBytes'] as num?)?.toInt() ?? 0,
+      hasStoredFile: (json['hasStoredFile'] as bool?) ?? false,
+      isService: (json['isService'] as bool?) ?? false,
     );
   }
 
@@ -244,6 +266,10 @@ class ProductImportBatch extends Equatable {
         createdProductIds,
         updatedSnapshots,
         skippedCount,
+        categories,
+        fileSizeBytes,
+        hasStoredFile,
+        isService,
       ];
 }
 

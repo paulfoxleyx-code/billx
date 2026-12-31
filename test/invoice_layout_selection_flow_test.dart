@@ -575,8 +575,12 @@ void main() {
       await tester.tap(find.text('Billing'));
       await tester.pumpAndSettle();
 
-      // Switch back to Home tab
-      await tester.tap(find.text('Home'));
+      // Switch to Dashboard tab (last index)
+      await tester.tap(find.text('Dashboard'));
+      await tester.pumpAndSettle();
+
+      // Switch back to Create Bill tab (first index)
+      await tester.tap(find.text('Create Bill'));
       await tester.pumpAndSettle();
 
       // Popup DOES NOT repeat

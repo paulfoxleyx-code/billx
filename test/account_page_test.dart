@@ -62,9 +62,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
 
-    // Should return to Dashboard
+    // Should return to MainNavigationShell (Create Bill first tab)
     expect(find.text('Account'), findsNothing);
-    expect(find.text('New Sale'), findsOneWidget);
+    expect(find.text('Add Products'), findsOneWidget);
   });
 
   testWidgets('Tapping Edit profile opens bottom sheet and updates profile', (WidgetTester tester) async {

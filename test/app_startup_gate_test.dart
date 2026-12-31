@@ -135,8 +135,18 @@ void main() {
       await tester.tap(openHomeBtn);
       await tester.pumpAndSettle();
 
-      // 6. MainNavigationShell (Dashboard)
+      // 6. MainNavigationShell opens on Create Bill (first screen); Dashboard is last tab
       expect(find.byType(MainNavigationShell), findsOneWidget);
+      if (find.text('Got it').evaluate().isNotEmpty) {
+        final gotIt = find.text('Got it');
+        await tester.ensureVisible(gotIt);
+        await tester.pumpAndSettle();
+        await tester.tap(gotIt);
+        await tester.pumpAndSettle();
+      }
+      expect(find.text('Add Products'), findsOneWidget);
+      await tester.tap(find.text('Dashboard'));
+      await tester.pumpAndSettle();
       expect(find.text('Total sales this month'), findsOneWidget);
     });
 
@@ -148,6 +158,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(MainNavigationShell), findsOneWidget);
+      expect(find.text('Add Products'), findsOneWidget);
+      await tester.tap(find.text('Dashboard'));
+      await tester.pumpAndSettle();
       expect(find.text('Your Store'), findsOneWidget);
     });
 

@@ -54,12 +54,14 @@ class UploadBackupToCloudUseCase {
   final CloudBackupRepository repository;
   final BackupExecutionMutex? mutex;
   final int maxUploadBytes;
+  final Future<bool> Function()? checkInternetConnection;
 
   const UploadBackupToCloudUseCase({
     required this.exporter,
     required this.repository,
     this.mutex,
     this.maxUploadBytes = CloudBackupRepository.defaultMaxUploadBytes,
+    this.checkInternetConnection,
   });
 
   Future<UploadBackupToCloudOutcome> call({
@@ -98,6 +100,20 @@ class UploadBackupToCloudUseCase {
         }
 
         onProgress?.call(0.5, 'Uploading backup...');
+
+        if (checkInternetConnection != null) {
+          final isOnline = await checkInternetConnection!();
+          if (!isOnline) {
+            return UploadBackupToCloudOutcome(
+              cancelled: false,
+              exported: exported,
+              uploadResult: const CloudBackupUploadResult(
+                status: CloudBackupUploadStatus.offline,
+              ),
+            );
+          }
+        }
+
         final meta = CloudBackupMeta(
           fileName: exported.fileName,
           sha256: exported.sha256Hex,

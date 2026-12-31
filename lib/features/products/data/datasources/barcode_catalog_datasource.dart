@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../../core/services/network_connectivity.dart';
 import '../../domain/entities/barcode_lookup_result.dart';
 import '../../domain/services/barcode_payload_parser.dart';
 
@@ -120,6 +121,7 @@ class BarcodeCatalogDataSource {
 
   final SharedPreferences? sharedPreferences;
   final BarcodeRemoteFetcher? remoteFetcher;
+  final Future<bool> Function()? internetChecker;
 
   Map<String, BarcodeCatalogEntry>? _bundledEntries;
   Future<void>? _loadingFuture;
@@ -128,6 +130,7 @@ class BarcodeCatalogDataSource {
   BarcodeCatalogDataSource({
     this.sharedPreferences,
     this.remoteFetcher,
+    this.internetChecker,
   });
 
   bool get isLoaded => _bundledEntries != null;
@@ -238,6 +241,11 @@ class BarcodeCatalogDataSource {
       } catch (_) {
         return null;
       }
+    }
+
+    final checkInternet = internetChecker ?? NetworkConnectivity.hasInternet;
+    if (!await checkInternet()) {
+      return null;
     }
 
     // Never make real external network requests during automated `flutter test` runs.

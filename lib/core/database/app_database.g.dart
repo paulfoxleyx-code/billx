@@ -10131,6 +10131,2072 @@ class DocumentSeriesCompanion extends UpdateCompanion<DocumentSeriesEntry> {
   }
 }
 
+class $UploadedExcelFilesTable extends UploadedExcelFiles
+    with TableInfo<$UploadedExcelFilesTable, UploadedExcelFileEntry> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $UploadedExcelFilesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fileNameMeta = const VerificationMeta(
+    'fileName',
+  );
+  @override
+  late final GeneratedColumn<String> fileName = GeneratedColumn<String>(
+    'file_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sheetNameMeta = const VerificationMeta(
+    'sheetName',
+  );
+  @override
+  late final GeneratedColumn<String> sheetName = GeneratedColumn<String>(
+    'sheet_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _fileExtensionMeta = const VerificationMeta(
+    'fileExtension',
+  );
+  @override
+  late final GeneratedColumn<String> fileExtension = GeneratedColumn<String>(
+    'file_extension',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('xlsx'),
+  );
+  static const VerificationMeta _fileBytesMeta = const VerificationMeta(
+    'fileBytes',
+  );
+  @override
+  late final GeneratedColumn<Uint8List> fileBytes = GeneratedColumn<Uint8List>(
+    'file_bytes',
+    aliasedName,
+    false,
+    type: DriftSqlType.blob,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fileSizeBytesMeta = const VerificationMeta(
+    'fileSizeBytes',
+  );
+  @override
+  late final GeneratedColumn<int> fileSizeBytes = GeneratedColumn<int>(
+    'file_size_bytes',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _contentHashMeta = const VerificationMeta(
+    'contentHash',
+  );
+  @override
+  late final GeneratedColumn<String> contentHash = GeneratedColumn<String>(
+    'content_hash',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _addedCountMeta = const VerificationMeta(
+    'addedCount',
+  );
+  @override
+  late final GeneratedColumn<int> addedCount = GeneratedColumn<int>(
+    'added_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _updatedCountMeta = const VerificationMeta(
+    'updatedCount',
+  );
+  @override
+  late final GeneratedColumn<int> updatedCount = GeneratedColumn<int>(
+    'updated_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _skippedCountMeta = const VerificationMeta(
+    'skippedCount',
+  );
+  @override
+  late final GeneratedColumn<int> skippedCount = GeneratedColumn<int>(
+    'skipped_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _createdProductIdsJsonMeta =
+      const VerificationMeta('createdProductIdsJson');
+  @override
+  late final GeneratedColumn<String> createdProductIdsJson =
+      GeneratedColumn<String>(
+        'created_product_ids_json',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('[]'),
+      );
+  static const VerificationMeta _updatedSnapshotsJsonMeta =
+      const VerificationMeta('updatedSnapshotsJson');
+  @override
+  late final GeneratedColumn<String> updatedSnapshotsJson =
+      GeneratedColumn<String>(
+        'updated_snapshots_json',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('[]'),
+      );
+  static const VerificationMeta _categoriesJsonMeta = const VerificationMeta(
+    'categoriesJson',
+  );
+  @override
+  late final GeneratedColumn<String> categoriesJson = GeneratedColumn<String>(
+    'categories_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  static const VerificationMeta _isServiceMeta = const VerificationMeta(
+    'isService',
+  );
+  @override
+  late final GeneratedColumn<bool> isService = GeneratedColumn<bool>(
+    'is_service',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_service" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _importedAtUtcMeta = const VerificationMeta(
+    'importedAtUtc',
+  );
+  @override
+  late final GeneratedColumn<DateTime> importedAtUtc =
+      GeneratedColumn<DateTime>(
+        'imported_at_utc',
+        aliasedName,
+        false,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: true,
+      );
+  static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
+  @override
+  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
+    'uuid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+    clientDefault: UuidGenerator.newUuidV4,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    fileName,
+    sheetName,
+    fileExtension,
+    fileBytes,
+    fileSizeBytes,
+    contentHash,
+    addedCount,
+    updatedCount,
+    skippedCount,
+    createdProductIdsJson,
+    updatedSnapshotsJson,
+    categoriesJson,
+    isService,
+    importedAtUtc,
+    uuid,
+    createdAt,
+    updatedAt,
+    deletedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'uploaded_excel_files';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<UploadedExcelFileEntry> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('file_name')) {
+      context.handle(
+        _fileNameMeta,
+        fileName.isAcceptableOrUnknown(data['file_name']!, _fileNameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fileNameMeta);
+    }
+    if (data.containsKey('sheet_name')) {
+      context.handle(
+        _sheetNameMeta,
+        sheetName.isAcceptableOrUnknown(data['sheet_name']!, _sheetNameMeta),
+      );
+    }
+    if (data.containsKey('file_extension')) {
+      context.handle(
+        _fileExtensionMeta,
+        fileExtension.isAcceptableOrUnknown(
+          data['file_extension']!,
+          _fileExtensionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('file_bytes')) {
+      context.handle(
+        _fileBytesMeta,
+        fileBytes.isAcceptableOrUnknown(data['file_bytes']!, _fileBytesMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fileBytesMeta);
+    }
+    if (data.containsKey('file_size_bytes')) {
+      context.handle(
+        _fileSizeBytesMeta,
+        fileSizeBytes.isAcceptableOrUnknown(
+          data['file_size_bytes']!,
+          _fileSizeBytesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('content_hash')) {
+      context.handle(
+        _contentHashMeta,
+        contentHash.isAcceptableOrUnknown(
+          data['content_hash']!,
+          _contentHashMeta,
+        ),
+      );
+    }
+    if (data.containsKey('added_count')) {
+      context.handle(
+        _addedCountMeta,
+        addedCount.isAcceptableOrUnknown(data['added_count']!, _addedCountMeta),
+      );
+    }
+    if (data.containsKey('updated_count')) {
+      context.handle(
+        _updatedCountMeta,
+        updatedCount.isAcceptableOrUnknown(
+          data['updated_count']!,
+          _updatedCountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('skipped_count')) {
+      context.handle(
+        _skippedCountMeta,
+        skippedCount.isAcceptableOrUnknown(
+          data['skipped_count']!,
+          _skippedCountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_product_ids_json')) {
+      context.handle(
+        _createdProductIdsJsonMeta,
+        createdProductIdsJson.isAcceptableOrUnknown(
+          data['created_product_ids_json']!,
+          _createdProductIdsJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('updated_snapshots_json')) {
+      context.handle(
+        _updatedSnapshotsJsonMeta,
+        updatedSnapshotsJson.isAcceptableOrUnknown(
+          data['updated_snapshots_json']!,
+          _updatedSnapshotsJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('categories_json')) {
+      context.handle(
+        _categoriesJsonMeta,
+        categoriesJson.isAcceptableOrUnknown(
+          data['categories_json']!,
+          _categoriesJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_service')) {
+      context.handle(
+        _isServiceMeta,
+        isService.isAcceptableOrUnknown(data['is_service']!, _isServiceMeta),
+      );
+    }
+    if (data.containsKey('imported_at_utc')) {
+      context.handle(
+        _importedAtUtcMeta,
+        importedAtUtc.isAcceptableOrUnknown(
+          data['imported_at_utc']!,
+          _importedAtUtcMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_importedAtUtcMeta);
+    }
+    if (data.containsKey('uuid')) {
+      context.handle(
+        _uuidMeta,
+        uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  UploadedExcelFileEntry map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return UploadedExcelFileEntry(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      fileName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}file_name'],
+      )!,
+      sheetName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sheet_name'],
+      )!,
+      fileExtension: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}file_extension'],
+      )!,
+      fileBytes: attachedDatabase.typeMapping.read(
+        DriftSqlType.blob,
+        data['${effectivePrefix}file_bytes'],
+      )!,
+      fileSizeBytes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}file_size_bytes'],
+      )!,
+      contentHash: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}content_hash'],
+      )!,
+      addedCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}added_count'],
+      )!,
+      updatedCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_count'],
+      )!,
+      skippedCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}skipped_count'],
+      )!,
+      createdProductIdsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}created_product_ids_json'],
+      )!,
+      updatedSnapshotsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}updated_snapshots_json'],
+      )!,
+      categoriesJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}categories_json'],
+      )!,
+      isService: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_service'],
+      )!,
+      importedAtUtc: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}imported_at_utc'],
+      )!,
+      uuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uuid'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+    );
+  }
+
+  @override
+  $UploadedExcelFilesTable createAlias(String alias) {
+    return $UploadedExcelFilesTable(attachedDatabase, alias);
+  }
+}
+
+class UploadedExcelFileEntry extends DataClass
+    implements Insertable<UploadedExcelFileEntry> {
+  final String id;
+  final String fileName;
+  final String sheetName;
+  final String fileExtension;
+  final Uint8List fileBytes;
+  final int fileSizeBytes;
+  final String contentHash;
+  final int addedCount;
+  final int updatedCount;
+  final int skippedCount;
+  final String createdProductIdsJson;
+  final String updatedSnapshotsJson;
+  final String categoriesJson;
+  final bool isService;
+  final DateTime importedAtUtc;
+  final String uuid;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  const UploadedExcelFileEntry({
+    required this.id,
+    required this.fileName,
+    required this.sheetName,
+    required this.fileExtension,
+    required this.fileBytes,
+    required this.fileSizeBytes,
+    required this.contentHash,
+    required this.addedCount,
+    required this.updatedCount,
+    required this.skippedCount,
+    required this.createdProductIdsJson,
+    required this.updatedSnapshotsJson,
+    required this.categoriesJson,
+    required this.isService,
+    required this.importedAtUtc,
+    required this.uuid,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['file_name'] = Variable<String>(fileName);
+    map['sheet_name'] = Variable<String>(sheetName);
+    map['file_extension'] = Variable<String>(fileExtension);
+    map['file_bytes'] = Variable<Uint8List>(fileBytes);
+    map['file_size_bytes'] = Variable<int>(fileSizeBytes);
+    map['content_hash'] = Variable<String>(contentHash);
+    map['added_count'] = Variable<int>(addedCount);
+    map['updated_count'] = Variable<int>(updatedCount);
+    map['skipped_count'] = Variable<int>(skippedCount);
+    map['created_product_ids_json'] = Variable<String>(createdProductIdsJson);
+    map['updated_snapshots_json'] = Variable<String>(updatedSnapshotsJson);
+    map['categories_json'] = Variable<String>(categoriesJson);
+    map['is_service'] = Variable<bool>(isService);
+    map['imported_at_utc'] = Variable<DateTime>(importedAtUtc);
+    map['uuid'] = Variable<String>(uuid);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    return map;
+  }
+
+  UploadedExcelFilesCompanion toCompanion(bool nullToAbsent) {
+    return UploadedExcelFilesCompanion(
+      id: Value(id),
+      fileName: Value(fileName),
+      sheetName: Value(sheetName),
+      fileExtension: Value(fileExtension),
+      fileBytes: Value(fileBytes),
+      fileSizeBytes: Value(fileSizeBytes),
+      contentHash: Value(contentHash),
+      addedCount: Value(addedCount),
+      updatedCount: Value(updatedCount),
+      skippedCount: Value(skippedCount),
+      createdProductIdsJson: Value(createdProductIdsJson),
+      updatedSnapshotsJson: Value(updatedSnapshotsJson),
+      categoriesJson: Value(categoriesJson),
+      isService: Value(isService),
+      importedAtUtc: Value(importedAtUtc),
+      uuid: Value(uuid),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+    );
+  }
+
+  factory UploadedExcelFileEntry.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return UploadedExcelFileEntry(
+      id: serializer.fromJson<String>(json['id']),
+      fileName: serializer.fromJson<String>(json['fileName']),
+      sheetName: serializer.fromJson<String>(json['sheetName']),
+      fileExtension: serializer.fromJson<String>(json['fileExtension']),
+      fileBytes: serializer.fromJson<Uint8List>(json['fileBytes']),
+      fileSizeBytes: serializer.fromJson<int>(json['fileSizeBytes']),
+      contentHash: serializer.fromJson<String>(json['contentHash']),
+      addedCount: serializer.fromJson<int>(json['addedCount']),
+      updatedCount: serializer.fromJson<int>(json['updatedCount']),
+      skippedCount: serializer.fromJson<int>(json['skippedCount']),
+      createdProductIdsJson: serializer.fromJson<String>(
+        json['createdProductIdsJson'],
+      ),
+      updatedSnapshotsJson: serializer.fromJson<String>(
+        json['updatedSnapshotsJson'],
+      ),
+      categoriesJson: serializer.fromJson<String>(json['categoriesJson']),
+      isService: serializer.fromJson<bool>(json['isService']),
+      importedAtUtc: serializer.fromJson<DateTime>(json['importedAtUtc']),
+      uuid: serializer.fromJson<String>(json['uuid']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'fileName': serializer.toJson<String>(fileName),
+      'sheetName': serializer.toJson<String>(sheetName),
+      'fileExtension': serializer.toJson<String>(fileExtension),
+      'fileBytes': serializer.toJson<Uint8List>(fileBytes),
+      'fileSizeBytes': serializer.toJson<int>(fileSizeBytes),
+      'contentHash': serializer.toJson<String>(contentHash),
+      'addedCount': serializer.toJson<int>(addedCount),
+      'updatedCount': serializer.toJson<int>(updatedCount),
+      'skippedCount': serializer.toJson<int>(skippedCount),
+      'createdProductIdsJson': serializer.toJson<String>(createdProductIdsJson),
+      'updatedSnapshotsJson': serializer.toJson<String>(updatedSnapshotsJson),
+      'categoriesJson': serializer.toJson<String>(categoriesJson),
+      'isService': serializer.toJson<bool>(isService),
+      'importedAtUtc': serializer.toJson<DateTime>(importedAtUtc),
+      'uuid': serializer.toJson<String>(uuid),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+    };
+  }
+
+  UploadedExcelFileEntry copyWith({
+    String? id,
+    String? fileName,
+    String? sheetName,
+    String? fileExtension,
+    Uint8List? fileBytes,
+    int? fileSizeBytes,
+    String? contentHash,
+    int? addedCount,
+    int? updatedCount,
+    int? skippedCount,
+    String? createdProductIdsJson,
+    String? updatedSnapshotsJson,
+    String? categoriesJson,
+    bool? isService,
+    DateTime? importedAtUtc,
+    String? uuid,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+  }) => UploadedExcelFileEntry(
+    id: id ?? this.id,
+    fileName: fileName ?? this.fileName,
+    sheetName: sheetName ?? this.sheetName,
+    fileExtension: fileExtension ?? this.fileExtension,
+    fileBytes: fileBytes ?? this.fileBytes,
+    fileSizeBytes: fileSizeBytes ?? this.fileSizeBytes,
+    contentHash: contentHash ?? this.contentHash,
+    addedCount: addedCount ?? this.addedCount,
+    updatedCount: updatedCount ?? this.updatedCount,
+    skippedCount: skippedCount ?? this.skippedCount,
+    createdProductIdsJson: createdProductIdsJson ?? this.createdProductIdsJson,
+    updatedSnapshotsJson: updatedSnapshotsJson ?? this.updatedSnapshotsJson,
+    categoriesJson: categoriesJson ?? this.categoriesJson,
+    isService: isService ?? this.isService,
+    importedAtUtc: importedAtUtc ?? this.importedAtUtc,
+    uuid: uuid ?? this.uuid,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+  );
+  UploadedExcelFileEntry copyWithCompanion(UploadedExcelFilesCompanion data) {
+    return UploadedExcelFileEntry(
+      id: data.id.present ? data.id.value : this.id,
+      fileName: data.fileName.present ? data.fileName.value : this.fileName,
+      sheetName: data.sheetName.present ? data.sheetName.value : this.sheetName,
+      fileExtension: data.fileExtension.present
+          ? data.fileExtension.value
+          : this.fileExtension,
+      fileBytes: data.fileBytes.present ? data.fileBytes.value : this.fileBytes,
+      fileSizeBytes: data.fileSizeBytes.present
+          ? data.fileSizeBytes.value
+          : this.fileSizeBytes,
+      contentHash: data.contentHash.present
+          ? data.contentHash.value
+          : this.contentHash,
+      addedCount: data.addedCount.present
+          ? data.addedCount.value
+          : this.addedCount,
+      updatedCount: data.updatedCount.present
+          ? data.updatedCount.value
+          : this.updatedCount,
+      skippedCount: data.skippedCount.present
+          ? data.skippedCount.value
+          : this.skippedCount,
+      createdProductIdsJson: data.createdProductIdsJson.present
+          ? data.createdProductIdsJson.value
+          : this.createdProductIdsJson,
+      updatedSnapshotsJson: data.updatedSnapshotsJson.present
+          ? data.updatedSnapshotsJson.value
+          : this.updatedSnapshotsJson,
+      categoriesJson: data.categoriesJson.present
+          ? data.categoriesJson.value
+          : this.categoriesJson,
+      isService: data.isService.present ? data.isService.value : this.isService,
+      importedAtUtc: data.importedAtUtc.present
+          ? data.importedAtUtc.value
+          : this.importedAtUtc,
+      uuid: data.uuid.present ? data.uuid.value : this.uuid,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UploadedExcelFileEntry(')
+          ..write('id: $id, ')
+          ..write('fileName: $fileName, ')
+          ..write('sheetName: $sheetName, ')
+          ..write('fileExtension: $fileExtension, ')
+          ..write('fileBytes: $fileBytes, ')
+          ..write('fileSizeBytes: $fileSizeBytes, ')
+          ..write('contentHash: $contentHash, ')
+          ..write('addedCount: $addedCount, ')
+          ..write('updatedCount: $updatedCount, ')
+          ..write('skippedCount: $skippedCount, ')
+          ..write('createdProductIdsJson: $createdProductIdsJson, ')
+          ..write('updatedSnapshotsJson: $updatedSnapshotsJson, ')
+          ..write('categoriesJson: $categoriesJson, ')
+          ..write('isService: $isService, ')
+          ..write('importedAtUtc: $importedAtUtc, ')
+          ..write('uuid: $uuid, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    fileName,
+    sheetName,
+    fileExtension,
+    $driftBlobEquality.hash(fileBytes),
+    fileSizeBytes,
+    contentHash,
+    addedCount,
+    updatedCount,
+    skippedCount,
+    createdProductIdsJson,
+    updatedSnapshotsJson,
+    categoriesJson,
+    isService,
+    importedAtUtc,
+    uuid,
+    createdAt,
+    updatedAt,
+    deletedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is UploadedExcelFileEntry &&
+          other.id == this.id &&
+          other.fileName == this.fileName &&
+          other.sheetName == this.sheetName &&
+          other.fileExtension == this.fileExtension &&
+          $driftBlobEquality.equals(other.fileBytes, this.fileBytes) &&
+          other.fileSizeBytes == this.fileSizeBytes &&
+          other.contentHash == this.contentHash &&
+          other.addedCount == this.addedCount &&
+          other.updatedCount == this.updatedCount &&
+          other.skippedCount == this.skippedCount &&
+          other.createdProductIdsJson == this.createdProductIdsJson &&
+          other.updatedSnapshotsJson == this.updatedSnapshotsJson &&
+          other.categoriesJson == this.categoriesJson &&
+          other.isService == this.isService &&
+          other.importedAtUtc == this.importedAtUtc &&
+          other.uuid == this.uuid &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt);
+}
+
+class UploadedExcelFilesCompanion
+    extends UpdateCompanion<UploadedExcelFileEntry> {
+  final Value<String> id;
+  final Value<String> fileName;
+  final Value<String> sheetName;
+  final Value<String> fileExtension;
+  final Value<Uint8List> fileBytes;
+  final Value<int> fileSizeBytes;
+  final Value<String> contentHash;
+  final Value<int> addedCount;
+  final Value<int> updatedCount;
+  final Value<int> skippedCount;
+  final Value<String> createdProductIdsJson;
+  final Value<String> updatedSnapshotsJson;
+  final Value<String> categoriesJson;
+  final Value<bool> isService;
+  final Value<DateTime> importedAtUtc;
+  final Value<String> uuid;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<int> rowid;
+  const UploadedExcelFilesCompanion({
+    this.id = const Value.absent(),
+    this.fileName = const Value.absent(),
+    this.sheetName = const Value.absent(),
+    this.fileExtension = const Value.absent(),
+    this.fileBytes = const Value.absent(),
+    this.fileSizeBytes = const Value.absent(),
+    this.contentHash = const Value.absent(),
+    this.addedCount = const Value.absent(),
+    this.updatedCount = const Value.absent(),
+    this.skippedCount = const Value.absent(),
+    this.createdProductIdsJson = const Value.absent(),
+    this.updatedSnapshotsJson = const Value.absent(),
+    this.categoriesJson = const Value.absent(),
+    this.isService = const Value.absent(),
+    this.importedAtUtc = const Value.absent(),
+    this.uuid = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  UploadedExcelFilesCompanion.insert({
+    required String id,
+    required String fileName,
+    this.sheetName = const Value.absent(),
+    this.fileExtension = const Value.absent(),
+    required Uint8List fileBytes,
+    this.fileSizeBytes = const Value.absent(),
+    this.contentHash = const Value.absent(),
+    this.addedCount = const Value.absent(),
+    this.updatedCount = const Value.absent(),
+    this.skippedCount = const Value.absent(),
+    this.createdProductIdsJson = const Value.absent(),
+    this.updatedSnapshotsJson = const Value.absent(),
+    this.categoriesJson = const Value.absent(),
+    this.isService = const Value.absent(),
+    required DateTime importedAtUtc,
+    this.uuid = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       fileName = Value(fileName),
+       fileBytes = Value(fileBytes),
+       importedAtUtc = Value(importedAtUtc);
+  static Insertable<UploadedExcelFileEntry> custom({
+    Expression<String>? id,
+    Expression<String>? fileName,
+    Expression<String>? sheetName,
+    Expression<String>? fileExtension,
+    Expression<Uint8List>? fileBytes,
+    Expression<int>? fileSizeBytes,
+    Expression<String>? contentHash,
+    Expression<int>? addedCount,
+    Expression<int>? updatedCount,
+    Expression<int>? skippedCount,
+    Expression<String>? createdProductIdsJson,
+    Expression<String>? updatedSnapshotsJson,
+    Expression<String>? categoriesJson,
+    Expression<bool>? isService,
+    Expression<DateTime>? importedAtUtc,
+    Expression<String>? uuid,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (fileName != null) 'file_name': fileName,
+      if (sheetName != null) 'sheet_name': sheetName,
+      if (fileExtension != null) 'file_extension': fileExtension,
+      if (fileBytes != null) 'file_bytes': fileBytes,
+      if (fileSizeBytes != null) 'file_size_bytes': fileSizeBytes,
+      if (contentHash != null) 'content_hash': contentHash,
+      if (addedCount != null) 'added_count': addedCount,
+      if (updatedCount != null) 'updated_count': updatedCount,
+      if (skippedCount != null) 'skipped_count': skippedCount,
+      if (createdProductIdsJson != null)
+        'created_product_ids_json': createdProductIdsJson,
+      if (updatedSnapshotsJson != null)
+        'updated_snapshots_json': updatedSnapshotsJson,
+      if (categoriesJson != null) 'categories_json': categoriesJson,
+      if (isService != null) 'is_service': isService,
+      if (importedAtUtc != null) 'imported_at_utc': importedAtUtc,
+      if (uuid != null) 'uuid': uuid,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  UploadedExcelFilesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? fileName,
+    Value<String>? sheetName,
+    Value<String>? fileExtension,
+    Value<Uint8List>? fileBytes,
+    Value<int>? fileSizeBytes,
+    Value<String>? contentHash,
+    Value<int>? addedCount,
+    Value<int>? updatedCount,
+    Value<int>? skippedCount,
+    Value<String>? createdProductIdsJson,
+    Value<String>? updatedSnapshotsJson,
+    Value<String>? categoriesJson,
+    Value<bool>? isService,
+    Value<DateTime>? importedAtUtc,
+    Value<String>? uuid,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<int>? rowid,
+  }) {
+    return UploadedExcelFilesCompanion(
+      id: id ?? this.id,
+      fileName: fileName ?? this.fileName,
+      sheetName: sheetName ?? this.sheetName,
+      fileExtension: fileExtension ?? this.fileExtension,
+      fileBytes: fileBytes ?? this.fileBytes,
+      fileSizeBytes: fileSizeBytes ?? this.fileSizeBytes,
+      contentHash: contentHash ?? this.contentHash,
+      addedCount: addedCount ?? this.addedCount,
+      updatedCount: updatedCount ?? this.updatedCount,
+      skippedCount: skippedCount ?? this.skippedCount,
+      createdProductIdsJson:
+          createdProductIdsJson ?? this.createdProductIdsJson,
+      updatedSnapshotsJson: updatedSnapshotsJson ?? this.updatedSnapshotsJson,
+      categoriesJson: categoriesJson ?? this.categoriesJson,
+      isService: isService ?? this.isService,
+      importedAtUtc: importedAtUtc ?? this.importedAtUtc,
+      uuid: uuid ?? this.uuid,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (fileName.present) {
+      map['file_name'] = Variable<String>(fileName.value);
+    }
+    if (sheetName.present) {
+      map['sheet_name'] = Variable<String>(sheetName.value);
+    }
+    if (fileExtension.present) {
+      map['file_extension'] = Variable<String>(fileExtension.value);
+    }
+    if (fileBytes.present) {
+      map['file_bytes'] = Variable<Uint8List>(fileBytes.value);
+    }
+    if (fileSizeBytes.present) {
+      map['file_size_bytes'] = Variable<int>(fileSizeBytes.value);
+    }
+    if (contentHash.present) {
+      map['content_hash'] = Variable<String>(contentHash.value);
+    }
+    if (addedCount.present) {
+      map['added_count'] = Variable<int>(addedCount.value);
+    }
+    if (updatedCount.present) {
+      map['updated_count'] = Variable<int>(updatedCount.value);
+    }
+    if (skippedCount.present) {
+      map['skipped_count'] = Variable<int>(skippedCount.value);
+    }
+    if (createdProductIdsJson.present) {
+      map['created_product_ids_json'] = Variable<String>(
+        createdProductIdsJson.value,
+      );
+    }
+    if (updatedSnapshotsJson.present) {
+      map['updated_snapshots_json'] = Variable<String>(
+        updatedSnapshotsJson.value,
+      );
+    }
+    if (categoriesJson.present) {
+      map['categories_json'] = Variable<String>(categoriesJson.value);
+    }
+    if (isService.present) {
+      map['is_service'] = Variable<bool>(isService.value);
+    }
+    if (importedAtUtc.present) {
+      map['imported_at_utc'] = Variable<DateTime>(importedAtUtc.value);
+    }
+    if (uuid.present) {
+      map['uuid'] = Variable<String>(uuid.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UploadedExcelFilesCompanion(')
+          ..write('id: $id, ')
+          ..write('fileName: $fileName, ')
+          ..write('sheetName: $sheetName, ')
+          ..write('fileExtension: $fileExtension, ')
+          ..write('fileBytes: $fileBytes, ')
+          ..write('fileSizeBytes: $fileSizeBytes, ')
+          ..write('contentHash: $contentHash, ')
+          ..write('addedCount: $addedCount, ')
+          ..write('updatedCount: $updatedCount, ')
+          ..write('skippedCount: $skippedCount, ')
+          ..write('createdProductIdsJson: $createdProductIdsJson, ')
+          ..write('updatedSnapshotsJson: $updatedSnapshotsJson, ')
+          ..write('categoriesJson: $categoriesJson, ')
+          ..write('isService: $isService, ')
+          ..write('importedAtUtc: $importedAtUtc, ')
+          ..write('uuid: $uuid, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $BusinessSettingsRecordsTable extends BusinessSettingsRecords
+    with TableInfo<$BusinessSettingsRecordsTable, BusinessSettingEntry> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BusinessSettingsRecordsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _keyMeta = const VerificationMeta('key');
+  @override
+  late final GeneratedColumn<String> key = GeneratedColumn<String>(
+    'key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _valueJsonMeta = const VerificationMeta(
+    'valueJson',
+  );
+  @override
+  late final GeneratedColumn<String> valueJson = GeneratedColumn<String>(
+    'value_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
+  @override
+  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
+    'uuid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+    clientDefault: UuidGenerator.newUuidV4,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    key,
+    valueJson,
+    uuid,
+    createdAt,
+    updatedAt,
+    deletedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'business_settings_records';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<BusinessSettingEntry> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('key')) {
+      context.handle(
+        _keyMeta,
+        key.isAcceptableOrUnknown(data['key']!, _keyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_keyMeta);
+    }
+    if (data.containsKey('value_json')) {
+      context.handle(
+        _valueJsonMeta,
+        valueJson.isAcceptableOrUnknown(data['value_json']!, _valueJsonMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_valueJsonMeta);
+    }
+    if (data.containsKey('uuid')) {
+      context.handle(
+        _uuidMeta,
+        uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {key};
+  @override
+  BusinessSettingEntry map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return BusinessSettingEntry(
+      key: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}key'],
+      )!,
+      valueJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}value_json'],
+      )!,
+      uuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uuid'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+    );
+  }
+
+  @override
+  $BusinessSettingsRecordsTable createAlias(String alias) {
+    return $BusinessSettingsRecordsTable(attachedDatabase, alias);
+  }
+}
+
+class BusinessSettingEntry extends DataClass
+    implements Insertable<BusinessSettingEntry> {
+  final String key;
+  final String valueJson;
+  final String uuid;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  const BusinessSettingEntry({
+    required this.key,
+    required this.valueJson,
+    required this.uuid,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['key'] = Variable<String>(key);
+    map['value_json'] = Variable<String>(valueJson);
+    map['uuid'] = Variable<String>(uuid);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    return map;
+  }
+
+  BusinessSettingsRecordsCompanion toCompanion(bool nullToAbsent) {
+    return BusinessSettingsRecordsCompanion(
+      key: Value(key),
+      valueJson: Value(valueJson),
+      uuid: Value(uuid),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+    );
+  }
+
+  factory BusinessSettingEntry.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return BusinessSettingEntry(
+      key: serializer.fromJson<String>(json['key']),
+      valueJson: serializer.fromJson<String>(json['valueJson']),
+      uuid: serializer.fromJson<String>(json['uuid']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'key': serializer.toJson<String>(key),
+      'valueJson': serializer.toJson<String>(valueJson),
+      'uuid': serializer.toJson<String>(uuid),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+    };
+  }
+
+  BusinessSettingEntry copyWith({
+    String? key,
+    String? valueJson,
+    String? uuid,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+  }) => BusinessSettingEntry(
+    key: key ?? this.key,
+    valueJson: valueJson ?? this.valueJson,
+    uuid: uuid ?? this.uuid,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+  );
+  BusinessSettingEntry copyWithCompanion(
+    BusinessSettingsRecordsCompanion data,
+  ) {
+    return BusinessSettingEntry(
+      key: data.key.present ? data.key.value : this.key,
+      valueJson: data.valueJson.present ? data.valueJson.value : this.valueJson,
+      uuid: data.uuid.present ? data.uuid.value : this.uuid,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BusinessSettingEntry(')
+          ..write('key: $key, ')
+          ..write('valueJson: $valueJson, ')
+          ..write('uuid: $uuid, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(key, valueJson, uuid, createdAt, updatedAt, deletedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BusinessSettingEntry &&
+          other.key == this.key &&
+          other.valueJson == this.valueJson &&
+          other.uuid == this.uuid &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt);
+}
+
+class BusinessSettingsRecordsCompanion
+    extends UpdateCompanion<BusinessSettingEntry> {
+  final Value<String> key;
+  final Value<String> valueJson;
+  final Value<String> uuid;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<int> rowid;
+  const BusinessSettingsRecordsCompanion({
+    this.key = const Value.absent(),
+    this.valueJson = const Value.absent(),
+    this.uuid = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  BusinessSettingsRecordsCompanion.insert({
+    required String key,
+    required String valueJson,
+    this.uuid = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : key = Value(key),
+       valueJson = Value(valueJson);
+  static Insertable<BusinessSettingEntry> custom({
+    Expression<String>? key,
+    Expression<String>? valueJson,
+    Expression<String>? uuid,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (key != null) 'key': key,
+      if (valueJson != null) 'value_json': valueJson,
+      if (uuid != null) 'uuid': uuid,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  BusinessSettingsRecordsCompanion copyWith({
+    Value<String>? key,
+    Value<String>? valueJson,
+    Value<String>? uuid,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<int>? rowid,
+  }) {
+    return BusinessSettingsRecordsCompanion(
+      key: key ?? this.key,
+      valueJson: valueJson ?? this.valueJson,
+      uuid: uuid ?? this.uuid,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (key.present) {
+      map['key'] = Variable<String>(key.value);
+    }
+    if (valueJson.present) {
+      map['value_json'] = Variable<String>(valueJson.value);
+    }
+    if (uuid.present) {
+      map['uuid'] = Variable<String>(uuid.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BusinessSettingsRecordsCompanion(')
+          ..write('key: $key, ')
+          ..write('valueJson: $valueJson, ')
+          ..write('uuid: $uuid, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $BusinessDomainRecordsTable extends BusinessDomainRecords
+    with TableInfo<$BusinessDomainRecordsTable, BusinessDomainRecordEntry> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BusinessDomainRecordsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _verticalKeyMeta = const VerificationMeta(
+    'verticalKey',
+  );
+  @override
+  late final GeneratedColumn<String> verticalKey = GeneratedColumn<String>(
+    'vertical_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _recordTypeMeta = const VerificationMeta(
+    'recordType',
+  );
+  @override
+  late final GeneratedColumn<String> recordType = GeneratedColumn<String>(
+    'record_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _referenceIdMeta = const VerificationMeta(
+    'referenceId',
+  );
+  @override
+  late final GeneratedColumn<String> referenceId = GeneratedColumn<String>(
+    'reference_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _payloadJsonMeta = const VerificationMeta(
+    'payloadJson',
+  );
+  @override
+  late final GeneratedColumn<String> payloadJson = GeneratedColumn<String>(
+    'payload_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
+  @override
+  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
+    'uuid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+    clientDefault: UuidGenerator.newUuidV4,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    verticalKey,
+    recordType,
+    referenceId,
+    payloadJson,
+    uuid,
+    createdAt,
+    updatedAt,
+    deletedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'business_domain_records';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<BusinessDomainRecordEntry> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('vertical_key')) {
+      context.handle(
+        _verticalKeyMeta,
+        verticalKey.isAcceptableOrUnknown(
+          data['vertical_key']!,
+          _verticalKeyMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_verticalKeyMeta);
+    }
+    if (data.containsKey('record_type')) {
+      context.handle(
+        _recordTypeMeta,
+        recordType.isAcceptableOrUnknown(data['record_type']!, _recordTypeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_recordTypeMeta);
+    }
+    if (data.containsKey('reference_id')) {
+      context.handle(
+        _referenceIdMeta,
+        referenceId.isAcceptableOrUnknown(
+          data['reference_id']!,
+          _referenceIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('payload_json')) {
+      context.handle(
+        _payloadJsonMeta,
+        payloadJson.isAcceptableOrUnknown(
+          data['payload_json']!,
+          _payloadJsonMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_payloadJsonMeta);
+    }
+    if (data.containsKey('uuid')) {
+      context.handle(
+        _uuidMeta,
+        uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  BusinessDomainRecordEntry map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return BusinessDomainRecordEntry(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      verticalKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}vertical_key'],
+      )!,
+      recordType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}record_type'],
+      )!,
+      referenceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reference_id'],
+      ),
+      payloadJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payload_json'],
+      )!,
+      uuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uuid'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+    );
+  }
+
+  @override
+  $BusinessDomainRecordsTable createAlias(String alias) {
+    return $BusinessDomainRecordsTable(attachedDatabase, alias);
+  }
+}
+
+class BusinessDomainRecordEntry extends DataClass
+    implements Insertable<BusinessDomainRecordEntry> {
+  final String id;
+  final String verticalKey;
+  final String recordType;
+  final String? referenceId;
+  final String payloadJson;
+  final String uuid;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  const BusinessDomainRecordEntry({
+    required this.id,
+    required this.verticalKey,
+    required this.recordType,
+    this.referenceId,
+    required this.payloadJson,
+    required this.uuid,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['vertical_key'] = Variable<String>(verticalKey);
+    map['record_type'] = Variable<String>(recordType);
+    if (!nullToAbsent || referenceId != null) {
+      map['reference_id'] = Variable<String>(referenceId);
+    }
+    map['payload_json'] = Variable<String>(payloadJson);
+    map['uuid'] = Variable<String>(uuid);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    return map;
+  }
+
+  BusinessDomainRecordsCompanion toCompanion(bool nullToAbsent) {
+    return BusinessDomainRecordsCompanion(
+      id: Value(id),
+      verticalKey: Value(verticalKey),
+      recordType: Value(recordType),
+      referenceId: referenceId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(referenceId),
+      payloadJson: Value(payloadJson),
+      uuid: Value(uuid),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+    );
+  }
+
+  factory BusinessDomainRecordEntry.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return BusinessDomainRecordEntry(
+      id: serializer.fromJson<String>(json['id']),
+      verticalKey: serializer.fromJson<String>(json['verticalKey']),
+      recordType: serializer.fromJson<String>(json['recordType']),
+      referenceId: serializer.fromJson<String?>(json['referenceId']),
+      payloadJson: serializer.fromJson<String>(json['payloadJson']),
+      uuid: serializer.fromJson<String>(json['uuid']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'verticalKey': serializer.toJson<String>(verticalKey),
+      'recordType': serializer.toJson<String>(recordType),
+      'referenceId': serializer.toJson<String?>(referenceId),
+      'payloadJson': serializer.toJson<String>(payloadJson),
+      'uuid': serializer.toJson<String>(uuid),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+    };
+  }
+
+  BusinessDomainRecordEntry copyWith({
+    String? id,
+    String? verticalKey,
+    String? recordType,
+    Value<String?> referenceId = const Value.absent(),
+    String? payloadJson,
+    String? uuid,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+  }) => BusinessDomainRecordEntry(
+    id: id ?? this.id,
+    verticalKey: verticalKey ?? this.verticalKey,
+    recordType: recordType ?? this.recordType,
+    referenceId: referenceId.present ? referenceId.value : this.referenceId,
+    payloadJson: payloadJson ?? this.payloadJson,
+    uuid: uuid ?? this.uuid,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+  );
+  BusinessDomainRecordEntry copyWithCompanion(
+    BusinessDomainRecordsCompanion data,
+  ) {
+    return BusinessDomainRecordEntry(
+      id: data.id.present ? data.id.value : this.id,
+      verticalKey: data.verticalKey.present
+          ? data.verticalKey.value
+          : this.verticalKey,
+      recordType: data.recordType.present
+          ? data.recordType.value
+          : this.recordType,
+      referenceId: data.referenceId.present
+          ? data.referenceId.value
+          : this.referenceId,
+      payloadJson: data.payloadJson.present
+          ? data.payloadJson.value
+          : this.payloadJson,
+      uuid: data.uuid.present ? data.uuid.value : this.uuid,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BusinessDomainRecordEntry(')
+          ..write('id: $id, ')
+          ..write('verticalKey: $verticalKey, ')
+          ..write('recordType: $recordType, ')
+          ..write('referenceId: $referenceId, ')
+          ..write('payloadJson: $payloadJson, ')
+          ..write('uuid: $uuid, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    verticalKey,
+    recordType,
+    referenceId,
+    payloadJson,
+    uuid,
+    createdAt,
+    updatedAt,
+    deletedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BusinessDomainRecordEntry &&
+          other.id == this.id &&
+          other.verticalKey == this.verticalKey &&
+          other.recordType == this.recordType &&
+          other.referenceId == this.referenceId &&
+          other.payloadJson == this.payloadJson &&
+          other.uuid == this.uuid &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt);
+}
+
+class BusinessDomainRecordsCompanion
+    extends UpdateCompanion<BusinessDomainRecordEntry> {
+  final Value<String> id;
+  final Value<String> verticalKey;
+  final Value<String> recordType;
+  final Value<String?> referenceId;
+  final Value<String> payloadJson;
+  final Value<String> uuid;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<int> rowid;
+  const BusinessDomainRecordsCompanion({
+    this.id = const Value.absent(),
+    this.verticalKey = const Value.absent(),
+    this.recordType = const Value.absent(),
+    this.referenceId = const Value.absent(),
+    this.payloadJson = const Value.absent(),
+    this.uuid = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  BusinessDomainRecordsCompanion.insert({
+    required String id,
+    required String verticalKey,
+    required String recordType,
+    this.referenceId = const Value.absent(),
+    required String payloadJson,
+    this.uuid = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       verticalKey = Value(verticalKey),
+       recordType = Value(recordType),
+       payloadJson = Value(payloadJson);
+  static Insertable<BusinessDomainRecordEntry> custom({
+    Expression<String>? id,
+    Expression<String>? verticalKey,
+    Expression<String>? recordType,
+    Expression<String>? referenceId,
+    Expression<String>? payloadJson,
+    Expression<String>? uuid,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (verticalKey != null) 'vertical_key': verticalKey,
+      if (recordType != null) 'record_type': recordType,
+      if (referenceId != null) 'reference_id': referenceId,
+      if (payloadJson != null) 'payload_json': payloadJson,
+      if (uuid != null) 'uuid': uuid,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  BusinessDomainRecordsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? verticalKey,
+    Value<String>? recordType,
+    Value<String?>? referenceId,
+    Value<String>? payloadJson,
+    Value<String>? uuid,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<int>? rowid,
+  }) {
+    return BusinessDomainRecordsCompanion(
+      id: id ?? this.id,
+      verticalKey: verticalKey ?? this.verticalKey,
+      recordType: recordType ?? this.recordType,
+      referenceId: referenceId ?? this.referenceId,
+      payloadJson: payloadJson ?? this.payloadJson,
+      uuid: uuid ?? this.uuid,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (verticalKey.present) {
+      map['vertical_key'] = Variable<String>(verticalKey.value);
+    }
+    if (recordType.present) {
+      map['record_type'] = Variable<String>(recordType.value);
+    }
+    if (referenceId.present) {
+      map['reference_id'] = Variable<String>(referenceId.value);
+    }
+    if (payloadJson.present) {
+      map['payload_json'] = Variable<String>(payloadJson.value);
+    }
+    if (uuid.present) {
+      map['uuid'] = Variable<String>(uuid.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BusinessDomainRecordsCompanion(')
+          ..write('id: $id, ')
+          ..write('verticalKey: $verticalKey, ')
+          ..write('recordType: $recordType, ')
+          ..write('referenceId: $referenceId, ')
+          ..write('payloadJson: $payloadJson, ')
+          ..write('uuid: $uuid, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -10144,6 +12210,12 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $QuotesTable quotes = $QuotesTable(this);
   late final $QuoteItemsTable quoteItems = $QuoteItemsTable(this);
   late final $DocumentSeriesTable documentSeries = $DocumentSeriesTable(this);
+  late final $UploadedExcelFilesTable uploadedExcelFiles =
+      $UploadedExcelFilesTable(this);
+  late final $BusinessSettingsRecordsTable businessSettingsRecords =
+      $BusinessSettingsRecordsTable(this);
+  late final $BusinessDomainRecordsTable businessDomainRecords =
+      $BusinessDomainRecordsTable(this);
   late final Index idxProductsBarcodeActive = Index(
     'idx_products_barcode_active',
     'CREATE UNIQUE INDEX idx_products_barcode_active ON products (barcode) WHERE barcode IS NOT NULL AND deleted_at IS NULL AND archived_at IS NULL',
@@ -10212,6 +12284,18 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'idx_document_series_key',
     'CREATE UNIQUE INDEX idx_document_series_key ON document_series (series, financial_year)',
   );
+  late final Index idxUploadedExcelFilesImportedAt = Index(
+    'idx_uploaded_excel_files_imported_at',
+    'CREATE INDEX idx_uploaded_excel_files_imported_at ON uploaded_excel_files (imported_at_utc)',
+  );
+  late final Index idxDomainRecordsVerticalType = Index(
+    'idx_domain_records_vertical_type',
+    'CREATE INDEX idx_domain_records_vertical_type ON business_domain_records (vertical_key, record_type)',
+  );
+  late final Index idxDomainRecordsRef = Index(
+    'idx_domain_records_ref',
+    'CREATE INDEX idx_domain_records_ref ON business_domain_records (reference_id)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -10227,6 +12311,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     quotes,
     quoteItems,
     documentSeries,
+    uploadedExcelFiles,
+    businessSettingsRecords,
+    businessDomainRecords,
     idxProductsBarcodeActive,
     idxProductBatchesProductId,
     idxProductBatchesExpiryDate,
@@ -10244,6 +12331,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     idxQuotesPartyId,
     idxQuoteItemsQuoteId,
     idxDocumentSeriesKey,
+    idxUploadedExcelFilesImportedAt,
+    idxDomainRecordsVerticalType,
+    idxDomainRecordsRef,
   ];
 }
 
@@ -17596,6 +19686,1081 @@ typedef $$DocumentSeriesTableProcessedTableManager =
       DocumentSeriesEntry,
       PrefetchHooks Function()
     >;
+typedef $$UploadedExcelFilesTableCreateCompanionBuilder =
+    UploadedExcelFilesCompanion Function({
+      required String id,
+      required String fileName,
+      Value<String> sheetName,
+      Value<String> fileExtension,
+      required Uint8List fileBytes,
+      Value<int> fileSizeBytes,
+      Value<String> contentHash,
+      Value<int> addedCount,
+      Value<int> updatedCount,
+      Value<int> skippedCount,
+      Value<String> createdProductIdsJson,
+      Value<String> updatedSnapshotsJson,
+      Value<String> categoriesJson,
+      Value<bool> isService,
+      required DateTime importedAtUtc,
+      Value<String> uuid,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+typedef $$UploadedExcelFilesTableUpdateCompanionBuilder =
+    UploadedExcelFilesCompanion Function({
+      Value<String> id,
+      Value<String> fileName,
+      Value<String> sheetName,
+      Value<String> fileExtension,
+      Value<Uint8List> fileBytes,
+      Value<int> fileSizeBytes,
+      Value<String> contentHash,
+      Value<int> addedCount,
+      Value<int> updatedCount,
+      Value<int> skippedCount,
+      Value<String> createdProductIdsJson,
+      Value<String> updatedSnapshotsJson,
+      Value<String> categoriesJson,
+      Value<bool> isService,
+      Value<DateTime> importedAtUtc,
+      Value<String> uuid,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+
+class $$UploadedExcelFilesTableFilterComposer
+    extends Composer<_$AppDatabase, $UploadedExcelFilesTable> {
+  $$UploadedExcelFilesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fileName => $composableBuilder(
+    column: $table.fileName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sheetName => $composableBuilder(
+    column: $table.sheetName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fileExtension => $composableBuilder(
+    column: $table.fileExtension,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<Uint8List> get fileBytes => $composableBuilder(
+    column: $table.fileBytes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get fileSizeBytes => $composableBuilder(
+    column: $table.fileSizeBytes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get contentHash => $composableBuilder(
+    column: $table.contentHash,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get addedCount => $composableBuilder(
+    column: $table.addedCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedCount => $composableBuilder(
+    column: $table.updatedCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get skippedCount => $composableBuilder(
+    column: $table.skippedCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get createdProductIdsJson => $composableBuilder(
+    column: $table.createdProductIdsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get updatedSnapshotsJson => $composableBuilder(
+    column: $table.updatedSnapshotsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get categoriesJson => $composableBuilder(
+    column: $table.categoriesJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isService => $composableBuilder(
+    column: $table.isService,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get importedAtUtc => $composableBuilder(
+    column: $table.importedAtUtc,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$UploadedExcelFilesTableOrderingComposer
+    extends Composer<_$AppDatabase, $UploadedExcelFilesTable> {
+  $$UploadedExcelFilesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fileName => $composableBuilder(
+    column: $table.fileName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sheetName => $composableBuilder(
+    column: $table.sheetName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fileExtension => $composableBuilder(
+    column: $table.fileExtension,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<Uint8List> get fileBytes => $composableBuilder(
+    column: $table.fileBytes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get fileSizeBytes => $composableBuilder(
+    column: $table.fileSizeBytes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get contentHash => $composableBuilder(
+    column: $table.contentHash,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get addedCount => $composableBuilder(
+    column: $table.addedCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedCount => $composableBuilder(
+    column: $table.updatedCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get skippedCount => $composableBuilder(
+    column: $table.skippedCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get createdProductIdsJson => $composableBuilder(
+    column: $table.createdProductIdsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get updatedSnapshotsJson => $composableBuilder(
+    column: $table.updatedSnapshotsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get categoriesJson => $composableBuilder(
+    column: $table.categoriesJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isService => $composableBuilder(
+    column: $table.isService,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get importedAtUtc => $composableBuilder(
+    column: $table.importedAtUtc,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$UploadedExcelFilesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $UploadedExcelFilesTable> {
+  $$UploadedExcelFilesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get fileName =>
+      $composableBuilder(column: $table.fileName, builder: (column) => column);
+
+  GeneratedColumn<String> get sheetName =>
+      $composableBuilder(column: $table.sheetName, builder: (column) => column);
+
+  GeneratedColumn<String> get fileExtension => $composableBuilder(
+    column: $table.fileExtension,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<Uint8List> get fileBytes =>
+      $composableBuilder(column: $table.fileBytes, builder: (column) => column);
+
+  GeneratedColumn<int> get fileSizeBytes => $composableBuilder(
+    column: $table.fileSizeBytes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get contentHash => $composableBuilder(
+    column: $table.contentHash,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get addedCount => $composableBuilder(
+    column: $table.addedCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get updatedCount => $composableBuilder(
+    column: $table.updatedCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get skippedCount => $composableBuilder(
+    column: $table.skippedCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get createdProductIdsJson => $composableBuilder(
+    column: $table.createdProductIdsJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get updatedSnapshotsJson => $composableBuilder(
+    column: $table.updatedSnapshotsJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get categoriesJson => $composableBuilder(
+    column: $table.categoriesJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isService =>
+      $composableBuilder(column: $table.isService, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get importedAtUtc => $composableBuilder(
+    column: $table.importedAtUtc,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get uuid =>
+      $composableBuilder(column: $table.uuid, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+}
+
+class $$UploadedExcelFilesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $UploadedExcelFilesTable,
+          UploadedExcelFileEntry,
+          $$UploadedExcelFilesTableFilterComposer,
+          $$UploadedExcelFilesTableOrderingComposer,
+          $$UploadedExcelFilesTableAnnotationComposer,
+          $$UploadedExcelFilesTableCreateCompanionBuilder,
+          $$UploadedExcelFilesTableUpdateCompanionBuilder,
+          (
+            UploadedExcelFileEntry,
+            BaseReferences<
+              _$AppDatabase,
+              $UploadedExcelFilesTable,
+              UploadedExcelFileEntry
+            >,
+          ),
+          UploadedExcelFileEntry,
+          PrefetchHooks Function()
+        > {
+  $$UploadedExcelFilesTableTableManager(
+    _$AppDatabase db,
+    $UploadedExcelFilesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$UploadedExcelFilesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$UploadedExcelFilesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$UploadedExcelFilesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> fileName = const Value.absent(),
+                Value<String> sheetName = const Value.absent(),
+                Value<String> fileExtension = const Value.absent(),
+                Value<Uint8List> fileBytes = const Value.absent(),
+                Value<int> fileSizeBytes = const Value.absent(),
+                Value<String> contentHash = const Value.absent(),
+                Value<int> addedCount = const Value.absent(),
+                Value<int> updatedCount = const Value.absent(),
+                Value<int> skippedCount = const Value.absent(),
+                Value<String> createdProductIdsJson = const Value.absent(),
+                Value<String> updatedSnapshotsJson = const Value.absent(),
+                Value<String> categoriesJson = const Value.absent(),
+                Value<bool> isService = const Value.absent(),
+                Value<DateTime> importedAtUtc = const Value.absent(),
+                Value<String> uuid = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => UploadedExcelFilesCompanion(
+                id: id,
+                fileName: fileName,
+                sheetName: sheetName,
+                fileExtension: fileExtension,
+                fileBytes: fileBytes,
+                fileSizeBytes: fileSizeBytes,
+                contentHash: contentHash,
+                addedCount: addedCount,
+                updatedCount: updatedCount,
+                skippedCount: skippedCount,
+                createdProductIdsJson: createdProductIdsJson,
+                updatedSnapshotsJson: updatedSnapshotsJson,
+                categoriesJson: categoriesJson,
+                isService: isService,
+                importedAtUtc: importedAtUtc,
+                uuid: uuid,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String fileName,
+                Value<String> sheetName = const Value.absent(),
+                Value<String> fileExtension = const Value.absent(),
+                required Uint8List fileBytes,
+                Value<int> fileSizeBytes = const Value.absent(),
+                Value<String> contentHash = const Value.absent(),
+                Value<int> addedCount = const Value.absent(),
+                Value<int> updatedCount = const Value.absent(),
+                Value<int> skippedCount = const Value.absent(),
+                Value<String> createdProductIdsJson = const Value.absent(),
+                Value<String> updatedSnapshotsJson = const Value.absent(),
+                Value<String> categoriesJson = const Value.absent(),
+                Value<bool> isService = const Value.absent(),
+                required DateTime importedAtUtc,
+                Value<String> uuid = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => UploadedExcelFilesCompanion.insert(
+                id: id,
+                fileName: fileName,
+                sheetName: sheetName,
+                fileExtension: fileExtension,
+                fileBytes: fileBytes,
+                fileSizeBytes: fileSizeBytes,
+                contentHash: contentHash,
+                addedCount: addedCount,
+                updatedCount: updatedCount,
+                skippedCount: skippedCount,
+                createdProductIdsJson: createdProductIdsJson,
+                updatedSnapshotsJson: updatedSnapshotsJson,
+                categoriesJson: categoriesJson,
+                isService: isService,
+                importedAtUtc: importedAtUtc,
+                uuid: uuid,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$UploadedExcelFilesTable, UploadedExcelFileEntry>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $UploadedExcelFilesTable,
+                    UploadedExcelFileEntry
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$UploadedExcelFilesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $UploadedExcelFilesTable,
+      UploadedExcelFileEntry,
+      $$UploadedExcelFilesTableFilterComposer,
+      $$UploadedExcelFilesTableOrderingComposer,
+      $$UploadedExcelFilesTableAnnotationComposer,
+      $$UploadedExcelFilesTableCreateCompanionBuilder,
+      $$UploadedExcelFilesTableUpdateCompanionBuilder,
+      (
+        UploadedExcelFileEntry,
+        BaseReferences<
+          _$AppDatabase,
+          $UploadedExcelFilesTable,
+          UploadedExcelFileEntry
+        >,
+      ),
+      UploadedExcelFileEntry,
+      PrefetchHooks Function()
+    >;
+typedef $$BusinessSettingsRecordsTableCreateCompanionBuilder =
+    BusinessSettingsRecordsCompanion Function({
+      required String key,
+      required String valueJson,
+      Value<String> uuid,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+typedef $$BusinessSettingsRecordsTableUpdateCompanionBuilder =
+    BusinessSettingsRecordsCompanion Function({
+      Value<String> key,
+      Value<String> valueJson,
+      Value<String> uuid,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+
+class $$BusinessSettingsRecordsTableFilterComposer
+    extends Composer<_$AppDatabase, $BusinessSettingsRecordsTable> {
+  $$BusinessSettingsRecordsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get valueJson => $composableBuilder(
+    column: $table.valueJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$BusinessSettingsRecordsTableOrderingComposer
+    extends Composer<_$AppDatabase, $BusinessSettingsRecordsTable> {
+  $$BusinessSettingsRecordsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get valueJson => $composableBuilder(
+    column: $table.valueJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$BusinessSettingsRecordsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $BusinessSettingsRecordsTable> {
+  $$BusinessSettingsRecordsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get key =>
+      $composableBuilder(column: $table.key, builder: (column) => column);
+
+  GeneratedColumn<String> get valueJson =>
+      $composableBuilder(column: $table.valueJson, builder: (column) => column);
+
+  GeneratedColumn<String> get uuid =>
+      $composableBuilder(column: $table.uuid, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+}
+
+class $$BusinessSettingsRecordsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $BusinessSettingsRecordsTable,
+          BusinessSettingEntry,
+          $$BusinessSettingsRecordsTableFilterComposer,
+          $$BusinessSettingsRecordsTableOrderingComposer,
+          $$BusinessSettingsRecordsTableAnnotationComposer,
+          $$BusinessSettingsRecordsTableCreateCompanionBuilder,
+          $$BusinessSettingsRecordsTableUpdateCompanionBuilder,
+          (
+            BusinessSettingEntry,
+            BaseReferences<
+              _$AppDatabase,
+              $BusinessSettingsRecordsTable,
+              BusinessSettingEntry
+            >,
+          ),
+          BusinessSettingEntry,
+          PrefetchHooks Function()
+        > {
+  $$BusinessSettingsRecordsTableTableManager(
+    _$AppDatabase db,
+    $BusinessSettingsRecordsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$BusinessSettingsRecordsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$BusinessSettingsRecordsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$BusinessSettingsRecordsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> key = const Value.absent(),
+                Value<String> valueJson = const Value.absent(),
+                Value<String> uuid = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BusinessSettingsRecordsCompanion(
+                key: key,
+                valueJson: valueJson,
+                uuid: uuid,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String key,
+                required String valueJson,
+                Value<String> uuid = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BusinessSettingsRecordsCompanion.insert(
+                key: key,
+                valueJson: valueJson,
+                uuid: uuid,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $BusinessSettingsRecordsTable,
+                    BusinessSettingEntry
+                  >(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $BusinessSettingsRecordsTable,
+                    BusinessSettingEntry
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$BusinessSettingsRecordsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $BusinessSettingsRecordsTable,
+      BusinessSettingEntry,
+      $$BusinessSettingsRecordsTableFilterComposer,
+      $$BusinessSettingsRecordsTableOrderingComposer,
+      $$BusinessSettingsRecordsTableAnnotationComposer,
+      $$BusinessSettingsRecordsTableCreateCompanionBuilder,
+      $$BusinessSettingsRecordsTableUpdateCompanionBuilder,
+      (
+        BusinessSettingEntry,
+        BaseReferences<
+          _$AppDatabase,
+          $BusinessSettingsRecordsTable,
+          BusinessSettingEntry
+        >,
+      ),
+      BusinessSettingEntry,
+      PrefetchHooks Function()
+    >;
+typedef $$BusinessDomainRecordsTableCreateCompanionBuilder =
+    BusinessDomainRecordsCompanion Function({
+      required String id,
+      required String verticalKey,
+      required String recordType,
+      Value<String?> referenceId,
+      required String payloadJson,
+      Value<String> uuid,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+typedef $$BusinessDomainRecordsTableUpdateCompanionBuilder =
+    BusinessDomainRecordsCompanion Function({
+      Value<String> id,
+      Value<String> verticalKey,
+      Value<String> recordType,
+      Value<String?> referenceId,
+      Value<String> payloadJson,
+      Value<String> uuid,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+
+class $$BusinessDomainRecordsTableFilterComposer
+    extends Composer<_$AppDatabase, $BusinessDomainRecordsTable> {
+  $$BusinessDomainRecordsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get verticalKey => $composableBuilder(
+    column: $table.verticalKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get recordType => $composableBuilder(
+    column: $table.recordType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get referenceId => $composableBuilder(
+    column: $table.referenceId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payloadJson => $composableBuilder(
+    column: $table.payloadJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$BusinessDomainRecordsTableOrderingComposer
+    extends Composer<_$AppDatabase, $BusinessDomainRecordsTable> {
+  $$BusinessDomainRecordsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get verticalKey => $composableBuilder(
+    column: $table.verticalKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get recordType => $composableBuilder(
+    column: $table.recordType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get referenceId => $composableBuilder(
+    column: $table.referenceId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payloadJson => $composableBuilder(
+    column: $table.payloadJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$BusinessDomainRecordsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $BusinessDomainRecordsTable> {
+  $$BusinessDomainRecordsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get verticalKey => $composableBuilder(
+    column: $table.verticalKey,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get recordType => $composableBuilder(
+    column: $table.recordType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get referenceId => $composableBuilder(
+    column: $table.referenceId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get payloadJson => $composableBuilder(
+    column: $table.payloadJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get uuid =>
+      $composableBuilder(column: $table.uuid, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+}
+
+class $$BusinessDomainRecordsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $BusinessDomainRecordsTable,
+          BusinessDomainRecordEntry,
+          $$BusinessDomainRecordsTableFilterComposer,
+          $$BusinessDomainRecordsTableOrderingComposer,
+          $$BusinessDomainRecordsTableAnnotationComposer,
+          $$BusinessDomainRecordsTableCreateCompanionBuilder,
+          $$BusinessDomainRecordsTableUpdateCompanionBuilder,
+          (
+            BusinessDomainRecordEntry,
+            BaseReferences<
+              _$AppDatabase,
+              $BusinessDomainRecordsTable,
+              BusinessDomainRecordEntry
+            >,
+          ),
+          BusinessDomainRecordEntry,
+          PrefetchHooks Function()
+        > {
+  $$BusinessDomainRecordsTableTableManager(
+    _$AppDatabase db,
+    $BusinessDomainRecordsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$BusinessDomainRecordsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$BusinessDomainRecordsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$BusinessDomainRecordsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> verticalKey = const Value.absent(),
+                Value<String> recordType = const Value.absent(),
+                Value<String?> referenceId = const Value.absent(),
+                Value<String> payloadJson = const Value.absent(),
+                Value<String> uuid = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BusinessDomainRecordsCompanion(
+                id: id,
+                verticalKey: verticalKey,
+                recordType: recordType,
+                referenceId: referenceId,
+                payloadJson: payloadJson,
+                uuid: uuid,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String verticalKey,
+                required String recordType,
+                Value<String?> referenceId = const Value.absent(),
+                required String payloadJson,
+                Value<String> uuid = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BusinessDomainRecordsCompanion.insert(
+                id: id,
+                verticalKey: verticalKey,
+                recordType: recordType,
+                referenceId: referenceId,
+                payloadJson: payloadJson,
+                uuid: uuid,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $BusinessDomainRecordsTable,
+                    BusinessDomainRecordEntry
+                  >(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $BusinessDomainRecordsTable,
+                    BusinessDomainRecordEntry
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$BusinessDomainRecordsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $BusinessDomainRecordsTable,
+      BusinessDomainRecordEntry,
+      $$BusinessDomainRecordsTableFilterComposer,
+      $$BusinessDomainRecordsTableOrderingComposer,
+      $$BusinessDomainRecordsTableAnnotationComposer,
+      $$BusinessDomainRecordsTableCreateCompanionBuilder,
+      $$BusinessDomainRecordsTableUpdateCompanionBuilder,
+      (
+        BusinessDomainRecordEntry,
+        BaseReferences<
+          _$AppDatabase,
+          $BusinessDomainRecordsTable,
+          BusinessDomainRecordEntry
+        >,
+      ),
+      BusinessDomainRecordEntry,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -17620,4 +20785,13 @@ class $AppDatabaseManager {
       $$QuoteItemsTableTableManager(_db, _db.quoteItems);
   $$DocumentSeriesTableTableManager get documentSeries =>
       $$DocumentSeriesTableTableManager(_db, _db.documentSeries);
+  $$UploadedExcelFilesTableTableManager get uploadedExcelFiles =>
+      $$UploadedExcelFilesTableTableManager(_db, _db.uploadedExcelFiles);
+  $$BusinessSettingsRecordsTableTableManager get businessSettingsRecords =>
+      $$BusinessSettingsRecordsTableTableManager(
+        _db,
+        _db.businessSettingsRecords,
+      );
+  $$BusinessDomainRecordsTableTableManager get businessDomainRecords =>
+      $$BusinessDomainRecordsTableTableManager(_db, _db.businessDomainRecords);
 }

@@ -6,6 +6,8 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/widgets/category_visual_widget.dart';
 import '../../../account/domain/entities/inventory_capabilities.dart';
+import '../../../business_operations/domain/entities/business_domain_models.dart';
+import '../../../business_operations/domain/entities/business_vertical_spec.dart';
 import '../../../cosmetics/domain/entities/cosmetics_metadata.dart';
 import '../../domain/entities/product_item.dart';
 
@@ -14,9 +16,12 @@ class ProductListTile extends StatelessWidget {
   final VoidCallback? onTap;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
+  final VoidCallback? onAddStock;
   final bool hideFallbackIcon;
   final InventoryCapabilities? capabilities;
   final CosmeticsProductMeta? cosmeticsMeta;
+  final BusinessVerticalSpec? verticalSpec;
+  final VerticalProductSpecs? verticalProductSpecs;
 
   const ProductListTile({
     super.key,
@@ -24,9 +29,12 @@ class ProductListTile extends StatelessWidget {
     this.onTap,
     this.onEdit,
     this.onDelete,
+    this.onAddStock,
     this.hideFallbackIcon = false,
     this.capabilities,
     this.cosmeticsMeta,
+    this.verticalSpec,
+    this.verticalProductSpecs,
   });
 
   @override
@@ -116,6 +124,18 @@ class ProductListTile extends StatelessWidget {
                         ),
                       ],
                     ),
+                  ] else if (_verticalSubtitle != null) ...[
+                    const SizedBox(height: 3),
+                    Text(
+                      _verticalSubtitle!,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: verticalSpec?.accentColor ?? AppColors.primaryBlue,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ],
                   const SizedBox(height: 6),
                   Row(
@@ -136,11 +156,12 @@ class ProductListTile extends StatelessWidget {
                       ),
                     ],
                   ),
-                  if (_hasStatusPills) ...[
+                  if (_hasStatusPills || _showAddStockAction) ...[
                     const SizedBox(height: 6),
                     Wrap(
                       spacing: 6,
-                      runSpacing: 4,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         if (product.isOutOfStock || product.isLowStockWarning)
                           _statusPill(
@@ -194,6 +215,7 @@ class ProductListTile extends StatelessWidget {
                             bgColor: const Color(0xFFF5F3FF),
                             textColor: const Color(0xFF6D28D9),
                           ),
+                        if (_showAddStockAction) _buildAddStockButton(),
                       ],
                     ),
                   ],
@@ -254,6 +276,22 @@ class ProductListTile extends StatelessWidget {
     return parts.join(' · ');
   }
 
+  String? get _verticalSubtitle {
+    final spec = verticalSpec;
+    final specs = verticalProductSpecs;
+    if (spec == null || specs == null || !specs.hasAnyAttribute) return null;
+    final prioritizedKeys = spec.itemFields
+        .where((f) => f.showInTileBadge)
+        .map((f) => f.key)
+        .toList();
+    var parts = specs.nonEmptyValues(prioritizedKeys);
+    if (parts.isEmpty) {
+      parts = specs.nonEmptyValues(spec.itemFields.map((f) => f.key));
+    }
+    if (parts.isEmpty) return null;
+    return parts.take(3).join(' · ');
+  }
+
   bool get _showPaoPill =>
       cosmeticsMeta != null && cosmeticsMeta!.paoMonths.trim().isNotEmpty;
 
@@ -273,6 +311,47 @@ class ProductListTile extends StatelessWidget {
       _showShelfPill ||
       _showPaoPill ||
       _showTesterPill;
+
+  bool get _showAddStockAction =>
+      !product.isService && onAddStock != null;
+
+  Widget _buildAddStockButton() {
+    return Material(
+      color: const Color(0xFFEFF6FF),
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        key: ValueKey('product_add_stock_${product.id}'),
+        onTap: onAddStock,
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: const Color(0xFFBFDBFE)),
+          ),
+          child: const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.add_rounded,
+                size: 13.5,
+                color: AppColors.primaryBlue,
+              ),
+              SizedBox(width: 3),
+              Text(
+                'Add Stock',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.primaryBlue,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _statusPill({
     required String label,

@@ -20,6 +20,7 @@ import 'notifications_page.dart';
 import 'security_page.dart';
 import 'thermal_printer_settings_page.dart';
 import '../../../ai_assistant/presentation/pages/ai_vision_prompt_page.dart';
+import '../../../business_operations/presentation/pages/business_operations_settings_page.dart';
 
 import '../../../../core/widgets/common_app_bar.dart';
 
@@ -179,6 +180,27 @@ class AppSettingsPage extends StatelessWidget {
               );
             },
           ),
+        _settingRow(
+          context,
+          'Business Type & Operations',
+          '${prefs.businessType.displayName} · ${prefs.businessCategory}',
+          onTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) {
+                  try {
+                    return BlocProvider.value(
+                      value: context.read<AccountBloc>(),
+                      child: const BusinessOperationsSettingsPage(),
+                    );
+                  } catch (_) {
+                    return const BusinessOperationsSettingsPage();
+                  }
+                },
+              ),
+            );
+          },
+        ),
         _settingRow(
           context,
           'Inventory & Stock Options',

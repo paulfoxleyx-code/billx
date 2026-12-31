@@ -121,11 +121,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
 
-    // Tap '+' center action button in bottom dock
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pumpAndSettle();
-
-    // First screen is Add Products!
+    // First screen is Create Bill (Add Products)
     expect(find.text('Add Products'), findsOneWidget);
 
     // Add an item to enable View Bill
@@ -158,10 +154,6 @@ void main() {
 
     await tester.pumpWidget(const BillXApp());
     await tester.pump(const Duration(milliseconds: 300));
-    await tester.pumpAndSettle();
-
-    // Tap '+' center action button in bottom dock (Create Bill)
-    await tester.tap(find.byIcon(Icons.add));
     await tester.pumpAndSettle();
 
     expect(find.text('Add Products'), findsOneWidget);

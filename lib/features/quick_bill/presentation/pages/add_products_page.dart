@@ -71,6 +71,8 @@ class _AddProductsPageState extends State<AddProductsPage> {
   late String _activeCategory;
   bool _isCustomCategory = false;
   BusinessCatalogBundle? _customCatalogBundle;
+  String _selectedCatalogCategory = 'All';
+  int _lastLoadedProductCount = -1;
   late final TextEditingController _searchController;
   bool _initialized = false;
 
@@ -129,16 +131,12 @@ class _AddProductsPageState extends State<AddProductsPage> {
       await ds.ensureLoaded();
       if (mounted) setState(() {});
     }
-    if (_isCustomCategory) {
-      final customBundle = await ds.getCustomBundle(
-        businessType: _activeBusinessType,
-        businessCategory: _activeCategory,
-      );
-      if (mounted) {
-        setState(() => _customCatalogBundle = customBundle);
-      }
-    } else if (_customCatalogBundle != null) {
-      setState(() => _customCatalogBundle = null);
+    final customBundle = await ds.getCustomBundle(
+      businessType: _activeBusinessType,
+      businessCategory: _activeCategory,
+    );
+    if (mounted && customBundle != _customCatalogBundle) {
+      setState(() => _customCatalogBundle = customBundle);
     }
   }
 
@@ -179,38 +177,56 @@ class _AddProductsPageState extends State<AddProductsPage> {
     try {
       final accountState = context.read<AccountBloc>().state;
       if (accountState is AccountLoadedState) {
-        final prefs = accountState.preferences;
-        final bType = prefs.businessType;
-        final hasInitCat = widget.initialCategory != null &&
-            widget.initialCategory!.isNotEmpty;
-        final category = hasInitCat
-            ? widget.initialCategory!
-            : (prefs.businessCategory.isNotEmpty
-                ? prefs.businessCategory
-                : (bType == BusinessType.services
-                    ? 'Salon, Spa & Personal Care'
-                    : 'Grocery & Supermarket'));
-
-        setState(() {
-          _activeBusinessType = bType;
-          _activeCategory = category;
-          _isCustomCategory = _resolveIsCustom(
-            category,
-            bType,
-            explicitFlag: hasInitCat
-                ? widget.isCustomCategory
-                : (widget.isCustomCategory ?? prefs.isCustomCategory),
-          );
-        });
-        _reloadProductsForBilling(
-          businessType: bType,
-          category: category,
-        );
-        _loadCatalogData();
+        _applyAccountPreferences(accountState.preferences, reloadProducts: true);
         return;
       }
     } catch (_) {
       // In standalone tests where AccountBloc is not in widget tree
+    }
+    _loadCatalogData();
+  }
+
+  void _applyAccountPreferences(
+    OnboardingPreferences prefs, {
+    bool reloadProducts = false,
+  }) {
+    final bType = prefs.businessType;
+    final hasInitCat = widget.initialCategory != null &&
+        widget.initialCategory!.isNotEmpty;
+    final category = hasInitCat
+        ? widget.initialCategory!
+        : (prefs.businessCategory.isNotEmpty
+            ? prefs.businessCategory
+            : (bType == BusinessType.services
+                ? 'Salon, Spa & Personal Care'
+                : 'Grocery & Supermarket'));
+    final isCustom = _resolveIsCustom(
+      category,
+      bType,
+      explicitFlag: hasInitCat
+          ? widget.isCustomCategory
+          : (widget.isCustomCategory ?? prefs.isCustomCategory),
+    );
+
+    final changed = bType != _activeBusinessType ||
+        category != _activeCategory ||
+        isCustom != _isCustomCategory;
+    if (!changed && !reloadProducts) {
+      return;
+    }
+
+    if (changed && mounted) {
+      setState(() {
+        _activeBusinessType = bType;
+        _activeCategory = category;
+        _isCustomCategory = isCustom;
+      });
+    }
+    if (reloadProducts || changed) {
+      _reloadProductsForBilling(
+        businessType: bType,
+        category: category,
+      );
     }
     _loadCatalogData();
   }
@@ -530,7 +546,15 @@ class _AddProductsPageState extends State<AddProductsPage> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('Selected items', style: AppTextStyles.cardSubtitle),
+            Expanded(
+              child: Text(
+                'Selected items',
+                style: AppTextStyles.cardSubtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: 8),
             Text(
               '$selectedCount items',
               style: AppTextStyles.cardTitle.copyWith(fontSize: 14),
@@ -592,17 +616,45 @@ class _AddProductsPageState extends State<AddProductsPage> {
   }
 
   List<QuickBillCategorySection> get _activeSections {
+    final extraBundle = _customCatalogBundle;
     if (_isCustomCategory) {
-      final bundle = _customCatalogBundle;
-      if (bundle == null || bundle.categories.isEmpty) {
+      if (extraBundle == null || extraBundle.categories.isEmpty) {
         return const [];
       }
-      return CatalogCategoriesDataSource.bundleToSections(bundle);
+      return CatalogCategoriesDataSource.bundleToSections(extraBundle);
     }
-    return QuickBillCategoriesData.getSectionsForCategory(
+
+    final curated = QuickBillCategoriesData.getSectionsForCategory(
       _activeCategory,
       _activeBusinessType,
     );
+    if (extraBundle == null || extraBundle.categories.isEmpty) {
+      return curated;
+    }
+
+    final curatedTitles = curated
+        .expand((s) => s.items)
+        .map((i) => i.title.toLowerCase().trim())
+        .toSet();
+    final extraSections = CatalogCategoriesDataSource.bundleToSections(
+      extraBundle,
+    )
+        .map(
+          (sec) => QuickBillCategorySection(
+            sectionTitle: sec.sectionTitle,
+            items: sec.items
+                .where(
+                  (item) =>
+                      !curatedTitles.contains(item.title.toLowerCase().trim()),
+                )
+                .toList(growable: false),
+          ),
+        )
+        .where((sec) => sec.items.isNotEmpty)
+        .toList(growable: false);
+
+    if (extraSections.isEmpty) return curated;
+    return [...curated, ...extraSections];
   }
 
   List<QuickBillBannerItem> get _activeBanners {
@@ -1003,6 +1055,7 @@ class _AddProductsPageState extends State<AddProductsPage> {
                 isServiceOverride: isServices,
                 defaultCategoryOverride: _activeCategory,
                 onAfterChange: () {
+                  _loadCatalogData();
                   if (mounted && _searchController.text.isNotEmpty) {
                     setState(() => _searchController.clear());
                   }
@@ -1113,12 +1166,15 @@ class _AddProductsPageState extends State<AddProductsPage> {
     BuildContext context,
     QuickBillCategoryItem category,
   ) {
+    final allCards =
+        _activeSections.expand((s) => s.items).toList(growable: false);
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => CategoryProductsPage(
           category: category,
           businessType: _activeBusinessType,
           isCustomCategory: _isCustomCategory,
+          allCategoryCards: allCards,
         ),
       ),
     );
@@ -1461,47 +1517,13 @@ class _AddProductsPageState extends State<AddProductsPage> {
             ],
 
             // 3. Quick Favorites / Frequently Billed Items
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Text(
-                    isServices
-                        ? 'Popular Services'
-                        : 'Frequently Billed Items',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFF0F172A),
-                      letterSpacing: -0.3,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  '${visibleProducts.length} items',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF64748B),
-                  ),
-                ),
-              ],
+            _buildCategorizedCatalogSection(
+              context,
+              draft,
+              visibleProducts,
+              isServices,
+              gridColumns: 2,
             ),
-            const SizedBox(height: 12),
-            if (visibleProducts.isEmpty)
-              _buildEmptyProductsState(context, isServices)
-            else if (isServices)
-              _buildServiceList(context, draft, visibleProducts)
-            else
-              _buildProductGrid(
-                context,
-                draft,
-                visibleProducts,
-                2,
-              ),
           ],
           const SizedBox(height: 28),
         ],
@@ -1571,51 +1593,13 @@ class _AddProductsPageState extends State<AddProductsPage> {
                   _build4ColumnCategorySections(context),
                   const SizedBox(height: 12),
                 ],
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        isServices
-                            ? 'Popular Services'
-                            : 'Frequently Billed Items',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFF0F172A),
-                          letterSpacing: -0.3,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      '${visibleProducts.length} items',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF64748B),
-                      ),
-                    ),
-                  ],
+                _buildCategorizedCatalogSection(
+                  context,
+                  draft,
+                  visibleProducts,
+                  isServices,
+                  gridColumns: 2,
                 ),
-                const SizedBox(height: 12),
-                if (visibleProducts.isEmpty)
-                  _buildEmptyProductsState(context, isServices)
-                else if (isServices)
-                  _buildServiceList(
-                    context,
-                    draft,
-                    visibleProducts,
-                  )
-                else
-                  _buildProductGrid(
-                    context,
-                    draft,
-                    visibleProducts,
-                    2,
-                  ),
               ],
               const SizedBox(height: 32),
             ],
@@ -1742,55 +1726,12 @@ class _AddProductsPageState extends State<AddProductsPage> {
                         borderRadius: AppDimensions.borderRadiusLarge,
                         border: Border.all(color: AppColors.cardBorder),
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  isServices
-                                      ? 'Popular Services'
-                                      : 'Frequently Billed Items',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w800,
-                                    color: Color(0xFF0F172A),
-                                    letterSpacing: -0.3,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                '${visibleProducts.length} items',
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: Color(0xFF64748B),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 14),
-                          if (visibleProducts.isEmpty)
-                            _buildEmptyProductsState(context, isServices)
-                          else if (isServices)
-                            _buildServiceList(
-                              context,
-                              draft,
-                              visibleProducts,
-                            )
-                          else
-                            _buildProductGrid(
-                              context,
-                              draft,
-                              visibleProducts,
-                              2,
-                            ),
-                        ],
+                      child: _buildCategorizedCatalogSection(
+                        context,
+                        draft,
+                        visibleProducts,
+                        isServices,
+                        gridColumns: 2,
                       ),
                     ),
                   ),
@@ -1799,6 +1740,149 @@ class _AddProductsPageState extends State<AddProductsPage> {
             ],
             const SizedBox(height: 32),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCategorizedCatalogSection(
+    BuildContext context,
+    QuickBillDraft draft,
+    List<ProductItem> visibleProducts,
+    bool isServices, {
+    required int gridColumns,
+  }) {
+    final categoryCounts = <String, int>{};
+    for (final product in visibleProducts) {
+      final cat = product.category.trim();
+      if (cat.isEmpty) continue;
+      categoryCounts[cat] = (categoryCounts[cat] ?? 0) + 1;
+    }
+
+    final hasSelectedCategory = _selectedCatalogCategory == 'All' ||
+        categoryCounts.keys.any(
+          (c) => c.toLowerCase() == _selectedCatalogCategory.toLowerCase(),
+        );
+    final activeCat = hasSelectedCategory ? _selectedCatalogCategory : 'All';
+
+    final displayedProducts = activeCat == 'All'
+        ? visibleProducts
+        : visibleProducts
+            .where(
+              (p) => p.category.trim().toLowerCase() == activeCat.toLowerCase(),
+            )
+            .toList(growable: false);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              child: Text(
+                isServices ? 'Popular Services' : 'Frequently Billed Items',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF0F172A),
+                  letterSpacing: -0.3,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              '${displayedProducts.length} items',
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF64748B),
+              ),
+            ),
+          ],
+        ),
+        if (categoryCounts.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          SingleChildScrollView(
+            key: const ValueKey('quick_bill_product_category_chips'),
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                _buildQuickBillCategoryChip(
+                  key: const ValueKey('quick_bill_cat_chip_all'),
+                  label: 'All Items',
+                  isSelected: activeCat == 'All',
+                  isServices: isServices,
+                  onTap: () => setState(() => _selectedCatalogCategory = 'All'),
+                ),
+                ...categoryCounts.entries.map((entry) {
+                  final isSelected =
+                      activeCat.toLowerCase() == entry.key.toLowerCase();
+                  return _buildQuickBillCategoryChip(
+                    key: ValueKey(
+                      'quick_bill_cat_chip_${entry.key.toLowerCase()}',
+                    ),
+                    label: '${entry.key} (${entry.value})',
+                    isSelected: isSelected,
+                    isServices: isServices,
+                    onTap: () =>
+                        setState(() => _selectedCatalogCategory = entry.key),
+                  );
+                }),
+              ],
+            ),
+          ),
+        ],
+        const SizedBox(height: 12),
+        if (visibleProducts.isEmpty)
+          _buildEmptyProductsState(context, isServices)
+        else if (isServices)
+          _buildServiceList(context, draft, displayedProducts)
+        else
+          _buildProductGrid(context, draft, displayedProducts, gridColumns),
+      ],
+    );
+  }
+
+  Widget _buildQuickBillCategoryChip({
+    Key? key,
+    required String label,
+    required bool isSelected,
+    required bool isServices,
+    required VoidCallback onTap,
+  }) {
+    final selectedBg =
+        isServices ? const Color(0xFFF3E8FF) : const Color(0xFFE0EDFF);
+    final selectedBorder =
+        isServices ? const Color(0xFFD8B4FE) : const Color(0xFFBFDBFE);
+    final selectedFg =
+        isServices ? const Color(0xFF6B21A8) : const Color(0xFF1D4ED8);
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: InkWell(
+        key: key,
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 140),
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
+          decoration: BoxDecoration(
+            color: isSelected ? selectedBg : const Color(0xFFF1F5F9),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: isSelected ? selectedBorder : const Color(0xFFE2E8F0),
+            ),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+              color: isSelected ? selectedFg : const Color(0xFF334155),
+            ),
+          ),
         ),
       ),
     );
@@ -2170,7 +2254,12 @@ class _AddProductsPageState extends State<AddProductsPage> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocConsumer<QuickBillBloc, QuickBillState>(
+    AccountBloc? accountBloc;
+    try {
+      accountBloc = context.read<AccountBloc>();
+    } catch (_) {}
+
+    final content = BlocConsumer<QuickBillBloc, QuickBillState>(
       listener: (context, state) {
         if (state is QuickBillLoadedState &&
             state.stockErrorMessage != null &&
@@ -2203,7 +2292,14 @@ class _AddProductsPageState extends State<AddProductsPage> {
           backgroundColor: AppColors.scaffoldBackground,
           body: SafeArea(
             child: BlocConsumer<ProductsBloc, ProductsState>(
-              listener: (context, state) {},
+              listener: (context, state) {
+                if (state is ProductsLoadedState &&
+                    _isCustomCategory &&
+                    state.allProducts.length != _lastLoadedProductCount) {
+                  _lastLoadedProductCount = state.allProducts.length;
+                  _loadCatalogData();
+                }
+              },
               builder: (context, productsState) {
                 if (productsState is! ProductsLoadedState) {
                   return const Center(
@@ -2253,6 +2349,17 @@ class _AddProductsPageState extends State<AddProductsPage> {
           ),
         );
       },
+    );
+
+    if (accountBloc == null) return content;
+    return BlocListener<AccountBloc, AccountState>(
+      listenWhen: (_, curr) => curr is AccountLoadedState,
+      listener: (context, state) {
+        if (widget.initialBusinessType == null && state is AccountLoadedState) {
+          _applyAccountPreferences(state.preferences);
+        }
+      },
+      child: content,
     );
   }
 }

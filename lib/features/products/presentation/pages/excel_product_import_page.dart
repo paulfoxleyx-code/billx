@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -14,6 +16,9 @@ import '../../../../core/widgets/responsive_bottom_bar.dart';
 import '../../../account/domain/entities/onboarding_preferences.dart';
 import '../../../account/presentation/bloc/account_bloc.dart';
 import '../../../account/presentation/bloc/account_state.dart';
+import '../../../quick_bill/data/datasources/catalog_categories_datasource.dart';
+import '../../../quick_bill/domain/entities/quick_bill_category.dart';
+import '../../data/datasources/catalog_json_loader.dart';
 import '../../data/datasources/product_import_history_store.dart';
 import '../../domain/entities/product_excel_import.dart';
 import '../../domain/entities/product_item.dart';
@@ -59,12 +64,18 @@ class ExcelProductImportPage extends StatefulWidget {
 
 class _ExcelProductImportPageState extends State<ExcelProductImportPage> {
   ParsedSpreadsheetDocument? _document;
+  Uint8List? _fileBytes;
   int _selectedSheetIndex = 0;
   Map<ProductImportField, int?> _columnMapping = const {};
   ProductImportDuplicateMode _duplicateMode = ProductImportDuplicateMode.skip;
   List<ProductItem> _existingProducts = const [];
   List<ParsedProductImportRow> _previewRows = const [];
   List<ProductImportBatch> _recentBatches = const [];
+  List<QuickBillCategoryItem> _catalogCards = const [];
+  List<String> _suggestedCategories = const [];
+  String? _selectedFallbackCategory;
+  final Map<int, String> _rowCategoryOverrides = {};
+  late final TextEditingController _customCategoryController;
   bool _isBusy = false;
   bool _showColumnMapper = false;
   bool _showInvalidRows = false;
@@ -115,6 +126,26 @@ class _ExcelProductImportPageState extends State<ExcelProductImportPage> {
     return _isService ? 'Services' : 'General';
   }
 
+  BusinessType get _businessType =>
+      _isService ? BusinessType.services : BusinessType.vendor;
+
+  bool get _isCustomBusiness {
+    try {
+      final state = context.read<AccountBloc>().state;
+      if (state is AccountLoadedState) {
+        return state.preferences.isCustomCategory ||
+            !CatalogCategoriesDataSource.isCuratedBusinessCategory(
+              _defaultCategory,
+              _businessType,
+            );
+      }
+    } catch (_) {}
+    return !CatalogCategoriesDataSource.isCuratedBusinessCategory(
+      _defaultCategory,
+      _businessType,
+    );
+  }
+
   ParsedSpreadsheetSheet? get _activeSheet {
     final doc = _document;
     if (doc == null || doc.sheets.isEmpty) return null;
@@ -127,7 +158,14 @@ class _ExcelProductImportPageState extends State<ExcelProductImportPage> {
   @override
   void initState() {
     super.initState();
+    _customCategoryController = TextEditingController();
     _loadInitialContext();
+  }
+
+  @override
+  void dispose() {
+    _customCategoryController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadInitialContext() async {
@@ -137,11 +175,115 @@ class _ExcelProductImportPageState extends State<ExcelProductImportPage> {
         _historyStore.getBatches(),
       ]);
       if (!mounted) return;
+      final existing = results[0] as List<ProductItem>;
       setState(() {
-        _existingProducts = results[0] as List<ProductItem>;
+        _existingProducts = existing;
         _recentBatches = results[1] as List<ProductImportBatch>;
       });
+      await _refreshSuggestedCategories(existingOverride: existing);
     } catch (_) {}
+  }
+
+  Future<List<QuickBillCategoryItem>> _resolveCatalogCards() async {
+    final cards = <QuickBillCategoryItem>[];
+    final seenLower = <String>{};
+    void addAll(List<QuickBillCategoryItem> list) {
+      for (final c in list) {
+        final key = c.title.toLowerCase().trim();
+        if (key.isEmpty || !seenLower.add(key)) continue;
+        cards.add(c);
+      }
+    }
+
+    try {
+      final catDs = InjectionContainer.catalogCategoriesDataSource;
+      if (!catDs.isLoaded) {
+        await catDs.ensureLoaded();
+      }
+      final curated = catDs.getCuratedBundle(_defaultCategory, _businessType);
+      if (curated != null) {
+        final sections = CatalogCategoriesDataSource.bundleToSections(curated);
+        addAll(sections.expand((s) => s.items).toList());
+      } else if (!_isCustomBusiness) {
+        final fallbackSections = QuickBillCategoriesData.getSectionsForCategory(
+          _defaultCategory,
+          _businessType,
+        );
+        addAll(fallbackSections.expand((s) => s.items).toList());
+      }
+      final custom = await catDs.getCustomBundle(
+        businessType: _businessType,
+        businessCategory: _defaultCategory,
+      );
+      if (custom != null) {
+        final customSections =
+            CatalogCategoriesDataSource.bundleToSections(custom);
+        addAll(customSections.expand((s) => s.items).toList());
+      }
+    } catch (_) {}
+    return List.unmodifiable(cards);
+  }
+
+  Future<void> _refreshSuggestedCategories({
+    List<ProductItem>? existingOverride,
+    ParsedSpreadsheetSheet? sheetOverride,
+    Map<ProductImportField, int?>? mappingOverride,
+    List<QuickBillCategoryItem>? cardsOverride,
+  }) async {
+    final suggestions = <String>[];
+    final seenLower = <String>{};
+    void addSuggestion(String raw) {
+      final clean = raw.trim();
+      if (clean.isEmpty) return;
+      final lower = clean.toLowerCase();
+      if (lower == 'all' || lower == 'general' || lower == 'other') return;
+      if (seenLower.add(lower)) {
+        suggestions.add(clean);
+      }
+    }
+
+    if ((_selectedFallbackCategory ?? '').trim().isNotEmpty) {
+      addSuggestion(_selectedFallbackCategory!);
+    }
+
+    final resolvedCards = cardsOverride ?? await _resolveCatalogCards();
+    for (final card in resolvedCards) {
+      addSuggestion(card.title);
+    }
+
+    try {
+      final pattern = await CatalogJsonLoader.getPatternFor(
+        businessType: _businessType,
+        category: _defaultCategory,
+      );
+      for (final sub in pattern.subcategories) {
+        addSuggestion(sub);
+      }
+    } catch (_) {}
+
+    for (final item in (existingOverride ?? _existingProducts)) {
+      if (item.isService == _isService) {
+        addSuggestion(item.category);
+      }
+    }
+
+    final activeSheet = sheetOverride ?? _activeSheet;
+    final mapping = mappingOverride ?? _columnMapping;
+    final catCol = mapping[ProductImportField.category];
+    if (activeSheet != null && catCol != null && catCol >= 0) {
+      for (final row in activeSheet.dataRows) {
+        if (catCol < row.cells.length && row.cells[catCol] != null) {
+          addSuggestion(row.cells[catCol].toString());
+        }
+      }
+    }
+
+    if (mounted) {
+      setState(() {
+        _catalogCards = resolvedCards;
+        _suggestedCategories = List.unmodifiable(suggestions.take(20));
+      });
+    }
   }
 
   Future<void> _pickFile({bool forceAny = false}) async {
@@ -164,11 +306,15 @@ class _ExcelProductImportPageState extends State<ExcelProductImportPage> {
         bytes: picked.bytes,
       );
       final existing = await _productsRepo.getProducts();
+      final catalogCards = await _resolveCatalogCards();
       if (!mounted) return;
 
       final firstSheet = doc.sheets.first;
       final autoMapping =
           ProductSpreadsheetParser.autoDetectMappings(firstSheet.headers);
+      _rowCategoryOverrides.clear();
+      _selectedFallbackCategory = null;
+      _customCategoryController.clear();
       final preview = ProductSpreadsheetParser.buildPreviewRows(
         sheet: firstSheet,
         columnMapping: autoMapping,
@@ -177,6 +323,10 @@ class _ExcelProductImportPageState extends State<ExcelProductImportPage> {
         defaultCategory: _defaultCategory,
         isService: _isService,
         defaultGstRate: widget.defaultGstRate,
+        requireCategory: true,
+        fallbackCategory: _selectedFallbackCategory,
+        rowCategoryOverrides: _rowCategoryOverrides,
+        catalogCategoryCards: catalogCards,
       );
 
       final missingRequired = autoMapping[ProductImportField.name] == null ||
@@ -184,14 +334,22 @@ class _ExcelProductImportPageState extends State<ExcelProductImportPage> {
 
       setState(() {
         _document = doc;
+        _fileBytes = picked.bytes;
         _selectedSheetIndex = 0;
         _existingProducts = existing;
+        _catalogCards = catalogCards;
         _columnMapping = autoMapping;
         _previewRows = preview;
         _showColumnMapper = missingRequired;
         _showInvalidRows = false;
         _isBusy = false;
       });
+      await _refreshSuggestedCategories(
+        existingOverride: existing,
+        sheetOverride: firstSheet,
+        mappingOverride: autoMapping,
+        cardsOverride: catalogCards,
+      );
     } on BackupFilePickerException catch (e) {
       if (!mounted) return;
       setState(() {
@@ -224,6 +382,10 @@ class _ExcelProductImportPageState extends State<ExcelProductImportPage> {
       defaultCategory: _defaultCategory,
       isService: _isService,
       defaultGstRate: widget.defaultGstRate,
+      requireCategory: true,
+      fallbackCategory: _selectedFallbackCategory,
+      rowCategoryOverrides: _rowCategoryOverrides,
+      catalogCategoryCards: _catalogCards,
     );
     setState(() {
       _previewRows = preview;
@@ -235,6 +397,7 @@ class _ExcelProductImportPageState extends State<ExcelProductImportPage> {
     if (doc == null || index < 0 || index >= doc.sheets.length) return;
     final sheet = doc.sheets[index];
     final mapping = ProductSpreadsheetParser.autoDetectMappings(sheet.headers);
+    _rowCategoryOverrides.clear();
     setState(() {
       _selectedSheetIndex = index;
       _columnMapping = mapping;
@@ -242,6 +405,95 @@ class _ExcelProductImportPageState extends State<ExcelProductImportPage> {
           mapping[ProductImportField.price] == null;
     });
     _rebuildPreview();
+    _refreshSuggestedCategories(sheetOverride: sheet, mappingOverride: mapping);
+  }
+
+  void _applyFallbackCategory(String rawCategory) {
+    final clean = rawCategory.trim();
+    if (clean.isEmpty) return;
+    _selectedFallbackCategory = clean;
+    _customCategoryController.text = clean;
+    _rebuildPreview();
+    _refreshSuggestedCategories();
+  }
+
+  Future<void> _showRowCategoryPickerDialog(ParsedProductImportRow row) async {
+    final controller = TextEditingController(
+      text: row.hasExplicitCategory ? row.category : '',
+    );
+    final chosen = await showDialog<String>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        key: ValueKey('excel_row_category_dialog_${row.rowNumber}'),
+        title: Text(
+          row.name.isNotEmpty
+              ? 'Category for "${row.name}"'
+              : 'Assign Row Category',
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TextField(
+                controller: controller,
+                autofocus: true,
+                textCapitalization: TextCapitalization.words,
+                decoration: InputDecoration(
+                  labelText: 'Category name',
+                  hintText: 'e.g. Skincare, Beverages',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                onSubmitted: (val) => Navigator.of(dialogCtx).pop(val.trim()),
+              ),
+              if (_suggestedCategories.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text(
+                  'Quick suggestions',
+                  style: AppTextStyles.cardSubtitle.copyWith(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: _suggestedCategories.map((cat) {
+                    return ActionChip(
+                      label: Text(cat),
+                      onPressed: () => Navigator.of(dialogCtx).pop(cat),
+                    );
+                  }).toList(),
+                ),
+              ],
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () =>
+                Navigator.of(dialogCtx).pop(controller.text.trim()),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primaryBlue,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Apply'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (chosen == null || chosen.trim().isEmpty || !mounted) return;
+    _rowCategoryOverrides[row.rowNumber] = chosen.trim();
+    _rebuildPreview();
+    await _refreshSuggestedCategories();
   }
 
   Future<void> _downloadSampleTemplate() async {
@@ -303,7 +555,33 @@ class _ExcelProductImportPageState extends State<ExcelProductImportPage> {
         sheetName: sheet.name,
         rows: _previewRows,
         isService: _isService,
+        fileBytes: _fileBytes,
       );
+      if (result.totalImported > 0) {
+        final importedPairs = _previewRows
+            .where(
+              (r) =>
+                  r.action == ProductImportRowAction.add ||
+                  r.action == ProductImportRowAction.update,
+            )
+            .map((r) => (category: r.category, subCategory: r.subCategory))
+            .where((pair) {
+              if (_isCustomBusiness) return true;
+              final lower = pair.category.toLowerCase().trim();
+              return !_catalogCards.any(
+                (card) => card.title.toLowerCase().trim() == lower,
+              );
+            })
+            .toList(growable: false);
+        if (importedPairs.isNotEmpty) {
+          await InjectionContainer.catalogCategoriesDataSource
+              .mergeImportedProductCategories(
+            businessType: _businessType,
+            businessCategory: _defaultCategory,
+            items: importedPairs,
+          );
+        }
+      }
       if (!mounted) return;
       Navigator.of(context).pop(result);
     } catch (e) {
@@ -471,7 +749,7 @@ class _ExcelProductImportPageState extends State<ExcelProductImportPage> {
               ),
               const SizedBox(height: 14),
               Text(
-                'Already have your $itemLower in an Excel sheet? Upload it once and BillX will auto-detect your columns, preview every row, skip duplicates, and add them directly to your catalogue.',
+                'Already have your $itemLower in an Excel sheet? Upload it once—BillX saves the file in the app\'s local database, ensures every item is categorized, skips duplicates, and adds them to your catalogue.',
                 style: AppTextStyles.cardSubtitle.copyWith(
                   fontSize: 13.5,
                   color: const Color(0xFF475569),
@@ -557,7 +835,7 @@ class _ExcelProductImportPageState extends State<ExcelProductImportPage> {
               ),
               const SizedBox(height: 6),
               Text(
-                'Required: Name and Selling Price. Optional: Unit, Stock/Qty, Category, GST/Tax %, MRP, Cost Price, Barcode, SKU, HSN/SAC, Low Stock Alert, Shelf Location, Description.',
+                'Required: Name, Selling Price, and Category (if your file has no Category column, pick or enter one on the preview screen). Optional: Unit, Stock/Qty, Sub-category, GST/Tax %, MRP, Cost Price, Barcode, SKU, HSN/SAC, Low Stock Alert, Shelf Location, Description.',
                 style: AppTextStyles.cardSubtitle.copyWith(
                   fontSize: 13,
                   color: AppColors.textSecondary,
@@ -853,6 +1131,10 @@ class _ExcelProductImportPageState extends State<ExcelProductImportPage> {
 
         const SizedBox(height: 12),
 
+        _buildCategorizationCard(),
+
+        const SizedBox(height: 12),
+
         // Summary chips
         Wrap(
           spacing: 8,
@@ -983,6 +1265,195 @@ class _ExcelProductImportPageState extends State<ExcelProductImportPage> {
     );
   }
 
+  Widget _buildCategorizationCard() {
+    final missingCategoryRows =
+        _previewRows.where((r) => !r.hasExplicitCategory).toList();
+    final categoryCounts = <String, int>{};
+    for (final row in _previewRows) {
+      if (!row.hasExplicitCategory) continue;
+      categoryCounts[row.category] = (categoryCounts[row.category] ?? 0) + 1;
+    }
+
+    if (missingCategoryRows.isNotEmpty) {
+      return Container(
+        key: const ValueKey('excel_import_categorization_card'),
+        width: double.infinity,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFFBEB),
+          borderRadius: AppDimensions.borderRadiusLarge,
+          border: Border.all(color: const Color(0xFFFDE68A)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(
+                  Icons.category_outlined,
+                  color: Color(0xFFB45309),
+                  size: 20,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Categorize Excel Products (${missingCategoryRows.length} missing)',
+                    style: AppTextStyles.cardTitle.copyWith(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      color: const Color(0xFF92400E),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Every Excel product must belong to a category. Pick a category below to assign to uncategorized items, or tap a row badge to customize.',
+              style: AppTextStyles.cardSubtitle.copyWith(
+                fontSize: 12.5,
+                color: const Color(0xFF92400E),
+                height: 1.35,
+              ),
+            ),
+            if (_suggestedCategories.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: _suggestedCategories.map((cat) {
+                    final selected =
+                        (_selectedFallbackCategory ?? '').toLowerCase() ==
+                            cat.toLowerCase();
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        key: ValueKey('excel_suggest_cat_${cat.toLowerCase()}'),
+                        label: Text(cat),
+                        selected: selected,
+                        selectedColor: const Color(0xFFDBEAFE),
+                        onSelected: (_) => _applyFallbackCategory(cat),
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ),
+            ],
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    key: const ValueKey('excel_import_custom_category_input'),
+                    controller: _customCategoryController,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: InputDecoration(
+                      hintText: 'Or type category (e.g. Skincare, Beverages)',
+                      isDense: true,
+                      filled: true,
+                      fillColor: Colors.white,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    onSubmitted: _applyFallbackCategory,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                ElevatedButton(
+                  key: const ValueKey('excel_import_apply_category_btn'),
+                  onPressed: () =>
+                      _applyFallbackCategory(_customCategoryController.text),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primaryBlue,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  child: const Text(
+                    'Apply',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      key: const ValueKey('excel_import_categorized_summary_card'),
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF0FDF4),
+        borderRadius: AppDimensions.borderRadiusLarge,
+        border: Border.all(color: const Color(0xFFBBF7D0)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.check_circle_outline,
+                color: Color(0xFF15803D),
+                size: 19,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'All items categorized (${categoryCounts.length} ${categoryCounts.length == 1 ? 'category' : 'categories'}) · Stored in local DB',
+                  style: AppTextStyles.cardTitle.copyWith(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFF166534),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (categoryCounts.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: categoryCounts.entries
+                  .map(
+                    (e) => Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: const Color(0xFFBBF7D0)),
+                      ),
+                      child: Text(
+                        '${e.key} (${e.value})',
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF166534),
+                        ),
+                      ),
+                    ),
+                  )
+                  .toList(),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   Widget _buildPreviewRowCard(ParsedProductImportRow row) {
     final (badgeText, badgeBg, badgeFg) = switch (row.action) {
       ProductImportRowAction.add => (
@@ -1055,13 +1526,73 @@ class _ExcelProductImportPageState extends State<ExcelProductImportPage> {
                   [
                     if (row.price != null) 'Price: ${row.price!.toStringAsFixed(2)}',
                     if (!_isService) 'Stock: ${row.stockQuantity} ${row.unit}',
-                    row.category,
+                    if (row.subCategory != null) row.subCategory!,
                     'Tax ${row.gstRate}%',
                     if (row.barcode != null) 'Barcode: ${row.barcode}',
                   ].join(' · '),
                   style: AppTextStyles.cardSubtitle.copyWith(
                     fontSize: 12,
                     color: AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                InkWell(
+                  key: ValueKey('excel_row_category_btn_${row.rowNumber}'),
+                  onTap: () => _showRowCategoryPickerDialog(row),
+                  borderRadius: BorderRadius.circular(999),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: row.hasExplicitCategory
+                          ? const Color(0xFFEFF6FF)
+                          : const Color(0xFFFEF2F2),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: row.hasExplicitCategory
+                            ? const Color(0xFFBFDBFE)
+                            : const Color(0xFFFCA5A5),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.category_outlined,
+                          size: 12,
+                          color: row.hasExplicitCategory
+                              ? AppColors.primaryBlue
+                              : const Color(0xFFDC2626),
+                        ),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            row.hasExplicitCategory
+                                ? row.category
+                                : 'Assign category',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: row.hasExplicitCategory
+                                  ? AppColors.primaryBlue
+                                  : const Color(0xFFDC2626),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 3),
+                        Icon(
+                          Icons.edit_outlined,
+                          size: 11,
+                          color: row.hasExplicitCategory
+                              ? AppColors.primaryBlue
+                              : const Color(0xFFDC2626),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 if (row.errors.isNotEmpty) ...[

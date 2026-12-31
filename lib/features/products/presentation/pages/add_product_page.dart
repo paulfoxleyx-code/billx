@@ -30,6 +30,9 @@ import '../../domain/entities/product_item.dart';
 import '../widgets/retail_inventory_fields_section.dart';
 import '../../../cosmetics/domain/entities/cosmetics_metadata.dart';
 import '../../../cosmetics/presentation/widgets/cosmetics_product_fields_section.dart';
+import '../../../business_operations/domain/entities/business_domain_models.dart';
+import '../../../business_operations/domain/entities/business_vertical_catalog.dart';
+import '../../../business_operations/presentation/widgets/vertical_item_fields_section.dart';
 import '../../domain/services/barcode_payload_parser.dart';
 import '../../domain/services/barcode_validator.dart';
 import '../bloc/products_bloc.dart';
@@ -85,6 +88,8 @@ class _AddProductPageState extends State<AddProductPage> {
   late final TextEditingController _cosmeticsSkinTypeController;
   late final TextEditingController _cosmeticsSupplierController;
   String _cosmeticsPao = '';
+  final Map<String, String> _verticalAttributes = {};
+  int _verticalSyncRevision = 0;
 
   late final FocusNode _nameFocusNode;
   late final FocusNode _unitFocusNode;
@@ -984,6 +989,13 @@ class _AddProductPageState extends State<AddProductPage> {
                 businessType: effectiveType,
                 category: pattern.categoryName,
               ));
+      final verticalSpec = BusinessVerticalCatalog.resolve(
+        businessType: pattern.isService ? BusinessType.services : effectiveType,
+        category: prefs.businessCategory.trim().isNotEmpty
+            ? prefs.businessCategory
+            : pattern.categoryName,
+        isCustomCategory: prefs.isCustomCategory,
+      );
       if (isCosmetics) {
         final cosmeticsMeta = CosmeticsProductMeta(
           productId: product.id,
@@ -998,6 +1010,23 @@ class _AddProductPageState extends State<AddProductPage> {
         if (cosmeticsMeta.hasAnyAttribute) {
           await InjectionContainer.cosmeticsMetadataStore.saveProductMeta(
             cosmeticsMeta,
+          );
+        }
+      } else if (!verticalSpec.usesSpecializedCosmeticsModule &&
+          verticalSpec.itemFields.isNotEmpty) {
+        final cleanAttrs = <String, String>{};
+        for (final entry in _verticalAttributes.entries) {
+          final v = entry.value.trim();
+          if (v.isNotEmpty) cleanAttrs[entry.key] = v;
+        }
+        if (cleanAttrs.isNotEmpty) {
+          await InjectionContainer.businessOperationsStore.saveProductSpecs(
+            VerticalProductSpecs(
+              productId: product.id,
+              verticalKey: verticalSpec.key,
+              attributes: cleanAttrs,
+              updatedAt: DateTime.now(),
+            ),
           );
         }
       }
@@ -1055,9 +1084,11 @@ class _AddProductPageState extends State<AddProductPage> {
         _cosmeticsPackSizeController.clear();
         _cosmeticsSkinTypeController.clear();
         _cosmeticsSupplierController.clear();
+        _verticalAttributes.clear();
         setState(() {
           _initialExpiryDate = null;
           _cosmeticsPao = '';
+          _verticalSyncRevision++;
           _selectedImagePath = null;
           _errorMessage = null;
           _barcodeError = null;
@@ -1639,19 +1670,45 @@ class _AddProductPageState extends State<AddProductPage> {
                             businessType: effectiveType,
                             category: pattern.categoryName,
                           ));
-                  if (!isCosmetics) return const SizedBox.shrink();
+                  if (isCosmetics) {
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: CosmeticsProductFieldsSection(
+                        brandController: _cosmeticsBrandController,
+                        shadeNameController: _cosmeticsShadeController,
+                        shadeHexController: _cosmeticsShadeHexController,
+                        packSizeController: _cosmeticsPackSizeController,
+                        skinOrHairTypeController: _cosmeticsSkinTypeController,
+                        supplierController: _cosmeticsSupplierController,
+                        selectedPaoMonths: _cosmeticsPao,
+                        onPaoSelected: (pao) =>
+                            setState(() => _cosmeticsPao = pao),
+                        onChanged: () => setState(() {}),
+                      ),
+                    );
+                  }
+                  final verticalSpec = BusinessVerticalCatalog.resolve(
+                    businessType: pattern.isService
+                        ? BusinessType.services
+                        : effectiveType,
+                    category: prefs.businessCategory.trim().isNotEmpty
+                        ? prefs.businessCategory
+                        : pattern.categoryName,
+                    isCustomCategory: prefs.isCustomCategory,
+                  );
+                  if (verticalSpec.usesSpecializedCosmeticsModule ||
+                      verticalSpec.itemFields.isEmpty) {
+                    return const SizedBox.shrink();
+                  }
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 16),
-                    child: CosmeticsProductFieldsSection(
-                      brandController: _cosmeticsBrandController,
-                      shadeNameController: _cosmeticsShadeController,
-                      shadeHexController: _cosmeticsShadeHexController,
-                      packSizeController: _cosmeticsPackSizeController,
-                      skinOrHairTypeController: _cosmeticsSkinTypeController,
-                      supplierController: _cosmeticsSupplierController,
-                      selectedPaoMonths: _cosmeticsPao,
-                      onPaoSelected: (pao) => setState(() => _cosmeticsPao = pao),
-                      onChanged: () => setState(() {}),
+                    child: VerticalItemFieldsSection(
+                      spec: verticalSpec,
+                      values: _verticalAttributes,
+                      syncRevision: _verticalSyncRevision,
+                      onChanged: (key, val) {
+                        setState(() => _verticalAttributes[key] = val);
+                      },
                     ),
                   );
                 },

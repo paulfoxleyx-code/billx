@@ -9,6 +9,9 @@ import '../../../../core/responsive/screen_size.dart';
 import '../../../../core/widgets/common_app_bar.dart';
 import '../../../../core/widgets/responsive_bottom_bar.dart';
 import '../../../cosmetics/domain/entities/cosmetics_metadata.dart';
+import '../../../business_operations/domain/entities/business_vertical_catalog.dart';
+import '../../../business_operations/presentation/widgets/vertical_party_profile_section.dart';
+import '../../../account/presentation/utils/inventory_capabilities_helper.dart';
 import '../../domain/entities/party_item.dart';
 import 'edit_party_page.dart';
 
@@ -126,6 +129,24 @@ class _PartyDetailsPageState extends State<PartyDetailsPage> {
           _detailRow('Total billed', widget.totalBilled != null ? _formatCurrency(widget.totalBilled!) : '₹0'),
           _detailRow('Total received', widget.totalReceived != null ? _formatCurrency(widget.totalReceived!) : '₹0'),
           _buildCosmeticsProfileSection(context),
+          Builder(
+            builder: (ctx) {
+              final prefs = tryReadOnboardingPreferences(ctx, listen: true);
+              if (prefs == null ||
+                  CosmeticsFeatureGate.isActiveForContext(ctx, listen: true)) {
+                return const SizedBox.shrink();
+              }
+              final spec = BusinessVerticalCatalog.resolve(
+                businessType: prefs.businessType,
+                category: prefs.businessCategory,
+                isCustomCategory: prefs.isCustomCategory,
+              );
+              return VerticalPartyProfileSection(
+                partyId: widget.party.id,
+                spec: spec,
+              );
+            },
+          ),
           const SizedBox(height: 8),
           Text('Transactions', style: AppTextStyles.sectionHeaderTitle.copyWith(fontSize: 17)),
           const SizedBox(height: 16),

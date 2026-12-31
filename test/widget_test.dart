@@ -12,13 +12,26 @@ void main() {
     );
   });
 
-  testWidgets('BillXApp loads and renders dashboard smoke test', (WidgetTester tester) async {
+  testWidgets('BillXApp loads on Create Bill first and Dashboard tab opens last index', (WidgetTester tester) async {
     await tester.pumpWidget(const BillXApp());
     // Advance time for async mock data
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
 
-    // Verify store title is displayed
+    // First screen is Create Bill (Add Products)
+    expect(find.text('Add Products'), findsOneWidget);
+    expect(find.text('Create Bill'), findsOneWidget);
+    expect(find.text('Billing'), findsOneWidget);
+    expect(find.text('Products'), findsOneWidget);
+    expect(find.text('Parties'), findsOneWidget);
+    expect(find.text('Dashboard'), findsOneWidget);
+
+    // Navigate to Dashboard (last index)
+    await tester.tap(find.text('Dashboard'));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+
+    // Verify store title is displayed on Dashboard
     expect(find.text('Ananya Stores'), findsOneWidget);
     expect(find.text('Total sales this month'), findsOneWidget);
     expect(find.text('New Sale'), findsOneWidget);
@@ -31,6 +44,10 @@ void main() {
   testWidgets('Tapping Language card on dashboard navigates to LanguageRegionPage and back',
       (WidgetTester tester) async {
     await tester.pumpWidget(const BillXApp());
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Dashboard'));
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
 

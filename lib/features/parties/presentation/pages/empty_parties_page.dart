@@ -255,19 +255,19 @@ class EmptyPartiesPage extends StatelessWidget {
         child: Row(
           children: [
             Expanded(
-              child: _buildNavItem(icon: Icons.home_outlined, label: 'Home', isSelected: false),
+              child: _buildNavItem(icon: Icons.add_circle_outline, label: 'Create Bill', isSelected: false),
             ),
             Expanded(
               child: _buildNavItem(icon: Icons.receipt_outlined, label: 'Billing', isSelected: false),
-            ),
-            Expanded(
-              child: _buildCenterAddButton(context),
             ),
             Expanded(
               child: _buildNavItem(icon: Icons.inventory_2_outlined, label: 'Products', isSelected: false),
             ),
             Expanded(
               child: _buildNavItem(icon: Icons.people_outline, label: 'Parties', isSelected: true),
+            ),
+            Expanded(
+              child: _buildNavItem(icon: Icons.dashboard_outlined, label: 'Dashboard', isSelected: false),
             ),
           ],
         ),
@@ -304,32 +304,6 @@ class EmptyPartiesPage extends StatelessWidget {
             fontSize: 12,
             fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
             color: isSelected ? const Color(0xFF0F3E99) : const Color(0xFF64748B),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildCenterAddButton(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 44,
-          height: 44,
-          decoration: const BoxDecoration(
-            color: AppColors.actionAmber,
-            shape: BoxShape.circle,
-          ),
-          child: const Icon(Icons.add, color: Colors.white, size: 28),
-        ),
-        const SizedBox(height: 4),
-        const Text(
-          'Create Bill',
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w500,
-            color: Color(0xFF64748B),
           ),
         ),
       ],

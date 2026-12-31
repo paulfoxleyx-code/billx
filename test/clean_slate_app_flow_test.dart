@@ -29,6 +29,15 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
 
+    // First screen is Create Bill (Add Products)
+    expect(find.text('Add Products'), findsOneWidget);
+    expect(find.text('Dashboard'), findsOneWidget);
+
+    // Switch to Dashboard (last index)
+    await tester.tap(find.text('Dashboard'));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+
     // Verify Total sales this month is ₹0 for a new user
     expect(find.text('Total sales this month'), findsOneWidget);
     expect(find.text('₹0'), findsWidgets);

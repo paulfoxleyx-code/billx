@@ -62,9 +62,17 @@ class ExcelBackupSchema {
     'data',
   ];
 
-  /// Tables explicitly excluded from Excel backups (empty today; future
-  /// ephemeral/local-only Drift tables must be added here deliberately).
-  static const Set<String> excludedSqlTableNames = <String>{};
+  /// Tables explicitly excluded from `.xlsx` tabular backups:
+  /// - `uploaded_excel_files` stores raw binary `.xlsx`/`.csv` upload blobs
+  ///   locally in SQLite (already backed up by full SQLite `.zip` snapshots).
+  /// - `business_settings_records` & `business_domain_records` hold local JSON
+  ///   business preferences, industry settings, and vertical records (already
+  ///   preserved in full SQLite `.zip` snapshots).
+  static const Set<String> excludedSqlTableNames = <String>{
+    'uploaded_excel_files',
+    'business_settings_records',
+    'business_domain_records',
+  };
 
   /// Local primary key (`id`) and raw integer-FK columns intentionally replaced
   /// by `uuid` and `*Uuid` columns in Excel sheets.

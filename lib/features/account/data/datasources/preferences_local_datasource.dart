@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../../core/database/app_database.dart';
 import '../../domain/entities/onboarding_preferences.dart';
 import '../models/barcode_settings_model.dart';
 
@@ -190,7 +191,14 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
   static const String _keyUpiDetails = 'billx_account_upi_details';
   static const String _keyAcceptedPayments = 'billx_account_accepted_payments';
 
+  static const String _sqlKeyOnboardingPrefs = 'onboarding_preferences_v1';
+  static const String _sqlKeyOnboardingStep = 'onboarding_step_v1';
+  static const String _sqlKeyBankDetails = 'bank_details_v1';
+  static const String _sqlKeyUpiDetails = 'upi_details_v1';
+  static const String _sqlKeyAcceptedPayments = 'accepted_payments_v1';
+
   final SharedPreferences? _prefs;
+  final AppDatabase? _database;
   OnboardingPreferences _memoryCache = const OnboardingPreferences();
   bool _memoryHasSeenWelcome = false;
   OnboardingStep? _memoryOnboardingStep;
@@ -204,7 +212,7 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
     'card': false,
   };
 
-  PreferencesLocalDataSourceImpl([this._prefs]);
+  PreferencesLocalDataSourceImpl([this._prefs, this._database]);
 
   Future<SharedPreferences?> _getPrefs() async {
     if (_prefs != null) return _prefs;
@@ -215,10 +223,183 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
     }
   }
 
+  static Map<String, dynamic> _preferencesToJson(OnboardingPreferences p) {
+    final bs = p.barcodeSettings;
+    return {
+      'billingType': p.billingType.name,
+      'businessType': p.businessType.name,
+      'businessCategory': p.businessCategory,
+      'isCustomCategory': p.isCustomCategory,
+      'isOnboardingCompleted': p.isOnboardingCompleted,
+      'paperSize': p.paperSize,
+      'printerInterface': p.printerInterface,
+      'printGstBreakdown': p.printGstBreakdown,
+      'printQrCode': p.printQrCode,
+      'receiptFooter': p.receiptFooter,
+      'printCopies': p.printCopies,
+      'country': p.country,
+      'state': p.state,
+      'city': p.city,
+      'taxRegistration': p.taxRegistration,
+      'taxId': p.taxId,
+      'invoiceLayout': p.invoiceLayout,
+      'thermalLayout': p.thermalLayout,
+      'hasSeenFormatSetupPopup': p.hasSeenFormatSetupPopup,
+      'enableAiVisionAssistant': p.enableAiVisionAssistant,
+      'logoShowOnInvoice': p.logoShowOnInvoice,
+      'logoShowOnThermal': p.logoShowOnThermal,
+      'logoPath': p.logoPath,
+      'printPhoneOnInvoice': p.printPhoneOnInvoice,
+      'printEmailOnInvoice': p.printEmailOnInvoice,
+      'printAddressOnInvoice': p.printAddressOnInvoice,
+      'taxPricingMode': p.taxPricingMode,
+      'customTaxRate': p.customTaxRate,
+      'language': p.language,
+      'lowStockAlertsEnabled': p.lowStockAlertsEnabled,
+      'expiryAlertsEnabled': p.expiryAlertsEnabled,
+      'inventoryCapabilities': p.inventoryCapabilities?.toJson(),
+      'inventoryCapabilitiesCustomized': p.inventoryCapabilitiesCustomized,
+      'barcodeSettings': {
+        'enabled': bs.enabled,
+        'defaultType': bs.defaultType.storageKey,
+        'autoGenerateOnNewProduct': bs.autoGenerateOnNewProduct,
+        'code128Prefix': bs.code128Prefix,
+        'labelSize': bs.labelSize.name,
+        'customWidthMm': bs.customWidthMm,
+        'customHeightMm': bs.customHeightMm,
+        'showName': bs.showName,
+        'showPrice': bs.showPrice,
+        'showCodeText': bs.showCodeText,
+        'showBusinessName': bs.showBusinessName,
+        'defaultCopies': bs.defaultCopies,
+      },
+    };
+  }
+
+  static OnboardingPreferences _preferencesFromJson(
+    Map<String, dynamic> json,
+  ) {
+    BillingType billingType = BillingType.both;
+    final billingStr = json['billingType'] as String?;
+    if (billingStr == 'invoice') {
+      billingType = BillingType.invoice;
+    } else if (billingStr == 'thermal') {
+      billingType = BillingType.thermal;
+    }
+
+    BusinessType businessType = BusinessType.vendor;
+    final bizStr = json['businessType'] as String?;
+    if (bizStr == 'services') {
+      businessType = BusinessType.services;
+    } else if (bizStr == 'both') {
+      businessType = BusinessType.both;
+    }
+
+    final category =
+        (json['businessCategory'] as String?) ?? 'Grocery & Supermarket';
+    var isCustom = (json['isCustomCategory'] as bool?) ?? false;
+    if (isCustom &&
+        businessType != BusinessType.services &&
+        category.toLowerCase().trim() == 'cosmetics & beauty store') {
+      isCustom = false;
+    }
+
+    InventoryCapabilities? inventoryCapabilities;
+    final rawCaps = json['inventoryCapabilities'];
+    if (rawCaps is Map<String, dynamic>) {
+      inventoryCapabilities = InventoryCapabilities.fromJson(
+        rawCaps,
+        fallback: InventoryCapabilities.minimalFor(
+          businessType: businessType,
+          category: category,
+        ),
+      );
+    }
+
+    final bsMap = json['barcodeSettings'] as Map<String, dynamic>? ?? const {};
+    final barcodeSettings = BarcodeSettings(
+      enabled: (bsMap['enabled'] as bool?) ?? false,
+      defaultType: BarcodeType.fromStorage(bsMap['defaultType'] as String?),
+      autoGenerateOnNewProduct:
+          (bsMap['autoGenerateOnNewProduct'] as bool?) ?? true,
+      code128Prefix: BarcodeSettings.sanitizePrefix(
+        (bsMap['code128Prefix'] as String?) ?? 'BX',
+      ),
+      labelSize: BarcodeLabelSize.fromStorage(bsMap['labelSize'] as String?),
+      customWidthMm: (bsMap['customWidthMm'] as num?)?.toDouble() ?? 50.0,
+      customHeightMm: (bsMap['customHeightMm'] as num?)?.toDouble() ?? 30.0,
+      showName: (bsMap['showName'] as bool?) ?? true,
+      showPrice: (bsMap['showPrice'] as bool?) ?? true,
+      showCodeText: (bsMap['showCodeText'] as bool?) ?? true,
+      showBusinessName: (bsMap['showBusinessName'] as bool?) ?? false,
+      defaultCopies: BarcodeSettings.sanitizeCopies(
+        (bsMap['defaultCopies'] as num?)?.toInt() ?? 1,
+      ),
+    );
+
+    final rawLang = (json['language'] as String?)?.trim();
+    return OnboardingPreferences(
+      billingType: billingType,
+      businessType: businessType,
+      businessCategory: category,
+      isCustomCategory: isCustom,
+      isOnboardingCompleted: (json['isOnboardingCompleted'] as bool?) ?? false,
+      paperSize: (json['paperSize'] as String?) ?? '80mm',
+      printerInterface: (json['printerInterface'] as String?) ?? 'bluetooth',
+      printGstBreakdown: (json['printGstBreakdown'] as bool?) ?? true,
+      printQrCode: (json['printQrCode'] as bool?) ?? true,
+      receiptFooter: (json['receiptFooter'] as String?) ??
+          'Thank you for your business! Visit again.',
+      printCopies: (json['printCopies'] as num?)?.toInt() ?? 1,
+      country: (json['country'] as String?) ?? 'India',
+      state: (json['state'] as String?) ?? '',
+      city: (json['city'] as String?) ?? '',
+      taxRegistration: (json['taxRegistration'] as String?) ?? 'Registered',
+      taxId: (json['taxId'] as String?) ?? '',
+      invoiceLayout: (json['invoiceLayout'] as String?) ?? 'Classic',
+      thermalLayout: (json['thermalLayout'] as String?) ?? 'Standard',
+      hasSeenFormatSetupPopup:
+          (json['hasSeenFormatSetupPopup'] as bool?) ?? false,
+      enableAiVisionAssistant:
+          (json['enableAiVisionAssistant'] as bool?) ?? true,
+      logoShowOnInvoice: (json['logoShowOnInvoice'] as bool?) ?? true,
+      logoShowOnThermal: (json['logoShowOnThermal'] as bool?) ?? true,
+      logoPath: json['logoPath'] as String?,
+      printPhoneOnInvoice: (json['printPhoneOnInvoice'] as bool?) ?? true,
+      printEmailOnInvoice: (json['printEmailOnInvoice'] as bool?) ?? true,
+      printAddressOnInvoice: (json['printAddressOnInvoice'] as bool?) ?? true,
+      barcodeSettings: barcodeSettings,
+      taxPricingMode: (json['taxPricingMode'] as String?) ?? 'exclusive',
+      customTaxRate: (json['customTaxRate'] as num?)?.toDouble(),
+      language:
+          (rawLang != null && rawLang.isNotEmpty) ? rawLang : 'English',
+      lowStockAlertsEnabled: (json['lowStockAlertsEnabled'] as bool?) ?? true,
+      expiryAlertsEnabled: (json['expiryAlertsEnabled'] as bool?) ?? true,
+      inventoryCapabilities: inventoryCapabilities,
+      inventoryCapabilitiesCustomized:
+          (json['inventoryCapabilitiesCustomized'] as bool?) ?? false,
+    );
+  }
+
   @override
   Future<OnboardingPreferences> getPreferences() async {
+    final db = _database;
+    if (db != null) {
+      try {
+        final rawSql = await db.getBusinessSettingJson(_sqlKeyOnboardingPrefs);
+        if (rawSql != null && rawSql.trim().isNotEmpty) {
+          final decoded = jsonDecode(rawSql) as Map<String, dynamic>;
+          _memoryCache = _preferencesFromJson(decoded);
+          return _memoryCache;
+        }
+      } catch (_) {}
+    }
+
     final prefs = await _getPrefs();
     if (prefs == null) {
+      if (db != null && _memoryCache != const OnboardingPreferences()) {
+        await _persistPrefsToSql(db, _memoryCache);
+      }
       return _memoryCache;
     }
 
@@ -338,12 +519,32 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
       inventoryCapabilitiesCustomized: inventoryCapabilitiesCustomized,
     );
 
+    if (db != null) {
+      await _persistPrefsToSql(db, _memoryCache);
+    }
+
     return _memoryCache;
+  }
+
+  Future<void> _persistPrefsToSql(
+    AppDatabase db,
+    OnboardingPreferences preferences,
+  ) async {
+    try {
+      await db.upsertBusinessSetting(
+        _sqlKeyOnboardingPrefs,
+        jsonEncode(_preferencesToJson(preferences)),
+      );
+    } catch (_) {}
   }
 
   @override
   Future<void> savePreferences(OnboardingPreferences preferences) async {
     _memoryCache = preferences;
+    final db = _database;
+    if (db != null) {
+      await _persistPrefsToSql(db, preferences);
+    }
     final prefs = await _getPrefs();
     if (prefs == null) return;
 
@@ -496,11 +697,28 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
 
   @override
   Future<OnboardingStep?> getOnboardingStep() async {
+    final db = _database;
+    if (db != null) {
+      try {
+        final rawSql = await db.getBusinessSettingJson(_sqlKeyOnboardingStep);
+        if (rawSql != null && rawSql.trim().isNotEmpty) {
+          final parsed = OnboardingStep.fromStorage(
+            rawSql.replaceAll('"', '').trim(),
+          );
+          _memoryOnboardingStep = parsed;
+          return parsed;
+        }
+      } catch (_) {}
+    }
     final prefs = await _getPrefs();
     if (prefs == null) return _memoryOnboardingStep;
     final raw = prefs.getString(_keyOnboardingStep);
     if (raw == null || raw.trim().isEmpty) return _memoryOnboardingStep;
-    return OnboardingStep.fromStorage(raw);
+    final resolved = OnboardingStep.fromStorage(raw);
+    if (db != null) {
+      await db.upsertBusinessSetting(_sqlKeyOnboardingStep, resolved.name);
+    }
+    return resolved;
   }
 
   @override
@@ -510,9 +728,10 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
   }) async {
     final prefs = await _getPrefs();
     if (!allowDowngrade) {
-      final isDone =
-          (prefs?.getBool(_keyOnboardingDone) ?? false) ||
-          _memoryCache.isOnboardingCompleted;
+      final currentPrefs = await getPreferences();
+      final isDone = (prefs?.getBool(_keyOnboardingDone) ?? false) ||
+          _memoryCache.isOnboardingCompleted ||
+          currentPrefs.isOnboardingCompleted;
       final currentStep = await getOnboardingStep();
       if (isDone || currentStep == OnboardingStep.completed) {
         return;
@@ -522,11 +741,26 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
       }
     }
     _memoryOnboardingStep = step;
+    final db = _database;
+    if (db != null) {
+      await db.upsertBusinessSetting(_sqlKeyOnboardingStep, step.name);
+    }
     await prefs?.setString(_keyOnboardingStep, step.name);
   }
 
   @override
   Future<Map<String, String>> getBankDetails() async {
+    final db = _database;
+    if (db != null) {
+      try {
+        final rawSql = await db.getBusinessSettingJson(_sqlKeyBankDetails);
+        if (rawSql != null && rawSql.isNotEmpty) {
+          final decoded = jsonDecode(rawSql) as Map<String, dynamic>;
+          _memoryBankDetails = decoded.map((k, v) => MapEntry(k, v.toString()));
+          return Map.from(_memoryBankDetails);
+        }
+      } catch (_) {}
+    }
     final prefs = await _getPrefs();
     if (prefs == null) return Map.from(_memoryBankDetails);
     final raw = prefs.getString(_keyBankDetails);
@@ -534,6 +768,9 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
     try {
       final decoded = jsonDecode(raw) as Map<String, dynamic>;
       _memoryBankDetails = decoded.map((k, v) => MapEntry(k, v.toString()));
+      if (db != null) {
+        await db.upsertBusinessSetting(_sqlKeyBankDetails, raw);
+      }
     } catch (_) {}
     return Map.from(_memoryBankDetails);
   }
@@ -541,18 +778,36 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
   @override
   Future<void> saveBankDetails(Map<String, String> details) async {
     _memoryBankDetails = Map.from(details);
+    final encoded = jsonEncode(details);
+    final db = _database;
+    if (db != null) {
+      await db.upsertBusinessSetting(_sqlKeyBankDetails, encoded);
+    }
     final prefs = await _getPrefs();
-    await prefs?.setString(_keyBankDetails, jsonEncode(details));
+    await prefs?.setString(_keyBankDetails, encoded);
   }
 
   @override
   Future<Map<String, dynamic>> getUpiDetails() async {
+    final db = _database;
+    if (db != null) {
+      try {
+        final rawSql = await db.getBusinessSettingJson(_sqlKeyUpiDetails);
+        if (rawSql != null && rawSql.isNotEmpty) {
+          _memoryUpiDetails = jsonDecode(rawSql) as Map<String, dynamic>;
+          return Map.from(_memoryUpiDetails);
+        }
+      } catch (_) {}
+    }
     final prefs = await _getPrefs();
     if (prefs == null) return Map.from(_memoryUpiDetails);
     final raw = prefs.getString(_keyUpiDetails);
     if (raw == null || raw.isEmpty) return Map.from(_memoryUpiDetails);
     try {
       _memoryUpiDetails = jsonDecode(raw) as Map<String, dynamic>;
+      if (db != null) {
+        await db.upsertBusinessSetting(_sqlKeyUpiDetails, raw);
+      }
     } catch (_) {}
     return Map.from(_memoryUpiDetails);
   }
@@ -560,12 +815,28 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
   @override
   Future<void> saveUpiDetails(Map<String, dynamic> details) async {
     _memoryUpiDetails = Map.from(details);
+    final encoded = jsonEncode(details);
+    final db = _database;
+    if (db != null) {
+      await db.upsertBusinessSetting(_sqlKeyUpiDetails, encoded);
+    }
     final prefs = await _getPrefs();
-    await prefs?.setString(_keyUpiDetails, jsonEncode(details));
+    await prefs?.setString(_keyUpiDetails, encoded);
   }
 
   @override
   Future<Map<String, bool>> getAcceptedPayments() async {
+    final db = _database;
+    if (db != null) {
+      try {
+        final rawSql = await db.getBusinessSettingJson(_sqlKeyAcceptedPayments);
+        if (rawSql != null && rawSql.isNotEmpty) {
+          final decoded = jsonDecode(rawSql) as Map<String, dynamic>;
+          _memoryAcceptedPayments = decoded.map((k, v) => MapEntry(k, v == true));
+          return Map.from(_memoryAcceptedPayments);
+        }
+      } catch (_) {}
+    }
     final prefs = await _getPrefs();
     if (prefs == null) return Map.from(_memoryAcceptedPayments);
     final raw = prefs.getString(_keyAcceptedPayments);
@@ -573,6 +844,9 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
     try {
       final decoded = jsonDecode(raw) as Map<String, dynamic>;
       _memoryAcceptedPayments = decoded.map((k, v) => MapEntry(k, v == true));
+      if (db != null) {
+        await db.upsertBusinessSetting(_sqlKeyAcceptedPayments, raw);
+      }
     } catch (_) {}
     return Map.from(_memoryAcceptedPayments);
   }
@@ -580,7 +854,12 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
   @override
   Future<void> saveAcceptedPayments(Map<String, bool> methods) async {
     _memoryAcceptedPayments = Map.from(methods);
+    final encoded = jsonEncode(methods);
+    final db = _database;
+    if (db != null) {
+      await db.upsertBusinessSetting(_sqlKeyAcceptedPayments, encoded);
+    }
     final prefs = await _getPrefs();
-    await prefs?.setString(_keyAcceptedPayments, jsonEncode(methods));
+    await prefs?.setString(_keyAcceptedPayments, encoded);
   }
 }

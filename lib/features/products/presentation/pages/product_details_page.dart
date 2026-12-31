@@ -18,6 +18,8 @@ import '../../../account/presentation/bloc/account_bloc.dart';
 import '../../../account/presentation/bloc/account_state.dart';
 import '../../../account/presentation/utils/inventory_capabilities_helper.dart';
 import '../../../cosmetics/domain/entities/cosmetics_metadata.dart';
+import '../../../business_operations/domain/entities/business_domain_models.dart';
+import '../../../business_operations/domain/entities/business_vertical_catalog.dart';
 import '../../data/datasources/catalog_json_loader.dart';
 import '../../data/services/barcode_label_pdf_service.dart';
 import '../../domain/entities/barcode_label_item.dart';
@@ -57,6 +59,7 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
   List<StockMovementItem> _movements = const [];
   List<ProductBatchItem> _batches = const [];
   CosmeticsProductMeta? _cosmeticsMeta;
+  VerticalProductSpecs? _verticalSpecs;
   bool _isLoadingMovements = true;
   bool _isIssuingTester = false;
   int _lastStockMilli = -1;
@@ -85,11 +88,17 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
         cosmeticsMeta = await InjectionContainer.cosmeticsMetadataStore
             .getProductMeta(widget.product.id);
       } catch (_) {}
+      VerticalProductSpecs? verticalSpecs;
+      try {
+        verticalSpecs = await InjectionContainer.businessOperationsStore
+            .getProductSpecs(widget.product.id);
+      } catch (_) {}
       if (!mounted) return;
       setState(() {
         _movements = items;
         _batches = batches;
         _cosmeticsMeta = cosmeticsMeta;
+        _verticalSpecs = verticalSpecs;
         _isLoadingMovements = false;
       });
     } catch (_) {
@@ -277,6 +286,7 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                 : '—',
           ),
           _buildCosmeticsSection(context, liveProduct),
+          _buildVerticalSpecsSection(context, liveProduct),
           if (showBatches) ...[
             const SizedBox(height: 16),
             _buildBatchesSection(context, liveProduct, caps),
@@ -535,6 +545,74 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildVerticalSpecsSection(
+    BuildContext context,
+    ProductItem liveProduct,
+  ) {
+    final prefs = tryReadOnboardingPreferences(context, listen: true);
+    if (prefs == null ||
+        (CosmeticsFeatureGate.isActiveForContext(context, listen: true) &&
+            !liveProduct.isService)) {
+      return const SizedBox.shrink();
+    }
+    final spec = BusinessVerticalCatalog.resolve(
+      businessType:
+          liveProduct.isService ? BusinessType.services : prefs.businessType,
+      category: prefs.businessCategory.trim().isNotEmpty
+          ? prefs.businessCategory
+          : liveProduct.category,
+      isCustomCategory: prefs.isCustomCategory,
+    );
+    if (spec.usesSpecializedCosmeticsModule || spec.itemFields.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final specs = _verticalSpecs;
+    final hasAny = specs != null && specs.hasAnyAttribute;
+
+    return Container(
+      key: ValueKey('product_vertical_specs_card_${spec.key}'),
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 16),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: spec.accentSoftBg,
+        borderRadius: AppDimensions.borderRadiusLarge,
+        border: Border.all(color: spec.accentBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(spec.hubIcon, size: 18, color: spec.accentColor),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  spec.itemSectionTitle,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (!hasAny)
+            Text(
+              'Tap Edit Product to fill ${spec.itemFields.map((f) => f.label).join(', ')}.',
+              style: AppTextStyles.cardSubtitle.copyWith(fontSize: 12.5),
+            )
+          else
+            for (final field in spec.itemFields)
+              if (specs.valueFor(field.key).isNotEmpty)
+                _detailRow(field.label, specs.valueFor(field.key)),
         ],
       ),
     );

@@ -7,6 +7,7 @@ import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/responsive_scaler.dart';
 import '../../../../core/widgets/common_app_bar.dart';
 import '../../../../core/di/injection_container.dart';
+import '../../../../core/services/notifications/firebase_notification_service.dart';
 import '../bloc/account_bloc.dart';
 import '../bloc/account_event.dart';
 import '../bloc/account_state.dart';
@@ -184,12 +185,24 @@ class _NotificationsPageState extends State<NotificationsPage> {
           'Admin announcements',
           'Remote catalog, pricing, and system alerts via Firebase Cloud Messaging',
           _adminAnnouncements,
-          (value) {
+          (value) async {
             setState(() => _adminAnnouncements = value);
-            if (value) {
-              InjectionContainer.notificationManager.subscribeToAdminTopic('admin_notifications');
-            } else {
-              InjectionContainer.notificationManager.unsubscribeFromAdminTopic('admin_notifications');
+            final ok = value
+                ? await InjectionContainer.notificationManager
+                    .subscribeToAdminTopic('admin_notifications')
+                : await InjectionContainer.notificationManager
+                    .unsubscribeFromAdminTopic('admin_notifications');
+            if (!mounted) return;
+            if (!ok && FirebaseNotificationService.isSupportedPlatform) {
+              setState(() => _adminAnnouncements = !value);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text(
+                    'No internet connection. Cloud alerts require internet.',
+                  ),
+                  behavior: SnackBarBehavior.floating,
+                ),
+              );
             }
           },
         ),

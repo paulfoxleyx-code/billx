@@ -9,6 +9,7 @@ import '../../../../core/di/injection_container.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/responsive/responsive_scaler.dart';
 import '../../domain/entities/onboarding_preferences.dart';
+import '../../../business_operations/domain/entities/business_vertical_catalog.dart';
 import '../bloc/account_bloc.dart';
 import '../bloc/account_event.dart';
 import '../bloc/account_state.dart';
@@ -26,6 +27,31 @@ enum _FocusSection {
 /// Asks merchant whether they run a Vendor/Retail store, Services, or Both,
 /// and lets them pick their specific business category.
 class SelectBusinessTypePage extends StatefulWidget {
+  // Curated categories for Vendor / Retail / Wholesale (shared with Settings)
+  static const List<String> vendorCategories = [
+    'Grocery & Supermarket',
+    'Mobile, Electronics & Computers',
+    'Clothing, Apparel & Footwear',
+    'Hardware, Electrical & Sanitary',
+    'Pharmacy & Medical Store',
+    'Cosmetics & Beauty Store',
+    'Restaurant, Bakery & Cafe',
+    'Wholesale Distributor & FMCG',
+    'Books & Stationery Store',
+  ];
+
+  // Curated categories for Services (shared with Settings)
+  static const List<String> serviceCategories = [
+    'Repair & Maintenance (Auto/Home)',
+    'IT, Creative, Freelance & Web',
+    'Accounting, Legal & Consulting',
+    'Salon, Spa & Personal Care',
+    'Education, Tuition & Coaching',
+    'Healthcare, Clinic & Diagnostics',
+    'Logistics, Transport & Delivery',
+    'Cleaning & Facility Services',
+  ];
+
   final BusinessType? initialBusinessType;
   final String? initialCategory;
   final VoidCallback? onContinue;
@@ -56,30 +82,13 @@ class _SelectBusinessTypePageState extends State<SelectBusinessTypePage> {
   late InventoryCapabilities _selectedCapabilities;
   bool _capabilitiesCustomized = false;
 
-  // Curated categories for Vendor / Retail / Wholesale
   static const List<String> _vendorCategories = [
-    'Grocery & Supermarket',
-    'Mobile, Electronics & Computers',
-    'Clothing, Apparel & Footwear',
-    'Hardware, Electrical & Sanitary',
-    'Pharmacy & Medical Store',
-    'Cosmetics & Beauty Store',
-    'Restaurant, Bakery & Cafe',
-    'Wholesale Distributor & FMCG',
-    'Books & Stationery Store',
+    ...SelectBusinessTypePage.vendorCategories,
     'Other',
   ];
 
-  // Curated categories for Services
   static const List<String> _serviceCategories = [
-    'Repair & Maintenance (Auto/Home)',
-    'IT, Creative, Freelance & Web',
-    'Accounting, Legal & Consulting',
-    'Salon, Spa & Personal Care',
-    'Education, Tuition & Coaching',
-    'Healthcare, Clinic & Diagnostics',
-    'Logistics, Transport & Delivery',
-    'Cleaning & Facility Services',
+    ...SelectBusinessTypePage.serviceCategories,
     'Other',
   ];
 
@@ -909,6 +918,78 @@ class _SelectBusinessTypePageState extends State<SelectBusinessTypePage> {
               });
             },
           ),
+          const SizedBox(height: 12),
+          _buildVerticalHighlightsPreview(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildVerticalHighlightsPreview() {
+    final isCustom = _selectedCategory == 'Other';
+    final categoryLabel = isCustom
+        ? (_customCategoryController.text.trim().isEmpty
+            ? 'Custom Business'
+            : _customCategoryController.text.trim())
+        : _selectedCategory;
+    final spec = BusinessVerticalCatalog.resolve(
+      businessType: _selectedBusinessType,
+      category: categoryLabel,
+      isCustomCategory: isCustom,
+    );
+    return Container(
+      key: ValueKey('onboarding_vertical_preview_${spec.key}'),
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: spec.accentSoftBg,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: spec.accentBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(spec.hubIcon, size: 17, color: spec.accentColor),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  '${spec.hubTitle} Included',
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          for (final h in spec.managerHighlights)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.check_circle_outline,
+                    size: 14,
+                    color: spec.accentColor,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      h,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
         ],
       ),
     );

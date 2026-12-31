@@ -84,29 +84,29 @@ class CommonAppBar extends StatelessWidget implements PreferredSizeWidget {
     if (currentIndex != null) {
       switch (currentIndex!) {
         case 0:
-          // Uses merchant store name & greeting
-          break;
-        case 1:
-          resolvedTitle = title ?? 'Billing';
-          resolvedSubtitle = subtitle ?? 'All your invoices, in one place';
-          break;
-        case 2:
           resolvedTitle = title ?? (isServices ? 'Add Services' : 'Add Products');
           resolvedSubtitle = subtitle ??
               (isServices
                   ? 'Search or pick favorites to add to this order'
                   : 'Search, scan, or pick favorites to add to this order');
           break;
-        case 3:
+        case 1:
+          resolvedTitle = title ?? 'Billing';
+          resolvedSubtitle = subtitle ?? 'All your invoices, in one place';
+          break;
+        case 2:
           resolvedTitle = title ?? (isServices ? 'Services' : 'Products');
           resolvedSubtitle = subtitle ??
               (isServices
                   ? 'Your service catalogue, always handy'
                   : 'Your catalogue, always handy');
           break;
-        case 4:
+        case 3:
           resolvedTitle = title ?? 'Parties';
           resolvedSubtitle = subtitle ?? 'Clients & their balances';
+          break;
+        case 4:
+          // Dashboard uses merchant store name & greeting
           break;
       }
     }

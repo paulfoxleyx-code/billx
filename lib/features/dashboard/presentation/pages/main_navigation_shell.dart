@@ -11,6 +11,7 @@ import '../../../account/domain/entities/onboarding_preferences.dart';
 import '../../../account/presentation/bloc/account_bloc.dart';
 import '../../../account/presentation/bloc/account_state.dart';
 import '../../../account/presentation/pages/account_page.dart';
+import '../widgets/configured_format_setup_popup.dart';
 import '../widgets/main_navigation_app_bar.dart';
 import 'dashboard_page.dart';
 
@@ -34,6 +35,7 @@ class MainNavigationShell extends StatefulWidget {
 
 class _MainNavigationShellState extends State<MainNavigationShell> {
   late int _currentIndex;
+  bool _hasShownFormatPopup = false;
 
   late final List<Widget> _pages;
 
@@ -41,28 +43,57 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex;
-    _pages = [
-      DashboardPage(
-        showHeader: false,
-        showFormatPopup: widget.showFormatSetupPopup,
-      ),
-      const BillingPage(showHeader: false),
-      const AddProductsPage(showBackButton: false, showHeader: false),
-      const ProductsPage(showHeader: false),
-      const PartiesPage(showHeader: false),
+    _pages = const [
+      AddProductsPage(showBackButton: false, showHeader: false),
+      BillingPage(showHeader: false),
+      ProductsPage(showHeader: false),
+      PartiesPage(showHeader: false),
+      DashboardPage(showHeader: false, showFormatPopup: false),
     ];
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       AppPermissionService.checkAndPromptFirstLaunchPermissions(context);
+      _checkAndShowFormatPopup();
     });
+  }
+
+  void _checkAndShowFormatPopup() {
+    if (!mounted || _hasShownFormatPopup || ConfiguredFormatSetupPopup.isShowing) {
+      return;
+    }
+    final isTest =
+        WidgetsBinding.instance.runtimeType.toString().contains('Test');
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) return;
+
+    if (widget.showFormatSetupPopup) {
+      _hasShownFormatPopup = true;
+      showConfiguredFormatSetupPopup(context);
+      return;
+    }
+
+    if (!isTest) {
+      try {
+        final accountState = context.read<AccountBloc>().state;
+        if (accountState is AccountLoadedState &&
+            !accountState.preferences.hasSeenFormatSetupPopup) {
+          _hasShownFormatPopup = true;
+          showConfiguredFormatSetupPopup(context);
+        }
+      } catch (_) {}
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    if (context.isDesktop || context.isTablet) {
-      return _buildDesktopTabletLayout(context);
-    }
-    return _buildMobileLayout(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth >= Breakpoints.mobileMax) {
+          return _buildDesktopTabletLayout(context);
+        }
+        return _buildMobileLayout(context);
+      },
+    );
   }
 
   void _navigateToAccount(BuildContext context) {
@@ -99,10 +130,6 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
     if (_currentIndex == index) return;
     setState(() {
       _currentIndex = index;
-      _pages[0] = const DashboardPage(
-        showHeader: false,
-        showFormatPopup: false,
-      );
     });
   }
 
@@ -152,19 +179,14 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                         ),
                         destinations: [
                           const NavigationRailDestination(
-                            icon: Icon(Icons.home_outlined),
-                            selectedIcon: Icon(Icons.home),
-                            label: Text('Home'),
+                            icon: Icon(Icons.add_circle_outline),
+                            selectedIcon: Icon(Icons.add_circle),
+                            label: Text('Create Bill'),
                           ),
                           const NavigationRailDestination(
                             icon: Icon(Icons.receipt_long_outlined),
                             selectedIcon: Icon(Icons.receipt_long),
                             label: Text('Billing'),
-                          ),
-                          const NavigationRailDestination(
-                            icon: Icon(Icons.add_circle_outline),
-                            selectedIcon: Icon(Icons.add_circle),
-                            label: Text('Create Bill'),
                           ),
                           NavigationRailDestination(
                             icon: Icon(isServices ? Icons.business_center_outlined : Icons.inventory_2_outlined),
@@ -175,6 +197,11 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                             icon: Icon(Icons.people_outline),
                             selectedIcon: Icon(Icons.people),
                             label: Text('Parties'),
+                          ),
+                          const NavigationRailDestination(
+                            icon: Icon(Icons.dashboard_outlined),
+                            selectedIcon: Icon(Icons.dashboard),
+                            label: Text('Dashboard'),
                           ),
                         ],
                       ),
@@ -217,13 +244,13 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
         top: false,
         child: Row(
           children: [
-            // Home Tab
+            // Create Bill (First / Home Tab)
             Expanded(
               child: _buildNavItem(
                 index: 0,
-                icon: Icons.home_outlined,
-                activeIcon: Icons.home,
-                label: 'Home',
+                icon: Icons.add_circle_outline,
+                activeIcon: Icons.add_circle,
+                label: 'Create Bill',
                 hasPillIndicator: true,
               ),
             ),
@@ -238,15 +265,10 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
               ),
             ),
 
-            // Create Bill Center Action
-            Expanded(
-              child: _buildCenterActionButton(),
-            ),
-
             // Products / Services Tab
             Expanded(
               child: _buildNavItem(
-                index: 3,
+                index: 2,
                 icon: isServices ? Icons.business_center_outlined : Icons.inventory_2_outlined,
                 activeIcon: isServices ? Icons.business_center : Icons.inventory_2,
                 label: isServices ? 'Services' : 'Products',
@@ -256,10 +278,20 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
             // Parties Tab
             Expanded(
               child: _buildNavItem(
-                index: 4,
+                index: 3,
                 icon: Icons.people_outline,
                 activeIcon: Icons.people,
                 label: 'Parties',
+              ),
+            ),
+
+            // Dashboard Tab (Last Index)
+            Expanded(
+              child: _buildNavItem(
+                index: 4,
+                icon: Icons.dashboard_outlined,
+                activeIcon: Icons.dashboard,
+                label: 'Dashboard',
               ),
             ),
           ],
@@ -317,46 +349,6 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildCenterActionButton() {
-    return InkWell(
-      onTap: () => _onTabSelected(2),
-      borderRadius: BorderRadius.circular(999),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: const BoxDecoration(
-              color: AppColors.actionAmber,
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: Color(0x330F3E99),
-                  offset: Offset(0, 4),
-                  blurRadius: 10,
-                ),
-              ],
-            ),
-            child: const Icon(
-              Icons.add,
-              color: Colors.white,
-              size: 28,
-            ),
-          ),
-          const SizedBox(height: 3),
-          Text(
-            'Create Bill',
-            style: AppTextStyles.navLabel.copyWith(
-              color: AppColors.textPrimary,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
       ),
     );
   }

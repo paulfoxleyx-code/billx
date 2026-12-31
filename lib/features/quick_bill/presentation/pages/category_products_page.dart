@@ -17,6 +17,7 @@ import '../../../products/presentation/bloc/products_state.dart';
 import '../../../products/presentation/pages/add_product_page.dart';
 import '../../domain/entities/quick_bill_category.dart';
 import '../../domain/entities/quick_bill_draft.dart';
+import '../../domain/services/catalog_category_matcher.dart';
 import '../bloc/quick_bill_bloc.dart';
 import '../bloc/quick_bill_event.dart';
 import '../bloc/quick_bill_state.dart';
@@ -33,12 +34,14 @@ class CategoryProductsPage extends StatefulWidget {
   final QuickBillCategoryItem category;
   final BusinessType? businessType;
   final bool isCustomCategory;
+  final List<QuickBillCategoryItem>? allCategoryCards;
 
   const CategoryProductsPage({
     super.key,
     required this.category,
     this.businessType,
     this.isCustomCategory = false,
+    this.allCategoryCards,
   });
 
   @override
@@ -79,9 +82,15 @@ class _CategoryProductsPageState extends State<CategoryProductsPage> {
   @override
   void initState() {
     super.initState();
-    _selectedSubCategory = widget.category.subCategories.isNotEmpty
-        ? widget.category.subCategories.first
-        : 'All';
+    final hasAll = widget.category.subCategories
+        .any((s) => s.toLowerCase().trim() == 'all');
+    if (hasAll) {
+      _selectedSubCategory = 'All';
+    } else {
+      _selectedSubCategory = widget.category.subCategories.isNotEmpty
+          ? widget.category.subCategories.first
+          : 'All';
+    }
   }
 
   @override
@@ -187,15 +196,13 @@ class _CategoryProductsPageState extends State<CategoryProductsPage> {
             allAvailable = productsState.allProducts;
           }
 
-          // Filter by category
+          // Filter by category (supports exact tile names, filterKeys, subcategories, & Excel synonyms)
           List<ProductItem> categoryProducts = allAvailable.where((p) {
-            return p.category.toLowerCase().contains(
-                  widget.category.filterKey.toLowerCase(),
-                ) ||
-                (p.subCategory != null &&
-                    p.subCategory!.toLowerCase().contains(
-                      widget.category.filterKey.toLowerCase(),
-                    ));
+            return CatalogCategoryMatcher.matchesCategoryCard(
+              product: p,
+              category: widget.category,
+              allCategoryCards: widget.allCategoryCards,
+            );
           }).toList();
 
           final displayedProducts = _filterProducts(categoryProducts);

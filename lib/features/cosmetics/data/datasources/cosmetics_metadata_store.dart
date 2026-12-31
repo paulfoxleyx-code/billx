@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../../core/database/app_database.dart';
 import '../../domain/entities/cosmetics_metadata.dart';
 
 /// Persists Cosmetics-only senior-manager metadata (brand/shade/tester fields,
@@ -376,5 +377,296 @@ class SharedPrefsCosmeticsMetadataStore implements CosmeticsMetadataStore {
     await prefs.remove(_keyAdvisors);
     await prefs.remove(_keyInvoiceTags);
     await prefs.remove(_keyTesterLogs);
+  }
+}
+
+/// SQLite-backed [CosmeticsMetadataStore] persisted in [AppDatabase.businessDomainRecords]
+/// with one-time lazy migration from legacy [SharedPrefsCosmeticsMetadataStore].
+class DriftCosmeticsMetadataStore implements CosmeticsMetadataStore {
+  static const String _verticalKey = 'cosmetics';
+  static const String _typeProductMeta = 'product_meta';
+  static const String _typePartyProfile = 'party_profile';
+  static const String _typeAdvisor = 'advisor';
+  static const String _typeInvoiceTag = 'invoice_tag';
+  static const String _typeTesterLog = 'tester_log';
+  static const String _migratedKey = 'cosmetics_migrated_v1';
+
+  final AppDatabase database;
+  final SharedPrefsCosmeticsMetadataStore? legacyPrefsStore;
+  bool _migrationAttempted = false;
+
+  DriftCosmeticsMetadataStore({
+    required this.database,
+    this.legacyPrefsStore,
+  });
+
+  Future<void> _ensureMigrated() async {
+    if (_migrationAttempted) return;
+    _migrationAttempted = true;
+    final legacy = legacyPrefsStore;
+    if (legacy == null) return;
+    try {
+      final done = await database.getBusinessSettingJson(_migratedKey);
+      if (done == 'true') return;
+      final existing = await database.getDomainRecords(verticalKey: _verticalKey);
+      if (existing.isEmpty) {
+        final metas = await legacy.getAllProductMetas();
+        for (final m in metas.values) {
+          await _upsertProductMeta(m);
+        }
+        final profiles = await legacy.getAllPartyProfiles();
+        for (final p in profiles.values) {
+          await _upsertPartyProfile(p);
+        }
+        final advisors = await legacy.getAdvisors();
+        for (final a in advisors) {
+          await _upsertAdvisor(a);
+        }
+        final tags = await legacy.getInvoiceTags();
+        for (final t in tags) {
+          await _upsertInvoiceTag(t);
+        }
+        final logs = await legacy.getTesterLogs();
+        for (final l in logs) {
+          await _upsertTesterLog(l);
+        }
+      }
+      await database.upsertBusinessSetting(_migratedKey, 'true');
+    } catch (_) {}
+  }
+
+  Future<void> _upsertProductMeta(CosmeticsProductMeta meta) {
+    return database.upsertDomainRecord(
+      id: 'cmeta_${meta.productId}',
+      verticalKey: _verticalKey,
+      recordType: _typeProductMeta,
+      referenceId: meta.productId,
+      payloadJson: jsonEncode(meta.toJson()),
+    );
+  }
+
+  Future<void> _upsertPartyProfile(CosmeticsPartyProfile profile) {
+    return database.upsertDomainRecord(
+      id: 'cprof_${profile.partyId}',
+      verticalKey: _verticalKey,
+      recordType: _typePartyProfile,
+      referenceId: profile.partyId,
+      payloadJson: jsonEncode(profile.toJson()),
+    );
+  }
+
+  Future<void> _upsertAdvisor(CosmeticsAdvisor advisor) {
+    return database.upsertDomainRecord(
+      id: 'cadv_${advisor.id}',
+      verticalKey: _verticalKey,
+      recordType: _typeAdvisor,
+      referenceId: advisor.id,
+      payloadJson: jsonEncode(advisor.toJson()),
+    );
+  }
+
+  Future<void> _upsertInvoiceTag(CosmeticsInvoiceTag tag) {
+    return database.upsertDomainRecord(
+      id: 'ctag_${tag.invoiceNumber}',
+      verticalKey: _verticalKey,
+      recordType: _typeInvoiceTag,
+      referenceId: tag.invoiceNumber,
+      payloadJson: jsonEncode(tag.toJson()),
+    );
+  }
+
+  Future<void> _upsertTesterLog(CosmeticsTesterLog log) {
+    return database.upsertDomainRecord(
+      id: 'ctlog_${log.id}',
+      verticalKey: _verticalKey,
+      recordType: _typeTesterLog,
+      referenceId: log.productId,
+      payloadJson: jsonEncode(log.toJson()),
+    );
+  }
+
+  @override
+  Future<Map<String, CosmeticsProductMeta>> getAllProductMetas() async {
+    await _ensureMigrated();
+    final rows = await database.getDomainRecords(
+      verticalKey: _verticalKey,
+      recordType: _typeProductMeta,
+    );
+    final map = <String, CosmeticsProductMeta>{};
+    for (final row in rows) {
+      try {
+        final decoded = jsonDecode(row.payloadJson) as Map<String, dynamic>;
+        final m = CosmeticsProductMeta.fromJson(decoded);
+        map[m.productId] = m;
+      } catch (_) {}
+    }
+    return Map.unmodifiable(map);
+  }
+
+  @override
+  Future<CosmeticsProductMeta?> getProductMeta(String productId) async {
+    await _ensureMigrated();
+    final row = await database.getDomainRecordById('cmeta_$productId');
+    if (row == null) return null;
+    try {
+      return CosmeticsProductMeta.fromJson(
+        jsonDecode(row.payloadJson) as Map<String, dynamic>,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> saveProductMeta(CosmeticsProductMeta meta) async {
+    await _ensureMigrated();
+    await _upsertProductMeta(meta);
+  }
+
+  @override
+  Future<void> deleteProductMeta(String productId) async {
+    await _ensureMigrated();
+    await database.softDeleteDomainRecord('cmeta_$productId');
+  }
+
+  @override
+  Future<Map<String, CosmeticsPartyProfile>> getAllPartyProfiles() async {
+    await _ensureMigrated();
+    final rows = await database.getDomainRecords(
+      verticalKey: _verticalKey,
+      recordType: _typePartyProfile,
+    );
+    final map = <String, CosmeticsPartyProfile>{};
+    for (final row in rows) {
+      try {
+        final p = CosmeticsPartyProfile.fromJson(
+          jsonDecode(row.payloadJson) as Map<String, dynamic>,
+        );
+        map[p.partyId] = p;
+      } catch (_) {}
+    }
+    return Map.unmodifiable(map);
+  }
+
+  @override
+  Future<CosmeticsPartyProfile?> getPartyProfile(String partyId) async {
+    await _ensureMigrated();
+    final row = await database.getDomainRecordById('cprof_$partyId');
+    if (row == null) return null;
+    try {
+      return CosmeticsPartyProfile.fromJson(
+        jsonDecode(row.payloadJson) as Map<String, dynamic>,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> savePartyProfile(CosmeticsPartyProfile profile) async {
+    await _ensureMigrated();
+    await _upsertPartyProfile(profile);
+  }
+
+  @override
+  Future<void> appendPurchaseShadeRecords({
+    required String partyId,
+    required List<CosmeticsPurchaseShadeRecord> records,
+  }) async {
+    if (partyId.trim().isEmpty || records.isEmpty) return;
+    final current =
+        await getPartyProfile(partyId) ?? CosmeticsPartyProfile(partyId: partyId);
+    final updated = [
+      ...records,
+      ...current.shadeHistory,
+    ].take(25).toList();
+    await savePartyProfile(current.copyWith(shadeHistory: updated));
+  }
+
+  @override
+  Future<List<CosmeticsAdvisor>> getAdvisors() async {
+    await _ensureMigrated();
+    final rows = await database.getDomainRecords(
+      verticalKey: _verticalKey,
+      recordType: _typeAdvisor,
+    );
+    final list = <CosmeticsAdvisor>[];
+    for (final row in rows) {
+      try {
+        list.add(
+          CosmeticsAdvisor.fromJson(
+            jsonDecode(row.payloadJson) as Map<String, dynamic>,
+          ),
+        );
+      } catch (_) {}
+    }
+    return List.unmodifiable(list);
+  }
+
+  @override
+  Future<void> saveAdvisor(CosmeticsAdvisor advisor) async {
+    await _ensureMigrated();
+    await _upsertAdvisor(advisor);
+  }
+
+  @override
+  Future<List<CosmeticsInvoiceTag>> getInvoiceTags() async {
+    await _ensureMigrated();
+    final rows = await database.getDomainRecords(
+      verticalKey: _verticalKey,
+      recordType: _typeInvoiceTag,
+    );
+    final list = <CosmeticsInvoiceTag>[];
+    for (final row in rows) {
+      try {
+        list.add(
+          CosmeticsInvoiceTag.fromJson(
+            jsonDecode(row.payloadJson) as Map<String, dynamic>,
+          ),
+        );
+      } catch (_) {}
+    }
+    list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return List.unmodifiable(list);
+  }
+
+  @override
+  Future<void> saveInvoiceTag(CosmeticsInvoiceTag tag) async {
+    await _ensureMigrated();
+    await _upsertInvoiceTag(tag);
+  }
+
+  @override
+  Future<List<CosmeticsTesterLog>> getTesterLogs() async {
+    await _ensureMigrated();
+    final rows = await database.getDomainRecords(
+      verticalKey: _verticalKey,
+      recordType: _typeTesterLog,
+    );
+    final list = <CosmeticsTesterLog>[];
+    for (final row in rows) {
+      try {
+        list.add(
+          CosmeticsTesterLog.fromJson(
+            jsonDecode(row.payloadJson) as Map<String, dynamic>,
+          ),
+        );
+      } catch (_) {}
+    }
+    list.sort((a, b) => b.issuedAt.compareTo(a.issuedAt));
+    return List.unmodifiable(list);
+  }
+
+  @override
+  Future<void> addTesterLog(CosmeticsTesterLog log) async {
+    await _ensureMigrated();
+    await _upsertTesterLog(log);
+  }
+
+  @override
+  Future<void> clearAll() async {
+    await database.clearDomainRecords(verticalKey: _verticalKey);
+    await database.deleteBusinessSetting(_migratedKey);
+    await legacyPrefsStore?.clearAll();
   }
 }

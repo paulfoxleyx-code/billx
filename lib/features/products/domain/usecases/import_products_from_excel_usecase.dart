@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../../../../core/utils/quantity_formatter.dart';
 import '../../../../core/utils/uuid_generator.dart';
 import '../../data/datasources/product_import_history_store.dart';
@@ -6,8 +8,9 @@ import '../entities/product_excel_import.dart';
 import '../entities/product_item.dart';
 import '../repositories/products_repository.dart';
 
-/// Persists validated spreadsheet rows into [ProductsRepository] and records an
-/// undoable [ProductImportBatch] in [ProductImportHistoryStore].
+/// Persists validated spreadsheet rows into [ProductsRepository] and stores
+/// the uploaded Excel file alongside an undoable [ProductImportBatch] in
+/// [ProductImportHistoryStore].
 class ImportProductsFromExcelUseCase {
   final ProductsRepository repository;
   final ProductImportHistoryStore historyStore;
@@ -22,11 +25,23 @@ class ImportProductsFromExcelUseCase {
     required String sheetName,
     required List<ParsedProductImportRow> rows,
     required bool isService,
+    Uint8List? fileBytes,
   }) async {
     final createdIds = <String>[];
     final updatedSnapshots = <ProductImportRollbackSnapshot>[];
+    final importedCategories = <String>[];
+    final seenCatsLower = <String>{};
     var skippedDuplicates = 0;
     var skippedInvalid = 0;
+
+    void recordCategory(String rawCategory) {
+      final clean = rawCategory.trim();
+      if (clean.isEmpty) return;
+      final key = clean.toLowerCase();
+      if (seenCatsLower.add(key)) {
+        importedCategories.add(clean);
+      }
+    }
 
     for (final row in rows) {
       switch (row.action) {
@@ -67,6 +82,7 @@ class ImportProductsFromExcelUseCase {
           );
           await repository.addProduct(product);
           createdIds.add(newId);
+          recordCategory(product.category);
           break;
         case ProductImportRowAction.update:
           final existing = row.matchedExisting;
@@ -104,6 +120,7 @@ class ImportProductsFromExcelUseCase {
             barcodeType: row.barcodeType ?? existing.barcodeType,
           );
           await repository.updateProduct(updated);
+          recordCategory(updated.category);
           break;
       }
     }
@@ -118,8 +135,12 @@ class ImportProductsFromExcelUseCase {
         createdProductIds: List.unmodifiable(createdIds),
         updatedSnapshots: List.unmodifiable(updatedSnapshots),
         skippedCount: skippedDuplicates,
+        categories: List.unmodifiable(importedCategories),
+        fileSizeBytes: fileBytes?.length ?? 0,
+        hasStoredFile: fileBytes != null && fileBytes.isNotEmpty,
+        isService: isService,
       );
-      await historyStore.addBatch(batch);
+      await historyStore.addBatch(batch, fileBytes: fileBytes);
     }
 
     return ProductImportResult(

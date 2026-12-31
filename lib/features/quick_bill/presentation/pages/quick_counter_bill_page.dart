@@ -28,6 +28,10 @@ import '../../../account/presentation/bloc/account_bloc.dart';
 import '../../../account/presentation/bloc/account_state.dart';
 import '../../../account/presentation/pages/account_page.dart';
 import '../../../billing/domain/entities/payment_transaction_record.dart';
+import '../../../business_operations/domain/entities/business_domain_models.dart';
+import '../../../business_operations/domain/entities/business_vertical_catalog.dart';
+import '../../../business_operations/domain/entities/business_vertical_spec.dart';
+import '../../../business_operations/presentation/widgets/vertical_bill_context_card.dart';
 import '../../../cosmetics/domain/entities/cosmetics_metadata.dart';
 import 'add_products_page.dart';
 import 'bill_discount_page.dart';
@@ -55,11 +59,43 @@ class QuickCounterBillPage extends StatefulWidget {
 class _QuickCounterBillPageState extends State<QuickCounterBillPage> {
   List<CosmeticsAdvisor> _cosmeticsAdvisors = const [];
   CosmeticsAdvisor? _selectedAdvisor;
+  String? _loadedVerticalKey;
+  BusinessOperationsSettings? _verticalSettings;
+  final VerticalBillContextDraft _verticalBillDraft = VerticalBillContextDraft();
 
   @override
   void initState() {
     super.initState();
     _loadCosmeticsAdvisors();
+  }
+
+  BusinessVerticalSpec? _resolveActiveVerticalSpec(
+    BuildContext context, {
+    bool listen = false,
+  }) {
+    try {
+      final accState = listen
+          ? context.watch<AccountBloc>().state
+          : context.read<AccountBloc>().state;
+      if (accState is AccountLoadedState) {
+        final prefs = accState.preferences;
+        return BusinessVerticalCatalog.resolve(
+          businessType: prefs.businessType,
+          category: prefs.businessCategory,
+          isCustomCategory: prefs.isCustomCategory,
+        );
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  void _ensureVerticalSettingsLoaded(BusinessVerticalSpec spec) {
+    if (_loadedVerticalKey == spec.key) return;
+    _loadedVerticalKey = spec.key;
+    InjectionContainer.businessOperationsStore.getSettings(spec).then((s) {
+      if (!mounted || _loadedVerticalKey != spec.key) return;
+      setState(() => _verticalSettings = s);
+    }).catchError((_) {});
   }
 
   Future<void> _loadCosmeticsAdvisors() async {
@@ -378,6 +414,7 @@ class _QuickCounterBillPageState extends State<QuickCounterBillPage> {
             onTap: () => _openCustomerSelection(context),
           ),
           _buildCosmeticsAdvisorCard(context),
+          _buildVerticalContextSection(context),
           const SizedBox(height: 18),
 
           // Products Section
@@ -472,6 +509,7 @@ class _QuickCounterBillPageState extends State<QuickCounterBillPage> {
                           onTap: () => _openCustomerSelection(context),
                         ),
                         _buildCosmeticsAdvisorCard(context),
+                        _buildVerticalContextSection(context),
                         const SizedBox(height: 20),
                         ProductsSectionCard(
                           products: draft.products,
@@ -567,19 +605,29 @@ class _QuickCounterBillPageState extends State<QuickCounterBillPage> {
     }
   }
 
-  void _navigateToPaymentCollected(
+  Future<void> _navigateToPaymentCollected(
     BuildContext context,
     QuickBillLoadedState state,
-  ) {
+  ) async {
     if (state.isSaving || state.isSavedSuccessfully) return;
 
     final caps = resolveInventoryCapabilities(context, listen: false);
+    final activeSpec = _resolveActiveVerticalSpec(context, listen: false);
+    final verticalSettings = activeSpec != null
+        ? (_verticalSettings ??
+            await InjectionContainer.businessOperationsStore
+                .getSettings(activeSpec))
+        : null;
+    if (!context.mounted) return;
+    final strictExpiryBlock =
+        (caps.trackExpiryAndBatches && caps.trackInventory) ||
+            (verticalSettings?.blockExpiredBatchSales == true);
+
     for (final item in state.draft.products) {
       if (item.isService || item.effectiveQuantityMilli <= 0) continue;
       final catalogProduct = _findCatalogProduct(context, item.id);
       if (catalogProduct != null && !catalogProduct.isService) {
-        if (caps.trackExpiryAndBatches &&
-            caps.trackInventory &&
+        if (strictExpiryBlock &&
             catalogProduct.hasExpiredBatch &&
             catalogProduct.activeBatchCount <= 1) {
           ScaffoldMessenger.of(context).hideCurrentSnackBar();
@@ -611,6 +659,32 @@ class _QuickCounterBillPageState extends State<QuickCounterBillPage> {
         }
       }
     }
+
+    if (activeSpec != null &&
+        verticalSettings != null &&
+        verticalSettings.requireRxForControlledItems) {
+      final hasRxItem = await _cartHasControlledRxItem(state.draft.products);
+      final rxProvided =
+          (_verticalBillDraft.contextFields['rx_ref'] ?? '').trim().isNotEmpty ||
+              (_verticalBillDraft.contextFields['doctor_name'] ?? '')
+                  .trim()
+                  .isNotEmpty;
+      if (hasRxItem && !rxProvided) {
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Doctor & Prescription (Rx) Ref is required for Schedule H / H1 / X items.',
+            ),
+            backgroundColor: AppColors.statusOverdueText,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        return;
+      }
+    }
+    if (!context.mounted) return;
 
     final resolvedRef = state.draft.paymentMethod == PaymentMethodType.credit
         ? null
@@ -656,6 +730,8 @@ class _QuickCounterBillPageState extends State<QuickCounterBillPage> {
 
     if (CosmeticsFeatureGate.isActiveForContext(context, listen: false)) {
       _recordCosmeticsSaleMetadata(context, resolvedDraft);
+    } else if (activeSpec != null && verticalSettings != null) {
+      _recordVerticalBillMetadata(activeSpec, verticalSettings, resolvedDraft);
     }
 
     BillingType billingType = BillingType.both;
@@ -784,6 +860,99 @@ class _QuickCounterBillPageState extends State<QuickCounterBillPage> {
         draft: state.draft,
         storeName: storeName,
         onProceedToPay: () => _navigateToPaymentCollected(context, state),
+      ),
+    );
+  }
+
+  Future<bool> _cartHasControlledRxItem(List<BillProductItem> items) async {
+    try {
+      final allSpecs = await InjectionContainer.businessOperationsStore
+          .getAllProductSpecs(verticalKey: 'pharmacy');
+      for (final item in items) {
+        if (item.effectiveQuantityMilli <= 0) continue;
+        final schedule =
+            (allSpecs[item.id]?.valueFor('drug_schedule') ?? '').toLowerCase();
+        if (schedule.contains('schedule h') || schedule.contains('schedule x')) {
+          return true;
+        }
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  Future<void> _recordVerticalBillMetadata(
+    BusinessVerticalSpec spec,
+    BusinessOperationsSettings settings,
+    QuickBillDraft draft,
+  ) async {
+    try {
+      final fields = Map<String, String>.from(_verticalBillDraft.contextFields);
+      if (spec.supportsOrderTokenCounter &&
+          spec.tokenFieldKey != null &&
+          settings.enableBillJobContext &&
+          (fields[spec.tokenFieldKey!] ?? '').trim().isEmpty) {
+        final nextNo =
+            await InjectionContainer.businessOperationsStore.allocateNextToken(
+          spec,
+        );
+        fields[spec.tokenFieldKey!] =
+            spec.key == 'repair' ? 'JC-$nextNo' : '#$nextNo';
+        if (mounted) {
+          final refreshed = await InjectionContainer.businessOperationsStore
+              .getSettings(spec);
+          if (mounted) setState(() => _verticalSettings = refreshed);
+        }
+      }
+
+      final cleanFields = <String, String>{};
+      for (final entry in fields.entries) {
+        final v = entry.value.trim();
+        if (v.isNotEmpty) cleanFields[entry.key] = v;
+      }
+
+      final hasTeam = _verticalBillDraft.teamMemberName.trim().isNotEmpty;
+      if (!hasTeam && cleanFields.isEmpty) return;
+
+      final tag = VerticalBillTag(
+        id: 'vtag_${draft.invoiceNumber}_${DateTime.now().microsecondsSinceEpoch}',
+        verticalKey: spec.key,
+        invoiceNumber: draft.invoiceNumber,
+        partyId: draft.customer.isWalkIn ? null : draft.customer.id,
+        customerName:
+            draft.customer.isWalkIn ? 'Walk-in' : draft.customer.name,
+        teamMemberName: _verticalBillDraft.teamMemberName.trim(),
+        commissionPercent: _verticalBillDraft.commissionPercent,
+        totalAmount: draft.grandTotal,
+        contextFields: cleanFields,
+        itemNames: draft.products
+            .where((p) => p.effectiveQuantityMilli > 0)
+            .map((p) => p.name)
+            .toList(),
+        createdAt: draft.date,
+      );
+      await InjectionContainer.businessOperationsStore.saveBillTag(tag);
+      _verticalBillDraft.clear();
+    } catch (_) {}
+  }
+
+  Widget _buildVerticalContextSection(BuildContext context) {
+    if (CosmeticsFeatureGate.isActiveForContext(context, listen: true)) {
+      return const SizedBox.shrink();
+    }
+    final spec = _resolveActiveVerticalSpec(context, listen: true);
+    if (spec == null || spec.usesSpecializedCosmeticsModule) {
+      return const SizedBox.shrink();
+    }
+    _ensureVerticalSettingsLoaded(spec);
+    final settings = _verticalSettings ??
+        BusinessOperationsSettings.defaultsForSpec(spec);
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: VerticalBillContextCard(
+        spec: spec,
+        settings: settings,
+        draft: _verticalBillDraft,
+        onDraftChanged: () {},
       ),
     );
   }

@@ -22,6 +22,7 @@ import 'package:billx/features/products/domain/services/product_spreadsheet_pars
 import 'package:billx/features/products/domain/usecases/import_products_from_excel_usecase.dart';
 import 'package:billx/features/products/domain/usecases/undo_product_excel_import_usecase.dart';
 import 'package:billx/features/products/presentation/bloc/products_bloc.dart';
+import 'package:billx/features/products/presentation/bloc/products_state.dart';
 import 'package:billx/features/products/presentation/pages/empty_products_page.dart';
 import 'package:billx/features/products/presentation/pages/excel_product_import_page.dart';
 import 'package:billx/features/products/presentation/pages/products_page.dart';
@@ -730,6 +731,7 @@ void main() {
           sheetName: sheet.name,
           rows: preview,
           isService: false,
+          fileBytes: excelBytes,
         );
         expect(importRes.addedCount, 2);
 
@@ -766,6 +768,18 @@ void main() {
               .every((r) => r.action == ProductImportRowAction.skipDuplicate),
           isTrue,
         );
+
+        // Verify the uploaded Excel file bytes & categories themselves are stored
+        // inside local SQLite (AppDatabase) and survive full DB close & reopen.
+        final storedBatches =
+            await InjectionContainer.productImportHistoryStore.getBatches();
+        expect(storedBatches.length, 1);
+        expect(storedBatches.single.hasStoredFile, isTrue);
+        expect(storedBatches.single.fileSizeBytes, excelBytes.length);
+        expect(storedBatches.single.categories, ['Skincare', 'Lipsticks']);
+        final storedBytes = await InjectionContainer.productImportHistoryStore
+            .getBatchFileBytes(storedBatches.single.batchId);
+        expect(storedBytes, excelBytes);
       },
     );
 
@@ -910,6 +924,261 @@ void main() {
           find.byKey(const ValueKey('excel_import_all_duplicates_banner')),
           findsOneWidget,
         );
+      },
+    );
+
+    test(
+      'DriftProductImportHistoryStore migrates legacy SharedPreferences batches into local SQLite cleanly',
+      () async {
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
+        final legacyStore = SharedPrefsProductImportHistoryStore(
+          getSharedPreferences: () async => prefs,
+        );
+        await legacyStore.addBatch(
+          ProductImportBatch(
+            batchId: 'legacy_batch_1',
+            fileName: 'old_list.xlsx',
+            sheetName: 'Sheet1',
+            importedAtUtc: DateTime.utc(2026, 12, 1, 9),
+            createdProductIds: const ['p1'],
+            categories: const ['Beverages'],
+          ),
+        );
+
+        final db = AppDatabase(NativeDatabase.memory());
+        addTearDown(db.close);
+        final driftStore = DriftProductImportHistoryStore(
+          database: db,
+          legacyPrefsStore: legacyStore,
+        );
+
+        final migrated = await driftStore.getBatches();
+        expect(migrated.length, 1);
+        expect(migrated.single.batchId, 'legacy_batch_1');
+        expect(migrated.single.categories, ['Beverages']);
+        expect(await legacyStore.getBatches(), isEmpty);
+      },
+    );
+
+    testWidgets(
+      'Excel upload without Category requires category selection, categorizes imported products across Create Bill & Products, and allows saving stored file from DB',
+      (tester) async {
+        final noCategoryXlsx = OoxmlWorkbookWriter.write([
+          OoxmlSheetData(
+            name: 'Items',
+            headers: const ['Product Name', 'Selling Price', 'Unit', 'Stock'],
+            rows: [
+              [
+                const OoxmlCell.text('Filter Coffee 250g'),
+                const OoxmlCell.money(210),
+                const OoxmlCell.text('pack'),
+                const OoxmlCell.integer(15),
+              ],
+              [
+                const OoxmlCell.text('Masala Chai'),
+                const OoxmlCell.money(140),
+                const OoxmlCell.text('pack'),
+                const OoxmlCell.integer(22),
+              ],
+            ],
+          ),
+        ]);
+        fakePicker.nextFile = PickedBackupFile(
+          fileName: 'uncategorized_drinks.xlsx',
+          bytes: noCategoryXlsx,
+        );
+
+        await tester.binding.setSurfaceSize(const Size(390, 844));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+
+        await tester.pumpWidget(wrapWithBlocs(const ProductsPage()));
+        await tester.pump(const Duration(milliseconds: 120));
+        await tester.pumpAndSettle();
+
+        await tester.tap(
+          find.byKey(const ValueKey('empty_products_import_excel_btn')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(const ValueKey('excel_import_pick_file_btn')),
+        );
+        await tester.pumpAndSettle();
+
+        // Products without categories must be flagged until a category is assigned
+        expect(
+          find.byKey(const ValueKey('excel_import_categorization_card')),
+          findsOneWidget,
+        );
+        expect(
+          find.text('Categorize Excel Products (2 missing)'),
+          findsOneWidget,
+        );
+        expect(find.text('Import 0 Products'), findsOneWidget);
+
+        // Assign category right on the import screen
+        final catInput =
+            find.byKey(const ValueKey('excel_import_custom_category_input'));
+        await tester.ensureVisible(catInput);
+        await tester.pumpAndSettle();
+        await tester.enterText(catInput, 'Beverages');
+        await tester.pump();
+        final applyBtn =
+            find.byKey(const ValueKey('excel_import_apply_category_btn'));
+        await tester.ensureVisible(applyBtn);
+        await tester.pumpAndSettle();
+        await tester.tap(applyBtn);
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const ValueKey('excel_import_categorized_summary_card')),
+          findsOneWidget,
+        );
+        expect(find.text('Import 2 Products'), findsOneWidget);
+
+        // Confirm import
+        await tester.tap(find.byKey(const ValueKey('excel_import_confirm_btn')));
+        await tester.pump(const Duration(milliseconds: 200));
+        await tester.pumpAndSettle();
+
+        // Verify stored in ProductsBloc state with assigned 'Beverages' category
+        final productsState = tester
+            .element(find.byType(ProductsPage))
+            .read<ProductsBloc>()
+            .state as ProductsLoadedState;
+        expect(productsState.allProducts.length, 2);
+        expect(
+          productsState.allProducts.every((p) => p.category == 'Beverages'),
+          isTrue,
+        );
+
+        // ProductsPage shows 'Beverages' category filter chip
+        expect(find.text('Beverages'), findsWidgets);
+
+        // Open Excel upload history -> shows 'Saved in local DB' + category + Save button
+        final historyBtn =
+            find.byKey(const ValueKey('products_excel_history_btn'));
+        await tester.ensureVisible(historyBtn);
+        await tester.pumpAndSettle();
+        await tester.tap(historyBtn);
+        await tester.pumpAndSettle();
+        expect(find.text('Saved in local DB'), findsOneWidget);
+        expect(find.text('Save'), findsOneWidget);
+
+        await tester.tap(find.text('Save'));
+        await tester.pumpAndSettle();
+        expect(fakeSaver.lastFileName, 'uncategorized_drinks.xlsx');
+        expect(fakeSaver.lastBytes, noCategoryXlsx);
+
+        // Dismiss sheet cleanly and test Create Bill category filtering
+        await tester.tap(find.byIcon(Icons.close));
+        await tester.pumpAndSettle();
+
+        await tester.pumpWidget(wrapWithBlocs(const AddProductsPage()));
+        await tester.pump(const Duration(milliseconds: 150));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const ValueKey('quick_bill_product_category_chips')),
+          findsOneWidget,
+        );
+        final bevChip =
+            find.byKey(const ValueKey('quick_bill_cat_chip_beverages'));
+        expect(bevChip, findsOneWidget);
+        await tester.ensureVisible(bevChip);
+        await tester.pumpAndSettle();
+        await tester.tap(bevChip);
+        await tester.pumpAndSettle();
+        expect(find.text('Filter Coffee 250g'), findsOneWidget);
+        expect(find.text('Masala Chai'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'Custom business upload auto-merges Excel Category & Subcategory tiles into Create Bill',
+      (tester) async {
+        final customXlsx = OoxmlWorkbookWriter.write([
+          OoxmlSheetData(
+            name: 'Furniture',
+            headers: const [
+              'Product Name',
+              'Price',
+              'Unit',
+              'Stock',
+              'Category',
+              'Subcategory',
+            ],
+            rows: [
+              [
+                const OoxmlCell.text('Oak Study Desk'),
+                const OoxmlCell.money(12500),
+                const OoxmlCell.text('piece'),
+                const OoxmlCell.integer(4),
+                const OoxmlCell.text('Office Furniture'),
+                const OoxmlCell.text('Desks'),
+              ],
+            ],
+          ),
+        ]);
+        fakePicker.nextFile = PickedBackupFile(
+          fileName: 'furniture_catalog.xlsx',
+          bytes: customXlsx,
+        );
+
+        Widget buildCustomHost(Widget home) {
+          return MultiBlocProvider(
+            key: UniqueKey(),
+            providers: [
+              BlocProvider<AccountBloc>(
+                create: (_) => InjectionContainer.createAccountBloc()
+                  ..add(
+                    const SavePreferencesEvent(
+                      OnboardingPreferences(
+                        businessType: BusinessType.vendor,
+                        businessCategory: 'Custom Furniture Shop',
+                        isCustomCategory: true,
+                        isOnboardingCompleted: true,
+                      ),
+                    ),
+                  ),
+              ),
+              BlocProvider<ProductsBloc>(
+                create: (_) => InjectionContainer.createProductsBloc(),
+              ),
+              BlocProvider<QuickBillBloc>(
+                create: (_) => InjectionContainer.createQuickBillBloc(),
+              ),
+            ],
+            child: MaterialApp(home: home),
+          );
+        }
+
+        await tester.binding.setSurfaceSize(const Size(390, 844));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+
+        await tester.pumpWidget(buildCustomHost(const ProductsPage()));
+        await tester.pump(const Duration(milliseconds: 120));
+        await tester.pumpAndSettle();
+
+        await tester.tap(
+          find.byKey(const ValueKey('empty_products_import_excel_btn')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(const ValueKey('excel_import_pick_file_btn')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('excel_import_confirm_btn')));
+        await tester.pump(const Duration(milliseconds: 200));
+        await tester.pumpAndSettle();
+
+        await tester.pumpWidget(buildCustomHost(const AddProductsPage()));
+        await tester.pump(const Duration(milliseconds: 200));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Excel & Custom Categories'), findsOneWidget);
+        expect(find.text('Office Furniture'), findsOneWidget);
+        expect(find.text('Oak Study Desk'), findsOneWidget);
       },
     );
   });

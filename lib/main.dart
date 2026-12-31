@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
@@ -22,28 +24,15 @@ void main() async {
 
   await AppInfoService.instance.init();
   final prefs = await SharedPreferences.getInstance();
-  final prefDataSource = PreferencesLocalDataSourceImpl(prefs);
-  final isAuth = await prefDataSource.isAuthenticated();
+  final isAuth =
+      await PreferencesLocalDataSourceImpl(prefs).isAuthenticated();
 
   InjectionContainer.initProduction(
     isAuthenticated: isAuth,
     sharedPreferences: prefs,
-    preferencesDataSource: prefDataSource,
+    ensureFirebaseInitializedParam: _ensureFirebaseInitialized,
   );
   await InjectionContainer.catalogCategoriesDataSource.ensureLoaded();
-
-  if (!kIsWeb &&
-      (defaultTargetPlatform == TargetPlatform.android ||
-          defaultTargetPlatform == TargetPlatform.iOS)) {
-    try {
-      await Firebase.initializeApp(
-        options: DefaultFirebaseOptions.currentPlatform,
-      );
-      await InjectionContainer.notificationManager.initialize();
-    } catch (e) {
-      debugPrint('Notification/Firebase init: $e');
-    }
-  }
 
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
@@ -54,6 +43,41 @@ void main() async {
   );
 
   runApp(const BillXApp());
+
+  // Local device notifications initialize strictly offline after UI mounts;
+  // Firebase/FCM initializes lazily only when an online push action invokes it.
+  unawaited(_initializeLocalNotificationsInBackground());
+}
+
+Future<void> _initializeLocalNotificationsInBackground() async {
+  if (!kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS)) {
+    try {
+      await InjectionContainer.notificationManager.initializeLocal();
+    } catch (e) {
+      debugPrint('Local notification init: $e');
+    }
+  }
+}
+
+Future<bool> _ensureFirebaseInitialized() async {
+  if (kIsWeb ||
+      (defaultTargetPlatform != TargetPlatform.android &&
+          defaultTargetPlatform != TargetPlatform.iOS)) {
+    return false;
+  }
+  try {
+    if (Firebase.apps.isEmpty) {
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
+      );
+    }
+    return Firebase.apps.isNotEmpty;
+  } catch (e) {
+    debugPrint('Firebase lazy init skipped: $e');
+    return false;
+  }
 }
 
 class BillXApp extends StatelessWidget {

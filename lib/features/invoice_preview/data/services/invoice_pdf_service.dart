@@ -26,6 +26,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:whatsapp_share_plus/whatsapp_share_plus.dart';
 
+import '../../../../core/services/network_connectivity.dart';
 import '../../../../core/services/pdf_font_loader.dart';
 import '../../../../core/utils/money.dart';
 import '../../../quick_bill/domain/entities/quick_bill_draft.dart';
@@ -1121,6 +1122,9 @@ class InvoicePdfService {
       final webUri = Uri.parse(
         'https://wa.me/$cleanPhone?text=${Uri.encodeComponent(caption)}',
       );
+      if (!await NetworkConnectivity.hasInternet()) {
+        return false;
+      }
       return await launchUrl(webUri, mode: LaunchMode.externalApplication);
     } catch (e) {
       debugPrint('WhatsApp direct launch fallback error: $e');
@@ -1289,6 +1293,9 @@ class InvoicePdfService {
     required String layout,
     String phoneNumber = '+91 79025 66908',
   }) async {
+    if (!await NetworkConnectivity.hasInternet()) {
+      return false;
+    }
     final cleanPhone = normalizePhoneNumber(phoneNumber);
     final message = buildWhatsAppMessage(invoice: invoice, layout: layout);
     final uri = Uri.parse(
@@ -1447,6 +1454,9 @@ class InvoicePdfService {
       final webUri = Uri.parse(
         'https://wa.me/$cleanPhone?text=${Uri.encodeComponent(caption)}',
       );
+      if (!await NetworkConnectivity.hasInternet()) {
+        return false;
+      }
       return await launchUrl(webUri, mode: LaunchMode.externalApplication);
     } catch (e) {
       debugPrint('WhatsApp direct image launch fallback error: $e');

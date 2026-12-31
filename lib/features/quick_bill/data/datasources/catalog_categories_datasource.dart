@@ -253,6 +253,104 @@ class CatalogCategoriesDataSource {
     return bundle;
   }
 
+  /// Ensures imported Excel/CSV product categories & subcategories exist in a
+  /// custom store's [BusinessCatalogBundle] without overwriting existing ones.
+  Future<BusinessCatalogBundle?> mergeImportedProductCategories({
+    required BusinessType businessType,
+    required String businessCategory,
+    required List<({String category, String? subCategory})> items,
+  }) async {
+    final cleanEntries = items
+        .map(
+          (e) => (
+            category: e.category.trim(),
+            subCategory: e.subCategory?.trim(),
+          ),
+        )
+        .where(
+          (e) =>
+              e.category.isNotEmpty &&
+              e.category.toLowerCase() != 'general' &&
+              e.category.toLowerCase() != 'other',
+        )
+        .toList();
+    if (cleanEntries.isEmpty) return null;
+
+    final existing = await getCustomBundle(
+          businessType: businessType,
+          businessCategory: businessCategory,
+        ) ??
+        BusinessCatalogBundle(
+          businessType: businessType,
+          businessCategoryName: businessCategory,
+          categories: const [],
+          subcategories: const [],
+        );
+
+    final cats = List<CatalogCategoryModel>.from(existing.categories);
+    final subs = List<CatalogSubCategoryModel>.from(existing.subcategories);
+    var nextCatId = cats.isEmpty
+        ? 1
+        : cats.map((c) => c.catId).reduce((a, b) => a > b ? a : b) + 1;
+    var nextSubId = subs.isEmpty
+        ? 1
+        : subs.map((s) => s.subCatId).reduce((a, b) => a > b ? a : b) + 1;
+    var changed = false;
+
+    for (final entry in cleanEntries) {
+      var cat = cats
+          .where(
+            (c) =>
+                c.categoryName.toLowerCase().trim() ==
+                entry.category.toLowerCase(),
+          )
+          .firstOrNull;
+      if (cat == null) {
+        cat = CatalogCategoryModel(
+          catId: nextCatId++,
+          categoryName: entry.category,
+          categoryImage: '',
+          sectionTitle: 'Excel & Custom Categories',
+          filterKey: entry.category,
+        );
+        cats.add(cat);
+        changed = true;
+      }
+
+      final subName = entry.subCategory ?? '';
+      if (subName.isNotEmpty) {
+        final hasSub = subs.any(
+          (s) =>
+              s.catId == cat!.catId &&
+              s.subcategoryName.toLowerCase().trim() == subName.toLowerCase(),
+        );
+        if (!hasSub) {
+          subs.add(
+            CatalogSubCategoryModel(
+              subCatId: nextSubId++,
+              catId: cat.catId,
+              subcategoryName: subName,
+              subCatImage: '',
+            ),
+          );
+          changed = true;
+        }
+      }
+    }
+
+    if (!changed) return existing;
+
+    final updated = BusinessCatalogBundle(
+      businessType: businessType,
+      businessCategoryName: businessCategory,
+      categories: List.unmodifiable(cats),
+      subcategories: List.unmodifiable(subs),
+      banners: existing.banners,
+    );
+    await saveCustomBundle(updated);
+    return updated;
+  }
+
   /// Removes all user-defined custom categories/subcategories for [businessCategory].
   Future<void> clearCustomBundle({
     required BusinessType businessType,

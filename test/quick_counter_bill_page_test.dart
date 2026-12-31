@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:billx/main.dart';
 import 'package:billx/core/di/injection_container.dart';
 import 'package:billx/features/account/presentation/pages/account_page.dart';
+import 'package:billx/features/dashboard/presentation/pages/main_navigation_shell.dart';
 import 'package:billx/features/quick_bill/data/datasources/quick_bill_mock_datasource.dart';
 import 'package:billx/features/quick_bill/data/models/bill_product_item_model.dart';
+import 'package:billx/features/quick_bill/presentation/bloc/quick_bill_bloc.dart';
+import 'package:billx/features/quick_bill/presentation/bloc/quick_bill_event.dart';
 import 'package:billx/features/quick_bill/domain/entities/bill_product_item.dart';
 import 'package:billx/features/quick_bill/domain/entities/customer_selection.dart';
 import 'package:billx/features/quick_bill/domain/entities/quick_bill_draft.dart';
@@ -38,10 +42,16 @@ void main() {
       ],
     );
 
-    // Tap '+' center action button in bottom dock
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pumpAndSettle();
+    // Reload QuickBillBloc so the newly seeded draft reflects in AddProductsPage
+    final shellFinder = find.byType(MainNavigationShell);
+    if (shellFinder.evaluate().isNotEmpty) {
+      tester.element(shellFinder.first).read<QuickBillBloc>().add(
+            const LoadQuickBillEvent(),
+          );
+      await tester.pumpAndSettle();
+    }
 
+    // Create Bill (Add Products) is already the default first tab
     // Tap 'View Bill' from Add Products page
     await tester.tap(find.text('View Bill'));
     await tester.pumpAndSettle();
@@ -244,7 +254,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
 
-    // Tap "Repeat last sale" button on dashboard
+    // Tap "Dashboard" tab (last index), then tap "Repeat last sale"
+    await tester.tap(find.text('Dashboard'));
+    await tester.pumpAndSettle();
+
     final repeatBtn = find.text('Repeat last sale');
     expect(repeatBtn, findsOneWidget);
     await tester.ensureVisible(repeatBtn);

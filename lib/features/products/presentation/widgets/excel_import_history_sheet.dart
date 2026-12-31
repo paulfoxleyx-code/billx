@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/backup/excel/backup_manual_saver.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_text_styles.dart';
@@ -9,11 +10,12 @@ import '../../data/datasources/product_import_history_store.dart';
 import '../../domain/entities/product_excel_import.dart';
 import '../../domain/usecases/undo_product_excel_import_usecase.dart';
 
-/// Displays recorded Excel product import batches and lets the user undo/delete
-/// a mistaken spreadsheet upload cleanly.
+/// Displays recorded Excel product import batches stored in the app's local
+/// database and lets the user export a stored file copy or remove a batch.
 class ExcelImportHistorySheet extends StatefulWidget {
   final ProductImportHistoryStore? historyStore;
   final UndoProductExcelImportUseCase? undoUseCase;
+  final BackupManualSaver? manualSaver;
   final bool isService;
   final VoidCallback? onImportReverted;
 
@@ -21,6 +23,7 @@ class ExcelImportHistorySheet extends StatefulWidget {
     super.key,
     this.historyStore,
     this.undoUseCase,
+    this.manualSaver,
     this.isService = false,
     this.onImportReverted,
   });
@@ -29,6 +32,7 @@ class ExcelImportHistorySheet extends StatefulWidget {
     BuildContext context, {
     ProductImportHistoryStore? historyStore,
     UndoProductExcelImportUseCase? undoUseCase,
+    BackupManualSaver? manualSaver,
     bool isService = false,
     VoidCallback? onImportReverted,
   }) {
@@ -42,6 +46,7 @@ class ExcelImportHistorySheet extends StatefulWidget {
       builder: (_) => ExcelImportHistorySheet(
         historyStore: historyStore,
         undoUseCase: undoUseCase,
+        manualSaver: manualSaver,
         isService: isService,
         onImportReverted: onImportReverted,
       ),
@@ -165,6 +170,57 @@ class _ExcelImportHistorySheetState extends State<ExcelImportHistorySheet> {
     }
   }
 
+  Future<void> _handleSaveCopy(ProductImportBatch batch) async {
+    if (_reverting) return;
+    try {
+      final bytes = await _store.getBatchFileBytes(batch.batchId);
+      if (!mounted) return;
+      if (bytes == null || bytes.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('File copy is not available for this upload.'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        return;
+      }
+      final saver = widget.manualSaver ?? InjectionContainer.backupManualSaver;
+      final saved = await saver.saveToUserPickedLocation(
+        fileName: batch.fileName,
+        bytes: bytes,
+        dialogTitle: 'Save uploaded Excel file',
+      );
+      if (!mounted) return;
+      if (saved.saved) {
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Saved "${batch.fileName}"${saved.locationLabel != null ? ' (${saved.locationLabel})' : ''}.',
+            ),
+            backgroundColor: AppColors.primaryBlue,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Could not save file: $e'),
+          backgroundColor: const Color(0xFFDC2626),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
+  String _formatSize(int bytes) {
+    if (bytes <= 0) return '';
+    if (bytes < 1024) return '$bytes B';
+    return '${(bytes / 1024).toStringAsFixed(1)} KB';
+  }
+
   @override
   Widget build(BuildContext context) {
     final maxHeight = MediaQuery.of(context).size.height * 0.72;
@@ -284,12 +340,47 @@ class _ExcelImportHistorySheetState extends State<ExcelImportHistorySheet> {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              '${batch.sheetName.isNotEmpty ? '${batch.sheetName} · ' : ''}$dateText',
+                              [
+                                if (batch.sheetName.isNotEmpty) batch.sheetName,
+                                dateText,
+                                if (batch.hasStoredFile &&
+                                    batch.fileSizeBytes > 0)
+                                  _formatSize(batch.fileSizeBytes),
+                              ].join(' · '),
                               style: AppTextStyles.cardSubtitle.copyWith(
                                 fontSize: 12,
                                 color: AppColors.textSecondary,
                               ),
                             ),
+                            if (batch.hasStoredFile ||
+                                batch.categories.isNotEmpty) ...[
+                              const SizedBox(height: 8),
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 6,
+                                children: [
+                                  if (batch.hasStoredFile)
+                                    _buildTag(
+                                      'Saved in local DB',
+                                      const Color(0xFFEFF6FF),
+                                      AppColors.primaryBlue,
+                                    ),
+                                  ...batch.categories.take(4).map(
+                                        (cat) => _buildTag(
+                                          cat,
+                                          const Color(0xFFF3E8FF),
+                                          const Color(0xFF6B21A8),
+                                        ),
+                                      ),
+                                  if (batch.categories.length > 4)
+                                    _buildTag(
+                                      '+${batch.categories.length - 4} more',
+                                      const Color(0xFFF1F5F9),
+                                      const Color(0xFF475569),
+                                    ),
+                                ],
+                              ),
+                            ],
                             const SizedBox(height: 10),
                             Row(
                               children: [
@@ -319,6 +410,42 @@ class _ExcelImportHistorySheetState extends State<ExcelImportHistorySheet> {
                                     ],
                                   ),
                                 ),
+                                if (batch.hasStoredFile) ...[
+                                  const SizedBox(width: 8),
+                                  OutlinedButton.icon(
+                                    key: ValueKey(
+                                      'save_stored_excel_batch_${batch.batchId}',
+                                    ),
+                                    onPressed: _reverting
+                                        ? null
+                                        : () => _handleSaveCopy(batch),
+                                    icon: const Icon(
+                                      Icons.download_outlined,
+                                      size: 16,
+                                      color: AppColors.primaryBlue,
+                                    ),
+                                    label: const Text(
+                                      'Save',
+                                      style: TextStyle(
+                                        color: AppColors.primaryBlue,
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 12.5,
+                                      ),
+                                    ),
+                                    style: OutlinedButton.styleFrom(
+                                      side: const BorderSide(
+                                        color: Color(0xFFBFDBFE),
+                                      ),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 6,
+                                      ),
+                                      minimumSize: const Size(0, 34),
+                                      tapTargetSize:
+                                          MaterialTapTargetSize.shrinkWrap,
+                                    ),
+                                  ),
+                                ],
                                 const SizedBox(width: 8),
                                 OutlinedButton.icon(
                                   key: ValueKey(
