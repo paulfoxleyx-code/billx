@@ -410,6 +410,99 @@ class BusinessVerticalCatalog {
     ],
   );
 
+  static const BusinessVerticalSpec cafe = BusinessVerticalSpec(
+    key: 'cafe',
+    displayName: 'Cafe, Coffee & Snacks',
+    hubTitle: 'Cafe Bar & Counter Operations',
+    hubSubtitle:
+        'Coffee & snack stations, beverage margins, dine-in/takeaway orders & token queue',
+    itemSectionTitle: 'Cafe Prep Station & Dietary Specs',
+    billContextTitle: 'Cafe Order Mode & Counter Token',
+    partyProfileTitle: 'Guest Preferences & Regular Orders',
+    registerTitle: 'Cafe Order & Token Log',
+    teamRoleTitle: 'Barista / Counter Staff',
+    accentColor: Color(0xFFB45309),
+    accentSoftBg: Color(0xFFFFFBEB),
+    accentBorder: Color(0xFFFDE68A),
+    hubIcon: Icons.local_cafe_outlined,
+    defaultEnableBillJobContext: true,
+    supportsOrderTokenCounter: true,
+    tokenFieldKey: 'token_no',
+    itemFields: [
+      VerticalFieldDef(
+        key: 'diet_type',
+        label: 'Dietary Category',
+        type: VerticalFieldType.choice,
+        options: ['Veg', 'Egg', 'Vegan', 'Beverage', 'Sugar-Free'],
+        showInTileBadge: true,
+      ),
+      VerticalFieldDef(
+        key: 'prep_station',
+        label: 'Cafe Prep Station',
+        type: VerticalFieldType.choice,
+        options: [
+          'Espresso Bar',
+          'Cold Bar & Shakes',
+          'Sandwich & Snack Grill',
+          'Pastry Counter',
+          'Grab & Go',
+        ],
+        showInTileBadge: true,
+      ),
+      VerticalFieldDef(
+        key: 'cup_or_portion',
+        label: 'Cup / Portion Size',
+        type: VerticalFieldType.choice,
+        options: ['Regular', 'Medium', 'Large', 'Single', 'Sharing'],
+        showInTileBadge: true,
+      ),
+      VerticalFieldDef(
+        key: 'prep_mins',
+        label: 'Prep Time (Mins)',
+        hint: 'e.g. 5',
+        type: VerticalFieldType.integer,
+      ),
+    ],
+    billFields: [
+      VerticalFieldDef(
+        key: 'order_type',
+        label: 'Cafe Order Mode',
+        type: VerticalFieldType.choice,
+        options: ['Cafe Dine-In', 'Takeaway', 'Delivery'],
+        showInTileBadge: true,
+      ),
+      VerticalFieldDef(
+        key: 'token_no',
+        label: 'Token / Table / Buzzer No.',
+        hint: 'e.g. CFE-14 or Table 2',
+        showInTileBadge: true,
+      ),
+      VerticalFieldDef(
+        key: 'barista_note',
+        label: 'Barista / Snack Note',
+        hint: 'e.g. Oat milk, less ice, extra cheese',
+      ),
+    ],
+    partyFields: [
+      VerticalFieldDef(
+        key: 'drink_preference',
+        label: 'Coffee / Dietary Preference',
+        hint: 'e.g. Almond milk, No sugar, Pure Veg',
+      ),
+      VerticalFieldDef(
+        key: 'delivery_landmark',
+        label: 'Pickup / Delivery Note',
+        hint: 'e.g. Window Table or Office Wing B',
+      ),
+    ],
+    managerHighlights: [
+      'Espresso Bar, Cold Bar & Grill station tags',
+      'Veg / Egg / Vegan & Sugar-Free labels on menu items',
+      'Auto-incremented Counter Token / Table Queue Log',
+      'Beverage & snack food-cost margin tracking',
+    ],
+  );
+
   static const BusinessVerticalSpec restaurant = BusinessVerticalSpec(
     key: 'restaurant',
     displayName: 'Restaurant, Bakery & Cafe',
@@ -1326,9 +1419,14 @@ class BusinessVerticalCatalog {
       if (lower.contains('pharmacy') || lower.contains('medical store')) {
         return pharmacy;
       }
+      if (!lower.contains('internet') &&
+          (lower.contains('coffee') ||
+              (lower.contains('cafe') && !lower.contains('restaurant')))) {
+        return cafe;
+      }
       if (lower.contains('restaurant') ||
           lower.contains('bakery') ||
-          lower.contains('cafe')) {
+          (!lower.contains('internet') && lower.contains('cafe'))) {
         return restaurant;
       }
       if (lower.contains('wholesale') ||

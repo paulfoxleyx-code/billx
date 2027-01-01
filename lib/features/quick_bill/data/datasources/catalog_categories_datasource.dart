@@ -30,6 +30,7 @@ class CatalogCategoriesDataSource {
     'Hardware, Electrical & Sanitary',
     'Pharmacy & Medical Store',
     'Cosmetics & Beauty Store',
+    'Cafe, Coffee & Snacks',
     'Restaurant, Bakery & Cafe',
     'Wholesale Distributor & FMCG',
     'Books & Stationery Store',

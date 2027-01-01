@@ -83,7 +83,7 @@ void main() {
 
   group('BusinessVerticalCatalog & Zero Dummy Data Checks', () {
     test(
-        'Resolves dedicated senior-manager specs for all 17 curated categories + custom',
+        'Resolves dedicated senior-manager specs for all 18 curated categories + custom',
         () {
       final resolvedKeys = <String>{};
 
@@ -116,7 +116,7 @@ void main() {
         expect(spec.partyFields, isNotEmpty, reason: '$cat missing partyFields');
       }
 
-      expect(resolvedKeys.length, equals(17));
+      expect(resolvedKeys.length, equals(18));
 
       final customSpec = BusinessVerticalCatalog.resolve(
         businessType: BusinessType.both,

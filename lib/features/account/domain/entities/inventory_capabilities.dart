@@ -97,12 +97,14 @@ class InventoryCapabilities extends Equatable {
       );
     }
 
-    if (cat.contains('restaurant') ||
-        cat.contains('bakery') ||
-        cat.contains('cafe')) {
-      // Menu dishes are prepared to order by default; food cost & fractional
-      // recipe/cake weights are active, and packaged counter goods/expiry
-      // stock tracking can be toggled ON in App Settings.
+    if (!cat.contains('internet') &&
+        (cat.contains('restaurant') ||
+            cat.contains('bakery') ||
+            cat.contains('cafe') ||
+            cat.contains('coffee'))) {
+      // Menu dishes, coffee drinks, and snacks are prepared to order by default;
+      // food cost & fractional recipe weights are active, and packaged counter
+      // goods/expiry stock tracking can be toggled ON in App Settings.
       return const InventoryCapabilities(
         trackInventory: false,
         trackCostAndMargin: true,
@@ -240,9 +242,14 @@ class InventoryCapabilities extends Equatable {
         cat.contains('distributor')) {
       return 'Wholesale FMCG pack enabled: lot/expiry tracking, bulk fractional weights, margin valuation, shrinkage reasons, and bay cycle counts.';
     }
+    if (!cat.contains('internet') &&
+        (cat.contains('coffee') ||
+            (cat.contains('cafe') && !cat.contains('restaurant')))) {
+      return 'Cafe, Coffee & Snacks pack enabled: beverage/snack cost margins & fractional portions active without blocking made-to-order drinks or snacks on stock.';
+    }
     if (cat.contains('restaurant') ||
         cat.contains('bakery') ||
-        cat.contains('cafe')) {
+        (!cat.contains('internet') && cat.contains('cafe'))) {
       return 'Cost/margin & fractional portions active; made-to-order menu items will not block on stock. Enable packaged item stock/expiry in App Settings if needed.';
     }
     if (cat.contains('hardware') ||

@@ -813,6 +813,85 @@ class QuickBillCategoriesData {
     ];
   }
 
+  static List<QuickBillCategorySection> getCafeSections() {
+    return const [
+      QuickBillCategorySection(
+        sectionTitle: 'Coffee, Tea & Drinks',
+        items: [
+          QuickBillCategoryItem(
+            id: 'cafe_hot_coffee',
+            title: 'Espresso & Hot Coffee',
+            iconEmoji: '☕',
+            backgroundColor: Color(0xFFFEF3C7),
+            filterKey: 'Hot Coffee & Espresso',
+            subCategories: ['All', 'Cappuccino', 'Latte', 'Americano', 'Filter Coffee'],
+          ),
+          QuickBillCategoryItem(
+            id: 'cafe_tea',
+            title: 'Chai & Specialty Tea',
+            iconEmoji: '🍵',
+            backgroundColor: Color(0xFFDCFCE7),
+            filterKey: 'Tea & Chai',
+            subCategories: ['All', 'Masala Chai', 'Green Tea', 'Iced Lemon Tea', 'Matcha Latte'],
+          ),
+          QuickBillCategoryItem(
+            id: 'cafe_cold_drinks',
+            title: 'Cold Coffee & Shakes',
+            iconEmoji: '🧋',
+            backgroundColor: Color(0xFFEFF6FF),
+            filterKey: 'Cold Beverages & Shakes',
+            subCategories: ['All', 'Iced Latte', 'Classic Cold Coffee', 'Chocolate Shake', 'Fresh Smoothies'],
+          ),
+          QuickBillCategoryItem(
+            id: 'cafe_juices',
+            title: 'Juices & Mocktails',
+            iconEmoji: '🧃',
+            backgroundColor: Color(0xFFE0F2FE),
+            filterKey: 'Cold Beverages & Shakes',
+            subCategories: ['All', 'Fresh Lime Soda', 'Mint Mojito', 'Orange Juice', 'Mango Smoothie'],
+          ),
+        ],
+      ),
+      QuickBillCategorySection(
+        sectionTitle: 'Snacks, Bites & Bakery',
+        items: [
+          QuickBillCategoryItem(
+            id: 'cafe_sandwiches',
+            title: 'Sandwiches & Wraps',
+            iconEmoji: '🥪',
+            backgroundColor: Color(0xFFFFEDD5),
+            filterKey: 'Sandwiches & Snacks',
+            subCategories: ['All', 'Grilled Cheese Sandwich', 'Veg Club Sandwich', 'Paneer Tikka Wrap', 'Toasted Panini'],
+          ),
+          QuickBillCategoryItem(
+            id: 'cafe_snacks',
+            title: 'Fries, Nachos & Snacks',
+            iconEmoji: '🍟',
+            backgroundColor: Color(0xFFFEE2E2),
+            filterKey: 'Sandwiches & Snacks',
+            subCategories: ['All', 'Peri Peri Fries', 'Loaded Nachos', 'Samosa & Puffs', 'Cheese Garlic Bread'],
+          ),
+          QuickBillCategoryItem(
+            id: 'cafe_pastries',
+            title: 'Cakes, Muffins & Pastries',
+            iconEmoji: '🥐',
+            backgroundColor: Color(0xFFEDE9FE),
+            filterKey: 'Pastries & Desserts',
+            subCategories: ['All', 'Butter Croissant', 'Chocolate Brownie', 'Blueberry Muffin', 'Red Velvet Pastry'],
+          ),
+          QuickBillCategoryItem(
+            id: 'cafe_combos',
+            title: 'Breakfast & Combos',
+            iconEmoji: '🧇',
+            backgroundColor: Color(0xFFFCE7F3),
+            filterKey: 'Breakfast & Combos',
+            subCategories: ['All', 'Coffee + Croissant Combo', 'Sandwich + Cold Coffee', 'Belgian Waffles', 'Pancakes'],
+          ),
+        ],
+      ),
+    ];
+  }
+
   static List<QuickBillCategorySection> getRestaurantSections() {
     return const [
       QuickBillCategorySection(
@@ -1867,6 +1946,12 @@ class QuickBillCategoriesData {
       return getCosmeticsSections();
     }
 
+    if (!cat.contains('internet') &&
+        (cat == 'cafe, coffee & snacks' ||
+            cat.contains('coffee & snacks') ||
+            (cat.contains('cafe') && !cat.contains('restaurant')))) {
+      return getCafeSections();
+    }
     if (cat == 'restaurant, bakery & cafe' ||
         cat.contains('restaurant, bakery')) {
       return getRestaurantSections();
@@ -2295,6 +2380,35 @@ class QuickBillCategoriesData {
           colors: [Color(0xFF8B5CF6), Color(0xFF6D28D9)],
           targetItemId: 'cos_fragrance',
           targetCatId: 956,
+        ),
+      ];
+    }
+
+    if (!cat.contains('internet') &&
+        (cat == 'cafe, coffee & snacks' ||
+            cat.contains('coffee & snacks') ||
+            (cat.contains('cafe') && !cat.contains('restaurant')))) {
+      return const [
+        QuickBillBannerItem(
+          title: 'Artisan Coffee\n& Espresso',
+          emoji: '☕',
+          colors: [Color(0xFFF59E0B), Color(0xFFD97706)],
+          targetItemId: 'cafe_hot_coffee',
+          targetCatId: 651,
+        ),
+        QuickBillBannerItem(
+          title: 'Quick Snacks\n& Sandwiches',
+          emoji: '🥪',
+          colors: [Color(0xFF2563EB), Color(0xFF1D4ED8)],
+          targetItemId: 'cafe_sandwiches',
+          targetCatId: 655,
+        ),
+        QuickBillBannerItem(
+          title: 'Cold Brews &\nPastries',
+          emoji: '🥐',
+          colors: [Color(0xFF8B5CF6), Color(0xFF6D28D9)],
+          targetItemId: 'cafe_pastries',
+          targetCatId: 657,
         ),
       ];
     }

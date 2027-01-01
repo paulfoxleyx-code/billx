@@ -165,6 +165,32 @@
           "suggested_icons": ["💄", "🧴", "✨", "💅", "🌸", "🌿", "🖌️", "🎁"],
           "description_placeholder": "Brand, shade name/code, volume (ml/g), skin type, PAO"
         },
+        "Cafe, Coffee & Snacks": {
+          "icon": "☕",
+          "is_service": false,
+          "name_label": "Coffee / Snack / Food item",
+          "name_placeholder": "e.g. Cappuccino, Iced Latte, Grilled Cheese Sandwich, Brownie",
+          "price_label": "Cafe menu price (₹)",
+          "price_placeholder": "0.00",
+          "has_mrp": false,
+          "has_stock": false,
+          "has_item_code": true,
+          "item_code_label": "Menu Code / Item No",
+          "has_duration": false,
+          "has_specialist": false,
+          "units": ["cup", "serving", "piece", "plate", "glass", "combo"],
+          "default_unit": "cup",
+          "subcategories": [
+            "Hot Coffee & Espresso",
+            "Tea & Chai",
+            "Cold Beverages & Shakes",
+            "Sandwiches & Snacks",
+            "Pastries & Desserts",
+            "Breakfast & Combos"
+          ],
+          "suggested_icons": ["☕", "🍵", "🧋", "🧃", "🥪", "🍟", "🥐", "🍰", "🧇", "🍪"],
+          "description_placeholder": "Size (Small/Regular/Large), Veg/Egg tag, milk or topping options"
+        },
         "Restaurant, Bakery & Cafe": {
           "icon": "☕",
           "is_service": false,

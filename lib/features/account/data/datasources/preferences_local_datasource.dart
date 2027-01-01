@@ -300,7 +300,8 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
     var isCustom = (json['isCustomCategory'] as bool?) ?? false;
     if (isCustom &&
         businessType != BusinessType.services &&
-        category.toLowerCase().trim() == 'cosmetics & beauty store') {
+        (category.toLowerCase().trim() == 'cosmetics & beauty store' ||
+            category.toLowerCase().trim() == 'cafe, coffee & snacks')) {
       isCustom = false;
     }
 
@@ -455,11 +456,12 @@ class PreferencesLocalDataSourceImpl implements PreferencesLocalDataSource {
       businessType = BusinessType.both;
     }
 
-    // Heal earlier installs where Cosmetics & Beauty Store could be flagged
-    // as a custom "Other" category before it existed in all setup pickers.
+    // Heal earlier installs where Cosmetics & Beauty Store or Cafe, Coffee & Snacks
+    // could be flagged as a custom "Other" category before existing in all pickers.
     if (isCustom &&
         businessType != BusinessType.services &&
-        category.toLowerCase().trim() == 'cosmetics & beauty store') {
+        (category.toLowerCase().trim() == 'cosmetics & beauty store' ||
+            category.toLowerCase().trim() == 'cafe, coffee & snacks')) {
       isCustom = false;
       prefs.setBool(_keyIsCustom, false);
     }

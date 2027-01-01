@@ -1842,6 +1842,140 @@
           }
         ]
       },
+      "Cafe, Coffee & Snacks": {
+        "business_type_image": "☕",
+        "categories": [
+          {
+            "cat_id": 651,
+            "category_name": "Espresso & Hot Coffee",
+            "category_image": "☕",
+            "section_title": "Coffee, Tea & Drinks",
+            "filter_key": "Hot Coffee & Espresso",
+            "background_color": "#FEF3C7",
+            "legacy_id": "cafe_hot_coffee"
+          },
+          {
+            "cat_id": 652,
+            "category_name": "Chai & Specialty Tea",
+            "category_image": "🍵",
+            "section_title": "Coffee, Tea & Drinks",
+            "filter_key": "Tea & Chai",
+            "background_color": "#DCFCE7",
+            "legacy_id": "cafe_tea"
+          },
+          {
+            "cat_id": 653,
+            "category_name": "Cold Coffee & Shakes",
+            "category_image": "🧋",
+            "section_title": "Coffee, Tea & Drinks",
+            "filter_key": "Cold Beverages & Shakes",
+            "background_color": "#EFF6FF",
+            "legacy_id": "cafe_cold_drinks"
+          },
+          {
+            "cat_id": 654,
+            "category_name": "Juices & Mocktails",
+            "category_image": "🧃",
+            "section_title": "Coffee, Tea & Drinks",
+            "filter_key": "Cold Beverages & Shakes",
+            "background_color": "#E0F2FE",
+            "legacy_id": "cafe_juices"
+          },
+          {
+            "cat_id": 655,
+            "category_name": "Sandwiches & Wraps",
+            "category_image": "🥪",
+            "section_title": "Snacks, Bites & Bakery",
+            "filter_key": "Sandwiches & Snacks",
+            "background_color": "#FFEDD5",
+            "legacy_id": "cafe_sandwiches"
+          },
+          {
+            "cat_id": 656,
+            "category_name": "Fries, Nachos & Snacks",
+            "category_image": "🍟",
+            "section_title": "Snacks, Bites & Bakery",
+            "filter_key": "Sandwiches & Snacks",
+            "background_color": "#FEE2E2",
+            "legacy_id": "cafe_snacks"
+          },
+          {
+            "cat_id": 657,
+            "category_name": "Cakes, Muffins & Pastries",
+            "category_image": "🥐",
+            "section_title": "Snacks, Bites & Bakery",
+            "filter_key": "Pastries & Desserts",
+            "background_color": "#EDE9FE",
+            "legacy_id": "cafe_pastries"
+          },
+          {
+            "cat_id": 658,
+            "category_name": "Breakfast & Combos",
+            "category_image": "🧇",
+            "section_title": "Snacks, Bites & Bakery",
+            "filter_key": "Breakfast & Combos",
+            "background_color": "#FCE7F3",
+            "legacy_id": "cafe_combos"
+          }
+        ],
+        "subcategories": [
+          { "sub_cat_id": 65101, "cat_id": 651, "subcategory_name": "Cappuccino", "sub_cat_image": "☕" },
+          { "sub_cat_id": 65102, "cat_id": 651, "subcategory_name": "Latte", "sub_cat_image": "🥛" },
+          { "sub_cat_id": 65103, "cat_id": 651, "subcategory_name": "Americano", "sub_cat_image": "☕" },
+          { "sub_cat_id": 65104, "cat_id": 651, "subcategory_name": "Filter Coffee", "sub_cat_image": "🍵" },
+          { "sub_cat_id": 65201, "cat_id": 652, "subcategory_name": "Masala Chai", "sub_cat_image": "🍵" },
+          { "sub_cat_id": 65202, "cat_id": 652, "subcategory_name": "Green Tea", "sub_cat_image": "🌿" },
+          { "sub_cat_id": 65203, "cat_id": 652, "subcategory_name": "Iced Lemon Tea", "sub_cat_image": "🍋" },
+          { "sub_cat_id": 65204, "cat_id": 652, "subcategory_name": "Matcha Latte", "sub_cat_image": "🍵" },
+          { "sub_cat_id": 65301, "cat_id": 653, "subcategory_name": "Iced Latte", "sub_cat_image": "🧋" },
+          { "sub_cat_id": 65302, "cat_id": 653, "subcategory_name": "Classic Cold Coffee", "sub_cat_image": "🥤" },
+          { "sub_cat_id": 65303, "cat_id": 653, "subcategory_name": "Chocolate Shake", "sub_cat_image": "🍫" },
+          { "sub_cat_id": 65304, "cat_id": 653, "subcategory_name": "Fresh Smoothies", "sub_cat_image": "🍓" },
+          { "sub_cat_id": 65401, "cat_id": 654, "subcategory_name": "Fresh Lime Soda", "sub_cat_image": "🍋" },
+          { "sub_cat_id": 65402, "cat_id": 654, "subcategory_name": "Mint Mojito", "sub_cat_image": "🌿" },
+          { "sub_cat_id": 65403, "cat_id": 654, "subcategory_name": "Orange Juice", "sub_cat_image": "🍊" },
+          { "sub_cat_id": 65404, "cat_id": 654, "subcategory_name": "Mango Smoothie", "sub_cat_image": "🥭" },
+          { "sub_cat_id": 65501, "cat_id": 655, "subcategory_name": "Grilled Cheese Sandwich", "sub_cat_image": "🥪" },
+          { "sub_cat_id": 65502, "cat_id": 655, "subcategory_name": "Veg Club Sandwich", "sub_cat_image": "🥪" },
+          { "sub_cat_id": 65503, "cat_id": 655, "subcategory_name": "Paneer Tikka Wrap", "sub_cat_image": "🌯" },
+          { "sub_cat_id": 65504, "cat_id": 655, "subcategory_name": "Toasted Panini", "sub_cat_image": "🥖" },
+          { "sub_cat_id": 65601, "cat_id": 656, "subcategory_name": "Peri Peri Fries", "sub_cat_image": "🍟" },
+          { "sub_cat_id": 65602, "cat_id": 656, "subcategory_name": "Loaded Nachos", "sub_cat_image": "🌮" },
+          { "sub_cat_id": 65603, "cat_id": 656, "subcategory_name": "Samosa & Puffs", "sub_cat_image": "🥟" },
+          { "sub_cat_id": 65604, "cat_id": 656, "subcategory_name": "Cheese Garlic Bread", "sub_cat_image": "🧀" },
+          { "sub_cat_id": 65701, "cat_id": 657, "subcategory_name": "Butter Croissant", "sub_cat_image": "🥐" },
+          { "sub_cat_id": 65702, "cat_id": 657, "subcategory_name": "Chocolate Brownie", "sub_cat_image": "🍫" },
+          { "sub_cat_id": 65703, "cat_id": 657, "subcategory_name": "Blueberry Muffin", "sub_cat_image": "🧁" },
+          { "sub_cat_id": 65704, "cat_id": 657, "subcategory_name": "Red Velvet Pastry", "sub_cat_image": "🍰" },
+          { "sub_cat_id": 65801, "cat_id": 658, "subcategory_name": "Coffee + Croissant Combo", "sub_cat_image": "☕" },
+          { "sub_cat_id": 65802, "cat_id": 658, "subcategory_name": "Sandwich + Cold Coffee", "sub_cat_image": "🥪" },
+          { "sub_cat_id": 65803, "cat_id": 658, "subcategory_name": "Belgian Waffles", "sub_cat_image": "🧇" },
+          { "sub_cat_id": 65804, "cat_id": 658, "subcategory_name": "Pancakes", "sub_cat_image": "🥞" }
+        ],
+        "banners": [
+          {
+            "title": "Artisan Coffee\n& Espresso",
+            "image": "☕",
+            "colors": ["#F59E0B", "#D97706"],
+            "target_cat_id": 651,
+            "target_item_id": "cafe_hot_coffee"
+          },
+          {
+            "title": "Quick Snacks\n& Sandwiches",
+            "image": "🥪",
+            "colors": ["#2563EB", "#1D4ED8"],
+            "target_cat_id": 655,
+            "target_item_id": "cafe_sandwiches"
+          },
+          {
+            "title": "Cold Brews &\nPastries",
+            "image": "🥐",
+            "colors": ["#8B5CF6", "#6D28D9"],
+            "target_cat_id": 657,
+            "target_item_id": "cafe_pastries"
+          }
+        ]
+      },
       "Wholesale Distributor & FMCG": {
         "business_type_image": "📦",
         "categories": [

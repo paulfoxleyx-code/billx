@@ -578,6 +578,7 @@ class _AddProductsPageState extends State<AddProductsPage> {
         return '💊';
       case 'Cosmetics & Beauty Store':
         return '💄';
+      case 'Cafe, Coffee & Snacks':
       case 'Restaurant, Bakery & Cafe':
         return '☕';
       case 'Wholesale Distributor & FMCG':
@@ -742,6 +743,7 @@ class _AddProductsPageState extends State<AddProductsPage> {
             'Hardware, Electrical & Sanitary',
             'Pharmacy & Medical Store',
             'Cosmetics & Beauty Store',
+            'Cafe, Coffee & Snacks',
             'Restaurant, Bakery & Cafe',
             'Wholesale Distributor & FMCG',
             'Books & Stationery Store',
